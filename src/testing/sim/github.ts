@@ -742,18 +742,29 @@ export class SimGithub {
     const status = this.git(repo, ["diff", "--name-status", "-M", base, head])
       .split("\n")
       .filter(Boolean);
-    return status.map((line) => {
+    // One `git diff` for every file, split at the file headers. A process per
+    // file costs about 100 ms on Windows, which a 1000-file pull request
+    // multiplies into minutes. The sections come in the same order as the
+    // name-status lines, and when the counts differ each file is asked for
+    // on its own, as before.
+    const sections = this.git(repo, ["diff", "--unified=3", "-M", base, head])
+      .split(/^diff --git /m)
+      .slice(1);
+    const together = sections.length === status.length;
+    return status.map((line, index) => {
       const [code, first, second] = line.split("\t");
       const path = second ?? first!;
-      const patchText = this.git(repo, [
-        "diff",
-        "--unified=3",
-        "-M",
-        base,
-        head,
-        "--",
-        ...(second ? [first!, second] : [path]),
-      ]);
+      const patchText = together
+        ? sections[index]!
+        : this.git(repo, [
+            "diff",
+            "--unified=3",
+            "-M",
+            base,
+            head,
+            "--",
+            ...(second ? [first!, second] : [path]),
+          ]);
       const patch = patchText.split("\n");
       const start = patch.findIndex((l) => l.startsWith("@@"));
       const body =
