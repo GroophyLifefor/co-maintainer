@@ -127,8 +127,20 @@ test(
         rerunOnRestart: () => true,
       });
       // The review is still running: only the parallel chain may have run.
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      const before = await readTextFile(log);
+      // Poll for the parallel chain instead of sleeping a fixed time: a loaded
+      // runner can take longer than a fixed wait to start two shell commands.
+      let before = "";
+      const deadline = Date.now() + 10_000;
+      while (Date.now() < deadline) {
+        before = await readTextFile(log).catch(() => "");
+        if (before.includes("early \n") && before.includes("after-early \n")) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      // Give a wrongly early extension a moment to show up before checking.
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      before = await readTextFile(log);
       if (before.includes("serial") || before.includes("after-review")) {
         throw new Error(`started before the review finished:\n${before}`);
       }
