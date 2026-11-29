@@ -2,6 +2,8 @@
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Price](https://img.shields.io/badge/price-%240-brightgreen)
 ![Providers](https://img.shields.io/badge/models-OpenRouter%20%C2%B7%20OpenAI%20%C2%B7%20Anthropic%20%C2%B7%20OpenCode-0969da)
+[![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
+[![co-maintainer on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/co-maintainer/about/?utm_source=badge&utm_medium=referral)
 
 ![co-maintainer](docs/assets/readme/splash.png)
 
