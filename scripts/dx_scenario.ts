@@ -36,7 +36,9 @@ const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const REPO = process.env.DX_REPO;
 if (!REPO) {
-  console.error("dx_scenario needs DX_REPO=<owner/name> of a repository you own.");
+  console.error(
+    "dx_scenario needs DX_REPO=<owner/name> of a repository you own.",
+  );
   process.exit(2);
 }
 const PR_NUMBER = Number(process.env.DX_PR ?? "4");
