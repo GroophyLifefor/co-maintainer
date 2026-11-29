@@ -64,7 +64,7 @@ export function renderExtensionResults(report: ExtensionReport): string {
       ? `<ul style="margin:0 0 8px 18px;padding:0">${findings
           .map((row) => {
             const where = locationOf(row);
-            return `<li><span class="mono" style="font-size:12px">[${text(row.severity)} · ${
+            return `<li><span style="font-size:12px">[${text(row.severity)} · ${
               effectiveBlocking(report, row) ? "blocking" : "non-blocking"
             }]</span> ${text(row.title)}${
               where
