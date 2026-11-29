@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.45] - 2026-11-29
+
+### Fixed
+
+- **Keyboard hints in the dashboard use the page font.** The Ctrl K badge in the search box and the shortcut bar at the bottom of the list pages were shown in a monospace font because the style line that set their font was invalid and the browser dropped it. They now use the page font with tabular numerals.
+
 ## [0.7.44] - 2026-11-29
 
 ### Changed

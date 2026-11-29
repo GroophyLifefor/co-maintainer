@@ -2262,7 +2262,11 @@ html.dark {
 }
 .app kbd,
 .pal kbd {
-  font: 500 10px/1.6 inherit;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0 6px;
