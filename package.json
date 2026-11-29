@@ -1,6 +1,6 @@
 {
   "name": "co-maintainer",
-  "version": "0.7.43",
+  "version": "0.7.44",
   "description": "An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.",
   "keywords": [
     "ai",

@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.44] - 2026-11-29
+
+### Changed
+
+- **Monospace type is only used for code.** Labels, small headings, badges, table headers, buttons, counters and footer text on the site now use the page font, with tabular numerals where numbers line up. Code blocks, inline code, commands, diffs, terminal output and file paths keep the monospace font. In the dashboard, the severity tag on the extensions page follows the same rule.
+
 ## [0.7.43] - 2026-11-28
 
 ### Changed

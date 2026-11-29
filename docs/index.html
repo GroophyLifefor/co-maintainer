@@ -22,7 +22,7 @@
 <meta name="twitter:title" content="co-maintainer · open source AI code review that learns your repo">
 <meta name="twitter:description" content="An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.">
 <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"co-maintainer","description":"An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.","url":"https://co-maintainer.com/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows","softwareVersion":"0.7.43","dateModified":"2026-11-28","license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/GroophyLifefor/co-maintainer","downloadUrl":"https://www.npmjs.com/package/co-maintainer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"co-maintainer","description":"An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.","url":"https://co-maintainer.com/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows","softwareVersion":"0.7.44","dateModified":"2026-11-29","license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/GroophyLifefor/co-maintainer","downloadUrl":"https://www.npmjs.com/package/co-maintainer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does a review cost?","acceptedAnswer":{"@type":"Answer","text":"On our own repository, one review cost about $0.15 with a strong model and about $0.01 with a small one. Your pull requests will differ. Learning a repository the first time costs more, and co-maintainer can estimate that for free before you spend anything."}},{"@type":"Question","name":"What does it learn from?","acceptedAnswer":{"@type":"Answer","text":"It reads your code and your past pull request reviews, and writes down how your team reviews as plain text files you can read and edit. Comments your reviewers make again and again become rules. It updates these files as your repository changes."}},{"@type":"Question","name":"Is co-maintainer free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is open source under the MIT license and there is no fee. You pay your AI provider for what your reviews use."}},{"@type":"Question","name":"Does my code leave my machine?","acceptedAnswer":{"@type":"Answer","text":"Only to the AI provider you choose, when it learns your repository and when it reviews. co-maintainer itself collects nothing."}},{"@type":"Question","name":"Does it work with GitLab, Bitbucket or Azure DevOps?","acceptedAnswer":{"@type":"Answer","text":"Not yet. It works with GitHub only."}},{"@type":"Question","name":"Can I choose which PRs get reviewed?","acceptedAnswer":{"@type":"Answer","text":"Yes. For each repository you can review every pull request, only those from people you trust, or none until a maintainer asks for a review on the pull request."}},{"@type":"Question","name":"How is it different from CodeRabbit?","acceptedAnswer":{"@type":"Answer","text":"co-maintainer is open source, runs on your own AI key, and learns from your past reviews. CodeRabbit is a hosted product that supports more platforms and does more beyond review."}}]}</script>
 <!-- seo:end -->
 <link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -58,7 +58,7 @@
   code { font: 15px var(--mono); }
   .w { max-width: calc(var(--w) + 2 * var(--gut)); margin: 0 auto; padding: 0 var(--gut); }
 
-  .label { font: 500 12px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+  .label { font: 500 12px/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   h2 { font: 800 clamp(34px, 4vw, 52px)/1.02 var(--sans); letter-spacing: -.03em; margin: 12px 0 20px; max-width: 16em; }
   h3 { font: 600 24px/1.2 var(--sans); margin: 0 0 8px; letter-spacing: -.01em; }
   .lede { color: var(--ink-2); max-width: 34em; margin: 0; }
@@ -73,7 +73,7 @@
   .say p { margin: 0 0 8px; }
   .say p:last-child { margin: 0; }
   .say code { font-size: 13px; background: var(--sky); color: var(--blue-deep); padding: 1px 5px; }
-  .say .sev { font: 500 12px var(--mono); display: inline-block; margin-bottom: 8px; color: var(--blue-deep); background: var(--sky); padding: 2px 8px; }
+  .say .sev { font: 500 12px var(--sans); display: inline-block; margin-bottom: 8px; color: var(--blue-deep); background: var(--sky); padding: 2px 8px; font-variant-numeric: tabular-nums; }
   .say::after { content: ""; position: absolute; width: 22px; height: 22px; background: inherit; border: 2px solid var(--ink); border-top: 0; border-right: 0; }
   /* Side tails sit between the two corner radii. A short bubble is held
      tall enough for that, otherwise the tail lands on a corner and
@@ -85,7 +85,7 @@
   .say.human { background: var(--ink); color: var(--paper); }
   .say.human::after { border-color: var(--ink); }
   .say.tail-right::after { right: -11px; left: auto; border: 2px solid var(--ink); border-left: 0; border-bottom: 0; border-top-right-radius: 3px; }
-  .src { font: 400 12px/1.5 var(--mono); color: var(--ink-2); margin-top: 14px; }
+  .src { font: 400 12px/1.5 var(--sans); color: var(--ink-2); margin-top: 14px; font-variant-numeric: tabular-nums; }
   .src a { color: var(--ink-2); }
 
   /* header */
@@ -111,10 +111,10 @@
   .hero .lede { font-size: 21px; }
   .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 36px; }
   .cmd { display: inline-flex; align-items: center; gap: 16px; background: var(--ink); color: var(--paper); font: 15px var(--mono); padding: 14px 16px; }
-  .cmd button { all: unset; cursor: pointer; font: 500 12px var(--mono); color: var(--ink); background: var(--paper); padding: 3px 9px; }
-  .cta small { font: 400 13px var(--mono); color: var(--ink-2); }
-  .cta-link { font: 500 15px var(--mono); color: var(--ink); padding: 14px 4px; }
-  .home-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 18px; font: 13px var(--mono); }
+  .cmd button { all: unset; cursor: pointer; font: 500 12px var(--sans); color: var(--ink); background: var(--paper); padding: 3px 9px; font-variant-numeric: tabular-nums; }
+  .cta small { font: 400 13px var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .cta-link { font: 500 15px var(--sans); color: var(--ink); padding: 14px 4px; font-variant-numeric: tabular-nums; }
+  .home-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 18px; font: 13px var(--sans); font-variant-numeric: tabular-nums; }
   .home-stats a { color: var(--ink-2); }
   .home-stats strong { color: var(--ink); font-weight: 500; }
   /* hero scene: a diff the bird lands on */
@@ -146,7 +146,7 @@
   /* How to start: a terminal with one tab per step */
   .tty { margin-top: 28px; background: var(--ink); color: var(--paper); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--blue); }
   .tty-tabs { display: flex; overflow-x: auto; background: #1b1e23; border-bottom: 1px solid #2c3138; }
-  .tty-tabs button { all: unset; cursor: pointer; font: 500 13px var(--mono); color: #8a929c; padding: 12px 20px; border-right: 1px solid #2c3138; white-space: nowrap; }
+  .tty-tabs button { all: unset; cursor: pointer; font: 500 13px var(--sans); color: #8a929c; padding: 12px 20px; border-right: 1px solid #2c3138; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .tty-tabs button:hover { color: var(--paper); }
   .tty-tabs button[aria-selected="true"] { color: var(--paper); background: var(--ink); box-shadow: inset 0 2px 0 var(--blue); }
   .tty-tabs button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
@@ -197,9 +197,9 @@
   .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; align-items: stretch; }
   .plan { position: relative; border: 2px solid var(--ink); background: var(--card); padding: 28px; display: flex; flex-direction: column; }
   .plan.pop { box-shadow: 6px 6px 0 var(--blue); border-color: var(--blue); }
-  .p-name { font: 500 13px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); }
+  .p-name { font: 500 13px var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .p-price { font: 800 64px/1 var(--sans); letter-spacing: -.04em; margin: 14px 0 6px; display: flex; align-items: baseline; gap: 10px; }
-  .p-price small { font: 400 14px var(--mono); letter-spacing: 0; color: var(--ink-2); }
+  .p-price small { font: 400 14px var(--sans); letter-spacing: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .p-for { margin: 0 0 18px; color: var(--ink-2); font-size: 16px; }
   .plan ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
   .plan li { padding: 10px 0 10px 26px; border-bottom: 1px solid var(--rule); position: relative; font-size: 16px; }
@@ -232,10 +232,10 @@
   .faq details { border: 2px solid var(--ink); background: var(--card); box-shadow: 4px 4px 0 var(--ink); }
   .faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 18px 22px; font: 600 20px/1.3 var(--sans); }
   .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: "+"; font: 500 20px var(--mono); color: var(--blue); }
+  .faq summary::after { content: "+"; font: 500 20px var(--sans); color: var(--blue); font-variant-numeric: tabular-nums; }
   .faq details[open] summary::after { content: "\2212"; }
   .faq-a { margin: 0; padding: 0 22px 14px; color: var(--ink-2); font-size: 17px; }
-  .faq-more { margin: 0; padding: 0 22px 18px; font: 14px var(--mono); color: var(--ink-2); }
+  .faq-more { margin: 0; padding: 0 22px 18px; font: 14px var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; }
   @media (max-width: 640px) {
     .faq summary { font-size: 18px; padding: 16px; }
     .faq-a { padding: 0 16px 12px; font-size: 16px; }
@@ -248,7 +248,7 @@
   .last h2 { color: #fff; margin: 0 0 24px; max-width: 14em; }
   .last .say { color: var(--ink); display: inline-block; margin-bottom: 32px; }
   .last .cmd { background: var(--ink); }
-  .last small { display: block; margin-top: 14px; font: 13px var(--mono); color: rgba(255,255,255,.78); }
+  .last small { display: block; margin-top: 14px; font: 13px var(--sans); color: rgba(255,255,255,.78); font-variant-numeric: tabular-nums; }
 
   /* Animated bird. Built from parts by the script at the bottom. Its rest
      pose is the logo exactly. */
@@ -282,7 +282,7 @@
   .mb.sleeps .eye { transform: scaleY(.12); }
   .mb.sleeps .face { animation: mb-breathe 3s infinite ease-in-out; }
   @keyframes mb-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
-  .mb .z { position: absolute; left: 62%; top: 10%; font: 600 14px var(--mono); color: var(--b-fill); opacity: 0; animation: mb-z 3s infinite; }
+  .mb .z { position: absolute; left: 62%; top: 10%; font: 600 14px var(--sans); color: var(--b-fill); opacity: 0; animation: mb-z 3s infinite; font-variant-numeric: tabular-nums; }
   .mb .z:nth-of-type(2) { animation-delay: 1s; }
   .mb .z:nth-of-type(3) { animation-delay: 2s; }
   @keyframes mb-z { 0% { transform: translate(0, 0) scale(.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(18px, -26px) scale(1.15); opacity: 0; } }
@@ -327,7 +327,7 @@
      Every part runs on the same 6s clock so they stay in step. */
   .relay { position: relative; height: 340px; border: 2px solid var(--ink); background: var(--card); box-shadow: 6px 6px 0 var(--blue); overflow: hidden; --from: 0px; --to: 0px; }
   .r-track { position: absolute; top: 62%; left: 24px; right: 24px; border-top: 2px dashed var(--rule); }
-  .r-node { position: absolute; top: 62%; transform: translateY(-50%); z-index: 1; font: 14px var(--mono); padding: 14px 16px; border: 2px solid var(--ink); white-space: nowrap; }
+  .r-node { position: absolute; top: 62%; transform: translateY(-50%); z-index: 1; font: 14px var(--sans); padding: 14px 16px; border: 2px solid var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; } .r-cli { font-family: var(--mono); }
   .r-cli { left: 24px; background: var(--ink); color: var(--paper); }
   .r-cli .ps { color: #56d364; }
   .r-agent { right: 24px; background: var(--paper); display: flex; flex-direction: column; align-items: center; gap: 10px; }
