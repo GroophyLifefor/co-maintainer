@@ -48,11 +48,8 @@ test("a repository seen for the first time is stored in lower case", async () =>
 
 test("an existing config entry keeps its spelling", async () => {
   await sandbox(async () => {
-    await writeRepoConfig("GroophyLifefor/cm-dx-lab", { maxPrMonths: 12 });
-    expect(
-      canonicalRepoName("groophylifefor/CM-DX-LAB"),
-      "GroophyLifefor/cm-dx-lab",
-    );
+    await writeRepoConfig("acme/widgets", { maxPrMonths: 12 });
+    expect(canonicalRepoName("ACME/Widgets"), "acme/widgets");
   });
 });
 

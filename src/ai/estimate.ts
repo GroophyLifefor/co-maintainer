@@ -11,7 +11,7 @@
  * 3. Time and per-job tokens come from this repository's recorded jobs when
  *    there are enough, and from the calibration below otherwise.
  *
- * Calibration: an uncached cm-dx-lab init on 2026-11-19 with gpt-6-luna and
+ * Calibration: an uncached init of a sample repository on 2026-11-19 with gpt-6-luna and
  * gpt-6.1-sol at `--ai-concurrent=3`: 14 extract jobs of 1 to 5 s each, 8
  * synth jobs of 2 to 9 s, then the two guide jobs one after the other, 37 s
  * and 16 s. 24 calls, 28,250 tokens in and 6,684 out, $0.0664. The text
@@ -28,7 +28,7 @@ import type { ModelPrice } from "./pricing.ts";
 import { LISTING_PAGE } from "../github/pr_listing.ts";
 import { FILE_BATCH } from "../github/graphql_files.ts";
 
-/** Measured averages used when no history exists (cm-dx-lab calibration).
+/** Measured averages used when no history exists (sample repository calibration).
  * `seconds` is one job's own duration, before concurrency. */
 const CALIBRATION = {
   seconds: 5,

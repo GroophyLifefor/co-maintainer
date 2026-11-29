@@ -10,7 +10,7 @@
  *
  * The estimate assumes one pass (no `--improve-matrix`) and no codegraph.
  * The constants below are a calibration, so the text always says
- * "estimate": three uncached cm-dx-lab reviews on 2026-11-19 with
+ * "estimate": three uncached reviews of a sample repository on 2026-11-19 with
  * gpt-6.1-sol and `--disable-codegraph` took 2 to 4 model calls, 4,500 to
  * 6,300 tokens in per call, 586 to 2,148 tokens out, and 341 to 4,149
  * characters of tool results. A repository with longer guides sends more

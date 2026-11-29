@@ -1,7 +1,7 @@
 /** Live end-to-end DX scenario.
  *
  * Replays the DX research journey against a real `gh` and a real OpenRouter
- * key, on `GroophyLifefor/cm-dx-lab`. Not run in CI: it spends money and
+ * key, on the repository named by `DX_REPO`. Not run in CI: it spends money and
  * touches GitHub. The key is read from `OPENROUTER_API_KEY` and passed to the
  * child only through its environment, it is never written to a file, a commit
  * or the report.
@@ -34,7 +34,13 @@ import { visibleCommandNames } from "../src/cli/commands/registry.ts";
 
 const projectRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
-const REPO = process.env.DX_REPO ?? "GroophyLifefor/cm-dx-lab";
+const REPO = process.env.DX_REPO;
+if (!REPO) {
+  console.error(
+    "dx_scenario needs DX_REPO=<owner/name> of a repository you own.",
+  );
+  process.exit(2);
+}
 const PR_NUMBER = Number(process.env.DX_PR ?? "4");
 const label = process.env.DX_LABEL ?? "branch";
 const mainEntry = process.env.DX_MAIN ?? join(projectRoot, "main.ts");
