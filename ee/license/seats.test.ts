@@ -97,6 +97,14 @@ test("the usage report quotes the count, hashes and chain head, and refuses a br
   assert.throws(() => usageReport(broken, NOW), /breaks at line 2/);
 });
 
+test("a time or period that is not a real number is refused, never counted as everything", () => {
+  const { events } = readChain(build(sample));
+  assert.throws(() => countSeats(events, Number.NaN), /real time/);
+  assert.throws(() => countSeats(events, NOW, Number.NaN), /positive number/);
+  assert.throws(() => countSeats(events, NOW, 0), /positive number/);
+  assert.throws(() => usageReport(build(sample), Number.NaN), /real time/);
+});
+
 test("a time that is not UTC is refused when an event is written", () => {
   assert.throws(() => nextEvent([], ev("ann", "yesterday")), /UTC time/);
 });

@@ -109,6 +109,11 @@ export function countSeats(
   now: number,
   periodDays = DEFAULT_PERIOD_DAYS,
 ): string[] {
+  // NaN makes every date comparison false, which would count every event.
+  if (!Number.isFinite(now)) throw new Error("now must be a real time");
+  if (!Number.isFinite(periodDays) || periodDays <= 0) {
+    throw new Error("the period must be a positive number of days");
+  }
   const since = now - periodDays * DAY_MS;
   const seats = new Set<string>();
   for (const event of events) {
