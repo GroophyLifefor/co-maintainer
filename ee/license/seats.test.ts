@@ -116,7 +116,7 @@ test("a time or period that is not a real number is refused, never counted as ev
 });
 
 test("a log over the event limit is refused before any line is parsed", () => {
-  const huge = new Array<string>(MAX_LOG_EVENTS + 1).fill("not json");
+  const huge = Array.from({ length: MAX_LOG_EVENTS + 1 }, () => "not json");
   assert.throws(() => readChain(huge), /more than/);
 });
 
