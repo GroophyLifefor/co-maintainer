@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   countSeats,
+  MAX_LOG_EVENTS,
   nextEvent,
   readChain,
   usageReport,
@@ -112,6 +113,11 @@ test("a time or period that is not a real number is refused, never counted as ev
     () => usageReport(build(sample), Number.NaN, 90, keptHead),
     /real time/,
   );
+});
+
+test("a log over the event limit is refused before any line is parsed", () => {
+  const huge = new Array<string>(MAX_LOG_EVENTS + 1).fill("not json");
+  assert.throws(() => readChain(huge), /more than/);
 });
 
 test("a time that is not UTC is refused when an event is written", () => {

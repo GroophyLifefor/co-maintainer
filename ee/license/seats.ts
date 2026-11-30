@@ -33,6 +33,9 @@ export const CHAIN_START = "0".repeat(64);
 export const DEFAULT_PERIOD_DAYS = 90;
 const MEMBER_ASSOCIATIONS = ["OWNER", "MEMBER", "COLLABORATOR"];
 const DAY_MS = 86_400_000;
+/** The most events and bytes a log read back may hold. */
+export const MAX_LOG_EVENTS = 1_000_000;
+const MAX_LOG_BYTES = 200_000_000;
 /** The latest time a JavaScript Date can hold. */
 const MAX_DATE_MS = 8_640_000_000_000_000;
 /** A counting period of a hundred years is already no period at all. */
@@ -84,6 +87,15 @@ export function readChain(
   events: SeatEvent[];
   head: string;
 } {
+  // A log is bounded before any line is parsed.
+  if (lines.length > MAX_LOG_EVENTS) {
+    throw new Error(`the seat log holds more than ${MAX_LOG_EVENTS} events`);
+  }
+  let bytes = 0;
+  for (const line of lines) {
+    bytes += line.length;
+    if (bytes > MAX_LOG_BYTES) throw new Error("the seat log is too large");
+  }
   const events: SeatEvent[] = [];
   let prev = CHAIN_START;
   lines.forEach((line, index) => {
