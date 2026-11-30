@@ -176,7 +176,7 @@ export function readLedger(
   text: string,
   expectedHead?: string,
 ): { entries: LedgerEntry[]; head: string } {
-  if (text.length > MAX_LEDGER_BYTES) {
+  if (Buffer.byteLength(text) > MAX_LEDGER_BYTES) {
     throw new Error("the ledger file is too large to read");
   }
   const lines = text.split("\n").filter((line) => line !== "");

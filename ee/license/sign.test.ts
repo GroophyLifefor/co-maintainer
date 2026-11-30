@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -114,6 +115,12 @@ test("the ledger chains lines, refuses a repeated id and shows an edited line", 
   assert.throws(() => readLedger(removed), /chain breaks at line 2/);
 });
 
+test("a ledger of multibyte text is bounded by its bytes, not its characters", () => {
+  const wide = "é".repeat(2_600_000);
+  assert.ok(wide.length < 5_000_000 && Buffer.byteLength(wide) > 5_000_000);
+  assert.throws(() => readLedger(wide), /too large/);
+});
+
 test("the command writes the file and one ledger line, and never prints the key", () => {
   const dir = mkdtempSync(join(tmpdir(), "sign-"));
   try {
@@ -210,6 +217,16 @@ test("the command writes the file and one ledger line, and never prints the key"
     assert.equal(locked.status, 1);
     assert.match(locked.stderr, /holds/);
     assert.equal(existsSync(out3), false);
+    rmSync(`${ledger}.lock`);
+    // A symlink to the ledger takes the same lock as the ledger itself.
+    const link = join(dir, "ledger-link.jsonl");
+    symlinkSync(ledger, link);
+    writeFileSync(`${ledger}.lock`, "1");
+    const viaLink = [...args3];
+    viaLink[viaLink.indexOf(ledger)] = link;
+    const linked = spawnSync("node", viaLink, { encoding: "utf8" });
+    assert.equal(linked.status, 1);
+    assert.match(linked.stderr, /holds/);
     rmSync(`${ledger}.lock`);
     // A head that is not the real last line stops the run.
     const wrong = spawnSync("node", [...args3, "--head", "0".repeat(64)], {
