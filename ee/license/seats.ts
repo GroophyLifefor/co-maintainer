@@ -67,8 +67,16 @@ export function nextEvent(lines: string[], input: NewSeatEvent): SeatEvent {
 
 /** Reads the log back and checks the chain. Throws with the line where it
  * breaks. Returns the events and the hash of the last line, which is the head
- * a usage report quotes. */
-export function readChain(lines: string[]): {
+ * a usage report quotes.
+ *
+ * A chain only shows an edit that has an event after it. The last event has
+ * none, so an edit or removal at the end passes unless the head is kept
+ * somewhere else: pass it as `expectedHead` (the `chain_head` of the last
+ * report, or the head stored when the last event was written). */
+export function readChain(
+  lines: string[],
+  expectedHead?: string,
+): {
   events: SeatEvent[];
   head: string;
 } {
@@ -87,6 +95,11 @@ export function readChain(lines: string[]): {
     prev = sha256(line);
     events.push(event);
   });
+  if (expectedHead !== undefined && expectedHead !== prev) {
+    throw new Error(
+      "the seat log does not end where it did last time (an event was edited or removed at the end)",
+    );
+  }
   return { events, head: prev };
 }
 
@@ -131,8 +144,9 @@ export function usageReport(
   lines: string[],
   now: number,
   periodDays = DEFAULT_PERIOD_DAYS,
+  expectedHead?: string,
 ): UsageReport {
-  const { events, head } = readChain(lines);
+  const { events, head } = readChain(lines, expectedHead);
   const seats = countSeats(events, now, periodDays);
   return {
     v: 1,

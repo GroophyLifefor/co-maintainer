@@ -62,6 +62,27 @@ test("an edited, removed or reordered event breaks the chain at that line", () =
   assert.throws(() => readChain(swapped), /breaks at line 1/);
 });
 
+test("an edit or removal at the end shows only against the head kept elsewhere", () => {
+  const lines = build(sample);
+  const head = readChain(lines).head;
+  const tailEdited = [...lines];
+  tailEdited[lines.length - 1] = tailEdited[lines.length - 1]!.replace(
+    '"future"',
+    '"zed"',
+  );
+  const tailRemoved = lines.slice(0, -1);
+  // Without the head both read back fine, which is why the head is kept.
+  assert.equal(readChain(tailEdited).events.length, lines.length);
+  assert.equal(readChain(tailRemoved).events.length, lines.length - 1);
+  assert.throws(() => readChain(tailEdited, head), /does not end where/);
+  assert.throws(() => readChain(tailRemoved, head), /does not end where/);
+  assert.throws(
+    () => usageReport(tailEdited, NOW, 90, head),
+    /does not end where/,
+  );
+  assert.equal(readChain(lines, head).events.length, lines.length);
+});
+
 test("the usage report quotes the count, hashes and chain head, and refuses a broken log", () => {
   const lines = build(sample);
   const report = usageReport(lines, NOW);
