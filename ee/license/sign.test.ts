@@ -15,6 +15,7 @@ import test from "node:test";
 import { verifyLicenseFile } from "./format.ts";
 import {
   appendLedger,
+  canonicalPath,
   readLedger,
   signLicense,
   type SignInput,
@@ -119,6 +120,25 @@ test("a ledger of multibyte text is bounded by its bytes, not its characters", (
   const wide = "é".repeat(2_600_000);
   assert.ok(wide.length < 5_000_000 && Buffer.byteLength(wide) > 5_000_000);
   assert.throws(() => readLedger(wide), /too large/);
+});
+
+test("a ledger has one name however it is spelled, also before it exists", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sign-canon-"));
+  try {
+    const real = join(dir, "ledger.jsonl");
+    const link = join(dir, "link.jsonl");
+    symlinkSync(real, link);
+    // Neither the ledger nor anything behind the link exists yet.
+    assert.equal(canonicalPath(link), canonicalPath(real));
+    writeFileSync(real, "");
+    assert.equal(canonicalPath(link), canonicalPath(real));
+    assert.equal(
+      canonicalPath(join(dir, "sub", "..", "ledger.jsonl")),
+      canonicalPath(real),
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the command writes the file and one ledger line, and never prints the key", () => {

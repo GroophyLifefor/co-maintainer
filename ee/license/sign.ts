@@ -25,14 +25,16 @@ import {
 import {
   appendFileSync,
   existsSync,
+  lstatSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   rmSync,
   statSync,
   truncateSync,
   writeFileSync,
 } from "node:fs";
-import { resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   LICENSE_PREFIX,
@@ -156,6 +158,29 @@ export function signLicense(
     );
   }
   return { text, payload: checked.payload };
+}
+
+/** The one name a file has however it is spelled: the real path when it
+ * exists, the target of a link that points nowhere yet, or the real folder and
+ * the file name when it does not exist at all. Two runs that spell the ledger
+ * differently take the same lock. */
+export function canonicalPath(path: string, depth = 0): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    // The file is not there (yet).
+  }
+  try {
+    if (depth < 8 && lstatSync(path).isSymbolicLink()) {
+      return canonicalPath(
+        resolve(dirname(path), readlinkSync(path)),
+        depth + 1,
+      );
+    }
+  } catch {
+    // Not a link either.
+  }
+  return join(realpathSync(dirname(resolve(path))), basename(path));
 }
 
 /** The most a ledger file may hold. A ledger has one line per license, so
@@ -308,7 +333,7 @@ function main(): void {
     // follows it.
     // The lock is named after the real file, so a symlink to the ledger and
     // the ledger itself take the same lock.
-    const lockPath = `${existsSync(ledgerPath) ? realpathSync(ledgerPath) : ledgerPath}.lock`;
+    const lockPath = `${canonicalPath(ledgerPath)}.lock`;
     try {
       writeFileSync(lockPath, String(process.pid), { flag: "wx" });
     } catch {
