@@ -210,6 +210,13 @@ export function appendLedger(
   expectedHead?: string,
 ): { line: string; entry: LedgerEntry; head: string } {
   const { entries } = readLedger(ledgerText, expectedHead);
+  // The last line commits to nothing after it, so a ledger that already holds
+  // lines is only appended to against the head kept outside it.
+  if (entries.length > 0 && expectedHead === undefined) {
+    throw new Error(
+      "the ledger already holds licenses: pass the head the last run printed (--head HASH or --head-file FILE)",
+    );
+  }
   if (entries.some((entry) => entry.id === payload.id)) {
     throw new Error(`license id ${payload.id} is already in the ledger`);
   }
@@ -308,20 +315,29 @@ function main(): void {
     let entry: LedgerEntry;
     let head: string;
     try {
+      // The size is checked before the file is read, so a huge file is never
+      // buffered.
+      if (
+        existsSync(ledgerPath) &&
+        statSync(ledgerPath).size > MAX_LEDGER_BYTES
+      ) {
+        throw new Error("the ledger file is too large to read");
+      }
       const ledgerText = existsSync(ledgerPath)
         ? readFileSync(ledgerPath, "utf8")
         : "";
+      const headFile = args.get("head-file");
+      const expectedHead =
+        args.get("head") ??
+        (headFile !== undefined && existsSync(headFile)
+          ? readFileSync(headFile, "utf8").trim()
+          : undefined);
       const signed = signLicense(privatePem, input);
       payload = signed.payload;
       // The file is written with a trailing newline, and the ledger records
       // the hash of the file as it is on disk.
       const fileText = `${signed.text}\n`;
-      const next = appendLedger(
-        ledgerText,
-        payload,
-        fileText,
-        args.get("head"),
-      );
+      const next = appendLedger(ledgerText, payload, fileText, expectedHead);
       entry = next.entry;
       head = next.head;
       writeFileSync(outPath, fileText, { flag: "wx" });
@@ -343,6 +359,7 @@ function main(): void {
         }
         throw new Error("the ledger could not be written, nothing was kept");
       }
+      if (headFile !== undefined) writeFileSync(headFile, `${head}\n`);
     } finally {
       rmSync(lockPath, { force: true });
     }
@@ -350,7 +367,7 @@ function main(): void {
     console.log(`ledger line ${entry.n} added to ${ledgerPath}`);
     console.log(`ledger head: ${head}`);
     console.log(
-      "Keep the head somewhere other than the ledger and pass it as --head next time.",
+      "Keep the head somewhere other than the ledger: the next run needs it (--head HASH, or --head-file FILE, which this run also updates).",
     );
   } catch (error) {
     console.error((error as Error).message);
