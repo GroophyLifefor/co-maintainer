@@ -120,6 +120,12 @@ test("a log over the event limit is refused before any line is parsed", () => {
   assert.throws(() => readChain(huge), /more than/);
 });
 
+test("the log byte limit counts bytes, not characters", () => {
+  const wide = "é".repeat(150_000_000);
+  assert.ok(wide.length < 200_000_000 && Buffer.byteLength(wide) > 200_000_000);
+  assert.throws(() => readChain([wide]), /too large/);
+});
+
 test("a time that is not UTC is refused when an event is written", () => {
   assert.throws(() => nextEvent([], ev("ann", "yesterday")), /UTC time/);
 });

@@ -93,7 +93,7 @@ export function readChain(
   }
   let bytes = 0;
   for (const line of lines) {
-    bytes += line.length;
+    bytes += Buffer.byteLength(line);
     if (bytes > MAX_LOG_BYTES) throw new Error("the seat log is too large");
   }
   const events: SeatEvent[] = [];
