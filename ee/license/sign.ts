@@ -299,7 +299,7 @@ function main(): void {
     // Three different files: writing the license over the ledger or the key
     // would destroy one of them.
     const resolved = [keyPath, outPath, ledgerPath].map((path) =>
-      resolve(path),
+      canonicalPath(path),
     );
     if (new Set(resolved).size !== 3) {
       throw new Error(

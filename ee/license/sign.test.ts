@@ -200,6 +200,17 @@ test("the command writes the file and one ledger line, and never prints the key"
     const clash = spawnSync("node", same, { encoding: "utf8" });
     assert.equal(clash.status, 1);
     assert.match(clash.stderr, /three different files/);
+    // A link that points at the output counts as the output.
+    const aliasOut = join(dir, "alias-out.jsonl");
+    const aliased = join(dir, "aliased.license");
+    symlinkSync(aliased, aliasOut);
+    const sameFile = [...args];
+    sameFile[sameFile.indexOf(out)] = aliased;
+    sameFile[sameFile.indexOf(ledger)] = aliasOut;
+    const aliasRun = spawnSync("node", sameFile, { encoding: "utf8" });
+    assert.equal(aliasRun.status, 1);
+    assert.match(aliasRun.stderr, /three different files/);
+    assert.equal(existsSync(aliased), false);
     // A key file that is far too large is refused unread.
     const bigKey = join(dir, "big.pem");
     writeFileSync(bigKey, "x".repeat(20_000));
