@@ -27,8 +27,10 @@ import {
   existsSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   LICENSE_PREFIX,
@@ -157,6 +159,8 @@ export function signLicense(
 /** The most a ledger file may hold. A ledger has one line per license, so
  * this is far more than it will ever need, and signing never reads more. */
 export const MAX_LEDGER_BYTES = 5_000_000;
+/** The most a private key file may hold. */
+const MAX_KEY_BYTES = 10_000;
 
 /** Reads a ledger file's lines and checks the chain. Throws with the line
  * number where the chain breaks. Returns the entries and the hash of the last
@@ -255,14 +259,27 @@ function main(): void {
     if (!["enterprise", "trial", "staging"].includes(kind)) {
       throw new Error("--kind is enterprise, trial or staging");
     }
+    const keyPath = need("key");
+    const outPath = need("out");
+    const ledgerPath = need("ledger");
+    // Three different files: writing the license over the ledger or the key
+    // would destroy one of them.
+    const resolved = [keyPath, outPath, ledgerPath].map((path) =>
+      resolve(path),
+    );
+    if (new Set(resolved).size !== 3) {
+      throw new Error(
+        "--key, --out and --ledger must be three different files",
+      );
+    }
     let privatePem: string;
     try {
-      privatePem = readFileSync(need("key"), "utf8");
+      // A PEM key is a few hundred bytes: refuse a large file before reading it.
+      if (statSync(keyPath).size > MAX_KEY_BYTES) throw new Error("size");
+      privatePem = readFileSync(keyPath, "utf8");
     } catch {
       throw new Error("cannot read the key file");
     }
-    const outPath = need("out");
-    const ledgerPath = need("ledger");
     if (existsSync(outPath)) throw new Error(`${outPath} already exists`);
     const input: SignInput = {
       kid: need("kid"),
@@ -281,10 +298,13 @@ function main(): void {
       ? readFileSync(ledgerPath, "utf8")
       : "";
     const { text, payload } = signLicense(privatePem, input);
+    // The file is written with a trailing newline, and the ledger records the
+    // hash of the file as it is on disk.
+    const fileText = `${text}\n`;
     const { line, entry, head } = appendLedger(
       ledgerText,
       payload,
-      text,
+      fileText,
       args.get("head"),
     );
     // One run at a time: two runs reading the same last line would both
@@ -296,7 +316,7 @@ function main(): void {
       throw new Error(`another run holds ${lockPath}, or it was left behind`);
     }
     try {
-      writeFileSync(outPath, `${text}\n`, { flag: "wx" });
+      writeFileSync(outPath, fileText, { flag: "wx" });
       try {
         const separator =
           ledgerText !== "" && !ledgerText.endsWith("\n") ? "\n" : "";

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { generateKeyPairSync, createPublicKey } from "node:crypto";
+import { createHash, generateKeyPairSync, createPublicKey } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -151,6 +151,27 @@ test("the command writes the file and one ledger line, and never prints the key"
     assert.match(second.stderr, /already exists/);
     assert.equal(readLedger(readFileSync(ledger, "utf8")).entries.length, 1);
 
+    // The recorded hash is the hash of the license file as written.
+    const recorded = readLedger(readFileSync(ledger, "utf8")).entries[0]!;
+    assert.equal(
+      recorded.file_sha256,
+      createHash("sha256").update(file).digest("hex"),
+    );
+    // The license, the key and the ledger are three different files.
+    const same = [...args];
+    same[same.indexOf(out)] = ledger;
+    const clash = spawnSync("node", same, { encoding: "utf8" });
+    assert.equal(clash.status, 1);
+    assert.match(clash.stderr, /three different files/);
+    // A key file that is far too large is refused unread.
+    const bigKey = join(dir, "big.pem");
+    writeFileSync(bigKey, "x".repeat(20_000));
+    const big = [...args];
+    big[big.indexOf(keyFile)] = bigKey;
+    big[big.indexOf(out)] = join(dir, "big.license");
+    const bigRun = spawnSync("node", big, { encoding: "utf8" });
+    assert.equal(bigRun.status, 1);
+    assert.match(bigRun.stderr, /cannot read the key file/);
     // A ledger whose last line has no newline still gets a new line, not a join.
     const bare = readFileSync(ledger, "utf8").trimEnd();
     writeFileSync(ledger, bare);
