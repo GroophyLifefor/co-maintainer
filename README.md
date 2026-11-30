@@ -1,9 +1,12 @@
-[![npm](https://img.shields.io/npm/v/co-maintainer)](https://www.npmjs.com/package/co-maintainer)
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Price](https://img.shields.io/badge/price-%240-brightgreen)
-![Providers](https://img.shields.io/badge/models-OpenRouter%20%C2%B7%20OpenAI%20%C2%B7%20Anthropic%20%C2%B7%20OpenCode-0969da)
-[![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
-[![co-maintainer on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/co-maintainer/about/?utm_source=badge&utm_medium=referral)
+<p align="center">
+  <a href="https://www.npmjs.com/package/co-maintainer"><img alt="npm" src="https://img.shields.io/npm/v/co-maintainer"></a>
+  <img alt="License" src="https://img.shields.io/badge/license-MIT-blue">
+  <img alt="Price" src="https://img.shields.io/badge/price-%240-brightgreen">
+  <img alt="Providers" src="https://img.shields.io/badge/models-OpenRouter%20%C2%B7%20OpenAI%20%C2%B7%20Anthropic%20%C2%B7%20OpenCode-0969da">
+  <br>
+  <a href="https://www.opensourcealternatives.to"><img alt="As seen on Open Source Alternatives" height="20" src="https://www.opensourcealternatives.to/badge-osa.svg"></a>
+  <a href="https://alternativeto.net/software/co-maintainer/about/?utm_source=badge&utm_medium=referral"><img alt="co-maintainer on AlternativeTo" src="https://img.shields.io/badge/listed%20on-AlternativeTo-0a84ff?logo=alternativeto&logoColor=white"></a>
+</p>
 
 ![co-maintainer](docs/assets/readme/splash.png)
 
