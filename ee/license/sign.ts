@@ -24,9 +24,11 @@ import {
 } from "node:crypto";
 import {
   appendFileSync,
+  closeSync,
   existsSync,
   lstatSync,
-  readFileSync,
+  openSync,
+  readSync,
   readlinkSync,
   realpathSync,
   rmSync,
@@ -183,6 +185,27 @@ export function canonicalPath(path: string, depth = 0): string {
   return join(realpathSync(dirname(resolve(path))), basename(path));
 }
 
+/** Reads a regular file as text, and throws when it is not a regular file or
+ * holds more than `maxBytes`. Never buffers more than `maxBytes` plus one
+ * byte: a size reported by the file system (0 for /dev/zero) is not trusted. */
+export function readBounded(path: string, maxBytes: number): string {
+  if (!statSync(path).isFile()) throw new Error("not a regular file");
+  const fd = openSync(path, "r");
+  try {
+    const buffer = Buffer.alloc(maxBytes + 1);
+    let total = 0;
+    while (total < buffer.length) {
+      const n = readSync(fd, buffer, total, buffer.length - total, null);
+      if (n === 0) break;
+      total += n;
+    }
+    if (total > maxBytes) throw new Error("the file is too large to read");
+    return buffer.subarray(0, total).toString("utf8");
+  } finally {
+    closeSync(fd);
+  }
+}
+
 /** The most a ledger file may hold. A ledger has one line per license, so
  * this is far more than it will ever need, and signing never reads more. */
 export const MAX_LEDGER_BYTES = 5_000_000;
@@ -308,9 +331,9 @@ function main(): void {
     }
     let privatePem: string;
     try {
-      // A PEM key is a few hundred bytes: refuse a large file before reading it.
-      if (statSync(keyPath).size > MAX_KEY_BYTES) throw new Error("size");
-      privatePem = readFileSync(keyPath, "utf8");
+      // A PEM key is a few hundred bytes: only a regular file up to the limit
+      // is read.
+      privatePem = readBounded(keyPath, MAX_KEY_BYTES);
     } catch {
       throw new Error("cannot read the key file");
     }
@@ -343,16 +366,10 @@ function main(): void {
     let entry: LedgerEntry;
     let head: string;
     try {
-      // The size is checked before the file is read, so a huge file is never
-      // buffered.
-      if (
-        existsSync(ledgerPath) &&
-        statSync(ledgerPath).size > MAX_LEDGER_BYTES
-      ) {
-        throw new Error("the ledger file is too large to read");
-      }
+      // Only a regular file up to the limit is read, and never more than the
+      // limit is buffered, whatever size the file says it has.
       const ledgerText = existsSync(ledgerPath)
-        ? readFileSync(ledgerPath, "utf8")
+        ? readBounded(ledgerPath, MAX_LEDGER_BYTES)
         : "";
       const expectedHead = args.get("head");
       const signed = signLicense(privatePem, input);

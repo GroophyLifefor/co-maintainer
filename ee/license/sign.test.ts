@@ -16,6 +16,7 @@ import { verifyLicenseFile } from "./format.ts";
 import {
   appendLedger,
   canonicalPath,
+  readBounded,
   readLedger,
   signLicense,
   type SignInput,
@@ -136,6 +137,23 @@ test("a ledger has one name however it is spelled, also before it exists", () =>
       canonicalPath(join(dir, "sub", "..", "ledger.jsonl")),
       canonicalPath(real),
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a file is read with a bound, whatever size the file system reports", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sign-bound-"));
+  try {
+    const small = join(dir, "small.txt");
+    writeFileSync(small, "abc");
+    assert.equal(readBounded(small, 3), "abc");
+    assert.throws(() => readBounded(small, 2), /too large/);
+    // A folder and, where there is one, /dev/zero are not regular files.
+    assert.throws(() => readBounded(dir, 10), /not a regular file/);
+    if (existsSync("/dev/zero")) {
+      assert.throws(() => readBounded("/dev/zero", 10), /not a regular file/);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
