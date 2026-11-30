@@ -28,6 +28,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  truncateSync,
   writeFileSync,
 } from "node:fs";
 import { resolve } from "node:path";
@@ -324,13 +325,22 @@ function main(): void {
       entry = next.entry;
       head = next.head;
       writeFileSync(outPath, fileText, { flag: "wx" });
+      const lengthBefore = existsSync(ledgerPath)
+        ? statSync(ledgerPath).size
+        : 0;
       try {
         const separator =
           ledgerText !== "" && !ledgerText.endsWith("\n") ? "\n" : "";
         appendFileSync(ledgerPath, `${separator}${next.line}\n`);
       } catch {
-        // A license that is not in the ledger must not stay on disk.
+        // A license that is not in the ledger must not stay on disk, and a
+        // line written in part must not stay in the ledger.
         rmSync(outPath, { force: true });
+        try {
+          if (existsSync(ledgerPath)) truncateSync(ledgerPath, lengthBefore);
+        } catch {
+          // Nothing more can be done: the next run will say where it breaks.
+        }
         throw new Error("the ledger could not be written, nothing was kept");
       }
     } finally {
