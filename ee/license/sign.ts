@@ -294,33 +294,40 @@ function main(): void {
     };
     const id = args.get("id");
     if (id) input.id = id;
-    const ledgerText = existsSync(ledgerPath)
-      ? readFileSync(ledgerPath, "utf8")
-      : "";
-    const { text, payload } = signLicense(privatePem, input);
-    // The file is written with a trailing newline, and the ledger records the
-    // hash of the file as it is on disk.
-    const fileText = `${text}\n`;
-    const { line, entry, head } = appendLedger(
-      ledgerText,
-      payload,
-      fileText,
-      args.get("head"),
-    );
-    // One run at a time: two runs reading the same last line would both
-    // append a line that follows it.
+    // One run at a time, from before the ledger is read to after the append:
+    // two runs reading the same last line would both build a line that
+    // follows it.
     const lockPath = `${ledgerPath}.lock`;
     try {
       writeFileSync(lockPath, String(process.pid), { flag: "wx" });
     } catch {
       throw new Error(`another run holds ${lockPath}, or it was left behind`);
     }
+    let payload: LicensePayload;
+    let entry: LedgerEntry;
+    let head: string;
     try {
+      const ledgerText = existsSync(ledgerPath)
+        ? readFileSync(ledgerPath, "utf8")
+        : "";
+      const signed = signLicense(privatePem, input);
+      payload = signed.payload;
+      // The file is written with a trailing newline, and the ledger records
+      // the hash of the file as it is on disk.
+      const fileText = `${signed.text}\n`;
+      const next = appendLedger(
+        ledgerText,
+        payload,
+        fileText,
+        args.get("head"),
+      );
+      entry = next.entry;
+      head = next.head;
       writeFileSync(outPath, fileText, { flag: "wx" });
       try {
         const separator =
           ledgerText !== "" && !ledgerText.endsWith("\n") ? "\n" : "";
-        appendFileSync(ledgerPath, `${separator}${line}\n`);
+        appendFileSync(ledgerPath, `${separator}${next.line}\n`);
       } catch {
         // A license that is not in the ledger must not stay on disk.
         rmSync(outPath, { force: true });
