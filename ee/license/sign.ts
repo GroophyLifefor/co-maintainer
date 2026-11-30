@@ -20,7 +20,12 @@ import {
   sign,
   randomUUID,
 } from "node:crypto";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   LICENSE_PREFIX,
@@ -105,7 +110,10 @@ export function signLicense(
       throw new Error(`${name} must be a UTC time like 2027-01-31T00:00:00Z`);
     }
   }
-  if ((parseUtc(input.expiresAt) as number) < (parseUtc(input.notBefore) as number)) {
+  if (
+    (parseUtc(input.expiresAt) as number) <
+    (parseUtc(input.notBefore) as number)
+  ) {
     throw new Error("expires_at is before not_before");
   }
   if (!Number.isInteger(input.seats) || input.seats < 0) {
