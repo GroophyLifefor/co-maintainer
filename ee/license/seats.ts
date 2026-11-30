@@ -33,6 +33,10 @@ export const CHAIN_START = "0".repeat(64);
 export const DEFAULT_PERIOD_DAYS = 90;
 const MEMBER_ASSOCIATIONS = ["OWNER", "MEMBER", "COLLABORATOR"];
 const DAY_MS = 86_400_000;
+/** The latest time a JavaScript Date can hold. */
+const MAX_DATE_MS = 8_640_000_000_000_000;
+/** A counting period of a hundred years is already no period at all. */
+const MAX_PERIOD_DAYS = 36_500;
 
 const sha256 = (text: string): string =>
   createHash("sha256").update(text).digest("hex");
@@ -109,10 +113,19 @@ export function countSeats(
   now: number,
   periodDays = DEFAULT_PERIOD_DAYS,
 ): string[] {
-  // NaN makes every date comparison false, which would count every event.
-  if (!Number.isFinite(now)) throw new Error("now must be a real time");
-  if (!Number.isFinite(periodDays) || periodDays <= 0) {
-    throw new Error("the period must be a positive number of days");
+  // NaN or an out of range number makes every date comparison false or true
+  // for every event, which would count none or all of them.
+  if (!Number.isFinite(now) || Math.abs(now) > MAX_DATE_MS) {
+    throw new Error("now must be a real time");
+  }
+  if (
+    !Number.isFinite(periodDays) ||
+    periodDays <= 0 ||
+    periodDays > MAX_PERIOD_DAYS
+  ) {
+    throw new Error(
+      `the period must be a positive number of days, at most ${MAX_PERIOD_DAYS}`,
+    );
   }
   const since = now - periodDays * DAY_MS;
   const seats = new Set<string>();

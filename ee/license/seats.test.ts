@@ -102,6 +102,9 @@ test("a time or period that is not a real number is refused, never counted as ev
   assert.throws(() => countSeats(events, Number.NaN), /real time/);
   assert.throws(() => countSeats(events, NOW, Number.NaN), /positive number/);
   assert.throws(() => countSeats(events, NOW, 0), /positive number/);
+  assert.throws(() => countSeats(events, Number.MAX_VALUE), /real time/);
+  assert.throws(() => countSeats(events, NOW, 1e300), /positive number/);
+  assert.throws(() => countSeats(events, NOW, 36_501), /positive number/);
   assert.throws(() => usageReport(build(sample), Number.NaN), /real time/);
 });
 
