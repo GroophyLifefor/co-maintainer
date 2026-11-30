@@ -1,0 +1,261 @@
+/** Signs a license file and records it in the license ledger. Meant to be run
+ * on the machine that holds the private key, never on a server. The product
+ * itself only verifies (see `format.ts`).
+ *
+ *   node ee/license/sign.ts --key PRIVATE.pem --kid k-1 --kind enterprise \
+ *     --customer-id acme --customer-name "Acme Inc" --install-id INSTALL_ID \
+ *     --seats 40 --modules sso,rbac --not-before 2027-01-01T00:00:00Z \
+ *     --expires 2028-01-01T00:00:00Z --out acme.license --ledger ledger.jsonl
+ *
+ * It reads the private key file and writes the license file and one ledger
+ * line. The private key is never printed, copied or put in an error message.
+ * The file is checked with the matching public key before anything is
+ * written. The ledger is append-only, one JSON line per license, each line
+ * carrying the hash of the line before it, so an edited or removed line shows.
+ * No price, discount or payment plan goes into the file or the ledger. */
+import {
+  createHash,
+  createPrivateKey,
+  createPublicKey,
+  sign,
+  randomUUID,
+} from "node:crypto";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import {
+  LICENSE_PREFIX,
+  LICENSE_VERSION,
+  parseUtc,
+  verifyLicenseFile,
+  type LicenseKind,
+  type LicensePayload,
+} from "./format.ts";
+
+export type SignInput = {
+  kid: string;
+  kind: LicenseKind;
+  customerId: string;
+  customerName: string;
+  installId: string;
+  seats: number;
+  modules: string[];
+  notBefore: string;
+  expiresAt: string;
+  /** Defaults to a new random id. */
+  id?: string;
+  /** Defaults to now. */
+  issuedAt?: string;
+};
+
+export type LedgerEntry = {
+  n: number;
+  id: string;
+  kid: string;
+  kind: LicenseKind;
+  customer_id: string;
+  customer_name: string;
+  install_id: string;
+  seats: number;
+  modules: string[];
+  issued_at: string;
+  not_before: string;
+  expires_at: string;
+  /** SHA-256 of the license file text. */
+  file_sha256: string;
+  /** SHA-256 of the previous ledger line, or 64 zeros for the first. */
+  prev: string;
+};
+
+export const LEDGER_START = "0".repeat(64);
+
+const sha256 = (text: string): string =>
+  createHash("sha256").update(text).digest("hex");
+
+function utcNow(): string {
+  return new Date().toISOString().slice(0, 19) + "Z";
+}
+
+function privateKeyFrom(pem: string) {
+  try {
+    const key = createPrivateKey(pem);
+    if (key.asymmetricKeyType !== "ed25519") throw new Error("type");
+    return key;
+  } catch {
+    // The reason is not passed on: it could quote the file.
+    throw new Error(
+      "the file is not an unencrypted Ed25519 private key in PEM form",
+    );
+  }
+}
+
+/** The license file text for the input, checked against the key's own public
+ * half before it is returned. */
+export function signLicense(
+  privatePem: string,
+  input: SignInput,
+): { text: string; payload: LicensePayload } {
+  const key = privateKeyFrom(privatePem);
+  const issuedAt = input.issuedAt ?? utcNow();
+  for (const [name, value] of [
+    ["issued_at", issuedAt],
+    ["not_before", input.notBefore],
+    ["expires_at", input.expiresAt],
+  ] as const) {
+    if (parseUtc(value) === undefined) {
+      throw new Error(`${name} must be a UTC time like 2027-01-31T00:00:00Z`);
+    }
+  }
+  if ((parseUtc(input.expiresAt) as number) < (parseUtc(input.notBefore) as number)) {
+    throw new Error("expires_at is before not_before");
+  }
+  if (!Number.isInteger(input.seats) || input.seats < 0) {
+    throw new Error("seats must be a whole number, 0 or more");
+  }
+  const payload: LicensePayload = {
+    v: LICENSE_VERSION,
+    id: input.id ?? randomUUID(),
+    kid: input.kid,
+    kind: input.kind,
+    customer: { id: input.customerId, name: input.customerName },
+    install_id: input.installId,
+    seats: input.seats,
+    modules: [...new Set(input.modules)],
+    issued_at: issuedAt,
+    not_before: input.notBefore,
+    expires_at: input.expiresAt,
+  };
+  const bytes = Buffer.from(JSON.stringify(payload), "utf8");
+  const signature = sign(
+    null,
+    Buffer.concat([Buffer.from(LICENSE_PREFIX, "utf8"), bytes]),
+    key,
+  );
+  const text = `${bytes.toString("base64url")}.${signature.toString("base64url")}`;
+  const publicPem = String(
+    createPublicKey(key).export({ type: "spki", format: "pem" }),
+  );
+  const checked = verifyLicenseFile(text, { [input.kid]: publicPem });
+  if (!checked.ok) {
+    throw new Error(
+      `the signed file does not verify: ${checked.reason}${checked.detail ? ` (${checked.detail})` : ""}`,
+    );
+  }
+  return { text, payload: checked.payload };
+}
+
+/** Reads a ledger file's lines and checks the chain. Returns the entries, or
+ * throws with the line number where the chain breaks. */
+export function readLedger(text: string): LedgerEntry[] {
+  const lines = text.split("\n").filter((line) => line !== "");
+  const entries: LedgerEntry[] = [];
+  let prev = LEDGER_START;
+  lines.forEach((line, index) => {
+    let entry: LedgerEntry;
+    try {
+      entry = JSON.parse(line) as LedgerEntry;
+    } catch {
+      throw new Error(`ledger line ${index + 1} is not JSON`);
+    }
+    if (entry.prev !== prev || entry.n !== index + 1) {
+      throw new Error(`ledger chain breaks at line ${index + 1}`);
+    }
+    prev = sha256(line);
+    entries.push(entry);
+  });
+  return entries;
+}
+
+/** The next ledger line for a signed license, and the ledger text with it. */
+export function appendLedger(
+  ledgerText: string,
+  payload: LicensePayload,
+  fileText: string,
+): { line: string; entry: LedgerEntry } {
+  const entries = readLedger(ledgerText);
+  if (entries.some((entry) => entry.id === payload.id)) {
+    throw new Error(`license id ${payload.id} is already in the ledger`);
+  }
+  const lines = ledgerText.split("\n").filter((line) => line !== "");
+  const last = lines[lines.length - 1];
+  const entry: LedgerEntry = {
+    n: entries.length + 1,
+    id: payload.id,
+    kid: payload.kid,
+    kind: payload.kind,
+    customer_id: payload.customer.id,
+    customer_name: payload.customer.name,
+    install_id: payload.install_id,
+    seats: payload.seats,
+    modules: payload.modules,
+    issued_at: payload.issued_at,
+    not_before: payload.not_before,
+    expires_at: payload.expires_at,
+    file_sha256: sha256(fileText),
+    prev: last === undefined ? LEDGER_START : sha256(last),
+  };
+  return { line: JSON.stringify(entry), entry };
+}
+
+function parseArgs(argv: string[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (let i = 0; i < argv.length; i += 2) {
+    const name = argv[i];
+    const value = argv[i + 1];
+    if (!name?.startsWith("--") || value === undefined) {
+      throw new Error(`bad argument near ${name ?? "the end"}`);
+    }
+    map.set(name.slice(2), value);
+  }
+  return map;
+}
+
+function main(): void {
+  try {
+    const args = parseArgs(process.argv.slice(2));
+    const need = (name: string): string => {
+      const value = args.get(name);
+      if (!value) throw new Error(`--${name} is required`);
+      return value;
+    };
+    const kind = need("kind");
+    if (!["enterprise", "trial", "staging"].includes(kind)) {
+      throw new Error("--kind is enterprise, trial or staging");
+    }
+    let privatePem: string;
+    try {
+      privatePem = readFileSync(need("key"), "utf8");
+    } catch {
+      throw new Error("cannot read the key file");
+    }
+    const outPath = need("out");
+    const ledgerPath = need("ledger");
+    if (existsSync(outPath)) throw new Error(`${outPath} already exists`);
+    const input: SignInput = {
+      kid: need("kid"),
+      kind: kind as LicenseKind,
+      customerId: need("customer-id"),
+      customerName: need("customer-name"),
+      installId: need("install-id"),
+      seats: Number(need("seats")),
+      modules: (args.get("modules") ?? "").split(",").filter((m) => m !== ""),
+      notBefore: need("not-before"),
+      expiresAt: need("expires"),
+    };
+    const id = args.get("id");
+    if (id) input.id = id;
+    const ledgerText = existsSync(ledgerPath)
+      ? readFileSync(ledgerPath, "utf8")
+      : "";
+    const { text, payload } = signLicense(privatePem, input);
+    const { line } = appendLedger(ledgerText, payload, text);
+    writeFileSync(outPath, `${text}\n`, { flag: "wx" });
+    appendFileSync(ledgerPath, `${line}\n`);
+    console.log(`license ${payload.id} written to ${outPath}`);
+    console.log(`ledger line ${JSON.parse(line).n} added to ${ledgerPath}`);
+  } catch (error) {
+    console.error((error as Error).message);
+    process.exitCode = 1;
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();
