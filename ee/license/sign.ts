@@ -11,7 +11,9 @@
  * line. The private key is never printed, copied or put in an error message.
  * The file is checked with the matching public key before anything is
  * written. The ledger is append-only, one JSON line per license, each line
- * carrying the hash of the line before it, so an edited or removed line shows.
+ * carrying the hash of the line before it, so an edited or removed line shows
+ * as long as a line follows it. The last line is covered by the head the
+ * command prints: keep it elsewhere and pass it back as `--head`.
  * No price, discount or payment plan goes into the file or the ledger. */
 import {
   createHash,
@@ -24,6 +26,7 @@ import {
   appendFileSync,
   existsSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -151,9 +154,25 @@ export function signLicense(
   return { text, payload: checked.payload };
 }
 
-/** Reads a ledger file's lines and checks the chain. Returns the entries, or
- * throws with the line number where the chain breaks. */
-export function readLedger(text: string): LedgerEntry[] {
+/** The most a ledger file may hold. A ledger has one line per license, so
+ * this is far more than it will ever need, and signing never reads more. */
+export const MAX_LEDGER_BYTES = 5_000_000;
+
+/** Reads a ledger file's lines and checks the chain. Throws with the line
+ * number where the chain breaks. Returns the entries and the hash of the last
+ * line (the head).
+ *
+ * A chain only shows an edit that has a line after it. The last line has none,
+ * so edits or removals at the tail pass unless the head is kept somewhere else:
+ * the command prints the new head after every license, and `expectedHead` is
+ * that value from the last run. */
+export function readLedger(
+  text: string,
+  expectedHead?: string,
+): { entries: LedgerEntry[]; head: string } {
+  if (text.length > MAX_LEDGER_BYTES) {
+    throw new Error("the ledger file is too large to read");
+  }
   const lines = text.split("\n").filter((line) => line !== "");
   const entries: LedgerEntry[] = [];
   let prev = LEDGER_START;
@@ -170,7 +189,12 @@ export function readLedger(text: string): LedgerEntry[] {
     prev = sha256(line);
     entries.push(entry);
   });
-  return entries;
+  if (expectedHead !== undefined && expectedHead !== prev) {
+    throw new Error(
+      "the ledger does not end where it did last time (a line was edited or removed at the end)",
+    );
+  }
+  return { entries, head: prev };
 }
 
 /** The next ledger line for a signed license, and the ledger text with it. */
@@ -178,8 +202,9 @@ export function appendLedger(
   ledgerText: string,
   payload: LicensePayload,
   fileText: string,
-): { line: string; entry: LedgerEntry } {
-  const entries = readLedger(ledgerText);
+  expectedHead?: string,
+): { line: string; entry: LedgerEntry; head: string } {
+  const { entries } = readLedger(ledgerText, expectedHead);
   if (entries.some((entry) => entry.id === payload.id)) {
     throw new Error(`license id ${payload.id} is already in the ledger`);
   }
@@ -201,7 +226,8 @@ export function appendLedger(
     file_sha256: sha256(fileText),
     prev: last === undefined ? LEDGER_START : sha256(last),
   };
-  return { line: JSON.stringify(entry), entry };
+  const line = JSON.stringify(entry);
+  return { line, entry, head: sha256(line) };
 }
 
 function parseArgs(argv: string[]): Map<string, string> {
@@ -255,11 +281,40 @@ function main(): void {
       ? readFileSync(ledgerPath, "utf8")
       : "";
     const { text, payload } = signLicense(privatePem, input);
-    const { line } = appendLedger(ledgerText, payload, text);
-    writeFileSync(outPath, `${text}\n`, { flag: "wx" });
-    appendFileSync(ledgerPath, `${line}\n`);
+    const { line, entry, head } = appendLedger(
+      ledgerText,
+      payload,
+      text,
+      args.get("head"),
+    );
+    // One run at a time: two runs reading the same last line would both
+    // append a line that follows it.
+    const lockPath = `${ledgerPath}.lock`;
+    try {
+      writeFileSync(lockPath, String(process.pid), { flag: "wx" });
+    } catch {
+      throw new Error(`another run holds ${lockPath}, or it was left behind`);
+    }
+    try {
+      writeFileSync(outPath, `${text}\n`, { flag: "wx" });
+      try {
+        const separator =
+          ledgerText !== "" && !ledgerText.endsWith("\n") ? "\n" : "";
+        appendFileSync(ledgerPath, `${separator}${line}\n`);
+      } catch {
+        // A license that is not in the ledger must not stay on disk.
+        rmSync(outPath, { force: true });
+        throw new Error("the ledger could not be written, nothing was kept");
+      }
+    } finally {
+      rmSync(lockPath, { force: true });
+    }
     console.log(`license ${payload.id} written to ${outPath}`);
-    console.log(`ledger line ${JSON.parse(line).n} added to ${ledgerPath}`);
+    console.log(`ledger line ${entry.n} added to ${ledgerPath}`);
+    console.log(`ledger head: ${head}`);
+    console.log(
+      "Keep the head somewhere other than the ledger and pass it as --head next time.",
+    );
   } catch (error) {
     console.error((error as Error).message);
     process.exitCode = 1;

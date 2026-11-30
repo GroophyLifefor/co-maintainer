@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync, createPublicKey } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -75,12 +81,21 @@ test("the ledger chains lines, refuses a repeated id and shows an edited line", 
     });
     ledger += `${appendLedger(ledger, payload, text).line}\n`;
   }
-  assert.equal(readLedger(ledger).length, 3);
+  assert.equal(readLedger(ledger).entries.length, 3);
   const again = signLicense(privatePem, { ...input, id: "lic-1" });
   assert.throws(
     () => appendLedger(ledger, again.payload, again.text),
     /already in the ledger/,
   );
+  const head = readLedger(ledger).head;
+  // The last line has no line after it: only the head kept elsewhere shows it.
+  const lines = ledger.split("\n").filter((l) => l !== "");
+  const tailEdited = `${lines.slice(0, 2).join("\n")}\n${lines[2]!.replace('"seats":40', '"seats":9')}\n`;
+  const tailRemoved = `${lines.slice(0, 2).join("\n")}\n`;
+  assert.equal(readLedger(tailEdited).entries.length, 3);
+  assert.throws(() => readLedger(tailEdited, head), /does not end where/);
+  assert.throws(() => readLedger(tailRemoved, head), /does not end where/);
+  assert.equal(readLedger(ledger, head).entries.length, 3);
   const edited = ledger.replace('"seats":40', '"seats":400');
   assert.throws(() => readLedger(edited), /chain breaks at line 2/);
   const removed = ledger
@@ -92,46 +107,84 @@ test("the ledger chains lines, refuses a repeated id and shows an edited line", 
 
 test("the command writes the file and one ledger line, and never prints the key", () => {
   const dir = mkdtempSync(join(tmpdir(), "sign-"));
-  const keyFile = join(dir, "private.pem");
-  writeFileSync(keyFile, privatePem);
-  const out = join(dir, "acme.license");
-  const ledger = join(dir, "ledger.jsonl");
-  const args = [
-    "ee/license/sign.ts",
-    "--key",
-    keyFile,
-    "--kid",
-    "k-test",
-    "--kind",
-    "enterprise",
-    "--customer-id",
-    "acme",
-    "--customer-name",
-    "Acme Inc",
-    "--install-id",
-    "install-1",
-    "--seats",
-    "40",
-    "--modules",
-    "sso,rbac",
-    "--not-before",
-    "2027-01-01T00:00:00Z",
-    "--expires",
-    "2028-01-01T00:00:00Z",
-    "--out",
-    out,
-    "--ledger",
-    ledger,
-  ];
-  const stdout = execFileSync("node", args, { encoding: "utf8" });
-  assert.match(stdout, /ledger line 1/);
-  assert.equal(stdout.includes("PRIVATE"), false);
-  const file = readFileSync(out, "utf8");
-  assert.equal(verifyLicenseFile(file, { "k-test": publicPem }).ok, true);
-  assert.equal(readLedger(readFileSync(ledger, "utf8")).length, 1);
-  // Running it again must not overwrite the file or touch the ledger.
-  const second = spawnSync("node", args, { encoding: "utf8" });
-  assert.equal(second.status, 1);
-  assert.match(second.stderr, /already exists/);
-  assert.equal(readLedger(readFileSync(ledger, "utf8")).length, 1);
+  try {
+    const keyFile = join(dir, "private.pem");
+    writeFileSync(keyFile, privatePem);
+    const out = join(dir, "acme.license");
+    const ledger = join(dir, "ledger.jsonl");
+    const args = [
+      "ee/license/sign.ts",
+      "--key",
+      keyFile,
+      "--kid",
+      "k-test",
+      "--kind",
+      "enterprise",
+      "--customer-id",
+      "acme",
+      "--customer-name",
+      "Acme Inc",
+      "--install-id",
+      "install-1",
+      "--seats",
+      "40",
+      "--modules",
+      "sso,rbac",
+      "--not-before",
+      "2027-01-01T00:00:00Z",
+      "--expires",
+      "2028-01-01T00:00:00Z",
+      "--out",
+      out,
+      "--ledger",
+      ledger,
+    ];
+    const stdout = execFileSync("node", args, { encoding: "utf8" });
+    assert.match(stdout, /ledger line 1/);
+    assert.equal(stdout.includes("PRIVATE"), false);
+    const file = readFileSync(out, "utf8");
+    assert.equal(verifyLicenseFile(file, { "k-test": publicPem }).ok, true);
+    assert.equal(readLedger(readFileSync(ledger, "utf8")).entries.length, 1);
+    // Running it again must not overwrite the file or touch the ledger.
+    const second = spawnSync("node", args, { encoding: "utf8" });
+    assert.equal(second.status, 1);
+    assert.match(second.stderr, /already exists/);
+    assert.equal(readLedger(readFileSync(ledger, "utf8")).entries.length, 1);
+
+    // A ledger whose last line has no newline still gets a new line, not a join.
+    const bare = readFileSync(ledger, "utf8").trimEnd();
+    writeFileSync(ledger, bare);
+    const out2 = join(dir, "acme2.license");
+    const args2 = [...args];
+    args2[args2.indexOf(out)] = out2;
+    const head = JSON.parse(
+      execFileSync("node", args2, { encoding: "utf8" })
+        .split("\n")[2]!
+        .replace("ledger head: ", '"') + '"',
+    ) as string;
+    assert.equal(readLedger(readFileSync(ledger, "utf8")).entries.length, 2);
+    // A left-behind lock stops the run and leaves file and ledger alone.
+    writeFileSync(`${ledger}.lock`, "1");
+    const out3 = join(dir, "acme3.license");
+    const args3 = [...args];
+    args3[args3.indexOf(out)] = out3;
+    const locked = spawnSync("node", args3, { encoding: "utf8" });
+    assert.equal(locked.status, 1);
+    assert.match(locked.stderr, /holds/);
+    assert.equal(existsSync(out3), false);
+    rmSync(`${ledger}.lock`);
+    // A head that is not the real last line stops the run.
+    const wrong = spawnSync("node", [...args3, "--head", "0".repeat(64)], {
+      encoding: "utf8",
+    });
+    assert.equal(wrong.status, 1);
+    assert.match(wrong.stderr, /does not end where/);
+    assert.equal(existsSync(out3), false);
+    const right = spawnSync("node", [...args3, "--head", head], {
+      encoding: "utf8",
+    });
+    assert.equal(right.status, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
