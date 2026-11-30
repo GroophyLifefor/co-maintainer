@@ -26,6 +26,7 @@ import {
   appendFileSync,
   existsSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   truncateSync,
@@ -214,7 +215,7 @@ export function appendLedger(
   // lines is only appended to against the head kept outside it.
   if (entries.length > 0 && expectedHead === undefined) {
     throw new Error(
-      "the ledger already holds licenses: pass the head the last run printed (--head HASH or --head-file FILE)",
+      "the ledger already holds licenses: pass the head the last run printed (--head HASH)",
     );
   }
   if (entries.some((entry) => entry.id === payload.id)) {
@@ -305,7 +306,9 @@ function main(): void {
     // One run at a time, from before the ledger is read to after the append:
     // two runs reading the same last line would both build a line that
     // follows it.
-    const lockPath = `${ledgerPath}.lock`;
+    // The lock is named after the real file, so a symlink to the ledger and
+    // the ledger itself take the same lock.
+    const lockPath = `${existsSync(ledgerPath) ? realpathSync(ledgerPath) : ledgerPath}.lock`;
     try {
       writeFileSync(lockPath, String(process.pid), { flag: "wx" });
     } catch {
@@ -326,12 +329,7 @@ function main(): void {
       const ledgerText = existsSync(ledgerPath)
         ? readFileSync(ledgerPath, "utf8")
         : "";
-      const headFile = args.get("head-file");
-      const expectedHead =
-        args.get("head") ??
-        (headFile !== undefined && existsSync(headFile)
-          ? readFileSync(headFile, "utf8").trim()
-          : undefined);
+      const expectedHead = args.get("head");
       const signed = signLicense(privatePem, input);
       payload = signed.payload;
       // The file is written with a trailing newline, and the ledger records
@@ -347,7 +345,12 @@ function main(): void {
       try {
         const separator =
           ledgerText !== "" && !ledgerText.endsWith("\n") ? "\n" : "";
-        appendFileSync(ledgerPath, `${separator}${next.line}\n`);
+        const added = `${separator}${next.line}\n`;
+        // A ledger the next run could not read would stop all signing.
+        if (lengthBefore + Buffer.byteLength(added) > MAX_LEDGER_BYTES) {
+          throw new Error("size");
+        }
+        appendFileSync(ledgerPath, added);
       } catch {
         // A license that is not in the ledger must not stay on disk, and a
         // line written in part must not stay in the ledger.
@@ -359,7 +362,6 @@ function main(): void {
         }
         throw new Error("the ledger could not be written, nothing was kept");
       }
-      if (headFile !== undefined) writeFileSync(headFile, `${head}\n`);
     } finally {
       rmSync(lockPath, { force: true });
     }
@@ -367,7 +369,7 @@ function main(): void {
     console.log(`ledger line ${entry.n} added to ${ledgerPath}`);
     console.log(`ledger head: ${head}`);
     console.log(
-      "Keep the head somewhere other than the ledger: the next run needs it (--head HASH, or --head-file FILE, which this run also updates).",
+      "Keep the head somewhere other than the ledger: the next run needs it (--head HASH).",
     );
   } catch (error) {
     console.error((error as Error).message);

@@ -121,7 +121,6 @@ test("the command writes the file and one ledger line, and never prints the key"
     writeFileSync(keyFile, privatePem);
     const out = join(dir, "acme.license");
     const ledger = join(dir, "ledger.jsonl");
-    const headFile = join(dir, "head.txt");
     const args = [
       "ee/license/sign.ts",
       "--key",
@@ -148,11 +147,10 @@ test("the command writes the file and one ledger line, and never prints the key"
       out,
       "--ledger",
       ledger,
-      "--head-file",
-      headFile,
     ];
     const stdout = execFileSync("node", args, { encoding: "utf8" });
     assert.match(stdout, /ledger line 1/);
+    const head1 = /ledger head: ([0-9a-f]{64})/.exec(stdout)![1]!;
     assert.equal(stdout.includes("PRIVATE"), false);
     const file = readFileSync(out, "utf8");
     assert.equal(verifyLicenseFile(file, { "k-test": publicPem }).ok, true);
@@ -190,13 +188,14 @@ test("the command writes the file and one ledger line, and never prints the key"
     const out2 = join(dir, "acme2.license");
     const args2 = [...args];
     args2[args2.indexOf(out)] = out2;
-    execFileSync("node", args2, { encoding: "utf8" });
-    const head = readFileSync(headFile, "utf8").trim();
+    const stdout2 = execFileSync("node", [...args2, "--head", head1], {
+      encoding: "utf8",
+    });
+    const head = /ledger head: ([0-9a-f]{64})/.exec(stdout2)![1]!;
     assert.equal(readLedger(readFileSync(ledger, "utf8")).entries.length, 2);
     // Without the kept head a ledger that already holds licenses is not
     // appended to.
     const noHead = [...args2];
-    noHead.splice(noHead.indexOf("--head-file"), 2);
     noHead[noHead.indexOf(out2)] = join(dir, "acme-nohead.license");
     const refused = spawnSync("node", noHead, { encoding: "utf8" });
     assert.equal(refused.status, 1);
