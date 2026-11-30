@@ -85,7 +85,9 @@ test("an edit or removal at the end shows only against the head kept elsewhere",
 
 test("the usage report quotes the count, hashes and chain head, and refuses a broken log", () => {
   const lines = build(sample);
-  const report = usageReport(lines, NOW);
+  const kept = readChain(lines).head;
+  assert.throws(() => usageReport(lines, NOW), /needs the chain head/);
+  const report = usageReport(lines, NOW, 90, kept);
   assert.equal(report.seats, 2);
   assert.equal(report.seat_hashes.length, 2);
   assert.equal(report.events, sample.length);
@@ -94,7 +96,7 @@ test("the usage report quotes the count, hashes and chain head, and refuses a br
   assert.equal(report.chain_head, readChain(lines).head);
   const broken = [...lines];
   broken[0] = broken[0]!.replace('"Ann"', '"Eve"');
-  assert.throws(() => usageReport(broken, NOW), /breaks at line 2/);
+  assert.throws(() => usageReport(broken, NOW, 90, kept), /breaks at line 2/);
 });
 
 test("a time or period that is not a real number is refused, never counted as everything", () => {
@@ -105,7 +107,11 @@ test("a time or period that is not a real number is refused, never counted as ev
   assert.throws(() => countSeats(events, Number.MAX_VALUE), /real time/);
   assert.throws(() => countSeats(events, NOW, 1e300), /positive number/);
   assert.throws(() => countSeats(events, NOW, 36_501), /positive number/);
-  assert.throws(() => usageReport(build(sample), Number.NaN), /real time/);
+  const keptHead = readChain(build(sample)).head;
+  assert.throws(
+    () => usageReport(build(sample), Number.NaN, 90, keptHead),
+    /real time/,
+  );
 });
 
 test("a time that is not UTC is refused when an event is written", () => {

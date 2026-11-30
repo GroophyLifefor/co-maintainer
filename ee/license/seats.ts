@@ -164,6 +164,13 @@ export function usageReport(
   periodDays = DEFAULT_PERIOD_DAYS,
   expectedHead?: string,
 ): UsageReport {
+  // The last event commits to nothing after it, so a report is only made for
+  // a log that holds events against the head kept outside the log.
+  if (lines.length > 0 && expectedHead === undefined) {
+    throw new Error(
+      "a usage report needs the chain head kept from the last event or report",
+    );
+  }
   const { events, head } = readChain(lines, expectedHead);
   const seats = countSeats(events, now, periodDays);
   return {
