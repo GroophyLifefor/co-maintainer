@@ -6,6 +6,10 @@ import { audit } from "../../services/audit.ts";
 import { bindLicense, readLicenseState } from "../../../ee/license/bind.ts";
 import { describeReduction } from "../../../ee/license/reduction.ts";
 import type { PublicKeys } from "../../../ee/license/format.ts";
+import {
+  readEeNote,
+  type EeManifestSource,
+} from "../../../ee/license/ee_check.ts";
 import { licenseView } from "../../../ee/license/view.ts";
 
 /** The most a pasted file may hold. A real file is a few hundred bytes. */
@@ -28,14 +32,14 @@ export async function handleLicenseRoute(
   url: URL,
   keys?: PublicKeys,
   now: () => number = Date.now,
+  ee?: EeManifestSource,
 ): Promise<Response> {
   if (url.pathname !== "/api/license") {
     return errorResponse(404, "not_found", `no route for ${url.pathname}`);
   }
   if (request.method === "GET") {
-    return Response.json(
-      licenseView(readLicenseState(getAppDb(), now(), keys)),
-    );
+    const state = readLicenseState(getAppDb(), now(), keys);
+    return Response.json(licenseView(state, readEeNote(state, ee)));
   }
   if (request.method !== "POST") {
     return errorResponse(405, "method_not_allowed", "use GET or POST");
@@ -77,5 +81,5 @@ export async function handleLicenseRoute(
       })),
     },
   );
-  return Response.json(licenseView(result.state));
+  return Response.json(licenseView(result.state, readEeNote(result.state, ee)));
 }

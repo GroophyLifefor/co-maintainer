@@ -5,6 +5,7 @@ import {
   appPrivateKeyFileMissing,
 } from "../../config.ts";
 import type { UserConfig } from "../../config.ts";
+import { auditEeNote } from "../../services/ee_note.ts";
 import { startLicenseCheck } from "../../../ee/license/bind.ts";
 import {
   appDbPath,
@@ -377,6 +378,9 @@ function startLicenseChecks(): { stop(): void } {
     onState: (state) => {
       if (state.status !== "none")
         console.log(`[serve] license: ${state.status}`);
+      if (auditEeNote(state)) {
+        console.log("[serve] files under ee/ differ from the release");
+      }
     },
     onError: (error) =>
       console.log(`[serve] license check failed: ${String(error)}`),

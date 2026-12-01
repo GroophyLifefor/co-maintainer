@@ -39,6 +39,7 @@ import { handleAnalyticsRoute } from "./api/analytics.ts";
 import { handleRemoteTokensRoute } from "./api/remote_tokens.ts";
 import { handleUpdateRoute } from "./api/update.ts";
 import { handleLicenseRoute } from "./api/license.ts";
+import type { EeManifestSource } from "../../ee/license/ee_check.ts";
 import { handleExtensionsRoute } from "./api/extensions.ts";
 import { handleFindingsRoute } from "./api/findings.ts";
 import { handleRemoteRoute } from "../remote/server/routes.ts";
@@ -78,6 +79,8 @@ export type AppDeps = {
   /** Tests only: the keys license files are checked against. `serve` never
    * sets it, so a running server trusts the keys built into it. */
   licenseKeys?: PublicKeys;
+  /** Tests only: where `ee/` and its manifest key come from. */
+  eeManifest?: EeManifestSource;
 };
 
 export type App = {
@@ -307,7 +310,13 @@ export function createApp(deps: AppDeps): App {
           return await handleRemoteTokensRoute(request, url);
         }
         if (url.pathname === "/api/license") {
-          return await handleLicenseRoute(request, url, deps.licenseKeys);
+          return await handleLicenseRoute(
+            request,
+            url,
+            deps.licenseKeys,
+            Date.now,
+            deps.eeManifest,
+          );
         }
         if (
           url.pathname === "/api/update" ||

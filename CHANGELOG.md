@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.48] - 2026-12-02
+
+### Added
+
+- **A changed file under `ee/` leaves a note.** A release carries a signed list of what every file under `ee/` should be. With a license loaded, the License page and the audit log say which files changed, are missing or were added. It is a record and never a stop: reviews run as before. With no license, or when the code runs from source and has no list, nothing is shown.
+
 ## [0.7.47] - 2026-12-02
 
 ### Added

@@ -1,6 +1,8 @@
 /** What the admin sees for each license state: the page's words and the
  * banner. Pure, so every state and every boundary day is tested with a made-up
  * state. No state says reviews stop, because they never do. */
+import { eeNoteText } from "./ee_check.ts";
+import type { EeNote } from "./manifest.ts";
 import type { LicenseNote, LicenseState } from "./state.ts";
 
 const DAY = 86_400_000;
@@ -179,12 +181,21 @@ const STAGING_TEXT =
 
 /** The view for a state. A staging license says in every state that nothing
  * is written to GitHub, also after it ended. */
-export function licenseView(state: LicenseState | undefined): LicenseView {
-  const view = viewFor(state);
-  if (state?.kind !== "staging" || state.status === "none") return view;
-  if (state.status === "active") return view;
-  const banner: LicenseBanner = view.banner
-    ? { ...view.banner, text: `${view.banner.text} ${STAGING_TEXT}` }
-    : { tone: "sky", text: STAGING_TEXT };
-  return { ...view, banner, notes: [...view.notes, STAGING_TEXT] };
+export function licenseView(
+  state: LicenseState | undefined,
+  ee?: EeNote,
+): LicenseView {
+  let view = viewFor(state);
+  if (
+    state?.kind === "staging" &&
+    state.status !== "none" &&
+    state.status !== "active"
+  ) {
+    const banner: LicenseBanner = view.banner
+      ? { ...view.banner, text: `${view.banner.text} ${STAGING_TEXT}` }
+      : { tone: "sky", text: STAGING_TEXT };
+    view = { ...view, banner, notes: [...view.notes, STAGING_TEXT] };
+  }
+  if (ee && view.label !== "Free") view.notes.push(eeNoteText(ee));
+  return view;
 }

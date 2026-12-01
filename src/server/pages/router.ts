@@ -94,6 +94,7 @@ import { renderLicense } from "./license.ts";
 import { getAppDb } from "../../store/app_db.ts";
 import { readInstallId, readLicenseState } from "../../../ee/license/bind.ts";
 import { licenseView } from "../../../ee/license/view.ts";
+import { readEeNote } from "../../../ee/license/ee_check.ts";
 import { AUDIT_PER_PAGE, parseAuditQuery, renderAudit } from "./audit.ts";
 import { auditActors, listAudit } from "../../store/audit.ts";
 import { usageCsv } from "./usage_csv.ts";
@@ -122,6 +123,7 @@ import {
 
 export type PageDeps = {
   licenseKeys?: import("../../../ee/license/format.ts").PublicKeys;
+  eeManifest?: import("../../../ee/license/ee_check.ts").EeManifestSource;
   passwordStore: PasswordStore;
   webhookUrl?: string;
   webhookUrlOverride?: string;
@@ -406,9 +408,10 @@ export async function handlePageRequest(
     }
     if (url.pathname === "/settings/license" && request.method === "GET") {
       const db = getAppDb();
+      const state = readLicenseState(db, Date.now(), deps.licenseKeys);
       return renderLicense(
         username,
-        licenseView(readLicenseState(db, Date.now(), deps.licenseKeys)),
+        licenseView(state, readEeNote(state, deps.eeManifest)),
         readInstallId(db),
       );
     }
