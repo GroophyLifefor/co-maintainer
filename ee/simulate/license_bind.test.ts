@@ -124,3 +124,65 @@ test("the check runs at once and never throws", () => {
     broken.stop();
   });
 });
+
+test("a file that gives less is held until it is confirmed, and the confirmation is logged", () => {
+  withDb((db) => {
+    const signer = makeTestSigner();
+    const id = readInstallId(db);
+    const big = signer.sign({
+      id: "lic-big",
+      install_id: id,
+      modules: ["sso", "rbac"],
+      seats: 50,
+      issued_at: iso(START),
+      expires_at: iso(END),
+    });
+    const small = signer.sign({
+      id: "lic-small",
+      install_id: id,
+      modules: ["sso"],
+      seats: 50,
+      issued_at: iso(START + DAY),
+      expires_at: iso(END),
+    });
+    assert.ok(bindLicense(db, big, START, signer.keys).ok);
+    const held = bindLicense(db, small, START + DAY, signer.keys);
+    assert.equal(held.ok, false);
+    assert.equal(!held.ok && held.reason, "needs_confirmation");
+    assert.deepEqual(!held.ok && "reductions" in held ? held.reductions : [], [
+      { kind: "modules", removed: ["rbac"] },
+    ]);
+    // Nothing changed: the first file is still the one in use.
+    const still = readLicenseState(db, START + DAY, signer.keys);
+    assert.deepEqual(still.modules, ["sso", "rbac"]);
+    const done = bindLicense(db, small, START + DAY, signer.keys, {
+      confirmReduction: true,
+    });
+    assert.ok(done.ok);
+    assert.deepEqual(done.state.modules, ["sso"]);
+    const events = sqliteLicenseStore(db).events();
+    assert.ok(events.some((e) => e.kind === "reduction_confirmed"));
+    assert.ok(
+      events.some(
+        (e) => e.kind === "refused" && e.detail === "needs_confirmation",
+      ),
+    );
+  });
+});
+
+test("a bigger file replaces the one in use without a question", () => {
+  withDb((db) => {
+    const signer = makeTestSigner();
+    const id = readInstallId(db);
+    const small = signer.sign({ id: "a", install_id: id, modules: ["sso"] });
+    const big = signer.sign({
+      id: "b",
+      install_id: id,
+      modules: ["sso", "rbac"],
+    });
+    assert.ok(bindLicense(db, small, START, signer.keys).ok);
+    const done = bindLicense(db, big, START, signer.keys);
+    assert.ok(done.ok);
+    assert.deepEqual(done.reductions, []);
+  });
+});

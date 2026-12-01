@@ -33,6 +33,8 @@ import { testAppAccess, testGithubAccess } from "../../services/credentials.ts";
 import { die } from "../error.ts";
 import { getAppDb, withAppDb } from "../../store/app_db.ts";
 import { bindLicense } from "../../../ee/license/bind.ts";
+import { describeReduction } from "../../../ee/license/reduction.ts";
+import { audit } from "../../services/audit.ts";
 import { getRepo, updateRepoSettings } from "../../store/repos.ts";
 import { parseRemakeCron } from "../../services/remake_cron.ts";
 import { webhookUrlProblem } from "../../server/webhook_url.ts";
@@ -59,7 +61,7 @@ import { renderCommandHelp, renderGlobalHelp } from "./registry.ts";
 
 /** `set --license=FILE`: the file becomes this installation's one active
  * license. A file that does not verify is refused and the one in use stays. */
-async function runSetLicense(path: string): Promise<void> {
+async function runSetLicense(path: string, confirm: boolean): Promise<void> {
   let read: { text: string; cut: boolean };
   try {
     read = await readTextFileCapped(path, LICENSE_FILE_MAX_BYTES);
@@ -69,11 +71,32 @@ async function runSetLicense(path: string): Promise<void> {
   if (read.cut) die(`${path} is too large to be a license file`);
   const fileText = read.text;
   const done = await withAppDb(() =>
-    bindLicense(getAppDb(), fileText, Date.now()),
+    bindLicense(getAppDb(), fileText, Date.now(), undefined, {
+      confirmReduction: confirm,
+    }),
   );
   if (!done.ok) die(done.reason);
   const result = done.value;
+  if (!result.ok && result.reason === "needs_confirmation") {
+    console.log("This file gives less than the license in use:");
+    for (const item of result.reductions) {
+      console.log(`- ${describeReduction(item)}`);
+    }
+    die(
+      "Nothing was changed. To load it anyway, add --confirm-license-change.",
+    );
+  }
   if (!result.ok) die(`license refused: ${result.reason}`);
+  if (result.reductions.length > 0) {
+    audit("license", "Loaded a license that gives less than the one before", {
+      actor: "cli",
+      changes: result.reductions.map((item) => ({
+        setting: "license",
+        from: "in use",
+        to: describeReduction(item),
+      })),
+    });
+  }
   const { state } = result;
   console.log(
     `License ${result.replaced ? "replaced" : "loaded"}: ${state.status}` +
@@ -190,8 +213,9 @@ export async function runSet(args: string[]): Promise<void> {
     "unset",
   ];
   const verify = !args.includes("--no-verify");
+  const confirmLicense = args.includes("--confirm-license-change");
   for (const arg of args) {
-    if (arg === "--no-verify") continue;
+    if (arg === "--no-verify" || arg === "--confirm-license-change") continue;
     if (
       !arg.startsWith("--") ||
       !known.some((name) => arg.startsWith(`--${name}=`))
@@ -202,8 +226,9 @@ export async function runSet(args: string[]): Promise<void> {
 
   const licensePath = text(args, "license");
   if (licensePath !== undefined) {
-    if (args.length > 1) die("--license cannot be combined with other options");
-    await runSetLicense(licensePath);
+    if (args.length > (confirmLicense ? 2 : 1))
+      die("--license cannot be combined with other options");
+    await runSetLicense(licensePath, confirmLicense);
     return;
   }
 

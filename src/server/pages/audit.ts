@@ -19,6 +19,7 @@ export const AUDIT_KIND_WORDS: Record<AuditKind, string> = {
   review: "Reviews started",
   dismiss: "Dismissed failures",
   update: "Updates",
+  license: "License",
 };
 
 export type AuditQuery = { kind?: AuditKind; actor?: string; page: number };

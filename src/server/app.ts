@@ -21,12 +21,16 @@ import {
   readConfig,
   resolveAppPrivateKey,
 } from "../config.ts";
+import { getAppDb } from "../store/app_db.ts";
 import { listJobs } from "../store/jobs.ts";
 import { handleJobsRoute } from "./api/jobs.ts";
 import { handleReposRoute } from "./api/repos.ts";
 import { searchAll } from "../services/search.ts";
 import { navCounts } from "../services/nav_counts.ts";
-import { setNavSource } from "./pages/layout.ts";
+import { setLicenseBannerSource, setNavSource } from "./pages/layout.ts";
+import type { PublicKeys } from "../../ee/license/format.ts";
+import { peekLicenseState } from "../../ee/license/bind.ts";
+import { licenseView } from "../../ee/license/view.ts";
 import { handleKnowledgeRoute } from "./api/knowledge.ts";
 import { handleInstallationsRoute } from "./api/installations.ts";
 import { handleSettingsRoute } from "./api/settings.ts";
@@ -34,6 +38,7 @@ import { handleActivityRoute } from "./api/activity.ts";
 import { handleAnalyticsRoute } from "./api/analytics.ts";
 import { handleRemoteTokensRoute } from "./api/remote_tokens.ts";
 import { handleUpdateRoute } from "./api/update.ts";
+import { handleLicenseRoute } from "./api/license.ts";
 import { handleExtensionsRoute } from "./api/extensions.ts";
 import { handleFindingsRoute } from "./api/findings.ts";
 import { handleRemoteRoute } from "../remote/server/routes.ts";
@@ -70,6 +75,9 @@ export type AppDeps = {
   /** Set by `serve`: sign-in methods are read from config.json on every
    * request, with these flag values winning. */
   authOverrides?: AuthOverrides;
+  /** Tests only: the keys license files are checked against. `serve` never
+   * sets it, so a running server trusts the keys built into it. */
+  licenseKeys?: PublicKeys;
 };
 
 export type App = {
@@ -173,6 +181,11 @@ function liveGithubConfig() {
 export function createApp(deps: AppDeps): App {
   const passwords = deps.passwordStore ?? memoryPasswordStore(deps.password);
   setNavSource(() => navCounts(deps));
+  setLicenseBannerSource(
+    () =>
+      licenseView(peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys))
+        .banner,
+  );
   const app: App = {
     async fetch(
       request: Request,
@@ -292,6 +305,9 @@ export function createApp(deps: AppDeps): App {
         }
         if (url.pathname.startsWith("/api/remote-tokens")) {
           return await handleRemoteTokensRoute(request, url);
+        }
+        if (url.pathname === "/api/license") {
+          return await handleLicenseRoute(request, url, deps.licenseKeys);
         }
         if (
           url.pathname === "/api/update" ||
