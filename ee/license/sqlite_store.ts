@@ -3,7 +3,19 @@
  * last state and the log of changes, lives in two small tables of `app.db`, so
  * it moves with the data and survives a restart. The tables are made here on
  * first use, so the core schema does not carry them. */
-import type { DatabaseSync } from "node:sqlite";
+/** The part of a database this store uses, so both `node:sqlite` and the
+ * product's own wrapper over it fit. */
+export type LicenseDb = {
+  exec(sql: string): void;
+  prepare(sql: string): {
+    // oxlint-disable-next-line no-explicit-any
+    get(...params: any[]): unknown;
+    // oxlint-disable-next-line no-explicit-any
+    all(...params: any[]): unknown[];
+    // oxlint-disable-next-line no-explicit-any
+    run(...params: any[]): unknown;
+  };
+};
 import type { LicenseState, LicenseStatus } from "./state.ts";
 import type { LicenseEvent, LicenseStore, StoredLicense } from "./runtime.ts";
 
@@ -17,7 +29,7 @@ const KEYS = {
 } as const;
 
 export function sqliteLicenseStore(
-  db: DatabaseSync,
+  db: LicenseDb,
 ): LicenseStore & { events(): LicenseEvent[]; history(): StoredLicense[] } {
   db.exec(`CREATE TABLE IF NOT EXISTS license_kv (
     key TEXT PRIMARY KEY,
