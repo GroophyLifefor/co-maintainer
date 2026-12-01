@@ -5,7 +5,13 @@ import {
   appPrivateKeyFileMissing,
 } from "../../config.ts";
 import type { UserConfig } from "../../config.ts";
-import { appDbPath, closeAppDb, openAppDb } from "../../store/app_db.ts";
+import { startLicenseCheck } from "../../../ee/license/bind.ts";
+import {
+  appDbPath,
+  closeAppDb,
+  getAppDb,
+  openAppDb,
+} from "../../store/app_db.ts";
 import { createApp } from "../../server/app.ts";
 import { configPasswordStore } from "../../server/auth.ts";
 import type { AuthMethods, PasswordStore } from "../../server/auth.ts";
@@ -325,6 +331,7 @@ export async function runServe(args: string[]): Promise<void> {
   startRemoteWatchdog();
   startWorkerLoop();
   startRemakeScheduler();
+  const licenseCheck = startLicenseChecks();
   console.log(`[serve] listening on http://localhost:${port}`);
   console.log(`[serve] dashboard at http://localhost:${port}/`);
   const steps = setupChecklist(webhookUrl);
@@ -343,6 +350,7 @@ export async function runServe(args: string[]): Promise<void> {
       `[serve] received ${signal}, stopping new requests and closing app.db`,
     );
     stopRemakeScheduler();
+    licenseCheck.stop();
     await stopWorkerLoop();
     await server.shutdown();
     await closeAppDb();
@@ -359,4 +367,18 @@ export async function runServe(args: string[]): Promise<void> {
   }
 
   await server.finished;
+}
+
+/** The daily license check. It never stops `serve`: a failure is only
+ * logged. */
+function startLicenseChecks(): { stop(): void } {
+  return startLicenseCheck({
+    db: () => getAppDb(),
+    onState: (state) => {
+      if (state.status !== "none")
+        console.log(`[serve] license: ${state.status}`);
+    },
+    onError: (error) =>
+      console.log(`[serve] license check failed: ${String(error)}`),
+  });
 }

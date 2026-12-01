@@ -1150,6 +1150,12 @@ export const COMMANDS: CommandSpec[] = [
               "Where one file's patch is cut and marked partial. Needs --repo. 0 or -1 means no limit.",
           },
           {
+            name: "license",
+            value: "FILE",
+            description:
+              "Use an enterprise license file for this installation. Use it alone.",
+          },
+          {
             name: "mcp-config",
             value: "PATH",
             description:

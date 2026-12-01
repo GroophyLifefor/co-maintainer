@@ -1,0 +1,85 @@
+/** Binds a license file to this installation and keeps it checked.
+ *
+ * `bindLicense` is what `set --license` runs: it takes a file into use on the
+ * installation's own database, so the install id, the one active file and the
+ * latest time seen all stay with the data. `startLicenseCheck` is what `serve`
+ * runs: the check once at start and then every day. Reviews never wait on
+ * either, and a check that fails changes nothing. */
+import { LICENSE_KEYS } from "./keys.ts";
+import type { PublicKeys } from "./format.ts";
+import {
+  CHECK_EVERY_MS,
+  currentLicense,
+  dailyCheck,
+  installId,
+  loadLicense,
+  type LoadResult,
+} from "./runtime.ts";
+import { sqliteLicenseStore } from "./sqlite_store.ts";
+import type { LicenseState } from "./state.ts";
+
+/** The part of a database the license store needs. */
+type Db = Parameters<typeof sqliteLicenseStore>[0];
+
+export type BindResult =
+  | { ok: true; installId: string; replaced: boolean; state: LicenseState }
+  | { ok: false; reason: string };
+
+export function bindLicense(
+  db: Db,
+  text: string,
+  now: number,
+  keys: PublicKeys = LICENSE_KEYS,
+): BindResult {
+  const store = sqliteLicenseStore(db);
+  const loaded: LoadResult = loadLicense(store, keys, text, now);
+  if (!loaded.ok) return { ok: false, reason: loaded.reason };
+  return {
+    ok: true,
+    installId: installId(store),
+    replaced: loaded.replaced,
+    state: currentLicense(store, keys, now),
+  };
+}
+
+/** This installation's id, made on first use. */
+export function readInstallId(db: Db): string {
+  return installId(sqliteLicenseStore(db));
+}
+
+/** The state now, worked out from the database. */
+export function readLicenseState(
+  db: Db,
+  now: number,
+  keys: PublicKeys = LICENSE_KEYS,
+): LicenseState {
+  return currentLicense(sqliteLicenseStore(db), keys, now);
+}
+
+export type LicenseCheck = { stop(): void };
+
+/** Checks at once and then once a day, with the timer not holding the process
+ * open. `onState` hears each result, `onError` hears a failure. */
+export function startLicenseCheck(options: {
+  db: () => Db;
+  now?: () => number;
+  keys?: PublicKeys;
+  everyMs?: number;
+  onState?: (state: LicenseState) => void;
+  onError?: (error: unknown) => void;
+}): LicenseCheck {
+  const now = options.now ?? Date.now;
+  const keys = options.keys ?? LICENSE_KEYS;
+  const run = () => {
+    try {
+      const state = dailyCheck(sqliteLicenseStore(options.db()), keys, now());
+      if (state) options.onState?.(state);
+    } catch (error) {
+      options.onError?.(error);
+    }
+  };
+  run();
+  const timer = setInterval(run, options.everyMs ?? CHECK_EVERY_MS);
+  timer.unref();
+  return { stop: () => clearInterval(timer) };
+}

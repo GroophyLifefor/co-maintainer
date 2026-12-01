@@ -23,12 +23,16 @@ import { hashPassword, passwordProblem } from "../../util/password.ts";
 import { nowIso } from "../../util/time.ts";
 import { readTextFile, readTextFileCapped } from "../../util/runtime.ts";
 
+/** Largest license file `set --license` reads. */
+const LICENSE_FILE_MAX_BYTES = 64 * 1024;
+
 /** Largest MCP config file `set --mcp-config` reads. */
 const MCP_CONFIG_MAX_BYTES = 1024 * 1024;
 import { verifyAiKey } from "../../ai/verify.ts";
 import { testAppAccess, testGithubAccess } from "../../services/credentials.ts";
 import { die } from "../error.ts";
-import { withAppDb } from "../../store/app_db.ts";
+import { getAppDb, withAppDb } from "../../store/app_db.ts";
+import { bindLicense } from "../../../ee/license/bind.ts";
 import { getRepo, updateRepoSettings } from "../../store/repos.ts";
 import { parseRemakeCron } from "../../services/remake_cron.ts";
 import { webhookUrlProblem } from "../../server/webhook_url.ts";
@@ -52,6 +56,35 @@ import {
   MIN_CONCURRENCY,
 } from "../../services/concurrency.ts";
 import { renderCommandHelp, renderGlobalHelp } from "./registry.ts";
+
+/** `set --license=FILE`: the file becomes this installation's one active
+ * license. A file that does not verify is refused and the one in use stays. */
+async function runSetLicense(path: string): Promise<void> {
+  let read: { text: string; cut: boolean };
+  try {
+    read = await readTextFileCapped(path, LICENSE_FILE_MAX_BYTES);
+  } catch (error) {
+    die(`Could not read ${path}: ${String(error)}`);
+  }
+  if (read.cut) die(`${path} is too large to be a license file`);
+  const fileText = read.text;
+  const done = await withAppDb(() =>
+    bindLicense(getAppDb(), fileText, Date.now()),
+  );
+  if (!done.ok) die(done.reason);
+  const result = done.value;
+  if (!result.ok) die(`license refused: ${result.reason}`);
+  const { state } = result;
+  console.log(
+    `License ${result.replaced ? "replaced" : "loaded"}: ${state.status}` +
+      (state.modules.length ? ` (${state.modules.join(", ")})` : ""),
+  );
+  if (state.notes.includes("install_mismatch")) {
+    console.log(
+      `Note: this license is for another installation. This one is ${result.installId}`,
+    );
+  }
+}
 
 function text(args: string[], name: string): string | undefined {
   return args
@@ -153,6 +186,7 @@ export async function runSet(args: string[]): Promise<void> {
     ...SERVER_INT_FLAGS.map(([flag]) => flag),
     ...Object.keys(REPO_DB_FLAGS),
     "remake-cron",
+    "license",
     "unset",
   ];
   const verify = !args.includes("--no-verify");
@@ -164,6 +198,13 @@ export async function runSet(args: string[]): Promise<void> {
     ) {
       die(`Unknown option: ${arg}`);
     }
+  }
+
+  const licensePath = text(args, "license");
+  if (licensePath !== undefined) {
+    if (args.length > 1) die("--license cannot be combined with other options");
+    await runSetLicense(licensePath);
+    return;
   }
 
   // `--repo` turns `set` into a write to `repos[owner/repo]` in config.json.
