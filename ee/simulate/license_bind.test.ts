@@ -22,11 +22,14 @@ const END = Date.parse("2028-03-01T00:00:00Z");
 
 function withDb(fn: (db: DatabaseSync) => void): void {
   const dir = mkdtempSync(join(tmpdir(), "cm-license-bind-"));
-  const db = new DatabaseSync(join(dir, "app.db"));
   try {
-    fn(db);
+    const db = new DatabaseSync(join(dir, "app.db"));
+    try {
+      fn(db);
+    } finally {
+      db.close();
+    }
   } finally {
-    db.close();
     rmSync(dir, { recursive: true, force: true });
   }
 }
