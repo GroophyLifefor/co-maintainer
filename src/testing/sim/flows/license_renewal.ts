@@ -61,12 +61,16 @@ async function tools(): Promise<Tools> {
  * on a database no other process holds, then it starts again. */
 async function withDb<T>(sim: Sim, fn: (db: DatabaseSync) => T): Promise<T> {
   await sim.server.stop();
-  const db = new DatabaseSync(dbPath());
+  let db: DatabaseSync | undefined;
   try {
+    db = new DatabaseSync(dbPath());
     return fn(db);
   } finally {
-    db.close();
-    await sim.server.start();
+    try {
+      db?.close();
+    } finally {
+      await sim.server.start();
+    }
   }
 }
 
