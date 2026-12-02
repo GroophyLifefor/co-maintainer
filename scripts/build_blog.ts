@@ -139,7 +139,11 @@ export function parsePost(
       `${name}: description is ${description.length} characters, wanted ${MIN_DESCRIPTION} to ${MAX_DESCRIPTION}`,
     );
   }
-  if (/^(?: {0,3}> ?)* {0,3}#(?:[ \t]|$)/m.test(withoutCode(body))) {
+  const prose = withoutCode(body);
+  if (
+    /^(?: {0,3}> ?)* {0,3}#(?:[ \t]|$)/m.test(prose) ||
+    /^(?: {0,3}> ?)* {0,3}\S[^\n]*\n(?: {0,3}> ?)* {0,3}=+[ \t]*$/m.test(prose)
+  ) {
     throw new Error(`${name}: the body has an h1, the title is the only one`);
   }
   return {
@@ -191,6 +195,12 @@ export function checkPost(
       .trim()
       .split(/\n\s*\n/)
       .pop() ?? "";
+  const lastLine = post.md.trimEnd().split("\n").pop() ?? "";
+  if (/^ {0,3}(`{3,}|~{3,})\s*$/.test(lastLine)) {
+    throw new Error(
+      `${name}: the post ends with a code block, it must end with the install guide link`,
+    );
+  }
   if (
     !linksOf(lastParagraph).some(
       (href) => href.split(/[?#]/)[0] === `${origin}/docs/getting-started.html`,
@@ -208,7 +218,7 @@ export function checkPost(
     if (!linked) throw new Error(`${name}: links no other post`);
   }
   const bare = /\[\s*(here|this|link|click here|read more)\s*\]\(/i.exec(
-    post.md,
+    withoutCode(post.md),
   );
   if (bare)
     throw new Error(`${name}: the anchor text "${bare[1]}" says nothing`);

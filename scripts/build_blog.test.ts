@@ -254,6 +254,7 @@ test("code, in any fence or span, does not count as prose or links", () => {
 test("an indented h1 and an impossible date are refused", () => {
   for (const [name, source] of [
     ["indented h1", front() + "   # Another\n\n" + goodBody],
+    ["setext h1", front() + "Another\n=======\n\n" + goodBody],
     ["h1 in a quote", front() + "> # Another\n\n" + goodBody],
     ["february 30", front().replace("2026-12-02", "2026-02-30") + goodBody],
     ["month 13", front().replace("2026-12-02", "2026-13-01") + goodBody],
@@ -309,4 +310,30 @@ test("an image to the install guide is not a link to it", () => {
     refused = true;
   }
   if (!refused) throw new Error("an image ending the post was accepted");
+});
+
+test("code does not hide a bad anchor or stand in for the last paragraph", () => {
+  const guide = `${SITE_ORIGIN}/docs/getting-started.html`;
+  const withCode = parsePost(
+    "a-post",
+    front() +
+      goodBody.replace(
+        "A direct answer first.",
+        "A direct answer first. Example: `[here](/x)`.",
+      ),
+    "2026-12-02",
+  );
+  checkPost(withCode, [withCode], SITE_ORIGIN);
+  const endsInCode = parsePost(
+    "a-post",
+    front() + goodBody + "\n\n```sh\nnpm install -g co-maintainer\n```\n",
+    "2026-12-02",
+  );
+  let refused = false;
+  try {
+    checkPost(endsInCode, [endsInCode], SITE_ORIGIN);
+  } catch {
+    refused = true;
+  }
+  if (!refused || !guide) throw new Error("a post ending in code was accepted");
 });

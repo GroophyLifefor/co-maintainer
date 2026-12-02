@@ -22,7 +22,6 @@ html { background: var(--paper); }
 body { margin: 0; color: var(--ink); font: 400 19px/1.55 var(--sans); }
 a { color: var(--blue); text-decoration: none; background: linear-gradient(currentColor, currentColor) left bottom / 0% 1.5px no-repeat; padding-bottom: 1px; transition: background-size .25s ease; }
 a:hover, a:focus-visible { background-size: 100% 1.5px; }
-@media (prefers-reduced-motion: reduce) { a { transition: none; } }
 code { font: 15px var(--mono); }
 .w { max-width: calc(var(--w) + 2 * var(--gut)); margin: 0 auto; padding: 0 var(--gut); }
 .label { font: 500 12px/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -39,6 +38,7 @@ code { font: 15px var(--mono); }
 .top nav a { color: var(--ink); text-decoration: none; }
 .top nav a.gh { border: 2px solid var(--ink); padding: 6px 12px; font-weight: 500; background: linear-gradient(var(--ink), var(--ink)) left / 0% 100% no-repeat; transition: background-size .25s ease, color .25s ease; }
 .top nav a.gh:hover, .top nav a.gh:focus-visible { background-size: 100% 100%; color: var(--paper); }
+@media (prefers-reduced-motion: reduce) { a, .top nav a.gh { transition: none; } }
 
 /* article */
 .post { padding: 40px 0 96px; }
