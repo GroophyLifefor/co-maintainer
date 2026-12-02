@@ -398,3 +398,13 @@ test("a root-relative install link gets the install event like an absolute one",
   if (html.includes('probe.html" data-umami'))
     throw new Error(`another page got the event: ${html}`);
 });
+
+test("an indented code block inside a blockquote is code", () => {
+  const out = withoutCode(
+    "Prose.\n\n>\n>     [x](/docs/a.html)\n\n> A quoted [link](/docs/b.html).",
+  );
+  if (out.includes("/docs/a.html"))
+    throw new Error("a quoted code block was read as prose");
+  if (!out.includes("/docs/b.html"))
+    throw new Error("a quoted link was dropped");
+});

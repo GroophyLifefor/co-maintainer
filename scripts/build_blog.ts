@@ -85,13 +85,16 @@ export function withoutCode(md: string): string {
   let blockBefore = true;
   let indented = false;
   for (const line of md.split("\n")) {
-    const blank = line.trim() === "";
+    // Inside a blockquote the "> " marks come off first, so the rules below
+    // read the line the way a quoted block does.
+    const inner = line.replace(/^(?: {0,3}> ?)+/, "");
+    const blank = inner.trim() === "";
     // A line indented four spaces or a tab, after a blank line, is an
     // indented code block. It goes on over blank lines until text that is not
     // indented.
     if (
       !fence &&
-      /^(?: {4}|\t)/.test(line) &&
+      /^(?: {4}|\t)/.test(inner) &&
       !blank &&
       (blockBefore || indented)
     ) {
@@ -102,9 +105,7 @@ export function withoutCode(md: string): string {
     if (!blank) indented = false;
     blockBefore = blank;
     // A fence inside a blockquote opens after the "> " marks.
-    const found = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(
-      line.replace(/^(?: {0,3}> ?)+/, ""),
-    );
+    const found = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(inner);
     if (fence) {
       if (
         found &&
