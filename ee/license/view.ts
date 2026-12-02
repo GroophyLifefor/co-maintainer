@@ -46,7 +46,7 @@ function noteText(note: LicenseNote): string {
   }
 }
 
-export function licenseView(state: LicenseState | undefined): LicenseView {
+function viewFor(state: LicenseState | undefined): LicenseView {
   const none = (): LicenseView => ({
     tone: "neutral",
     label: "Free",
@@ -172,4 +172,19 @@ export function licenseView(state: LicenseState | undefined): LicenseView {
     default:
       return none();
   }
+}
+
+const STAGING_TEXT =
+  "Staging license. Reviews are made and shown here, but nothing is written to GitHub.";
+
+/** The view for a state. A staging license says in every state that nothing
+ * is written to GitHub, also after it ended. */
+export function licenseView(state: LicenseState | undefined): LicenseView {
+  const view = viewFor(state);
+  if (state?.kind !== "staging" || state.status === "none") return view;
+  if (state.status === "active") return view;
+  const banner: LicenseBanner = view.banner
+    ? { ...view.banner, text: `${view.banner.text} ${STAGING_TEXT}` }
+    : { tone: "sky", text: STAGING_TEXT };
+  return { ...view, banner, notes: [...view.notes, STAGING_TEXT] };
 }

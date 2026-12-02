@@ -151,3 +151,11 @@ test("no text uses an em dash or a semicolon, and none says reviews stop", () =>
   }
   assert.match(CONTACT_EMAIL, /@/);
 });
+
+test("a staging license keeps saying nothing is written to GitHub after it ended", () => {
+  for (const d of [1, 4, 10, 29, 31]) {
+    const view = at(END + d * DAY, { kind: "staging" });
+    assert.match(view.banner?.text ?? "", /nothing is written to GitHub/);
+    assert.match(view.notes.join(" "), /nothing is written to GitHub/);
+  }
+});
