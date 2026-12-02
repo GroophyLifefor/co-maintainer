@@ -120,7 +120,10 @@ export function withoutCode(md: string): string {
     }
     kept.push(line);
   }
-  return kept.join("\n").replace(/(`+)[\s\S]*?[^`]\1(?!`)/g, " ");
+  return kept
+    .join("\n")
+    .replace(/<(pre|code)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, " ")
+    .replace(/(`+)[\s\S]*?[^`]\1(?!`)/g, " ");
 }
 
 /** Reads one post and refuses one that breaks the rules of the blog. */
@@ -193,6 +196,13 @@ function pathOf(href: string, origin: string): string | undefined {
   return undefined;
 }
 
+/** Like pathOf, and a root-relative link such as /docs/probe.html counts as
+ * a link to this site too. */
+function sitePathOf(href: string, origin: string): string | undefined {
+  if (/^\/(?!\/)/.test(href)) return href;
+  return pathOf(href, origin);
+}
+
 /** The rules a post follows to be found and cited: two docs pages, a link to
  * another post once there is one, the install guide at the end, and anchor
  * text that says where the link goes. */
@@ -203,7 +213,7 @@ export function checkPost(
 ): void {
   const name = `blog/${post.slug}.md`;
   const hrefs = linksOf(post.md);
-  const paths = hrefs.map((h) => pathOf(h, origin)).filter(Boolean) as string[];
+  const paths = hrefs.map((h) => sitePathOf(h, origin)).filter(Boolean) as string[];
   const docs = new Set(
     paths.filter((p) => p.startsWith("/docs/")).map((p) => p.split(/[?#]/)[0]),
   );
@@ -225,7 +235,9 @@ export function checkPost(
   }
   if (
     !linksOf(lastParagraph).some(
-      (href) => href.split(/[?#]/)[0] === `${origin}/docs/getting-started.html`,
+      (href) =>
+        sitePathOf(href, origin)?.split(/[?#]/)[0] ===
+        "/docs/getting-started.html",
     )
   ) {
     throw new Error(

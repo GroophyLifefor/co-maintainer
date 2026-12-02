@@ -354,3 +354,31 @@ test("code does not hide a bad anchor or stand in for the last paragraph", () =>
   }
   if (!refused || !guide) throw new Error("a post ending in code was accepted");
 });
+
+test("root-relative docs links count, and raw html code blocks do not", () => {
+  const relative = parsePost(
+    "a-post",
+    front() +
+      "Read the [probe page](/docs/probe.html) and the [config page](/docs/config.html).\n\nStart with the [install guide](/docs/getting-started.html).",
+    "2026-12-02",
+  );
+  checkPost(relative, [relative], SITE_ORIGIN);
+  const html = withoutCode(
+    "Prose.\n\n<pre><code>[a](/docs/a.html)</code></pre>\n\nAfter.",
+  );
+  if (html.includes("/docs/a.html"))
+    throw new Error("a raw html code block was read as prose");
+  const hidden = parsePost(
+    "a-post",
+    front() +
+      "Prose with no links.\n\n<pre>[a](/docs/a.html) [b](/docs/b.html)</pre>\n\n<code>[g](/docs/getting-started.html)</code>",
+    "2026-12-02",
+  );
+  let refused = false;
+  try {
+    checkPost(hidden, [hidden], SITE_ORIGIN);
+  } catch {
+    refused = true;
+  }
+  if (!refused) throw new Error("links inside raw html code were counted");
+});
