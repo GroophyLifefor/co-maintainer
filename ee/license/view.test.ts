@@ -146,7 +146,7 @@ test("no text uses an em dash or a semicolon, and none says reviews stop", () =>
       view.banner?.text ?? "",
       ...view.notes,
     ].join(" ");
-    assert.doesNotMatch(all, /—|–|;/);
+    assert.doesNotMatch(all, /\u2014|\u2013|\x3b/);
     assert.doesNotMatch(all, /reviews (stop|are stopped|will stop)/i);
   }
   assert.match(CONTACT_EMAIL, /@/);
