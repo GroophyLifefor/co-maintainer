@@ -10,6 +10,8 @@ import { licenseView } from "../../../ee/license/view.ts";
 
 /** The most a pasted file may hold. A real file is a few hundred bytes. */
 const MAX_LICENSE_CHARS = 64 * 1024;
+/** The request body cap: the text, the confirm flag and JSON escaping. */
+const MAX_BODY_BYTES = 4 * MAX_LICENSE_CHARS;
 
 const REFUSED: Record<string, string> = {
   empty: "Paste the license file's text first.",
@@ -38,7 +40,7 @@ export async function handleLicenseRoute(
   if (request.method !== "POST") {
     return errorResponse(405, "method_not_allowed", "use GET or POST");
   }
-  const body = await readJsonObject(request);
+  const body = await readJsonObject(request, { maxBytes: MAX_BODY_BYTES });
   if (body instanceof Response) return body;
   if (typeof body.text !== "string") {
     return errorResponse(400, "bad_request", "text is required");
