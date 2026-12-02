@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Load test results · co-maintainer docs</title>
+  <meta name="description" content="Three numbers from the load test, each with the command that produced it. Every run uses the version below, the product&#39;s own worker loop, a fake GitHub...">
+  <link rel="canonical" href="https://co-maintainer.com/docs/load-test.html">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="icon" href="../assets/logo.png">
+  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+</head>
+<body class="layout-doc">
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand site-brand" href="../index.html"><img src="../assets/logo.png" alt="" width="32" height="32">co-maintainer</a>
+      <nav class="topnav" aria-label="Site">
+        <a class="toplink on" href="getting-started.html">Documentation</a>
+        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
+        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
+      </nav>
+      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+    </div>
+  </header>
+  <div class="layout-body">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-scroll">
+        <div class="search">
+          <label class="search-label" for="doc-search">Search docs</label>
+          <input id="doc-search" type="search" class="search-input"
+            placeholder="Search docs" autocomplete="off" spellcheck="false"
+            aria-controls="search-results" aria-expanded="false">
+          <ul id="search-results" class="search-results" hidden></ul>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section-title">Getting started</p>
+          <ul class="nav-list">
+          <li><a href="getting-started.html">Quickstart</a></li>
+          <li><a href="probe.html">Probe</a></li>
+          <li><a href="init.html">Init</a></li>
+          <li><a href="sync.html">Sync</a></li>
+          <li><a href="view.html">View guides</a></li>
+          </ul>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section-title">Review</p>
+          <ul class="nav-list">
+          <li><a href="review.html">Review</a></li>
+          <li><a href="local-review.html">Local review</a></li>
+          <li><a href="remote-review.html">Remote review</a></li>
+          <li><a href="ci.html">CI</a></li>
+          <li><a href="review-policy.html">Review policy</a></li>
+          <li><a href="local-pr-review.html">PR review</a></li>
+          <li><a href="commit-watch-review.html">Commit watch review</a></li>
+          <li><a href="extensions.html">Extensions</a></li>
+          <li><a href="companions.html">Companions</a></li>
+          </ul>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section-title">Self-hosted</p>
+          <ul class="nav-list">
+          <li><a href="serve.html">Serve</a></li>
+          <li><a href="dashboard.html">Dashboard</a></li>
+          <li><a href="github-app.html">GitHub App</a></li>
+          </ul>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section-title">Cloud</p>
+          <ul class="nav-list">
+          <li><a href="cloud.html">Cloud</a></li>
+          </ul>
+        </div>
+        <div class="nav-section">
+          <p class="nav-section-title">Reference</p>
+          <ul class="nav-list">
+          <li><a href="commands.html">Commands</a></li>
+          <li><a href="configuration.html">Configuration</a></li>
+          <li><a href="providers.html">AI providers</a></li>
+          <li><a href="authentication.html">Authentication</a></li>
+          <li><a href="caching.html">Caching</a></li>
+          <li><a href="codegraph.html">Codegraph</a></li>
+          <li><a href="cost.html">Cost</a></li>
+          <li><a href="load-test.html" class="active">Load test</a></li>
+          <li><a href="troubleshooting.html">Troubleshooting</a></li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+    <div class="content-column">
+      <main class="doc-main">
+        <article class="markdown prose"><h1>Load test results</h1>
+<p>Three numbers from the load test, each with the command that produced it.
+Every run uses the version below, the product&#39;s own worker loop, a fake GitHub
+and a fake model, so no model is reached and nothing costs money. They show
+how much work <code>serve</code> itself does per pull request. They do not show how fast a
+real model answers.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Version</td>
+<td>0.7.46 (commit <code>d4eda35</code>)</td>
+</tr>
+<tr>
+<td>Machine</td>
+<td>16 threads, 22 GB RAM, Linux, Node.js 26</td>
+</tr>
+<tr>
+<td>Where</td>
+<td>One process, <code>app.db</code> on local disk</td>
+</tr>
+</tbody></table>
+<h2 id="1-concurrency">1. Concurrency</h2>
+<p>100 pull requests arrive at once. Each review waits 1000 ms on the fake model.
+<code>LOAD_JOBS</code> sets how many jobs run at the same time (the default is 4).</p>
+<table>
+<thead>
+<tr>
+<th>Concurrent jobs</th>
+<th>Wall time</th>
+<th>Reviews per hour</th>
+<th>Failed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4</td>
+<td>31.3 s</td>
+<td>11,508</td>
+<td>0</td>
+</tr>
+<tr>
+<td>16</td>
+<td>11.5 s</td>
+<td>31,356</td>
+<td>0</td>
+</tr>
+</tbody></table>
+<p>Raising the limit from 4 to 16 gave 2.7 times the throughput. It is not 4
+times because the process&#39;s own work, about 80 ms per pull request, starts to
+count once the model wait is short.</p>
+<pre class="shell-block"><code>CM_FAKE_AI=1 LOAD_PRS=100 LOAD_AI_MS=1000 LOAD_JOBS=16 \
+  <span class="sh-arg">npm</span> <span class="sh-arg">run</span> <span class="sh-arg">e2e:simulate</span> <span class="sh-arg">--</span> <span class="sh-flag">--flow=load</span>
+</code></pre>
+<h2 id="2-3000-pull-requests-in-a-day">2. 3000 pull requests in a day</h2>
+<p>3000 webhooks, sent in bursts of 100, with the installation held to 5000
+GitHub requests an hour. The model wait is 20 ms, so this measures <code>serve</code>,
+not the model. Time is compressed: the run took 346 s.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reviews</td>
+<td>3000 of 3000, one each, 0 failed</td>
+</tr>
+<tr>
+<td>GitHub requests</td>
+<td>24,007 (8.0 per pull request)</td>
+</tr>
+<tr>
+<td>Hours of budget used</td>
+<td>6, busiest hour 4,496 of 5,000</td>
+</tr>
+<tr>
+<td>Slowest answer to a webhook</td>
+<td>1,528 ms (GitHub waits 10 s)</td>
+</tr>
+<tr>
+<td>Database lock errors</td>
+<td>0</td>
+</tr>
+</tbody></table>
+<pre class="shell-block"><code>CM_FAKE_AI=1 LOAD_PRS=3000 LOAD_AI_MS=20 LOAD_JOBS=4 \
+  <span class="sh-arg">LOAD_BUDGET=5000</span> <span class="sh-arg">LOAD_BURST=100</span> <span class="sh-arg">npm</span> <span class="sh-arg">run</span> <span class="sh-arg">e2e:simulate</span> <span class="sh-arg">--</span> <span class="sh-flag">--flow=load</span>
+</code></pre>
+<p>With a real model the limit is concurrency. If a review takes 5 minutes, 4
+concurrent jobs finish 48 reviews an hour and 16 finish 192. That is
+arithmetic, not a measurement. Raise <code>maxConcurrentJobs</code> to match your load.</p>
+<h2 id="3-memory">3. Memory</h2>
+<p>The same 3000 pull request run, read from the process&#39;s resident memory.</p>
+<table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Memory</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Start</td>
+<td>138 MB</td>
+</tr>
+<tr>
+<td>Highest</td>
+<td>378 MB</td>
+</tr>
+<tr>
+<td>End</td>
+<td>341 MB</td>
+</tr>
+</tbody></table>
+<p>The 100 pull request runs above stay near 195 MB. The figure includes up to
+3000 queued jobs and the test rig&#39;s own records of every fake GitHub request,
+so a real <code>serve</code> should use less. It is one compressed run and not a leak test
+over a real day.</p>
+<h2 id="limits-of-these-numbers">Limits of these numbers</h2>
+<ul>
+<li>Time is compressed. A real day of 3000 pull requests was not run.</li>
+<li>The model is fake. Real model latency and rate limits of your provider are
+not included.</li>
+<li>The GitHub budget is the fake GitHub&#39;s, set to 5000 an hour. A real
+installation&#39;s limit depends on its plan and size.</li>
+<li>One machine, one run for each number. Expect a spread of a few tens of
+percent on timings.</li>
+</ul>
+<p>A smaller version of this run (100 pull requests, 9 GitHub requests allowed per
+pull request) also runs weekly in the project&#39;s CI.</p>
+</article>
+        <footer class="doc-footer">
+          <a href="https://github.com/GroophyLifefor/co-maintainer/edit/main/docs/md/load-test.md" data-umami-event="click-github">Edit this page</a> on GitHub
+          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
+        </footer>
+      </main>
+      <nav class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul><li><a href="#1-concurrency">1. Concurrency</a></li><li><a href="#2-3000-pull-requests-in-a-day">2. 3000 pull requests in a day</a></li><li><a href="#3-memory">3. Memory</a></li><li><a href="#limits-of-these-numbers">Limits of these numbers</a></li></ul></nav>
+    </div>
+  </div>
+  <script src="../assets/docs.js"></script>
+  <script src="../assets/mermaid.min.js"></script>
+  <script src="../assets/mermaid-init.js"></script>
+</body>
+</html>
