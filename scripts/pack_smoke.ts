@@ -23,7 +23,7 @@ import {
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   commandOutput,
   deleteEnv,
@@ -216,6 +216,63 @@ try {
   if (!existsSync(shim)) {
     throw new Error(`bin shim missing: ${shim}`);
   }
+
+  // The free package must not carry `pg`: it is an optional peer, so npm
+  // installs nothing for it. `npm ls` then lists `undici` as the only
+  // dependency, and the packaged enterprise loader reports a missing `pg`
+  // with its own error instead of crashing the free product.
+  if (await exists(join(installPrefix, "node_modules", "pg"))) {
+    throw new Error("pg was installed with the free package");
+  }
+  const listed = await runNpm(
+    ["ls", "--omit=dev", "--all", "--json", "--prefix", installPrefix],
+    { cwd: sandbox },
+  );
+  const tree = JSON.parse(listed.stdout) as {
+    dependencies?: Record<
+      string,
+      { version?: string; dependencies?: Record<string, { version?: string }> }
+    >;
+  };
+  const installedPackage = tree.dependencies?.["co-maintainer"];
+  // An optional peer that is absent still shows up in the tree as missing.
+  const direct = Object.entries(installedPackage?.dependencies ?? {})
+    .filter(([, entry]) => typeof entry.version === "string")
+    .map(([name]) => name);
+  if (direct.join(",") !== "undici") {
+    throw new Error(`expected undici as the only dependency, got ${direct}`);
+  }
+  console.log(`npm ls -> ${direct.join(", ")} (no pg)`);
+
+  const loaderPath = join(
+    installPrefix,
+    "node_modules",
+    "co-maintainer",
+    "dist",
+    "ee",
+    "postgres",
+    "load_pg.js",
+  );
+  if (!(await exists(loaderPath))) {
+    throw new Error(`packaged pg loader missing: ${loaderPath}`);
+  }
+  const probe = await run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `const m = await import(${JSON.stringify(pathToFileURL(loaderPath).href)});
+try { await m.loadPg(); console.log("loaded"); }
+catch (e) { console.log(e instanceof m.PgMissingError ? "missing:" + e.message : "other:" + e); }`,
+    ],
+    { cwd: sandbox },
+  );
+  if (!probe.stdout.startsWith("missing:PostgreSQL support needs the pg")) {
+    throw new Error(
+      `pg-less loader check printed ${probe.stdout}${probe.stderr}`,
+    );
+  }
+  console.log("pg missing -> clear error, free product unaffected");
 
   const env = isolatedEnv(sandbox);
 
