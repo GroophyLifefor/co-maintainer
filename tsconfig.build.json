@@ -8,13 +8,14 @@
     "rewriteRelativeImportExtensions": true,
     "sourceMap": false
   },
-  "include": ["main.ts", "mod.ts", "src/**/*.ts"],
+  "include": ["main.ts", "mod.ts", "src/**/*.ts", "ee/license/**/*.ts"],
   "exclude": [
     "node_modules",
     "dist",
     "docs",
     "src/**/*.test.ts",
     "src/testing/**",
+    "ee/**/*.test.ts",
     "package.json"
   ]
 }

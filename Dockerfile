@@ -7,6 +7,7 @@ RUN npm ci
 COPY tsconfig.json tsconfig.build.json main.ts mod.ts ./
 COPY scripts ./scripts
 COPY src ./src
+COPY ee ./ee
 RUN npm run build && npm prune --omit=dev
 
 FROM node:26-slim AS tools

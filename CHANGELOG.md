@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.46] - 2026-12-01
+
+### Added
+
+- **`set --license=FILE` takes an enterprise license file into use.** The file is checked against the built-in public keys and stored with the installation's own data, together with an install id. One file is active at a time, a new valid file replaces it, and a file that does not verify is refused while the one in use stays. `serve` checks the license when it starts and then once a day, reviews never wait on it, and a clock set back does not give the time back. The enterprise code in `ee/` now ships in the npm package and the Docker image.
+
 ## [0.7.45] - 2026-11-29
 
 ### Fixed

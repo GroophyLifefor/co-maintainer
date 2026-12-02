@@ -106,6 +106,7 @@ const NAV: NavSection[] = [
       { slug: "caching", label: "Caching" },
       { slug: "codegraph", label: "Codegraph" },
       { slug: "cost", label: "Cost" },
+      { slug: "load-test", label: "Load test" },
       { slug: "troubleshooting", label: "Troubleshooting" },
     ],
   },
