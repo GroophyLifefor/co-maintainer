@@ -68,6 +68,7 @@ async function buildInto(): Promise<string> {
       "index.html",
       "privacy.html",
       "trust.html",
+      "why-should-i-choose-it.html",
       "vs/coderabbit.html",
     ]) {
       await mkdir(dirname(join(outDir, page)), { recursive: true });
@@ -114,7 +115,9 @@ async function deadLinks(
       if (
         href.startsWith("http") ||
         href.startsWith("#") ||
-        href.startsWith("mailto:")
+        href.startsWith("mailto:") ||
+        // An address a page's script fills in is not a link in the file.
+        href.includes("${")
       ) {
         continue;
       }
