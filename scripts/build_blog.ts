@@ -213,7 +213,9 @@ export function checkPost(
 ): void {
   const name = `blog/${post.slug}.md`;
   const hrefs = linksOf(post.md);
-  const paths = hrefs.map((h) => sitePathOf(h, origin)).filter(Boolean) as string[];
+  const paths = hrefs
+    .map((h) => sitePathOf(h, origin))
+    .filter(Boolean) as string[];
   const docs = new Set(
     paths.filter((p) => p.startsWith("/docs/")).map((p) => p.split(/[?#]/)[0]),
   );
