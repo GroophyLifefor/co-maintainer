@@ -7,7 +7,7 @@ import {
 } from "../../ee/license/ee_check.ts";
 import type { LicenseState } from "../../ee/license/state.ts";
 import { audit } from "./audit.ts";
-import { listAudit } from "../store/audit.ts";
+import { getAppDb } from "../store/app_db.ts";
 
 const TARGET = "ee-files";
 
@@ -20,9 +20,13 @@ export function auditEeNote(
     const note = readEeNote(state, source);
     if (!note) return false;
     const summary = eeNoteText(note);
-    const last = listAudit({ kind: "license" }, 50, 0).items.find(
-      (row) => row.target === TARGET,
-    );
+    // The newest entry of this kind, however many license entries came after.
+    const last = getAppDb()
+      .prepare<{ summary: string }>(
+        `SELECT summary FROM audit_log WHERE kind = 'license' AND target = ?
+         ORDER BY at DESC, id DESC LIMIT 1`,
+      )
+      .get(TARGET);
     if (last?.summary === summary) return false;
     audit("license", summary, { target: TARGET, actor: "system" });
     return true;

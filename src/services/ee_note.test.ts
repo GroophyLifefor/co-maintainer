@@ -72,6 +72,16 @@ test("a changed ee file shows on the page and in the audit log, once", async () 
         );
         assert.equal(rows.length, 1);
         assert.match(rows[0]!.summary, /license\/a\.js/);
+        // Many later license entries do not push the note out of reach.
+        for (let i = 0; i < 60; i += 1) {
+          getAppDb()
+            .prepare(
+              `INSERT INTO audit_log (at, actor, kind, target, summary)
+               VALUES (?, 'admin', 'license', 'license', ?)`,
+            )
+            .run(new Date(Date.now() + 1000 + i).toISOString(), `entry ${i}`);
+        }
+        assert.equal(auditEeNote(state, { root, keys }), false);
         writeFileSync(join(root, "license/b.js"), "export const b = 7;\n");
         assert.equal(auditEeNote(state, { root, keys }), true);
       },
