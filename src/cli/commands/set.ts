@@ -87,16 +87,18 @@ async function runSetLicense(path: string, confirm: boolean): Promise<void> {
     );
   }
   if (!result.ok) die(`license refused: ${result.reason}`);
-  if (result.reductions.length > 0) {
-    audit("license", "Loaded a license that gives less than the one before", {
+  audit(
+    "license",
+    result.replaced ? "Replaced the license" : "Loaded a license",
+    {
       actor: "cli",
       changes: result.reductions.map((item) => ({
         setting: "license",
         from: "in use",
         to: describeReduction(item),
       })),
-    });
-  }
+    },
+  );
   const { state } = result;
   console.log(
     `License ${result.replaced ? "replaced" : "loaded"}: ${state.status}` +

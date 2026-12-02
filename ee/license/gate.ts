@@ -47,8 +47,9 @@ export function createModuleRegistry(): ModuleRegistry {
             hooks.register();
             registered.add(name);
           } else if (!wanted && has) {
-            registered.delete(name);
+            // Still tracked if the hook throws, so the next sync tries again.
             hooks.unregister?.();
+            registered.delete(name);
           }
         } catch {
           // The module stays as it was. Reviews do not depend on it.

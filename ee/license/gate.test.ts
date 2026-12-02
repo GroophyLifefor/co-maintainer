@@ -54,3 +54,23 @@ test("a module that throws does not stop the others", () => {
   registry.sync(state("active", ["sso", "rbac"]));
   assert.deepEqual(registry.open(), ["rbac"]);
 });
+
+test("a module whose unregister hook throws is tried again on the next sync", () => {
+  const registry = createModuleRegistry();
+  let fail = true;
+  const log: string[] = [];
+  registry.declare("sso", {
+    register: () => log.push("on"),
+    unregister: () => {
+      log.push("off");
+      if (fail) throw new Error("hook failed");
+    },
+  });
+  registry.sync(state("active", ["sso"]));
+  registry.sync(state("active", []));
+  assert.deepEqual(registry.open(), ["sso"]);
+  fail = false;
+  registry.sync(state("active", []));
+  assert.deepEqual(log, ["on", "off", "off"]);
+  assert.deepEqual(registry.open(), []);
+});
