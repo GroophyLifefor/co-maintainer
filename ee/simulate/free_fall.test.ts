@@ -79,7 +79,15 @@ test("the free fall closes the modules and keeps the database as it was", () => 
       not_before: iso(END),
       expires_at: iso(END + 365 * DAY),
     });
-    assert.ok(bindLicense(open(), renewal, END + 40 * DAY, signer.keys).ok);
+    // The renewal has one module of the earlier three, so the admin confirms
+    // the reduction, as the License page asks.
+    const bound = bindLicense(open(), renewal, END + 40 * DAY, signer.keys);
+    assert.equal(bound.ok, false);
+    assert.ok(
+      bindLicense(open(), renewal, END + 40 * DAY, signer.keys, {
+        confirmReduction: true,
+      }).ok,
+    );
     assert.deepEqual(
       readLicenseState(open(), END + 41 * DAY, signer.keys).modules,
       ["sso"],
