@@ -121,7 +121,8 @@ async function deadLinks(
       ) {
         continue;
       }
-      const [path, hash] = href.split("#");
+      const [withQuery, hash] = href.split("#");
+      const path = withQuery.split("?")[0];
       if (path === "") continue;
       const target = join(dirname(file), path);
       if (!existsSync(target)) {

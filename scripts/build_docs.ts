@@ -25,6 +25,7 @@ import {
   registryToMarkdown,
   visibleCommandNames,
 } from "../src/cli/commands/registry.ts";
+import { indexHtml, postHtml, readPosts } from "./build_blog.ts";
 import { applySchemaBlock } from "../src/extensions/schema.ts";
 import { logo } from "../src/server/logo.ts";
 import { permissionTable, type TableKind } from "../src/github/permissions.ts";
@@ -693,6 +694,7 @@ export function sitemapXml(
   slugs: readonly string[],
   rootPages: readonly string[] = [],
   lastmod: (source: string) => string | undefined = () => undefined,
+  blogPages: ReadonlyArray<{ path: string; date?: string }> = [],
 ): string {
   const urls: Array<{ url: string; source: string }> = [
     { url: `${SITE_ORIGIN}/`, source: "index.html" },
@@ -710,6 +712,11 @@ export function sitemapXml(
     const date = lastmod(source);
     return `  <url><loc>${esc(url)}</loc>${date ? `<lastmod>${date}</lastmod>` : ""}</url>`;
   });
+  for (const { path, date } of blogPages) {
+    entries.push(
+      `  <url><loc>${esc(`${SITE_ORIGIN}/${path}`)}</loc>${date ? `<lastmod>${date}</lastmod>` : ""}</url>`,
+    );
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${entries.join("\n")}
@@ -976,6 +983,40 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     log(`wrote docs/${slug}.html (redirect to ${slug}.html)`);
   }
 
+  // The blog: blog/*.md becomes docs/blog/<slug>.html and a list page. A
+  // post's date is that of its own file, the list page takes the newest.
+  const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+  const posts = await readPosts(
+    new URL("../blog/", import.meta.url),
+    (source) => gitLastModified(repoRoot, source),
+    SITE_ORIGIN,
+  );
+  const blogPages: Array<{ path: string; date?: string }> = [];
+  if (posts.length > 0) {
+    await mkdir(new URL("blog/", out), { recursive: true });
+    await writeTextFile(
+      new URL("blog/index.html", out),
+      indexHtml(posts, SITE_ORIGIN),
+    );
+    log("wrote blog/index.html");
+    const newest = posts
+      .map((post) => post.modified)
+      .sort()
+      .pop();
+    blogPages.push({ path: "blog/", date: newest });
+    for (const post of posts) {
+      await writeTextFile(
+        new URL(`blog/${post.slug}.html`, out),
+        await postHtml(post, SITE_ORIGIN),
+      );
+      log(`wrote blog/${post.slug}.html`);
+      blogPages.push({
+        path: `blog/${post.slug}.html`,
+        date: post.modified,
+      });
+    }
+  }
+
   await writeTextFile(
     new URL("sitemap.xml", out),
     sitemapXml(
@@ -984,6 +1025,7 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
       // Dates come from the sources in the repository's docs/ folder, also
       // for a test build, which writes elsewhere.
       (source) => gitLastModified(fileURLToPath(DEFAULT_OUT), source),
+      blogPages,
     ),
   );
   log("wrote sitemap.xml");
