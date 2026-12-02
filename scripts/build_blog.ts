@@ -76,7 +76,7 @@ function isCalendarDate(value: string): boolean {
 /** Markdown with what renders as code taken out: fenced blocks with ``` or
  * ~~~ (any length of three or more, up to three spaces of indent, closed by
  * the same mark at least as long, or by the end of the text), indented code
- * blocks and inline code spans. What is left is the text that renders as prose and links. */
+ * blocks, fences inside a blockquote and inline code spans. What is left is the text that renders as prose and links. */
 export function withoutCode(md: string): string {
   const kept: string[] = [];
   let fence: { mark: string; size: number } | undefined;
@@ -99,7 +99,10 @@ export function withoutCode(md: string): string {
     }
     if (!blank) indented = false;
     blockBefore = blank;
-    const found = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    // A fence inside a blockquote opens after the "> " marks.
+    const found = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(
+      line.replace(/^(?: {0,3}> ?)+/, ""),
+    );
     if (fence) {
       if (
         found &&

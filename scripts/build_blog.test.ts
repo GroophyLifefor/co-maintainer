@@ -247,6 +247,11 @@ test("code, in any fence or span, does not count as prose or links", () => {
     `    [e](${link})`,
     "",
     `    [f](${link})`,
+    "",
+    "> Quoted fence:",
+    "> ```",
+    `> [g](${link})`,
+    "> ```",
   ].join("\n");
   if (withoutCode(text).includes(link)) {
     throw new Error("a link inside code was counted");
