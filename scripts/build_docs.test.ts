@@ -411,7 +411,7 @@ test("the init, sync and probe pages have a few words after their name in the ti
     const html = readFileSync(join(outDir, "docs", "init.html"), "utf8");
     if (
       !html.includes(
-        "<title>init: build review guides from your PR history · co-maintainer docs</title>",
+        "<title>init: build guides from PR history · co-maintainer docs</title>",
       )
     ) {
       throw new Error(html.match(/<title>[^<]*/)?.[0] ?? "no title");

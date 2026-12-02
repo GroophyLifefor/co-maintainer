@@ -602,14 +602,40 @@ export function docPageShell(
   description: string,
 ): string {
   const canonical = `${SITE_ORIGIN}/docs/${activeSlug}.html`;
+  const fullTitle = `${title} · co-maintainer docs`;
+  const image = `${SITE_ORIGIN}/assets/og.png`;
+  // TechArticle suits a reference page. `<` is escaped, so no text can close
+  // the script tag.
+  const articleLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: title,
+    description,
+    url: canonical,
+    mainEntityOfPage: canonical,
+    inLanguage: "en",
+    image,
+    publisher: { "@type": "Organization", name: "co-maintainer", url: SITE_ORIGIN },
+  }).replaceAll("<", "\\u003c");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${esc(title)} · co-maintainer docs</title>
+  <title>${esc(fullTitle)}</title>
   <meta name="description" content="${esc(description)}">
   <link rel="canonical" href="${canonical}">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="co-maintainer">
+  <meta property="og:title" content="${esc(fullTitle)}">
+  <meta property="og:description" content="${esc(description)}">
+  <meta property="og:url" content="${canonical}">
+  <meta property="og:image" content="${image}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${esc(fullTitle)}">
+  <meta name="twitter:description" content="${esc(description)}">
+  <meta name="twitter:image" content="${image}">
+  <script type="application/ld+json">${articleLd}</script>
   <link rel="stylesheet" href="${ASSET_PREFIX}site.css">
   <link rel="icon" href="${ASSET_PREFIX}logo.png">
   <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
@@ -765,7 +791,7 @@ const LANDING_SEO = /<!-- seo:start -->[\s\S]*?<!-- seo:end -->/;
 
 export function landingSeoBlock(facts: SiteFacts, faq = ""): string {
   const title =
-    "co-maintainer · open source AI code review that learns your repo";
+    "co-maintainer · open source AI code review for your repo";
   const description =
     "An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.";
   const image = `${SITE_ORIGIN}/assets/og.png`;
@@ -863,7 +889,7 @@ export function faqJsonLd(html: string): string {
 /** A few words after a page's name in its `<title>`, for pages whose name
  * alone matches no search. */
 export const TITLE_TAGLINES: Readonly<Record<string, string>> = {
-  init: "build review guides from your PR history",
+  init: "build guides from PR history",
   sync: "keep review guides up to date",
   probe: "estimate cost before you run",
 };
