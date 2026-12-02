@@ -33,7 +33,7 @@ export type StoredLicense = {
 
 export type LicenseEvent = {
   at: number;
-  kind: "loaded" | "refused" | "state_changed";
+  kind: "loaded" | "refused" | "state_changed" | "reduction_confirmed";
   detail: string;
 };
 

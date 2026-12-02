@@ -1,7 +1,7 @@
 /** Shared by tests only. Runs `fn` against a dashboard app in an isolated
  * home with an open app.db, signed in, so a page test reads one route with
  * `get` and never touches the real config or database. */
-import { createApp } from "../server/app.ts";
+import { createApp, type AppDeps } from "../server/app.ts";
 import { closeAppDb, openAppDb } from "../store/app_db.ts";
 import { writeUserConfig } from "../config.ts";
 import { withIsolatedHome } from "./isolated_home.ts";
@@ -23,12 +23,13 @@ export type ApiSend = (
 export async function withDashboard(
   fn: (get: PageGet, send: ApiSend) => Promise<void>,
   config: Record<string, unknown> = {},
+  appDeps: Partial<AppDeps> = {},
 ): Promise<void> {
   await withIsolatedHome(async () => {
     await openAppDb();
     try {
       await writeUserConfig({ auth: "gh", ai: "none", ...config });
-      const app = createApp({ password: PASSWORD });
+      const app = createApp({ password: PASSWORD, ...appDeps });
       const login = await app.fetch(
         new Request("http://localhost/login", {
           method: "POST",

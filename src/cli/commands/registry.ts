@@ -1153,7 +1153,12 @@ export const COMMANDS: CommandSpec[] = [
             name: "license",
             value: "FILE",
             description:
-              "Use an enterprise license file for this installation. Use it alone.",
+              "Use an enterprise license file for this installation. Use it alone, or with --confirm-license-change.",
+          },
+          {
+            name: "confirm-license-change",
+            description:
+              "With --license, accept a file that gives less than the one in use, such as fewer modules or seats.",
           },
           {
             name: "mcp-config",

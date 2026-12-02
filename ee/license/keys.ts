@@ -7,3 +7,8 @@
 import type { PublicKeys } from "./format.ts";
 
 export const LICENSE_KEYS: PublicKeys = {};
+
+/** The public key that signs the `ee/` manifest of a release. A separate key
+ * from the license keys, made in the build. Empty until it is added: with no
+ * key no manifest verifies, so no note is ever shown. */
+export const MANIFEST_KEYS: Readonly<Record<string, string>> = {};

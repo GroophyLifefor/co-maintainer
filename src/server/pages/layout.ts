@@ -268,6 +268,7 @@ const NAV_GROUPS: {
       { href: "/settings/server", label: "Server", icon: "server" },
       { href: "/settings/sign-in", label: "Sign-in", icon: "shield-check" },
       { href: "/settings/extensions", label: "Extensions", icon: "layers" },
+      { href: "/settings/license", label: "License", icon: "key-round" },
       { href: "/settings/audit", label: "Audit log", icon: "history" },
       {
         href: "/settings/danger",
@@ -285,6 +286,43 @@ let navSource: (() => NavCounts) | undefined;
 
 export function setNavSource(source: (() => NavCounts) | undefined): void {
   navSource = source;
+}
+
+/** What the license banner says, or nothing. `createApp` registers it. A page
+ * rendered without an app has no banner. */
+let bannerSource:
+  | (() => { tone: string; text: string } | undefined)
+  | undefined;
+
+export function setLicenseBannerSource(
+  source: (() => { tone: string; text: string } | undefined) | undefined,
+): void {
+  bannerSource = source;
+}
+
+const BANNER_CLASS: Record<string, string> = {
+  emerald: "b-em",
+  amber: "b-am",
+  red: "b-red",
+  sky: "b-sky",
+  neutral: "b-ne",
+};
+
+function licenseBannerHtml(): string {
+  let banner: { tone: string; text: string } | undefined;
+  try {
+    banner = bannerSource?.();
+  } catch {
+    // A banner is a note. It never breaks the page it sits on.
+    return "";
+  }
+  if (!banner) return "";
+  const tone = BANNER_CLASS[banner.tone] ?? "b-ne";
+  return `<div class="alert ${tone}" role="status" data-license-banner>${ico(
+    banner.tone === "red" || banner.tone === "amber"
+      ? "triangle-alert"
+      : "info",
+  )}<div><p>${text(banner.text)} <a href="/settings/license">Open License</a></p></div></div>`;
 }
 
 function readNavCounts(): NavCounts | undefined {
@@ -417,6 +455,7 @@ ${sprite}
     <div class="topbar"><button type="button" class="btn out sm" id="menu" aria-label="Menu">${ico(
       "menu",
     )}</button>co-maintainer</div>
+    ${licenseBannerHtml()}
     ${opts.body}
   </main>
   ${WHATS_NEW_DIALOG}

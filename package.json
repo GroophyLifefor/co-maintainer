@@ -1,6 +1,6 @@
 {
   "name": "co-maintainer",
-  "version": "0.7.46",
+  "version": "0.7.48",
   "description": "An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.",
   "keywords": [
     "ai",
@@ -43,7 +43,7 @@
     ".": "./dist/mod.js"
   },
   "scripts": {
-    "build": "npm run assets:embed && tsc -p tsconfig.build.json",
+    "build": "npm run assets:embed && tsc -p tsconfig.build.json && node scripts/ee_manifest.ts",
     "assets:embed": "node scripts/embed_assets.mjs",
     "prepack": "npm run build",
     "test": "node --test \"src/**/*.test.ts\" \"ee/**/*.test.ts\" \"scripts/**/*.test.ts\" \"benchmark/**/*.test.ts\"",

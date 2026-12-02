@@ -49,6 +49,11 @@ export type LicenseState = {
   kind?: LicenseKind;
   /** Whole days past the end, when it has ended. */
   daysPastEnd?: number;
+  /** The license's end, in milliseconds, when a file was read. */
+  expiresAt?: number;
+  /** The customer's name and the seats the file allows. */
+  customer?: string;
+  seats?: number;
   /** A staging license reviews but writes nothing to GitHub. */
   dryRun: boolean;
   notes: LicenseNote[];
@@ -109,6 +114,9 @@ export function evaluateLicense(input: EvaluateInput): LicenseState {
   const open = {
     ...base,
     kind: license.kind,
+    expiresAt: end,
+    customer: license.customer.name,
+    seats: license.seats,
     notes,
     dryRun: license.kind === "staging",
   };

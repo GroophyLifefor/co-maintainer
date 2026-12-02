@@ -12,7 +12,8 @@ export type AuditKind =
   | "sign-in"
   | "review"
   | "dismiss"
-  | "update";
+  | "update"
+  | "license";
 
 export const AUDIT_KINDS: AuditKind[] = [
   "settings",
@@ -23,6 +24,7 @@ export const AUDIT_KINDS: AuditKind[] = [
   "review",
   "dismiss",
   "update",
+  "license",
 ];
 
 /** One changed setting: its name and the old and new value as short text.

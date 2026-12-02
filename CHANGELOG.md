@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.48] - 2026-12-02
+
+### Added
+
+- **A changed file under `ee/` leaves a note.** A release carries a signed list of what every file under `ee/` should be. With a license loaded, the License page and the audit log say which files changed, are missing or were added. It is a record and never a stop: reviews run as before. With no license, or when the code runs from source and has no list, nothing is shown.
+
+## [0.7.47] - 2026-12-02
+
+### Added
+
+- **Settings has a License page.** It shows the license state in plain words for every case: no license, a file that cannot be used, a license that has not started, an active one, one that ended a few days ago, one that needs attention, and one that fell back to the free edition. It also shows this installation's id and has a form that loads a license file. Reviews run in every state.
+- **A banner on every page when the license needs a look.** It appears 30 days before the end, after the third day past the end, and always for a staging license. A server with no license shows none.
+- **A license file that gives less than the one in use asks first.** Fewer modules, fewer seats, an earlier end, another installation or a staging file over a real one is listed on the page and loads only after a second click. `set --license=FILE` refuses it until `--confirm-license-change` is added. The change is written to the audit log.
+- **One gate for enterprise modules.** A module registers only while the license lists it, so with no license, a bad file or a license that ended more than 30 days ago nothing registers and the core runs as if the module did not exist.
+
 ## [0.7.46] - 2026-12-01
 
 ### Added
