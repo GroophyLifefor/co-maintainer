@@ -63,6 +63,45 @@ export function parseFrontMatter(
   return { fields, body: match[2]!.trim() + "\n" };
 }
 
+/** A real calendar day: 2026-02-30 and 2026-13-01 are not. */
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+  );
+}
+
+/** Markdown with what renders as code taken out: fenced blocks with ``` or
+ * ~~~ (any length of three or more, up to three spaces of indent, closed by
+ * the same mark at least as long, or by the end of the text) and inline code
+ * spans. What is left is the text that renders as prose and links. */
+export function withoutCode(md: string): string {
+  const kept: string[] = [];
+  let fence: { mark: string; size: number } | undefined;
+  for (const line of md.split("\n")) {
+    const found = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (
+        found &&
+        found[1]![0] === fence.mark &&
+        found[1]!.length >= fence.size &&
+        found[2]!.trim() === ""
+      ) {
+        fence = undefined;
+      }
+      continue;
+    }
+    if (found && !(found[1]![0] === "`" && found[2]!.includes("`"))) {
+      fence = { mark: found[1]![0]!, size: found[1]!.length };
+      continue;
+    }
+    kept.push(line);
+  }
+  return kept.join("\n").replace(/(`+)[\s\S]*?[^`]\1(?!`)/g, " ");
+}
+
 /** Reads one post and refuses one that breaks the rules of the blog. */
 export function parsePost(
   slug: string,
@@ -80,8 +119,8 @@ export function parsePost(
   const shortTitle = fields["short_title"] || title;
   const description = need("description");
   const date = need("date");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new Error(`${name}: date "${date}" is not YYYY-MM-DD`);
+  if (!isCalendarDate(date)) {
+    throw new Error(`${name}: date "${date}" is not a YYYY-MM-DD date`);
   }
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     throw new Error(`${name}: the file name is not a slug`);
@@ -100,7 +139,7 @@ export function parsePost(
       `${name}: description is ${description.length} characters, wanted ${MIN_DESCRIPTION} to ${MAX_DESCRIPTION}`,
     );
   }
-  if (/^#\s/m.test(body.replace(/```[\s\S]*?```/g, ""))) {
+  if (/^ {0,3}#(?:[ \t]|$)/m.test(withoutCode(body))) {
     throw new Error(`${name}: the body has an h1, the title is the only one`);
   }
   return {
@@ -117,7 +156,7 @@ export function parsePost(
 
 /** Every link in a Markdown body, as written. */
 function linksOf(md: string): string[] {
-  const text = md.replace(/```[\s\S]*?```/g, "");
+  const text = withoutCode(md);
   return [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]!);
 }
 
@@ -146,7 +185,7 @@ export function checkPost(
     );
   }
   const lastParagraph =
-    post.md
+    withoutCode(post.md)
       .trim()
       .split(/\n\s*\n/)
       .pop() ?? "";
@@ -416,8 +455,11 @@ export async function readPosts(
     for await (const entry of readDir(dir)) {
       if (entry.isFile && entry.name.endsWith(".md")) files.push(entry.name);
     }
-  } catch {
-    return [];
+  } catch (error) {
+    // No blog folder is a site without a blog. Any other failure stops the
+    // build, so a half-read folder never publishes an incomplete blog.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
   }
   const posts: BlogPost[] = [];
   for (const file of files.sort()) {

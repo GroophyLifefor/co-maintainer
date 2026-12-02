@@ -3,9 +3,17 @@
  * The committed pages under docs/blog/ are read the way the other hand
  * written pages are, so a post whose page was never rebuilt fails here. */
 import { test } from "node:test";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   checkPost,
   faqJsonLd,
@@ -13,8 +21,20 @@ import {
   INSTALL_EVENT,
   parseFrontMatter,
   parsePost,
+  readPosts,
+  withoutCode,
 } from "./build_blog.ts";
 import { SITE_ORIGIN } from "./build_docs.ts";
+
+/** The text a browser shows for an attribute or element value. */
+function decode(value: string): string {
+  return value
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const docs = join(root, "docs");
@@ -129,12 +149,13 @@ test("every built post page has the head, JSON-LD and links the blog promises", 
     if (!html.includes(`<link rel="canonical" href="${url}">`)) {
       throw new Error(`${slug}: canonical is not ${url}`);
     }
-    const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "";
+    const title = decode(/<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "");
     if (!title.endsWith(" · co-maintainer") || title.length > 60) {
       throw new Error(`${slug}: <title> "${title}" breaks the rule`);
     }
-    const description =
-      /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? "";
+    const description = decode(
+      /<meta name="description" content="([^"]*)"/.exec(html)?.[1] ?? "",
+    );
     if (description.length < 120 || description.length > 160) {
       throw new Error(
         `${slug}: description is ${description.length} characters`,
@@ -201,5 +222,71 @@ test("blog pages share the landing page's header and footer links", () => {
         );
       }
     }
+  }
+});
+
+test("code, in any fence or span, does not count as prose or links", () => {
+  const link = `${SITE_ORIGIN}/docs/probe.html`;
+  const text = [
+    "Prose.",
+    "",
+    "~~~",
+    `[a](${link})`,
+    "~~~",
+    "",
+    "````md",
+    "```",
+    `[b](${link})`,
+    "```",
+    "````",
+    "",
+    `Inline \`[c](${link})\` stays code.`,
+  ].join("\n");
+  if (withoutCode(text).includes(link)) {
+    throw new Error("a link inside code was counted");
+  }
+  const real = `[d](${link})`;
+  if (!withoutCode(`${text}\n\n${real}`).includes(link)) {
+    throw new Error("a link outside code was dropped");
+  }
+});
+
+test("an indented h1 and an impossible date are refused", () => {
+  for (const [name, source] of [
+    ["indented h1", front() + "   # Another\n\n" + goodBody],
+    ["february 30", front().replace("2026-12-02", "2026-02-30") + goodBody],
+    ["month 13", front().replace("2026-12-02", "2026-13-01") + goodBody],
+  ] as const) {
+    let refused = false;
+    try {
+      parsePost("a-post", source, "2026-12-02");
+    } catch {
+      refused = true;
+    }
+    if (!refused) throw new Error(`${name} was accepted`);
+  }
+  parsePost("a-post", front() + goodBody, "2026-12-02");
+});
+
+test("a missing blog folder is no blog, an unreadable one stops the build", async () => {
+  const base = mkdtempSync(join(tmpdir(), "cm-blog-"));
+  try {
+    const none = await readPosts(
+      pathToFileURL(join(base, "missing") + "/"),
+      () => undefined,
+      SITE_ORIGIN,
+    );
+    if (none.length !== 0) throw new Error("expected no posts");
+    const file = join(base, "not-a-folder");
+    writeFileSync(file, "x");
+    let failed = false;
+    try {
+      await readPosts(pathToFileURL(file + "/"), () => undefined, SITE_ORIGIN);
+    } catch {
+      failed = true;
+    }
+    if (!failed) throw new Error("a directory read failure was swallowed");
+  } finally {
+    rmSync(base, { recursive: true, force: true });
   }
 });
