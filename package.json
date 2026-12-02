@@ -86,6 +86,14 @@
     "playwright": "^1.65.2",
     "typescript": "^5.7.0"
   },
+  "peerDependencies": {
+    "pg": "^8.11.0"
+  },
+  "peerDependenciesMeta": {
+    "pg": {
+      "optional": true
+    }
+  },
   "engines": {
     "node": ">=24"
   }
