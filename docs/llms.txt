@@ -52,4 +52,5 @@
 - [Caching](https://co-maintainer.com/docs/caching.md)
 - [Codegraph](https://co-maintainer.com/docs/codegraph.md)
 - [Cost](https://co-maintainer.com/docs/cost.md)
+- [Load test](https://co-maintainer.com/docs/load-test.md)
 - [Troubleshooting](https://co-maintainer.com/docs/troubleshooting.md)
