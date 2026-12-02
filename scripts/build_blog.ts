@@ -139,7 +139,7 @@ export function parsePost(
       `${name}: description is ${description.length} characters, wanted ${MIN_DESCRIPTION} to ${MAX_DESCRIPTION}`,
     );
   }
-  if (/^ {0,3}#(?:[ \t]|$)/m.test(withoutCode(body))) {
+  if (/^(?: {0,3}> ?)* {0,3}#(?:[ \t]|$)/m.test(withoutCode(body))) {
     throw new Error(`${name}: the body has an h1, the title is the only one`);
   }
   return {
@@ -156,7 +156,9 @@ export function parsePost(
 
 /** Every link in a Markdown body, as written. */
 function linksOf(md: string): string[] {
-  const text = withoutCode(md);
+  // An image is not a link: its address is taken out first, and a link that
+  // wraps an image keeps its own address.
+  const text = withoutCode(md).replace(/!\[[^\]]*\]\([^)]*\)/g, "");
   return [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]!);
 }
 
@@ -189,7 +191,11 @@ export function checkPost(
       .trim()
       .split(/\n\s*\n/)
       .pop() ?? "";
-  if (!lastParagraph.includes(`${origin}/docs/getting-started.html`)) {
+  if (
+    !linksOf(lastParagraph).some(
+      (href) => href.split(/[?#]/)[0] === `${origin}/docs/getting-started.html`,
+    )
+  ) {
     throw new Error(
       `${name}: the last paragraph does not link the install guide`,
     );

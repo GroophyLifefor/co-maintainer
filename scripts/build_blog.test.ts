@@ -254,6 +254,7 @@ test("code, in any fence or span, does not count as prose or links", () => {
 test("an indented h1 and an impossible date are refused", () => {
   for (const [name, source] of [
     ["indented h1", front() + "   # Another\n\n" + goodBody],
+    ["h1 in a quote", front() + "> # Another\n\n" + goodBody],
     ["february 30", front().replace("2026-12-02", "2026-02-30") + goodBody],
     ["month 13", front().replace("2026-12-02", "2026-13-01") + goodBody],
   ] as const) {
@@ -289,4 +290,23 @@ test("a missing blog folder is no blog, an unreadable one stops the build", asyn
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
+});
+
+test("an image to the install guide is not a link to it", () => {
+  const guide = `${SITE_ORIGIN}/docs/getting-started.html`;
+  const body = [
+    "A direct answer first.",
+    "",
+    `See [probe](${SITE_ORIGIN}/docs/probe.html) and [serve](${SITE_ORIGIN}/docs/serve.html), also [the guide](${guide}).`,
+    "",
+    `![install](${guide})`,
+  ].join("\n");
+  const post = parsePost("a-post", front() + body, "2026-12-02");
+  let refused = false;
+  try {
+    checkPost(post, [post], SITE_ORIGIN);
+  } catch {
+    refused = true;
+  }
+  if (!refused) throw new Error("an image ending the post was accepted");
 });
