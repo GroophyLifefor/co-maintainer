@@ -262,10 +262,10 @@ export function checkPost(
 
 /** Absolute links to this site become relative, the way the other hand
  * written pages link. The install guide link also gets its Umami event. */
-function localizeLinks(html: string, origin: string): string {
+export function localizeLinks(html: string, origin: string): string {
   return html.replace(/<a href="([^"]*)"/g, (whole, raw: string) => {
     const href = raw.replace(/&amp;/g, "&");
-    const path = pathOf(href, origin);
+    const path = sitePathOf(href, origin);
     if (path === undefined) return whole;
     const target = path === "/" ? "/index.html" : path;
     const relative = `..${target}`.replace(/&/g, "&amp;");

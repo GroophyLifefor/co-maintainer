@@ -19,6 +19,7 @@ import {
   faqJsonLd,
   faqPairs,
   INSTALL_EVENT,
+  localizeLinks,
   parseFrontMatter,
   parsePost,
   readPosts,
@@ -381,4 +382,19 @@ test("root-relative docs links count, and raw html code blocks do not", () => {
     refused = true;
   }
   if (!refused) throw new Error("links inside raw html code were counted");
+});
+
+test("a root-relative install link gets the install event like an absolute one", () => {
+  const html = localizeLinks(
+    '<a href="/docs/getting-started.html">Install</a> <a href="/docs/probe.html">Probe</a>',
+    SITE_ORIGIN,
+  );
+  if (
+    !html.includes(
+      `href="../docs/getting-started.html" data-umami-event="${INSTALL_EVENT}"`,
+    )
+  )
+    throw new Error(`no install event: ${html}`);
+  if (html.includes('probe.html" data-umami'))
+    throw new Error(`another page got the event: ${html}`);
 });
