@@ -615,7 +615,11 @@ export function docPageShell(
     mainEntityOfPage: canonical,
     inLanguage: "en",
     image,
-    publisher: { "@type": "Organization", name: "co-maintainer", url: SITE_ORIGIN },
+    publisher: {
+      "@type": "Organization",
+      name: "co-maintainer",
+      url: SITE_ORIGIN,
+    },
   }).replaceAll("<", "\\u003c");
   return `<!DOCTYPE html>
 <html lang="en">
@@ -790,8 +794,7 @@ export function robotsTxt(): string {
 const LANDING_SEO = /<!-- seo:start -->[\s\S]*?<!-- seo:end -->/;
 
 export function landingSeoBlock(facts: SiteFacts, faq = ""): string {
-  const title =
-    "co-maintainer · open source AI code review for your repo";
+  const title = "co-maintainer · open source AI code review for your repo";
   const description =
     "An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.";
   const image = `${SITE_ORIGIN}/assets/og.png`;
