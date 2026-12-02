@@ -241,6 +241,12 @@ test("code, in any fence or span, does not count as prose or links", () => {
     "````",
     "",
     `Inline \`[c](${link})\` stays code.`,
+    "",
+    "Then an indented block:",
+    "",
+    `    [e](${link})`,
+    "",
+    `    [f](${link})`,
   ].join("\n");
   if (withoutCode(text).includes(link)) {
     throw new Error("a link inside code was counted");

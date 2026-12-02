@@ -75,12 +75,30 @@ function isCalendarDate(value: string): boolean {
 
 /** Markdown with what renders as code taken out: fenced blocks with ``` or
  * ~~~ (any length of three or more, up to three spaces of indent, closed by
- * the same mark at least as long, or by the end of the text) and inline code
- * spans. What is left is the text that renders as prose and links. */
+ * the same mark at least as long, or by the end of the text), indented code
+ * blocks and inline code spans. What is left is the text that renders as prose and links. */
 export function withoutCode(md: string): string {
   const kept: string[] = [];
   let fence: { mark: string; size: number } | undefined;
+  let blockBefore = true;
+  let indented = false;
   for (const line of md.split("\n")) {
+    const blank = line.trim() === "";
+    // A line indented four spaces or a tab, after a blank line, is an
+    // indented code block. It goes on over blank lines until text that is not
+    // indented.
+    if (
+      !fence &&
+      /^(?: {4}|\t)/.test(line) &&
+      !blank &&
+      (blockBefore || indented)
+    ) {
+      indented = true;
+      blockBefore = false;
+      continue;
+    }
+    if (!blank) indented = false;
+    blockBefore = blank;
     const found = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence) {
       if (
