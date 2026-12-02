@@ -14,6 +14,8 @@
  * The date a post changed comes from git (see `gitLastModified`), so the
  * sitemap and the JSON-LD never carry today's date for an untouched file.
  */
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 import { readDir, readTextFile } from "../src/util/runtime.ts";
 
@@ -510,7 +512,14 @@ export async function readPosts(
   } catch (error) {
     // No blog folder is a site without a blog. Any other failure stops the
     // build, so a half-read folder never publishes an incomplete blog.
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    // Windows also says ENOENT for a file read as a folder, so a path that
+    // exists is never "no blog".
+    if (
+      (error as NodeJS.ErrnoException).code === "ENOENT" &&
+      !existsSync(fileURLToPath(dir))
+    ) {
+      return [];
+    }
     throw error;
   }
   const posts: BlogPost[] = [];
