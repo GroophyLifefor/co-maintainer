@@ -1,10 +1,14 @@
 /** Writes `ee.manifest` for a built `ee/` folder, signed with the build key.
  *
  *   node scripts/ee_manifest.ts <ee dir> <private key pem> <key id>
+ *   node scripts/ee_manifest.ts          (the build: dist/ee, key from env)
  *
- * The build runs it after `tsc`, on `dist/ee`. The private key is the
- * build's own and never the license key. It prints the file names and counts,
- * nothing from the key. */
+ * `npm run build` runs the second form after `tsc`. It reads the key file
+ * path from CM_MANIFEST_KEY_FILE and the key id from CM_MANIFEST_KID. With no
+ * key file set it says so and writes nothing, so a build without the release
+ * key still works and ships no manifest (the note then stays off). The
+ * private key is the build's own and never the license key. It prints the
+ * file names and counts, nothing from the key. */
 import { createHash, createPrivateKey, sign } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,7 +37,15 @@ export function buildManifestText(
 }
 
 if (import.meta.main) {
-  const [dir, keyPath, kid] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const fromBuild = args.length === 0;
+  const dir = fromBuild ? "dist/ee" : args[0];
+  const keyPath = fromBuild ? process.env.CM_MANIFEST_KEY_FILE : args[1];
+  const kid = fromBuild ? process.env.CM_MANIFEST_KID : args[2];
+  if (fromBuild && !keyPath) {
+    console.log(`${MANIFEST_FILE}: no build key set, none written`);
+    process.exit(0);
+  }
   if (!dir || !keyPath || !kid) {
     console.error(
       "usage: node scripts/ee_manifest.ts <ee dir> <private key pem> <key id>",

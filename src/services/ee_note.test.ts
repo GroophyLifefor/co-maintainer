@@ -19,19 +19,21 @@ import { auditEeNote } from "./ee_note.ts";
 
 const DAY = 86_400_000;
 
-function withEeTree(
+async function withEeTree(
   run: (root: string, manifestKeys: Record<string, string>) => Promise<void>,
 ) {
   const root = mkdtempSync(join(tmpdir(), "cm-ee-note-"));
-  mkdirSync(join(root, "license"), { recursive: true });
-  writeFileSync(join(root, "license/a.js"), "export const a = 1;\n");
-  writeFileSync(join(root, "license/b.js"), "export const b = 2;\n");
-  const signer = makeTestManifestSigner();
-  const files: Record<string, Buffer> = readEeTree(root);
-  writeFileSync(join(root, MANIFEST_FILE), signer.sign(files));
-  return run(root, signer.keys).finally(() =>
-    rmSync(root, { recursive: true, force: true }),
-  );
+  try {
+    mkdirSync(join(root, "license"), { recursive: true });
+    writeFileSync(join(root, "license/a.js"), "export const a = 1;\n");
+    writeFileSync(join(root, "license/b.js"), "export const b = 2;\n");
+    const signer = makeTestManifestSigner();
+    const files: Record<string, Buffer> = readEeTree(root);
+    writeFileSync(join(root, MANIFEST_FILE), signer.sign(files));
+    await run(root, signer.keys);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 }
 
 async function loadLicense(
