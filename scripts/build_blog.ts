@@ -141,6 +141,7 @@ export function parsePost(
   }
   const prose = withoutCode(body);
   if (
+    /<h1[\s>\/]/i.test(prose) ||
     /^(?: {0,3}> ?)* {0,3}#(?:[ \t]|$)/m.test(prose) ||
     /^(?: {0,3}> ?)* {0,3}\S[^\n]*\n(?: {0,3}> ?)* {0,3}=+[ \t]*$/m.test(prose)
   ) {

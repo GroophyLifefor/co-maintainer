@@ -254,6 +254,7 @@ test("code, in any fence or span, does not count as prose or links", () => {
 test("an indented h1 and an impossible date are refused", () => {
   for (const [name, source] of [
     ["indented h1", front() + "   # Another\n\n" + goodBody],
+    ["raw html h1", front() + "<h1>Another</h1>\n\n" + goodBody],
     ["setext h1", front() + "Another\n=======\n\n" + goodBody],
     ["h1 in a quote", front() + "> # Another\n\n" + goodBody],
     ["february 30", front().replace("2026-12-02", "2026-02-30") + goodBody],
