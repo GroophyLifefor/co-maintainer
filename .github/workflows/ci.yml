@@ -44,10 +44,11 @@ jobs:
         run: npm run docs:build
       # The build above rewrites docs/ in the runner, so the test below would pass even when the committed docs/ is stale. The publish
       # workflow tests the committed tree without building, so a stale docs/ only failed after the merge (0.7.48). Fail here instead.
+      # docs/sitemap.xml is left out: its lastmod comes from `git log`, and this job checks out one commit, so every page reads as changed today.
       - name: Committed docs are up to date
         if: runner.os == 'Linux'
         run: |
-          if ! git diff --exit-code -- docs/; then
+          if ! git diff --exit-code -- docs/ ':(exclude)docs/sitemap.xml'; then
             echo "::error::docs/ is stale. Run 'npm run docs:build' and commit the result."
             exit 1
           fi
