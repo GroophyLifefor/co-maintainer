@@ -15,7 +15,7 @@ import { runReviewFromCli } from "./commands/review.ts";
 import { runExtensionCommand } from "../extensions/command.ts";
 import { runInitOrRemake } from "../services/setup.ts";
 import { VERSION } from "../version.ts";
-import { CliError, EXIT_RUNTIME, exitWith } from "./error.ts";
+import { CliError, EXIT_RUNTIME, EXIT_USAGE, exitWith } from "./error.ts";
 import {
   findCommand,
   renderCommandHelp,
@@ -64,6 +64,14 @@ function handleHelp(args: string[]): boolean {
 export async function run(args: string[]): Promise<void> {
   if (handleHelp(args)) return;
   if (args[0] === "-v" || args[0] === "--version" || args[0] === "version") {
+    if (args.length > 1) {
+      throw new CliError(
+        "unknown_option",
+        `Unknown option: ${args[1]}`,
+        "co-maintainer version takes no options.",
+        EXIT_USAGE,
+      );
+    }
     console.log(VERSION);
     return;
   }
