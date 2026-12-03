@@ -20,6 +20,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # A manual run can pick any ref, but rsync --delete must only ship main.
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
     steps:
