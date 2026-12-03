@@ -34,6 +34,8 @@ flowchart LR
 
 ## Install
 
+You need Node 24+. Check with `node --version` before you install.
+
 ```sh
 npm install -g co-maintainer
 co-maintainer --version
@@ -41,7 +43,7 @@ co-maintainer --version
 
 ## Review my changes now
 
-You need Node 24+, the GitHub CLI and a model key (OpenRouter, OpenAI, Anthropic or OpenCode). `init` calls your model and costs tokens. `probe` does not call the AI, and prints what `init` will cost before you run it.
+You need the GitHub CLI and a model key (OpenRouter, OpenAI, Anthropic or OpenCode). `init` calls your model and costs tokens. `probe` does not call the AI, and prints what `init` will cost before you run it.
 
 In a clone of the repository, replace `owner/repo` with your repository:
 
