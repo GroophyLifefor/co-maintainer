@@ -220,7 +220,7 @@ test("CM_LOGIN_HINT replaces the default sign-in line, escaped", async () => {
     const defaultHtml = await (
       await plain.fetch(new Request("http://localhost/login"))
     ).text();
-    if (!defaultHtml.includes("printed when serve started")) {
+    if (!defaultHtml.includes("Ask whoever runs this server")) {
       throw new Error("the default sign-in hint disappeared");
     }
     // A hint from the environment wins, and its angle brackets are escaped.
@@ -241,7 +241,7 @@ test("CM_LOGIN_HINT replaces the default sign-in line, escaped", async () => {
     if (hintedHtml.includes("<your>")) {
       throw new Error("the login hint was injected without escaping");
     }
-    if (hintedHtml.includes("printed when serve started")) {
+    if (hintedHtml.includes("Ask whoever runs this server")) {
       throw new Error("the default line leaked through the hint");
     }
     // Too-short or blank hints fall back rather than leaving the page bare.
@@ -249,7 +249,7 @@ test("CM_LOGIN_HINT replaces the default sign-in line, escaped", async () => {
     const blankHtml = await (
       await blank.fetch(new Request("http://localhost/login"))
     ).text();
-    if (!blankHtml.includes("printed when serve started")) {
+    if (!blankHtml.includes("Ask whoever runs this server")) {
       throw new Error("a blank hint did not fall back to the default");
     }
   });
@@ -1641,6 +1641,56 @@ test("an empty state that names a place links to it", async () => {
       throw new Error(
         "the open pull requests empty state does not link Settings",
       );
+    }
+  });
+});
+
+test("login page binds the label, a bad POST gives 401 with a message, browsers get an HTML 404", async () => {
+  await withEnv(async () => {
+    const app = createApp({ password: PASSWORD });
+    const page = await (
+      await app.fetch(new Request("http://localhost/login"))
+    ).text();
+    if (
+      !page.includes('<label for="password">') ||
+      !page.includes('id="password"')
+    ) {
+      throw new Error("label is not bound to the password input");
+    }
+    for (const [pw, msg] of [
+      ["", "Enter the password."],
+      ["wrong-" + PASSWORD, "Wrong password."],
+    ]) {
+      const res = await app.fetch(
+        new Request("http://localhost/login", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ password: pw, next: "/" }),
+        }),
+      );
+      const body = await res.text();
+      if (res.status !== 401 || !body.includes(msg)) {
+        throw new Error(`bad password POST gave ${res.status} for "${pw}"`);
+      }
+    }
+    const browser = await app.fetch(
+      new Request("http://localhost/nonexistent", {
+        headers: { accept: "text/html,application/xhtml+xml" },
+      }),
+    );
+    if (
+      browser.status !== 404 ||
+      !(browser.headers.get("content-type") ?? "").includes("text/html")
+    ) {
+      throw new Error("browser 404 is not HTML");
+    }
+    const api = await app.fetch(
+      new Request("http://localhost/api/nope", {
+        headers: { accept: "text/html" },
+      }),
+    );
+    if (!(api.headers.get("content-type") ?? "").includes("application/json")) {
+      throw new Error("an API 404 must stay JSON");
     }
   });
 });

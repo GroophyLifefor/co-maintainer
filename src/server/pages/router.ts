@@ -879,7 +879,8 @@ async function handleLoginForm(
   if (!result) {
     return renderLogin({
       next,
-      error: "Wrong password.",
+      error: password ? "Wrong password." : "Enter the password.",
+      status: 401,
       showPassword: auth.password,
       showGithub: auth.github,
       hint: deps.loginHint,
