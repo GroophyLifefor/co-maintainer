@@ -27,10 +27,11 @@ npm install -g co-maintainer
 
 # Sign in to GitHub first. Pick one:
 gh auth login                         # the GitHub CLI
-export GH_TOKEN="your-token"          # or a token: then add --auth=pat to every command below
-# or add --auth=pat --github-pat="your-token" to any command below
+export GH_TOKEN="YOUR_TOKEN"          # or a token: then add --auth=pat to every command below
+# or add --auth=pat --github-pat="YOUR_TOKEN" to any command below
 
 co-maintainer probe owner/repo        # reads GitHub, spends no AI credits
+# with a token instead of gh: co-maintainer probe owner/repo --auth=pat
 co-maintainer init owner/repo --include-codebase --include-pull-requests \
   --max-pr-months=12 --max-commits=500
 co-maintainer review owner/repo 123   # review a pull request
