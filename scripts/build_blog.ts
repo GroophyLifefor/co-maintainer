@@ -16,7 +16,7 @@
  */
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { marked } from "marked";
+import { marked, type Token, type Tokens } from "marked";
 import { readDir, readTextFile } from "../src/util/runtime.ts";
 
 export type BlogPost = {
@@ -188,10 +188,44 @@ export function parsePost(
 
 /** Every link in a Markdown body, as written. */
 function linksOf(md: string): string[] {
-  // An image is not a link: its address is taken out first, and a link that
-  // wraps an image keeps its own address.
-  const text = withoutCode(md).replace(/!\[[^\]]*\]\([^)]*\)/g, "");
-  return [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]!);
+  return hrefsOf(marked.lexer(md));
+}
+
+/** The address of every rendered link in some tokens. Inline, reference and
+ * autolinks all come out the same, an image is not a link, and a link that
+ * wraps an image keeps its own address. Code never holds a link token. */
+function hrefsOf(tokens: readonly Token[]): string[] {
+  const out: string[] = [];
+  const walk = (list: readonly Token[]): void => {
+    for (const token of list) {
+      if (token.type === "link") out.push((token as Tokens.Link).href);
+      if (token.type === "html") {
+        for (const m of token.raw.matchAll(/<a\s[^>]*href="([^"\s]+)"/gi)) {
+          out.push(m[1]!);
+        }
+      }
+      const inner = (token as { tokens?: Token[] }).tokens;
+      if (inner) walk(inner);
+      const items = (token as { items?: Token[] }).items;
+      if (items) walk(items);
+    }
+  };
+  walk(tokens);
+  return out;
+}
+
+/** The last block a reader sees: the final token of the post, looking inside
+ * a blockquote or a list item, with blank space left out. */
+function lastBlockOf(tokens: readonly Token[]): Token | undefined {
+  const real = tokens.filter((t) => t.type !== "space");
+  const last = real[real.length - 1];
+  if (!last) return undefined;
+  const inner = (last as { tokens?: Token[] }).tokens;
+  const items = (last as { items?: Token[] }).items;
+  if (last.type === "blockquote" && inner) return lastBlockOf(inner) ?? last;
+  if (last.type === "list" && items) return lastBlockOf(items) ?? last;
+  if (last.type === "list_item" && inner) return lastBlockOf(inner) ?? last;
+  return last;
 }
 
 function pathOf(href: string, origin: string): string | undefined {
@@ -227,19 +261,18 @@ export function checkPost(
       `${name}: links ${docs.size} docs pages, wanted at least 2`,
     );
   }
-  const lastParagraph =
-    withoutCode(post.md)
-      .trim()
-      .split(/\n\s*\n/)
-      .pop() ?? "";
-  const lastLine = post.md.trimEnd().split("\n").pop() ?? "";
-  if (/^ {0,3}(`{3,}|~{3,})\s*$/.test(lastLine)) {
+  const lastBlock = lastBlockOf(marked.lexer(post.md));
+  if (
+    lastBlock &&
+    (lastBlock.type === "code" ||
+      (lastBlock.type === "html" && /^\s*<(pre|code)\b/i.test(lastBlock.raw)))
+  ) {
     throw new Error(
       `${name}: the post ends with a code block, it must end with the install guide link`,
     );
   }
   if (
-    !linksOf(lastParagraph).some(
+    !hrefsOf(lastBlock ? [lastBlock] : []).some(
       (href) =>
         sitePathOf(href, origin)?.split(/[?#]/)[0] ===
         "/docs/getting-started.html",

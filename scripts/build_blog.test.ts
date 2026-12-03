@@ -408,3 +408,27 @@ test("an indented code block inside a blockquote is code", () => {
   if (!out.includes("/docs/b.html"))
     throw new Error("a quoted link was dropped");
 });
+
+test("reference links count, and a post cannot end in an indented or quoted code block", () => {
+  const links =
+    "Read the [probe][p] and the [config page][c].\n\nStart with the [install guide][g].\n\n[p]: /docs/probe.html\n[c]: /docs/config.html\n[g]: /docs/getting-started.html\n";
+  const refs = parsePost("a-post", front() + links, "2026-12-02");
+  checkPost(refs, [refs], SITE_ORIGIN);
+  const head =
+    "Read the [probe page](/docs/probe.html) and the [config page](/docs/config.html).\n\nStart with the [install guide](/docs/getting-started.html).\n\n";
+  for (const [label, tail] of [
+    ["indented", "    npm install -g co-maintainer\n"],
+    ["quoted fence", "> ```sh\n> npm install -g co-maintainer\n> ```\n"],
+    ["quoted indented", ">\n>     npm install -g co-maintainer\n"],
+  ] as const) {
+    const post = parsePost("a-post", front() + head + tail, "2026-12-02");
+    let refused = false;
+    try {
+      checkPost(post, [post], SITE_ORIGIN);
+    } catch {
+      refused = true;
+    }
+    if (!refused)
+      throw new Error(`a post ending in ${label} code was accepted`);
+  }
+});
