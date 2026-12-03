@@ -63,6 +63,10 @@ export function ghArgsCall(
     const arg = args[i]!;
     if (arg === "-X" || arg === "--method") {
       method = args[++i] ?? method;
+    } else if (arg.startsWith("--method=")) {
+      method = arg.slice("--method=".length) || method;
+    } else if (arg.startsWith("-X") && arg.length > 2) {
+      method = arg.slice(2);
     } else if (VALUE_OPTIONS.has(arg)) {
       i++;
     } else if (!arg.startsWith("-") && endpoint === undefined) {

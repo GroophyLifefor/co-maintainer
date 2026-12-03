@@ -56,3 +56,14 @@ test("noteDebugCall prints only when --debug is on, one line per call", () => {
     setDebugCalls(false);
   }
 });
+
+test("ghArgsCall reads the method from --method=VALUE and -XVALUE", () => {
+  assert.deepEqual(ghArgsCall(["api", "--method=POST", "graphql"]), {
+    method: "POST",
+    endpoint: "graphql",
+  });
+  assert.deepEqual(ghArgsCall(["api", "-XDELETE", "repos/o/r/x"]), {
+    method: "DELETE",
+    endpoint: "repos/o/r/x",
+  });
+});
