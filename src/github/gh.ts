@@ -84,6 +84,18 @@ function ghFailure(method: string, endpoint: string, stderr: string): CliError {
       EXIT_USAGE,
     );
   }
+  if (
+    /gh auth login|GH_TOKEN|not logged in|HTTP 401|Bad credentials/i.test(
+      stderr,
+    )
+  ) {
+    return new CliError(
+      "gh_not_signed_in",
+      `gh is not signed in to GitHub, so it could not read ${endpoint}.`,
+      "Run gh auth login, set GH_TOKEN, or skip gh with --auth=pat --github-pat=TOKEN.",
+      EXIT_RUNTIME,
+    );
+  }
   if (/HTTP 404|Not Found/i.test(stderr)) {
     // The endpoint is `repos/owner/repo/...`. The user thinks in `owner/repo`.
     const match = endpoint.match(/^repos\/([^/]+)\/([^/]+)/);

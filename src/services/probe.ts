@@ -241,10 +241,15 @@ export async function probePlan(
     client.pages<Json>(
       `repos/${repo}/commits?sha=${encodeURIComponent(branch)}`,
       undefined,
-      (page, fetched) =>
-        say(`commit history · page ${page} · fetched ${fetched}`),
+      // One line per page buried the summary: 62 lines for 6,000 commits.
+      (page, fetched) => {
+        if (page === 1 || page % 20 === 0) {
+          say(`commit history · page ${page} · fetched ${fetched}`);
+        }
+      },
     ),
   );
+  say(`commit history · ${commits.length} commits read`);
 
   const analysis = await timedRun("probe analysis", async () =>
     analyzeProbe(

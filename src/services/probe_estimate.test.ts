@@ -339,3 +339,30 @@ test("probe estimate: instruction files are REST calls and count toward the quot
   });
   if (without.quotaWaitSeconds !== 0) throw new Error("2 REST calls waited");
 });
+
+test("probe output: --run carries a spend warning and the given limits show", async () => {
+  const plan = bigPlan();
+  const estimate = await estimateProbe(plan, OPTIONS);
+  const text = renderProbe({
+    repo: "acme/big",
+    plan,
+    estimate,
+    ai: "none",
+    given: { maxPrMonths: 1, maxCommits: 9999 },
+    color: false,
+  });
+  if (!/--run starts init and spends AI credits/.test(text)) {
+    throw new Error(`no --run warning:\n${text}`);
+  }
+  if (!text.includes("you set --max-pr-months=1 --max-commits=9999")) {
+    throw new Error(`given limits not shown:\n${text}`);
+  }
+  const quiet = renderProbe({
+    repo: "acme/big",
+    plan,
+    estimate,
+    ai: "none",
+    color: false,
+  });
+  if (quiet.includes("you set")) throw new Error("no limits were given");
+});
