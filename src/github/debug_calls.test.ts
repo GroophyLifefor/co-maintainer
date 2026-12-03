@@ -21,6 +21,20 @@ test("ghArgsCall reads the method and endpoint of a gh api call", () => {
   assert.equal(ghArgsCall(["auth", "status"]), undefined);
 });
 
+test("ghArgsCall skips option values that come before the endpoint", () => {
+  assert.deepEqual(
+    ghArgsCall([
+      "api",
+      "-F",
+      "state=open",
+      "-H",
+      "Accept: x",
+      "repos/o/r/issues",
+    ]),
+    { method: "GET", endpoint: "repos/o/r/issues" },
+  );
+});
+
 test("noteDebugCall prints only when --debug is on, one line per call", () => {
   const lines: string[] = [];
   const original = console.error;

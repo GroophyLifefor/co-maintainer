@@ -34,6 +34,23 @@ export function noteDebugCall(
   console.error(debugCallLine(via, method, endpoint));
 }
 
+/** `gh api` options that take the next argument as their value. */
+const VALUE_OPTIONS = new Set([
+  "--input",
+  "-F",
+  "--field",
+  "-f",
+  "--raw-field",
+  "-H",
+  "--header",
+  "-q",
+  "--jq",
+  "-t",
+  "--template",
+  "--cache",
+  "--hostname",
+]);
+
 /** Method and endpoint of a `gh api` argument list, or undefined when it is
  * not an API call. */
 export function ghArgsCall(
@@ -46,7 +63,7 @@ export function ghArgsCall(
     const arg = args[i]!;
     if (arg === "-X" || arg === "--method") {
       method = args[++i] ?? method;
-    } else if (arg === "--input") {
+    } else if (VALUE_OPTIONS.has(arg)) {
       i++;
     } else if (!arg.startsWith("-") && endpoint === undefined) {
       endpoint = arg;
