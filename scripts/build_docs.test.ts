@@ -793,3 +793,22 @@ test("each page has a .md copy beside its .html", async () => {
     await remove(outDir, { recursive: true });
   }
 });
+
+test("a stale generated blog page is removed when its post is gone", async () => {
+  const outDir = await buildInto();
+  try {
+    const blog = join(outDir, "blog");
+    await writeFile(join(blog, "deleted-post.html"), new Uint8Array([120]));
+    await buildDocs({
+      outDir: new URL(`file://${outDir.replaceAll("\\", "/")}/`),
+      fetchAssets: false,
+      quiet: true,
+    });
+    if (existsSync(join(blog, "deleted-post.html")))
+      throw new Error("a deleted post's page was left on disk");
+    if (!existsSync(join(blog, "index.html")))
+      throw new Error("the list page was removed with the stale page");
+  } finally {
+    await remove(outDir, { recursive: true }).catch(() => {});
+  }
+});

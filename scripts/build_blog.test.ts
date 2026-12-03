@@ -432,3 +432,17 @@ test("reference links count, and a post cannot end in an indented or quoted code
       throw new Error(`a post ending in ${label} code was accepted`);
   }
 });
+
+test("a link inside an html comment is not a link", () => {
+  const body =
+    "Read the [probe page](/docs/probe.html) and the [config page](/docs/config.html).\n\n" +
+    'Start here <!-- <a href="/docs/getting-started.html">install guide</a> -->\n';
+  const post = parsePost("a-post", front() + body, "2026-12-02");
+  let refused = false;
+  try {
+    checkPost(post, [post], SITE_ORIGIN);
+  } catch {
+    refused = true;
+  }
+  if (!refused) throw new Error("a link hidden in a comment was counted");
+});

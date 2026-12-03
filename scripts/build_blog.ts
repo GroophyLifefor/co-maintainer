@@ -200,7 +200,8 @@ function hrefsOf(tokens: readonly Token[]): string[] {
     for (const token of list) {
       if (token.type === "link") out.push((token as Tokens.Link).href);
       if (token.type === "html") {
-        for (const m of token.raw.matchAll(/<a\s[^>]*href="([^"\s]+)"/gi)) {
+        const visible = token.raw.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
+        for (const m of visible.matchAll(/<a\s[^>]*href="([^"\s]+)"/gi)) {
           out.push(m[1]!);
         }
       }
