@@ -27,6 +27,7 @@ npm install -g co-maintainer
 
 # Sign in to GitHub first. Pick one:
 gh auth login                         # the GitHub CLI
+gh auth setup-git                     # lets git clone private repos with that sign-in
 export GH_TOKEN=<token>               # or a token in the environment
 # or add --auth=pat --github-pat=<token> to any command below
 
