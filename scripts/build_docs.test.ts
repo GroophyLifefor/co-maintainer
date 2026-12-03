@@ -812,3 +812,22 @@ test("a stale generated blog page is removed when its post is gone", async () =>
     await remove(outDir, { recursive: true }).catch(() => {});
   }
 });
+
+test("removing stale blog pages never touches anything outside docs/blog", async () => {
+  const outDir = await buildInto();
+  try {
+    const blog = join(outDir, "blog");
+    await writeFile(join(blog, "%2e%2e.html"), new Uint8Array([120]));
+    await buildDocs({
+      outDir: new URL(`file://${outDir.replaceAll("\\", "/")}/`),
+      fetchAssets: false,
+      quiet: true,
+    });
+    if (existsSync(join(blog, "%2e%2e.html")))
+      throw new Error("the odd stale page was left on disk");
+    if (!existsSync(join(outDir, "index.html")))
+      throw new Error("a stale page name removed a file outside the blog");
+  } finally {
+    await remove(outDir, { recursive: true }).catch(() => {});
+  }
+});

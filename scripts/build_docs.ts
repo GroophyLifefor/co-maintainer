@@ -21,6 +21,7 @@
 import { marked } from "marked";
 import { spawnSync } from "node:child_process";
 import { readdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   registryToMarkdown,
@@ -1025,20 +1026,26 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   // A deleted post must not stay served: drop every generated page that no
   // current post owns, and the whole folder when no post is left.
   const blogOut = new URL("blog/", out);
-  const keep = new Set(["index.html", ...posts.map((p) => `${p.slug}.html`)]);
-  let existing: string[] = [];
-  try {
-    existing = readdirSync(blogOut);
-  } catch {
-    existing = [];
-  }
-  for (const name of existing) {
-    if (posts.length === 0 || (name.endsWith(".html") && !keep.has(name))) {
-      rmSync(new URL(name, blogOut), { recursive: true, force: true });
-      log(`removed blog/${name}`);
+  const blogDir = fileURLToPath(blogOut);
+  if (posts.length === 0) {
+    rmSync(blogDir, { recursive: true, force: true });
+  } else {
+    const keep = new Set(["index.html", ...posts.map((p) => `${p.slug}.html`)]);
+    let existing: string[] = [];
+    try {
+      existing = readdirSync(blogDir);
+    } catch {
+      existing = [];
+    }
+    // Names are joined as plain path segments, never parsed as a URL, so an
+    // odd file name cannot point the removal at a parent folder.
+    for (const name of existing) {
+      if (name.endsWith(".html") && !keep.has(name)) {
+        rmSync(join(blogDir, name), { force: true });
+        log(`removed blog/${name}`);
+      }
     }
   }
-  if (posts.length === 0) rmSync(blogOut, { recursive: true, force: true });
   if (posts.length > 0) {
     await mkdir(new URL("blog/", out), { recursive: true });
     await writeTextFile(
