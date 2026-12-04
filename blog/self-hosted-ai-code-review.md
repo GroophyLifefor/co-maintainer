@@ -47,4 +47,4 @@ Once the CLI works on one machine, the team setup is: create a GitHub App (the d
 - `init` is the one step that costs money, and the amount depends on how much history you allow.
 - The review quality depends on the model you pick. You choose the model, and a cheap one will review differently from a strong one.
 
-Every step with its flags is in the [getting started guide](https://co-maintainer.com/docs/getting-started.html?utm_source=blog&utm_medium=post&utm_campaign=self-hosted-install).
+Every step with its flags is in the [getting started guide](https://co-maintainer.com/docs/getting-started.html?utm_source=blog&utm_medium=post&utm_campaign=self-hosted-install). To see how it learns from past reviews, read [AI code review that learns from past PRs](https://co-maintainer.com/blog/ai-code-review-learns-from-past-pr-reviews.html).
