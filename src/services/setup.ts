@@ -143,7 +143,7 @@ export async function recordAiCost(
 
 export function clientFor(options: Options): GitHubClient {
   if (options.auth === "pat") {
-    return new PatClient(options.githubPat ?? "");
+    return new PatClient(options.githubPat ?? "", options.debug);
   }
   return new GhClient(options.debug);
 }

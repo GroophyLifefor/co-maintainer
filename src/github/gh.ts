@@ -12,6 +12,7 @@ import {
 } from "./client.ts";
 import type { GitHubClient } from "../types.ts";
 import { log } from "../util/log.ts";
+import { ghArgsCall, noteDebugCall, setDebugCalls } from "./debug_calls.ts";
 import { interrupted } from "../util/interrupt.ts";
 import { CliError, EXIT_RUNTIME, EXIT_USAGE } from "../cli/error.ts";
 import {
@@ -53,6 +54,8 @@ export function setGhRunner(runner: GhRunner | undefined): void {
 }
 
 function runGh(args: string[], input?: string): Promise<CommandOutput> {
+  const call = ghArgsCall(args);
+  if (call) noteDebugCall("gh", call.method, call.endpoint);
   if (ghRunner) return ghRunner(args, input);
   const { command, prefix } = ghSpawn();
   const options: CommandOptions = {
@@ -232,6 +235,7 @@ export class GhClient implements GitHubClient {
 
   constructor(debug = false) {
     this.debug = debug;
+    if (debug) setDebugCalls(true);
   }
 
   request<T>(endpoint: string): Promise<T> {
