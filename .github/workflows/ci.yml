@@ -24,7 +24,11 @@ jobs:
     # past this is a hang, not a slow test.
     timeout-minutes: 40
     steps:
+      # Full history: the docs build reads page dates from `git log`, and a one
+      # commit checkout makes every blog page read as changed today.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
