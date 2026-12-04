@@ -1,7 +1,7 @@
 /** The text `co-maintainer probe` prints: research, the init estimate with
  * an optional faster option, the review estimate, and the commands to run.
  * Colors are only used on a terminal that wants them. */
-import { costReason } from "../ai/estimate.ts";
+import { costReason, type Estimate } from "../ai/estimate.ts";
 import type { ReviewCost } from "../ai/review_estimate.ts";
 import type { ProbePlan } from "./probe.ts";
 import type { InitOption, ProbeEstimate } from "./probe_estimate.ts";
@@ -141,7 +141,7 @@ export function renderProbe(input: RenderInput): string {
         p,
       )}`,
     );
-    out(`    ${p.dim("github  ")}${githubLine(item, p)}`);
+    out(`    ${p.dim("github  ")}${githubLine(item, p, estimate.own)}`);
     out(
       `    ${p.dim("cost    ")}${
         item.ai.usd
@@ -202,13 +202,7 @@ export function renderProbe(input: RenderInput): string {
   }
   out();
   out(
-    `  ${p.dim(
-      `basis: ${
-        rec.ai.basis === "history"
-          ? "this repository's recorded jobs"
-          : "typical job sizes measured on a sample repository"
-      }, an estimate, not a bill`,
-    )}`,
+    `  ${p.dim(`basis: ${basisText(rec.ai.basis)}, an estimate, not a bill`)}`,
   );
 
   if (input.commitWatch) {
@@ -240,6 +234,14 @@ export function renderProbe(input: RenderInput): string {
   out(`  ${p.yellow(runWarning(estimate.modelsMissing))}`);
   out(`  ${p.dim("Probe only reads. It does not write guides.")}`);
   return lines.join("\n");
+}
+
+/** The basis label the text and the JSON both carry: `--json` has the
+ * `basis` field with the same word, so one reads what the other says. */
+export function basisText(basis: Estimate["basis"]): string {
+  return basis === "history"
+    ? "history (this repository's recorded jobs)"
+    : "calibration (typical job sizes measured on a sample repository)";
 }
 
 /** `--run` starts init, which spends AI credits. Said next to the flag so the
@@ -287,8 +289,28 @@ function bottleneckNote(
     : p.dim("GitHub time decides");
 }
 
-function githubLine(item: InitOption, p: ReturnType<typeof painter>): string {
+/** What the probe itself spent, so a user near the limit can add it to the
+ * init calls. REST is the part `gh api rate_limit` counts as `used`. */
+function ownCallsNote(own: ProbeEstimate["own"]): string {
+  const total = own.rest + own.graphql;
+  return `the probe itself made ${count(total)} calls (${count(own.rest)} REST, ${count(own.graphql)} GraphQL)`;
+}
+
+function githubLine(
+  item: InitOption,
+  p: ReturnType<typeof painter>,
+  own: ProbeEstimate["own"],
+): string {
   const calls = p.bold(`${count(item.github.calls)} calls`);
+  const note = p.dim(` · ${ownCallsNote(own)}`);
+  return `${githubQuotaLine(item, p, calls)}${note}`;
+}
+
+function githubQuotaLine(
+  item: InitOption,
+  p: ReturnType<typeof painter>,
+  calls: string,
+): string {
   const quota = item.github.quota;
   if (!quota) return calls;
   if (item.github.quotaWaitSeconds > 0) {
@@ -365,7 +387,7 @@ export function estimateSummary(
   const option = (item: InitOption, costNote: string) => ({
     label: windowLabel(item),
     time: `${durationRange(item.seconds)}, ${bottleneckNote(item, p)}`,
-    github: githubLine(item, p),
+    github: githubLine(item, p, estimate.own),
     cost: item.ai.usd
       ? `${money(item.ai.usd[0])}-${money(item.ai.usd[1])} · ${costNote}`
       : reason,
@@ -400,10 +422,6 @@ export function estimateSummary(
             review.highest,
             p,
           )}, per pull request from ${review.sampled} of the 30 most recently updated, bots and drafts left out`,
-    basis: `${
-      rec.ai.basis === "history"
-        ? "this repository's recorded jobs"
-        : "typical job sizes measured on a sample repository"
-    }, an estimate, not a bill`,
+    basis: `${basisText(rec.ai.basis)}, an estimate, not a bill`,
   };
 }
