@@ -36,6 +36,11 @@ jobs:
           # job does not pay for a browser it never launches.
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       - run: npm run check
+      # Production dependencies only, high and critical only. A moderate
+      # advisory in a dev tool must not block a merge.
+      - name: Audit production dependencies
+        if: runner.os == 'Linux'
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run fmt:check
       - name: Punctuation
