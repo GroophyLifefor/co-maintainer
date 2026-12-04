@@ -127,7 +127,7 @@ export async function computeScope(
   repo: string,
   base: string,
   head: string,
-  options: { run?: Run } = {},
+  options: { run?: Run; onCloneFailure?: (error: unknown) => void } = {},
 ): Promise<ScopeResult | undefined> {
   const run = options.run ?? runCommand;
   return withCloneLock(repo, async () => {
@@ -135,6 +135,7 @@ export async function computeScope(
     try {
       clone = await ensureCloneUnlocked(repo, run);
     } catch (error) {
+      options.onCloneFailure?.(error);
       log("scope", `unavailable · ${String(error)}`);
       return undefined;
     }

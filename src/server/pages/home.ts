@@ -30,6 +30,7 @@ export function renderLogin(opts: {
    * Cloud image seeds one), so this page can point at it instead of the
    * generic "printed when serve started". Falls back to the default line. */
   hint?: string;
+  status?: number;
 }): Response {
   const err = opts.error
     ? `<p class="notice bad"><span class="txt">${text(opts.error)}</span></p>`
@@ -37,8 +38,8 @@ export function renderLogin(opts: {
   const passwordForm = opts.showPassword
     ? `<form method="post" action="/login">
       <input type="hidden" name="next" value="${text(opts.next)}">
-      <div class="field wide"><label>Password</label>
-        <input type="password" name="password" autofocus required></div>
+      <div class="field wide"><label for="password">Password</label>
+        <input id="password" type="password" name="password" autofocus required></div>
       <button class="primary" type="submit">Sign in</button>
     </form>`
     : "";
@@ -53,7 +54,7 @@ export function renderLogin(opts: {
       : "";
   const lead = opts.showPassword
     ? opts.hint?.trim() ||
-      "Use the dashboard password printed when serve started."
+      "Enter the dashboard password. Ask whoever runs this server if you do not have it."
     : "Sign in with your GitHub account.";
   return html(
     layoutFocus({
@@ -66,6 +67,7 @@ export function renderLogin(opts: {
     ${passwordForm}${divider}${githubButton}
   </div></div>`,
     }),
+    opts.status ?? 200,
   );
 }
 

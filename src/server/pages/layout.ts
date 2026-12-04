@@ -479,6 +479,22 @@ ${sprite}
 </body></html>`;
 }
 
+/** A 404 page for a browser that hit an unknown address with no session. */
+export function notFoundFocus(): Response {
+  return html(
+    layoutFocus({
+      title: "Page not found · co-maintainer",
+      body: `<img class="brand" src="/logo.png" alt="co-maintainer">
+  <div class="pagehead"><div><h1>Page not found</h1>
+    <p class="lead">This address does not exist.</p></div></div>
+  <div class="card"><div class="bd">
+    <a class="btn primary" href="/">Back to the dashboard</a>
+  </div></div>`,
+    }),
+    404,
+  );
+}
+
 /** A 404 that still shows the shell, so a signed-in user keeps the menu and a
  * way back. */
 export function notFound(
