@@ -12,6 +12,9 @@ export type RenderInput = {
   estimate: ProbeEstimate;
   ai: string;
   commitWatch?: { app: "on" | "off"; branch: string | null };
+  /** The limits the user passed or configured. Probe measures the whole
+   * history and recommends its own windows, so these are shown beside them. */
+  given?: { maxPrMonths?: number; maxCommits?: number };
   color: boolean;
 };
 
@@ -114,6 +117,8 @@ export function renderProbe(input: RenderInput): string {
       } · diff lines=${analysis.maxPullRequestChangeLines ?? "all"}`,
     )}`,
   );
+  const given = givenLimitsLine(input.given, analysis);
+  if (given) out(`  ${p.dim(given)}`);
   for (const reason of analysis.reasons) out(`  - ${reason}`);
 
   // init estimate
@@ -226,6 +231,7 @@ export function renderProbe(input: RenderInput): string {
       `or run the recommended one now: co-maintainer probe ${input.repo} --run`,
     )}`,
   );
+  out(`  ${p.yellow(runWarning(estimate.modelsMissing))}`);
   out(`  ${p.dim("Probe only reads. It does not write guides.")}`);
   return lines.join("\n");
 }
@@ -236,6 +242,38 @@ export function basisText(basis: Estimate["basis"]): string {
   return basis === "history"
     ? "history (this repository's recorded jobs)"
     : "calibration (typical job sizes measured on a sample repository)";
+}
+
+/** `--run` starts init, which spends AI credits. Said next to the flag so the
+ * cost is not a surprise, and without a model pair there is no figure above. */
+function runWarning(modelsMissing: boolean): string {
+  return modelsMissing
+    ? "--run starts init and spends AI credits. No cost estimate is shown above: add --ai=openrouter --low-model=<id> --high-model=<id> to see it first."
+    : "--run starts init and spends AI credits, about the cost estimate above.";
+}
+
+/** Names the limits the user gave when the probe recommends other windows, so
+ * they do not look ignored. Empty when nothing was given or they match. */
+function givenLimitsLine(
+  given: RenderInput["given"],
+  analysis: { maxPrMonths?: number; maxCommits?: number },
+): string {
+  if (!given) return "";
+  const parts: string[] = [];
+  if (given.maxPrMonths !== undefined) {
+    parts.push(`--max-pr-months=${given.maxPrMonths}`);
+  }
+  if (given.maxCommits !== undefined) {
+    parts.push(`--max-commits=${given.maxCommits}`);
+  }
+  if (parts.length === 0) return "";
+  const same =
+    (given.maxPrMonths === undefined ||
+      given.maxPrMonths === analysis.maxPrMonths) &&
+    (given.maxCommits === undefined ||
+      given.maxCommits === analysis.maxCommits);
+  if (same) return "";
+  return `you set ${parts.join(" ")}. probe reads the whole history and recommends the windows above. Pass yours to init to keep them.`;
 }
 
 function bottleneckNote(

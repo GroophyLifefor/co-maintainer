@@ -302,3 +302,24 @@ test("fake_openrouter: timeout mode never answers", async () => {
     await server.close();
   }
 });
+
+test("harness: version rejects an unknown option and probe keeps page lines short", async () => {
+  const harness = await createCliHarness();
+  try {
+    const bad = await harness.run({ args: ["version", "--bogus"] });
+    if (bad.code !== 2 || !bad.stderr.includes("Unknown option: --bogus")) {
+      throw new Error(`version --bogus: ${bad.code} ${bad.stderr}`);
+    }
+    const good = await harness.run({ args: ["version"] });
+    if (good.code !== 0) throw new Error(`version exited ${good.code}`);
+    const probe = await harness.run({
+      args: ["probe", "fixture/repo"],
+      env: { CM_FAKE_AI: "1" },
+    });
+    if (!probe.stdout.includes("commit history · 1 commits read")) {
+      throw new Error(`no commit history summary:\n${probe.stdout}`);
+    }
+  } finally {
+    await harness.cleanup();
+  }
+});

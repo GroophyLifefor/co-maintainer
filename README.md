@@ -25,11 +25,21 @@ your machine or on your own server, with your own model key.
 ```sh
 npm install -g co-maintainer
 
-co-maintainer probe owner/repo        # reads only, spends nothing
+# Sign in to GitHub first. Pick one:
+gh auth login                         # the GitHub CLI
+export GH_TOKEN="YOUR_TOKEN"          # or a token: then add --auth=pat to every command below
+# or add --auth=pat --github-pat="YOUR_TOKEN" to any command below
+
+co-maintainer probe owner/repo        # reads GitHub, spends no AI credits
+# with a token instead of gh: co-maintainer probe owner/repo --auth=pat
 co-maintainer init owner/repo --include-codebase --include-pull-requests \
   --max-pr-months=12 --max-commits=500
 co-maintainer review owner/repo 123   # review a pull request
 ```
+
+`probe --run` starts `init` straight away and spends AI credits, so read the
+cost estimate first. Add `--ai=openrouter --low-model=<id> --high-model=<id>`
+to `probe` to see it.
 
 > [!TIP]
 > `co-maintainer review` with no arguments reviews your local branch before you
