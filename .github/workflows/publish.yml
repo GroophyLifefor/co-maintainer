@@ -120,11 +120,13 @@ jobs:
         if: steps.check.outputs.pushed == 'false'
       - uses: docker/build-push-action@v6
         if: steps.check.outputs.pushed == 'false'
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
         with:
           context: .
           push: true
-          secrets: |
-            cm_manifest_key=${{ secrets.CM_MANIFEST_KEY }}
+          secret-envs: |
+            cm_manifest_key=CM_MANIFEST_KEY
           tags: ${{ steps.image.outputs.tags }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
