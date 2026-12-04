@@ -350,13 +350,18 @@ round decides.</p>
 </thead>
 <tbody><tr>
 <td><code>auto</code></td>
-<td>Approve, or request changes when a finding blocks. The default</td>
+<td>Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default</td>
+</tr>
+<tr>
+<td><code>auto-forks</code></td>
+<td>Like <code>auto</code>, and a pull request from a fork is approved or blocked too</td>
 </tr>
 <tr>
 <td><code>comment</code></td>
 <td>A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people</td>
 </tr>
 </tbody></table>
+<p>A fork&#39;s author also writes what the change says about itself, which is why a fork is not approved unless you choose <code>auto-forks</code>. This holds on every path that approves, including the catch-up after the server was down.</p>
 <h3 id="round-limit">Round limit</h3>
 <p><strong>Reviews per pull request</strong> stops the webhook after that many reviews. A request
 obeys it too, and the skip reason reads <code>Round limit reached: 2 of 2 reviews.</code>
