@@ -11,8 +11,14 @@ const eeDir = join(root, "ee");
 const SPECIFIER =
   /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(["'])([^"'\n]+)\1/g;
 
+// import() or require() with anything but a plain string literal cannot be
+// checked, so it fails closed.
+const NON_LITERAL = /(?:\bimport|\brequire)\s*\(\s*(?!["'\s])/g;
+
 export function specifiersOf(source: string): string[] {
-  return [...source.matchAll(SPECIFIER)].map((m) => m[2]);
+  const literal = [...source.matchAll(SPECIFIER)].map((m) => m[2]);
+  const dynamic = [...source.matchAll(NON_LITERAL)].map(() => "<non-literal>");
+  return [...literal, ...dynamic];
 }
 
 // Returns the specifiers of one file under ee/ that leave ee/. A relative
@@ -60,4 +66,6 @@ test("the boundary check catches a leak", () => {
   assert.deepEqual(escapes(file, 'import("undici")'), ["undici"]);
   assert.deepEqual(escapes(file, 'export * from "../sso/a.ts"'), []);
   assert.deepEqual(escapes(file, 'import { x } from "node:fs"'), []);
+  assert.deepEqual(escapes(file, "await import(name)"), ["<non-literal>"]);
+  assert.deepEqual(escapes(file, "require(`./${n}`)"), ["<non-literal>"]);
 });
