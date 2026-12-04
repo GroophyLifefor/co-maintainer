@@ -247,6 +247,13 @@ The site has two kinds of pages. The docs are built from `docs/md/` by
 `npm test` checks the header, footer, home link and review note rules. It
 fails with the page and what is wrong.
 
+The blog lives in `blog/<slug>.md`, one file per post, with `title`,
+`description` (120 to 160 characters), `date` and optionally `short_title`
+and `faq` in the front matter. `npm run docs:build` writes `docs/blog/`
+and adds the pages to the sitemap, so commit its output. A post links at
+least two docs pages, another post once there is one, and ends with the
+install guide.
+
 ## Punctuation
 
 Text a person reads follows one rule. It is a product rule, so it applies to
