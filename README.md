@@ -29,6 +29,7 @@ npm install -g co-maintainer
 gh auth login                         # the GitHub CLI
 export GH_TOKEN="YOUR_TOKEN"          # or a token: then add --auth=pat to every command below
 # or add --auth=pat --github-pat="YOUR_TOKEN" to any command below
+# only after gh auth login: gh auth setup-git lets git clone private repos
 
 co-maintainer probe owner/repo        # reads GitHub, spends no AI credits
 # with a token instead of gh: co-maintainer probe owner/repo --auth=pat
