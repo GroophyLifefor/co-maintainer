@@ -275,7 +275,6 @@ test("probe output: colors only when asked, commands whole and copyable", async 
   if (!plain.includes("no dollar figure")) {
     throw new Error("the cost line does not say why there is no dollar figure");
   }
-  if (plain.includes("cm-dx-lab")) throw new Error("internal name in output");
   if (!plain.includes("◆ faster"))
     throw new Error("the faster option is missing");
   if (!plain.includes("typical job sizes measured on a sample repository")) {

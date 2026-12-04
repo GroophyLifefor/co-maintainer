@@ -248,7 +248,7 @@ export function basisText(basis: Estimate["basis"]): string {
  * cost is not a surprise, and without a model pair there is no figure above. */
 function runWarning(modelsMissing: boolean): string {
   return modelsMissing
-    ? "--run starts init and spends AI credits. No cost estimate is shown above: add --ai=openrouter --low-model=<id> --high-model=<id> to see it first."
+    ? "--run starts init and spends AI credits. No cost estimate is shown above: add --ai=openrouter --token=<openrouter-key> --low-model=<id> --high-model=<id> to see it first."
     : "--run starts init and spends AI credits, about the cost estimate above.";
 }
 
