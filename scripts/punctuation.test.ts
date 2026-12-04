@@ -64,6 +64,21 @@ test("a regex literal that holds two slashes is not a comment", () => {
   ]);
 });
 
+test("a regex constant and a fenced block never fail, real prose still does", () => {
+  assert.deepEqual(kinds("a.ts", "const r = /a;b/g;\n"), []);
+  assert.deepEqual(kinds("a.ts", "const r = /[;,]\\s*/;\nconst n = 1;\n"), []);
+  assert.deepEqual(kinds("a.ts", "const r = /a;b/;\n// wait; what\n"), [
+    "2:semicolon in a comment",
+  ]);
+  assert.deepEqual(kinds("a.md", "```ts\nconst a = 1;\n```\n"), []);
+  assert.deepEqual(kinds("a.md", "```ts\nconst a = 1;\n```\nOne; two\n"), [
+    "4:semicolon in prose",
+  ]);
+  assert.deepEqual(kinds("a.md", `\`\`\`\nx ${EM_DASH} y\n\`\`\`\n`), [
+    "2:em dash",
+  ]);
+});
+
 test("a semicolon in a sentence string fails, in a code string it passes", () => {
   assert.deepEqual(kinds("a.ts", 'const s = "wait; then retry";\n'), [
     "1:semicolon in a string",
