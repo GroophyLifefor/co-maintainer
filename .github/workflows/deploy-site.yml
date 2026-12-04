@@ -1,0 +1,63 @@
+name: Deploy site
+
+# Landing page and docs live in docs/. A push to main that touches them is
+# copied to the web server with rsync over SSH. The key on the server can only
+# write into the site directory, so a leaked secret cannot run commands.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # A manual run can pick any ref, but rsync --delete must only ship main.
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check deploy secrets
+        env:
+          KEY: ${{ secrets.LANDING_DEPLOY_KEY }}
+          HOST: ${{ secrets.LANDING_DEPLOY_HOST }}
+          KNOWN: ${{ secrets.LANDING_KNOWN_HOSTS }}
+        run: |
+          for name in KEY HOST KNOWN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing deploy secret for $name"
+              exit 1
+            fi
+          done
+
+      - name: Copy docs to the server
+        env:
+          KEY: ${{ secrets.LANDING_DEPLOY_KEY }}
+          HOST: ${{ secrets.LANDING_DEPLOY_HOST }}
+          KNOWN: ${{ secrets.LANDING_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          rsync -rlt --delete --itemize-changes \
+            -e "ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes" \
+            docs/ "landing@${HOST}:/"
+
+      - name: Check the live site answers
+        env:
+          URL: ${{ vars.LANDING_CHECK_URL }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 \
+            --output /dev/null --write-out '%{http_code} %{url_effective}\n' \
+            "${URL}/index.html"

@@ -121,8 +121,8 @@ on a terminal only, and are off with `NO_COLOR`, in CI and with `--json`.
 | `--env=PATH` | Load env vars from a file (see [Configuration](configuration.md)) |
 | `--gh-concurrent=N` | Parallel GitHub requests while reading the sampled pull requests' files, and for the `init` time estimate (default `1`, minimum `1`) |
 | `--ai-concurrent=N` | AI jobs at once, for the `init` time estimate (default `3`) |
-| `--ai=openrouter` | Needed for dollars. Other providers have no public price list |
-| `--low-model=...` `--high-model=...` | The models to price. Without them each cost line says which flags to add |
+| `--ai=openrouter` | Needed for dollars. Other providers have no public price list. It also needs `--token=<openrouter-key>` (or `OPENROUTER_API_KEY` in the environment), otherwise the command stops with `--token, --low-model, and --high-model are required when AI is enabled`. |
+| `--low-model=...` `--high-model=...` | The models to price. Without them each cost line says why there is no dollar figure and gives the whole command: `--ai=openrouter --token=<openrouter-key> --low-model=<id> --high-model=<id>` |
 | `--run` | After printing the plan, run the recommended `init` in the same process |
 | `--json` | One JSON document on stdout, no prompts. Cannot be used with `--run` |
 | `--debug` | Verbose logs on stderr |
@@ -2627,8 +2627,11 @@ round decides.
 
 | Value | What the App posts |
 | ----- | ------------------ |
-| `auto` | Approve, or request changes when a finding blocks. The default |
+| `auto` | Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default |
+| `auto-forks` | Like `auto`, and a pull request from a fork is approved or blocked too |
 | `comment` | A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people |
+
+A fork's author also writes what the change says about itself, which is why a fork is not approved unless you choose `auto-forks`. This holds on every path that approves, including the catch-up after the server was down.
 
 ### Round limit
 
@@ -5344,7 +5347,7 @@ provider, so both models are saved the first time. See
 | `--review-search-max-context-lines=N` | `repos[owner/repo].reviewSearchMaxContextLines` | Most context lines `search-non-code` returns around a match. Needs `--repo`. `0` or `-1` means no limit. Default `3` |
 | `--review-diff-max-chars=N` | `repos[owner/repo].reviewDiffMaxChars` | Most characters of the DIFF section a review prompt carries. Raise it for a model with a large context. Needs `--repo`. `0` or `-1` means no limit. Default `240000` |
 | `--review-file-patch-max-chars=N` | `repos[owner/repo].reviewFilePatchMaxChars` | Where one file's patch is cut and marked partial. Needs `--repo`. `0` or `-1` means no limit. Default `12000` |
-| `--review-event=auto\|comment` | `reviewEvent`, `repos[owner/repo].reviewEvent` | How the App posts a review, see [Comment only](review-policy.md#comment-only). With `--repo`, for that repository. Default `auto` |
+| `--review-event=auto\|comment\|auto-forks` | `reviewEvent`, `repos[owner/repo].reviewEvent` | How the App posts a review, see [Comment only](review-policy.md#comment-only). `auto` only comments on pull requests from forks, `auto-forks` approves them too. With `--repo`, for that repository. Default `auto` |
 | `--mcp-config=PATH` | `repos[owner/repo].mcpServers` | Reads the repository's [MCP servers](#mcp-servers) from a JSON file and stores them. Needs `--repo`. Refused when `CM_MCP_DISABLED=1` |
 | `--mcp-allow-forks=true\|false` | `repos[owner/repo].mcpAllowForks` | Offers MCP tools in `serve` reviews of pull requests from forks. Needs `--repo`. Default `false` |
 | `--companions=owner/repo,...` | `repos[owner/repo].companions` | Repositories whose pull requests a review may read as [companions](companions.md#companion-pull-requests), up to 5. Needs `--repo`. A blank value clears it |

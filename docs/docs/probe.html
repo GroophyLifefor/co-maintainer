@@ -183,11 +183,11 @@ on a terminal only, and are off with <code>NO_COLOR</code>, in CI and with <code
 </tr>
 <tr>
 <td><code>--ai=openrouter</code></td>
-<td>Needed for dollars. Other providers have no public price list</td>
+<td>Needed for dollars. Other providers have no public price list. It also needs <code>--token=&lt;openrouter-key&gt;</code> (or <code>OPENROUTER_API_KEY</code> in the environment), otherwise the command stops with <code>--token, --low-model, and --high-model are required when AI is enabled</code>.</td>
 </tr>
 <tr>
 <td><code>--low-model=...</code> <code>--high-model=...</code></td>
-<td>The models to price. Without them each cost line says which flags to add</td>
+<td>The models to price. Without them each cost line says why there is no dollar figure and gives the whole command: <code>--ai=openrouter --token=&lt;openrouter-key&gt; --low-model=&lt;id&gt; --high-model=&lt;id&gt;</code></td>
 </tr>
 <tr>
 <td><code>--run</code></td>

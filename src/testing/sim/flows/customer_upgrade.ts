@@ -3,18 +3,29 @@
  * An older release left an app.db at an older schema. The new one must open
  * it, migrate it, keep what was in it, back it up first, and carry on
  * reviewing. The config file moves with the data: a server started from
- * another place, with its config.json copied, reviews the same way.
+ * another place, with its config.json copied, reviews the same way. So does
+ * the App private key when it lives in a .pem file named by
+ * githubAppPrivateKeyPath: the file moves, the path in config.json is
+ * changed, and the key is read from the new place.
  *
  * The old database is made the way the product made it: the migrations the
  * older release knew, applied one after another, and a user_version that says
  * how many. Every check reads GitHub's reviews and app.db rows, never what the
  * model answered, so the flow passes with a real model too. */
-import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { AiRule } from "../fake_ai.ts";
 import { check, defineFlow, type CheckResult, type Sim } from "../flow.ts";
 import type { SimPull } from "../github.ts";
+import { readConfig, resolveAppPrivateKey } from "../../../config.ts";
 import { migrations } from "../../../store/migrations.ts";
 import { APP_REPO, OPENED_MATH, openPull, serveRepo } from "./app.ts";
 import { INIT_AI } from "./init.ts";
@@ -27,10 +38,15 @@ const STEP = {
   old: "app.db is replaced by one an older release left, at an older schema",
   upgraded: "the new release starts, backs up and migrates it",
   afterUpgrade: "a new pull request is reviewed after the upgrade",
+  keyFile:
+    "the App private key moves out of config.json into a .pem file and the server starts from its path",
   moved:
     "the config file and the data move to another place and the server starts from it",
   afterMove: "a pull request is reviewed from the new place",
 };
+
+const keyPathOf = (): string | undefined =>
+  readConfig().githubAppPrivateKeyPath;
 
 const AI: AiRule[] = [
   ...INIT_AI,
@@ -216,6 +232,27 @@ export default defineFlow({
       },
     },
     {
+      name: STEP.keyFile,
+      async run(sim) {
+        await sim.server.stop();
+        const pem = join(
+          dirname(process.env.CM_CONFIG_PATH as string),
+          "app.pem",
+        );
+        writeFileSync(pem, sim.world.secrets.appPrivateKey);
+        await sim.server.start({
+          githubAppPrivateKey: undefined,
+          githubAppPrivateKeyPath: pem,
+        });
+        const config = readConfig();
+        sim.state.keyFromFile =
+          config.githubAppPrivateKey === undefined &&
+          keyPathOf() === pem &&
+          resolveAppPrivateKey(config) === sim.world.secrets.appPrivateKey;
+        return `config.json holds ${pem} and no inline key · key read from the file ${String(sim.state.keyFromFile)}`;
+      },
+    },
+    {
       name: STEP.moved,
       async run(sim) {
         await sim.server.stop();
@@ -228,17 +265,38 @@ export default defineFlow({
           }
         }
         const configFrom = process.env.CM_CONFIG_PATH as string;
-        copyFileSync(configFrom, join(toDir, "config.json"));
+        const pemFrom = keyPathOf() as string;
+        const pemTo = join(toDir, "app.pem");
+        copyFileSync(pemFrom, pemTo);
+        // The key path is absolute, so the customer edits it for the new place.
+        const moved = {
+          ...JSON.parse(readFileSync(configFrom, "utf8")),
+          githubAppPrivateKeyPath: pemTo,
+        };
+        writeFileSync(
+          join(toDir, "config.json"),
+          `${JSON.stringify(moved, null, 2)}\n`,
+        );
         removeDb(from);
         rmSync(configFrom, { force: true });
+        rmSync(pemFrom, { force: true });
         process.env.CM_APP_DB = join(toDir, "app.db");
         process.env.CM_CONFIG_PATH = join(toDir, "config.json");
-        sim.state.originalGone = !existsSync(configFrom) && !existsSync(from);
+        sim.state.originalGone =
+          !existsSync(configFrom) && !existsSync(from) && !existsSync(pemFrom);
         // The server starts the way `serve` starts, from the new paths.
-        await sim.server.start();
-        const { readConfig } = await import("../../../config.ts");
-        sim.state.configFound = Boolean(readConfig().githubWebhookSecret);
-        return `config.json and app.db moved to ${toDir} · webhook secret ${sim.state.configFound ? "found" : "missing"}`;
+        await sim.server.start({
+          githubAppPrivateKey: undefined,
+          githubAppPrivateKeyPath: pemTo,
+        });
+        const config = readConfig();
+        sim.state.configFound = Boolean(config.githubWebhookSecret);
+        sim.state.keyMoved =
+          config.githubAppPrivateKey === undefined &&
+          keyPathOf() === pemTo &&
+          !existsSync(pemFrom) &&
+          resolveAppPrivateKey(config) === sim.world.secrets.appPrivateKey;
+        return `config.json, app.db and app.pem moved to ${toDir} · webhook secret ${sim.state.configFound ? "found" : "missing"} · key read from the new path ${String(sim.state.keyMoved)}`;
       },
     },
     {
@@ -277,6 +335,14 @@ export default defineFlow({
           reviews("a") === 1 &&
           reviews("b") === 1,
         `config ${String(sim.state.configFound)} · reviews: a ${reviews("a")}, b ${reviews("b")}, c ${reviews("c")}`,
+      ),
+      check(
+        "the App private key kept in a .pem file moves with the volume: config.json names the new path, the old file is gone, and the key is read from the new place",
+        sim.state.keyFromFile === true &&
+          sim.state.keyMoved === true &&
+          sim.state.originalGone === true &&
+          reviews("c") === 1,
+        `key from file before the move ${String(sim.state.keyFromFile)} · read from the new path ${String(sim.state.keyMoved)} · originals gone ${String(sim.state.originalGone)} · third pull request reviews ${reviews("c")}`,
       ),
     ];
   },

@@ -45,6 +45,11 @@ export type ProbePlan = {
   /** What the probe's own GitHub calls measured. */
   github: {
     calls: number;
+    /** The probe's own REST calls: what `gh api rate_limit` shows as `used`
+     * on the core quota. */
+    restCalls: number;
+    /** The probe's own GraphQL calls, which have a quota of their own. */
+    graphqlCalls: number;
     secondsPerCall: number;
     quota?: GithubQuota;
     /** The calls the codebase read would take: the tree, the instruction
@@ -92,9 +97,15 @@ export function reviewable(detail: Json): boolean {
  * each page. */
 function measured(client: GitHubClient): {
   client: GitHubClient;
-  stats: () => { calls: number; secondsPerCall: number };
+  stats: () => {
+    calls: number;
+    restCalls: number;
+    graphqlCalls: number;
+    secondsPerCall: number;
+  };
 } {
   let calls = 0;
+  let graphqlCalls = 0;
   let seconds = 0;
   const wrapped: GitHubClient = {
     request: async <T>(endpoint: string): Promise<T> => {
@@ -132,6 +143,7 @@ function measured(client: GitHubClient): {
               return await client.write!<T>(endpoint, body);
             } finally {
               calls++;
+              if (endpoint === "graphql") graphqlCalls++;
               seconds += (performance.now() - started) / 1_000;
             }
           },
@@ -142,6 +154,8 @@ function measured(client: GitHubClient): {
     client: wrapped,
     stats: () => ({
       calls,
+      restCalls: calls - graphqlCalls,
+      graphqlCalls,
       secondsPerCall: calls > 0 ? seconds / calls : 0,
     }),
   };
@@ -241,10 +255,15 @@ export async function probePlan(
     client.pages<Json>(
       `repos/${repo}/commits?sha=${encodeURIComponent(branch)}`,
       undefined,
-      (page, fetched) =>
-        say(`commit history · page ${page} · fetched ${fetched}`),
+      // One line per page buried the summary: 62 lines for 6,000 commits.
+      (page, fetched) => {
+        if (page === 1 || page % 20 === 0) {
+          say(`commit history · page ${page} · fetched ${fetched}`);
+        }
+      },
     ),
   );
+  say(`commit history · ${commits.length} commits read`);
 
   const analysis = await timedRun("probe analysis", async () =>
     analyzeProbe(

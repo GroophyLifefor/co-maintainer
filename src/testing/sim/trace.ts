@@ -230,6 +230,7 @@ export function readFiles(dir: string): FileEntry[] {
  * store is compressed. */
 export const NOT_SEARCHED = [
   "config.json, backups/*/config.json, volume-*/config.json",
+  "app.pem, volume-*/app.pem",
   "github/",
   "*.db, *.db-wal, *.db-shm",
   ".git/objects/",
@@ -237,13 +238,15 @@ export const NOT_SEARCHED = [
 
 /** The product's own config file, the copy it makes before a migration, and the
  * config of a moved data folder (`volume-*`, which a flow makes on purpose)
- * hold credentials by design. */
+ * hold credentials by design, and so does the App key file that
+ * `githubAppPrivateKeyPath` names. */
 function isSecretHolding(rel: string): boolean {
   return (
     rel === "config.json" ||
+    rel === "app.pem" ||
     rel === "github" ||
     /^backups\/[^/]+\/config\.json$/.test(rel) ||
-    /^volume-[A-Za-z0-9]+\/config\.json$/.test(rel)
+    /^volume-[A-Za-z0-9]+\/(config\.json|app\.pem)$/.test(rel)
   );
 }
 

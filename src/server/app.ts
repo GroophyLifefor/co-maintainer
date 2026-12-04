@@ -2,6 +2,7 @@
  * with a plain `Request`. */
 import { VERSION } from "../version.ts";
 import { errorResponse } from "./errors.ts";
+import { notFoundFocus } from "./pages/layout.ts";
 import { readBoundedJson } from "../remote/server/body.ts";
 import {
   hasCsrfHeader,
@@ -328,6 +329,9 @@ export function createApp(deps: AppDeps): App {
         return errorResponse(404, "not_found", `no route for ${url.pathname}`);
       }
 
+      if (request.headers.get("accept")?.includes("text/html")) {
+        return notFoundFocus();
+      }
       return errorResponse(404, "not_found", `no route for ${url.pathname}`);
     },
   };
