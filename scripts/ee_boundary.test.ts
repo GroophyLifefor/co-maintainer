@@ -54,10 +54,10 @@ test("ee/ imports nothing outside ee/", () => {
 
 test("the boundary check catches a leak", () => {
   const file = join(eeDir, "license", "x.ts");
-  assert.deepEqual(escapes(file, 'import a from "../../src/config.ts";'), [
+  assert.deepEqual(escapes(file, 'import a from "../../src/config.ts"'), [
     "../../src/config.ts",
   ]);
   assert.deepEqual(escapes(file, 'import("undici")'), ["undici"]);
-  assert.deepEqual(escapes(file, 'export * from "../sso/a.ts";'), []);
-  assert.deepEqual(escapes(file, 'import { x } from "node:fs";'), []);
+  assert.deepEqual(escapes(file, 'export * from "../sso/a.ts"'), []);
+  assert.deepEqual(escapes(file, 'import { x } from "node:fs"'), []);
 });
