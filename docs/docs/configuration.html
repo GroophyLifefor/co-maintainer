@@ -373,9 +373,9 @@ provider, so both models are saved the first time. See
 <td>Where one file&#39;s patch is cut and marked partial. Needs <code>--repo</code>. <code>0</code> or <code>-1</code> means no limit. Default <code>12000</code></td>
 </tr>
 <tr>
-<td><code>--review-event=auto|comment</code></td>
+<td><code>--review-event=auto|comment|auto-forks</code></td>
 <td><code>reviewEvent</code>, <code>repos[owner/repo].reviewEvent</code></td>
-<td>How the App posts a review, see <a href="review-policy.html#comment-only">Comment only</a>. With <code>--repo</code>, for that repository. Default <code>auto</code></td>
+<td>How the App posts a review, see <a href="review-policy.html#comment-only">Comment only</a>. <code>auto</code> only comments on pull requests from forks, <code>auto-forks</code> approves them too. With <code>--repo</code>, for that repository. Default <code>auto</code></td>
 </tr>
 <tr>
 <td><code>--mcp-config=PATH</code></td>
