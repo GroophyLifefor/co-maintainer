@@ -265,8 +265,15 @@ test("probe output: colors only when asked, commands whole and copyable", async 
       throw new Error(`a command is indented 7 spaces: "${line}"`);
     }
   }
-  if (!plain.includes("--low-model=<id> --high-model=<id>")) {
-    throw new Error("the model warning is missing");
+  if (
+    !plain.includes(
+      "--ai=openrouter --token=<openrouter-key> --low-model=<id> --high-model=<id>",
+    )
+  ) {
+    throw new Error("the model warning is missing the whole flag set");
+  }
+  if (!plain.includes("no dollar figure")) {
+    throw new Error("the cost line does not say why there is no dollar figure");
   }
   if (!plain.includes("◆ faster"))
     throw new Error("the faster option is missing");
