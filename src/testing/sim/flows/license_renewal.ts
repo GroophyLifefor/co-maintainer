@@ -175,6 +175,8 @@ export default defineFlow({
             }),
             FIRST_END + 5 * DAY,
             signer.keys,
+            // The renewal gives one module less, which now asks for a confirmation.
+            { confirmReduction: true },
           ),
         );
         sim.state.renewalBound = loaded.ok && loaded.replaced;
@@ -215,6 +217,8 @@ export default defineFlow({
             }),
             SECOND_END + 40 * DAY,
             signer.keys,
+            // One module against two before, so this asks for a confirmation too.
+            { confirmReduction: true },
           ),
         );
         sim.state.thirdBound = loaded.ok;
