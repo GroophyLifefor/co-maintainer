@@ -117,8 +117,8 @@ on a terminal only, and are off with `NO_COLOR`, in CI and with `--json`.
 | `--env=PATH` | Load env vars from a file (see [Configuration](configuration.md)) |
 | `--gh-concurrent=N` | Parallel GitHub requests while reading the sampled pull requests' files, and for the `init` time estimate (default `1`, minimum `1`) |
 | `--ai-concurrent=N` | AI jobs at once, for the `init` time estimate (default `3`) |
-| `--ai=openrouter` | Needed for dollars. Other providers have no public price list |
-| `--low-model=...` `--high-model=...` | The models to price. Without them each cost line says which flags to add |
+| `--ai=openrouter` | Needed for dollars. Other providers have no public price list. It also needs `--token=<openrouter-key>` (or `OPENROUTER_API_KEY` in the environment), otherwise the command stops with `--token, --low-model, and --high-model are required when AI is enabled`. |
+| `--low-model=...` `--high-model=...` | The models to price. Without them each cost line says why there is no dollar figure and gives the whole command: `--ai=openrouter --token=<openrouter-key> --low-model=<id> --high-model=<id>` |
 | `--run` | After printing the plan, run the recommended `init` in the same process |
 | `--json` | One JSON document on stdout, no prompts. Cannot be used with `--run` |
 | `--debug` | Verbose logs on stderr |
