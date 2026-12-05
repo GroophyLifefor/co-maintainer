@@ -10,7 +10,15 @@ import {
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -62,15 +70,20 @@ export function specifiersOf(source: string): string[] {
 // path must resolve inside ee/. A bare name must be a Node built-in.
 export function escapes(file: string, source: string): string[] {
   const bad: string[] = [];
+  // process.getBuiltinModule("module") reaches the loader without a specifier.
+  if (/\bgetBuiltinModule\b/.test(source)) bad.push("<getBuiltinModule>");
   for (const spec of specifiersOf(source)) {
     // JavaScript decodes escapes (\x2e) in a specifier, so a path with one
     // cannot be judged by its spelling and fails closed.
-    if (spec.includes("\\")) {
+    // Node's ESM resolver decodes percent-encoded dot segments (%2e%2e), so
+    // those fail closed too.
+    if (spec.includes("\\") || spec.includes("%")) {
       bad.push(spec);
     } else if (spec.startsWith(".")) {
       const target = realTarget(resolve(dirname(file), spec));
       const rel = relative(realEeDir, target);
-      if (rel.startsWith("..") || rel.split(sep)[0] === "..") bad.push(spec);
+      // On Windows a target on another drive comes back as an absolute path.
+      if (isAbsolute(rel) || rel.split(sep)[0] === "..") bad.push(spec);
     } else if (!spec.startsWith("node:") || LOADER_BUILTINS.has(spec)) {
       bad.push(spec);
     }
@@ -136,6 +149,17 @@ test("a symlink under ee/ that leads outside is a leak", () => {
     rmSync(link, { force: true });
     rmSync(outside, { recursive: true, force: true });
   }
+});
+
+test("percent-encoded dots and getBuiltinModule are leaks", () => {
+  const file = join(eeDir, "license", "x.ts");
+  assert.deepEqual(escapes(file, 'import("./%2e%2e/%2e%2e/src/config.ts")'), [
+    "./%2e%2e/%2e%2e/src/config.ts",
+  ]);
+  assert.deepEqual(
+    escapes(file, 'process.getBuiltinModule("module").createRequire(x)'),
+    ["<getBuiltinModule>"],
+  );
 });
 
 test("a loader built-in is a leak", () => {
