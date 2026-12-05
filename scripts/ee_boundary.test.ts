@@ -13,7 +13,10 @@ const SPECIFIER =
 
 // import() or require() with anything but a plain string literal cannot be
 // checked, so it fails closed.
-const NON_LITERAL = /(?:\bimport|\brequire)\s*\(\s*(?!["'\s])/g;
+// A literal followed by anything but a closing paren or comma (a concatenation
+// such as "./" + name) also fails closed.
+const NON_LITERAL =
+  /(?:\bimport|\brequire)\s*\((?!\s*(["'])[^"'\n]*\1\s*[,)])/g;
 
 export function specifiersOf(source: string): string[] {
   const literal = [...source.matchAll(SPECIFIER)].map((m) => m[2]);
@@ -68,4 +71,8 @@ test("the boundary check catches a leak", () => {
   assert.deepEqual(escapes(file, 'import { x } from "node:fs"'), []);
   assert.deepEqual(escapes(file, "await import(name)"), ["<non-literal>"]);
   assert.deepEqual(escapes(file, "require(`./${n}`)"), ["<non-literal>"]);
+  assert.deepEqual(escapes(file, 'import("./a.ts" + name)'), [
+    "<non-literal>",
+  ]);
+  assert.deepEqual(escapes(file, 'import( "./a.ts" )'), []);
 });
