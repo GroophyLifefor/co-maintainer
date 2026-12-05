@@ -227,9 +227,9 @@ const REASONS = {
 
 // A real finding from co-maintainer's own pull request #146, shown the way it reads on GitHub.
 const DEMOS = {
-  // Real probe output on co-maintainer's own repository, 27 Nov 2026 (same numbers as the brand ad).
+  // Real probe output on co-maintainer's own repository, 5 Dec 2026 (10 of the 30 most recently updated pull requests).
   // The run used the saved provider and models (openrouter, gpt-6-luna, gpt-6.1-sol), so the flags show the same run.
-  probe: `<figure class="term" aria-label="co-maintainer probe estimates the cost per pull request before any review runs: median 6.5 cents, highest 38 cents">
+  probe: `<figure class="term" aria-label="co-maintainer probe estimates the cost per pull request before any review runs: median 5.7 cents, highest 91 cents">
     <div class="t-bar"><span class="dot"></span>terminal</div>
 <pre class="t-body"><span class="t-l" style="--d:.1s"><span class="t-p">$</span> co-maintainer probe \\</span>
 <span class="t-l" style="--d:.15s">    GroophyLifefor/co-maintainer \\</span>
@@ -238,8 +238,8 @@ const DEMOS = {
 <span class="t-l" style="--d:.4s">    --high-model=<span class="t-box">openai/gpt-6.1-sol</span></span>
 <span class="t-l" style="--d:.6s"> </span>
 <span class="t-l" style="--d:.7s">review estimate  per pull request</span>
-<span class="t-l" style="--d:.9s">    median  <b class="t-box">$0.0652</b> · 112 changed lines</span>
-<span class="t-l" style="--d:1.1s">    highest $0.38 · 807 changed lines</span>
+<span class="t-l" style="--d:.9s">    median  <b class="t-box">$0.0566</b> · 64 changed lines</span>
+<span class="t-l" style="--d:1.1s">    highest $0.91 · 2,994 changed lines</span>
 <span class="t-l" style="--d:1.3s"> </span>
 <span class="t-l t-dim" style="--d:1.4s">Probe only reads. It does not write guides.</span></pre>
   </figure>`,
