@@ -211,6 +211,8 @@ export function readBounded(path: string, maxBytes: number): string {
 /** The most a ledger file may hold. A ledger has one line per license, so
  * this is far more than it will ever need, and signing never reads more. */
 export const MAX_LEDGER_BYTES = 5_000_000;
+/** The most entries a ledger may hold, checked before any line is parsed. */
+export const MAX_LEDGER_ENTRIES = 50_000;
 /** The most a private key file may hold. */
 const MAX_KEY_BYTES = 10_000;
 
@@ -230,6 +232,9 @@ export function readLedger(
     throw new Error("the ledger file is too large to read");
   }
   const lines = text.split("\n").filter((line) => line !== "");
+  if (lines.length > MAX_LEDGER_ENTRIES) {
+    throw new Error("the ledger has too many entries to read");
+  }
   const entries: LedgerEntry[] = [];
   let prev = LEDGER_START;
   lines.forEach((line, index) => {

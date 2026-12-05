@@ -1043,7 +1043,8 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     let existing: string[] = [];
     try {
       existing = readdirSync(blogDir);
-    } catch {
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       existing = [];
     }
     // Names are joined as plain path segments, never parsed as a URL, so an
