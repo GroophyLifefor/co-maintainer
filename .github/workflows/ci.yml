@@ -25,6 +25,10 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The docs build reads each page's date from `git log`. One commit
+          # makes every page look changed on the day of the tip commit.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
