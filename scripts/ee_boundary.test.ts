@@ -7,16 +7,23 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const eeDir = join(root, "ee");
 
+// Whitespace and comments may sit between a keyword and its opening paren.
+const GAP = String.raw`(?:\s|/\*[\s\S]*?\*/|//[^\n]*(?:\n|$))*`;
+
 // from "x", import "x", export ... from "x", import("x"), require("x")
-const SPECIFIER =
-  /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)(["'])([^"'\n]+)\1/g;
+const SPECIFIER = new RegExp(
+  String.raw`(?:\bfrom${GAP}|\bimport${GAP}(?:\(${GAP})?|\brequire${GAP}\(${GAP})(["'])([^"'\n]+)\1`,
+  "g",
+);
 
 // import() or require() with anything but a plain string literal cannot be
 // checked, so it fails closed.
 // A literal followed by anything but a closing paren or comma (a concatenation
 // such as "./" + name) also fails closed.
-const NON_LITERAL =
-  /(?:\bimport|\brequire)\s*\((?!\s*(["'])[^"'\n]*\1\s*[,)])/g;
+const NON_LITERAL = new RegExp(
+  String.raw`(?:\bimport|\brequire)${GAP}\((?!${GAP}(["'])[^"'\n]*\1${GAP}[,)])`,
+  "g",
+);
 
 export function specifiersOf(source: string): string[] {
   const literal = [...source.matchAll(SPECIFIER)].map((m) => m[2]);
@@ -29,7 +36,11 @@ export function specifiersOf(source: string): string[] {
 export function escapes(file: string, source: string): string[] {
   const bad: string[] = [];
   for (const spec of specifiersOf(source)) {
-    if (spec.startsWith(".")) {
+    // JavaScript decodes escapes (\x2e) in a specifier, so a path with one
+    // cannot be judged by its spelling and fails closed.
+    if (spec.includes("\\")) {
+      bad.push(spec);
+    } else if (spec.startsWith(".")) {
       const target = resolve(dirname(file), spec);
       const rel = relative(eeDir, target);
       if (rel.startsWith("..") || rel.split(sep)[0] === "..") bad.push(spec);
@@ -73,4 +84,15 @@ test("the boundary check catches a leak", () => {
   assert.deepEqual(escapes(file, "require(`./${n}`)"), ["<non-literal>"]);
   assert.deepEqual(escapes(file, 'import("./a.ts" + name)'), ["<non-literal>"]);
   assert.deepEqual(escapes(file, 'import( "./a.ts" )'), []);
+  assert.deepEqual(
+    escapes(file, 'await import /* c */ ("../../src/config.ts")'),
+    ["../../src/config.ts"],
+  );
+  assert.deepEqual(escapes(file, "await import // c\n (name)"), [
+    "<non-literal>",
+  ]);
+  assert.deepEqual(
+    escapes(file, 'import("./\\x2e\\x2e/\\x2e\\x2e/src/a.ts")'),
+    ["./\\x2e\\x2e/\\x2e\\x2e/src/a.ts"],
+  );
 });
