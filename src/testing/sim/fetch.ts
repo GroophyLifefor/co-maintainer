@@ -261,7 +261,7 @@ export function installFetch({
       else if (fault) {
         const mode = ai;
         if (fault.kind === "timeout") {
-          trace.ai.push({
+          trace.recordAi({
             ...base,
             mode,
             status: 0,
@@ -273,7 +273,7 @@ export function installFetch({
           throw timeoutError();
         }
         const response = aiFaultResponse(fault, describeFault(fault));
-        trace.ai.push({
+        trace.recordAi({
           ...base,
           mode,
           status: response.status,
@@ -288,7 +288,7 @@ export function installFetch({
         const response = await original(input, init);
         const text = await response.clone().text();
         recordBilledUsage(parseBody(text));
-        trace.ai.push({
+        trace.recordAi({
           ...base,
           mode: "live",
           status: response.status,
@@ -300,7 +300,7 @@ export function installFetch({
       }
       if (url.hostname === "openrouter.ai") {
         if (method === "GET" && url.pathname.endsWith("/models")) {
-          trace.ai.push({
+          trace.recordAi({
             ...base,
             mode: "fake",
             status: 200,
@@ -317,7 +317,7 @@ export function installFetch({
             job,
           );
           recordBilledUsage(answer.body);
-          trace.ai.push({
+          trace.recordAi({
             ...base,
             mode: "fake",
             status: answer.status,
