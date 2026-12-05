@@ -20,6 +20,7 @@ import {
   createPrivateKey,
   createPublicKey,
   sign,
+  randomBytes,
   randomUUID,
 } from "node:crypto";
 import {
@@ -28,6 +29,7 @@ import {
   existsSync,
   lstatSync,
   openSync,
+  readFileSync,
   readSync,
   readlinkSync,
   realpathSync,
@@ -357,8 +359,9 @@ function main(): void {
     // The lock is named after the real file, so a symlink to the ledger and
     // the ledger itself take the same lock.
     const lockPath = `${canonicalPath(ledgerPath)}.lock`;
+    const lockToken = `${process.pid}-${randomBytes(8).toString("hex")}`;
     try {
-      writeFileSync(lockPath, String(process.pid), { flag: "wx" });
+      writeFileSync(lockPath, lockToken, { flag: "wx" });
     } catch {
       throw new Error(`another run holds ${lockPath}, or it was left behind`);
     }
@@ -405,7 +408,14 @@ function main(): void {
         throw new Error("the ledger could not be written, nothing was kept");
       }
     } finally {
-      rmSync(lockPath, { force: true });
+      // Remove the lock only when it is still ours.
+      try {
+        if (readFileSync(lockPath, "utf8") === lockToken) {
+          rmSync(lockPath, { force: true });
+        }
+      } catch {
+        // Already gone.
+      }
     }
     console.log(`license ${payload.id} written to ${outPath}`);
     console.log(`ledger line ${entry.n} added to ${ledgerPath}`);

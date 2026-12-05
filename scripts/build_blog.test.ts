@@ -446,3 +446,13 @@ test("a link inside an html comment is not a link", () => {
   }
   if (!refused) throw new Error("a link hidden in a comment was counted");
 });
+
+test("an install anchor with attributes before href still gets the event and a relative link", () => {
+  const out = localizeLinks(
+    `<a class="x" href="${SITE_ORIGIN}/docs/getting-started.html">go</a>`,
+    SITE_ORIGIN,
+  );
+  if (!/href="\.\.\/docs\/getting-started\.html"/.test(out))
+    throw new Error("link was not made relative");
+  if (!/data-umami-event=/.test(out)) throw new Error("event is missing");
+});

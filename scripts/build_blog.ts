@@ -201,8 +201,10 @@ function hrefsOf(tokens: readonly Token[]): string[] {
       if (token.type === "link") out.push((token as Tokens.Link).href);
       if (token.type === "html") {
         const visible = token.raw.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
-        for (const m of visible.matchAll(/<a\s[^>]*href="([^"\s]+)"/gi)) {
-          out.push(m[1]!);
+        for (const m of visible.matchAll(
+          /<a\s[^>]*?href\s*=\s*(?:"([^"\s]+)"|'([^'\s]+)'|([^\s"'>]+))/gi,
+        )) {
+          out.push((m[1] ?? m[2] ?? m[3])!);
         }
       }
       const inner = (token as { tokens?: Token[] }).tokens;
@@ -300,17 +302,20 @@ export function checkPost(
 /** Absolute links to this site become relative, the way the other hand
  * written pages link. The install guide link also gets its Umami event. */
 export function localizeLinks(html: string, origin: string): string {
-  return html.replace(/<a href="([^"]*)"/g, (whole, raw: string) => {
-    const href = raw.replace(/&amp;/g, "&");
-    const path = sitePathOf(href, origin);
-    if (path === undefined) return whole;
-    const target = path === "/" ? "/index.html" : path;
-    const relative = `..${target}`.replace(/&/g, "&amp;");
-    const event = /^\/docs\/getting-started\.html(?:[?#]|$)/.test(target)
-      ? ` data-umami-event="${INSTALL_EVENT}"`
-      : "";
-    return `<a href="${relative}"${event}`;
-  });
+  return html.replace(
+    /(<a\s[^>]*?href=)"([^"]*)"/g,
+    (whole, head: string, raw: string) => {
+      const href = raw.replace(/&amp;/g, "&");
+      const path = sitePathOf(href, origin);
+      if (path === undefined) return whole;
+      const target = path === "/" ? "/index.html" : path;
+      const relative = `..${target}`.replace(/&/g, "&amp;");
+      const event = /^\/docs\/getting-started\.html(?:[?#]|$)/.test(target)
+        ? ` data-umami-event="${INSTALL_EVENT}"`
+        : "";
+      return `${head}"${relative}"${event}`;
+    },
+  );
 }
 
 const BIRD = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">

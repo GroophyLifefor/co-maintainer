@@ -20,7 +20,7 @@
  */
 import { marked } from "marked";
 import { spawnSync } from "node:child_process";
-import { readdirSync, rmSync } from "node:fs";
+import { lstatSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -1027,6 +1027,15 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   // current post owns, and the whole folder when no post is left.
   const blogOut = new URL("blog/", out);
   const blogDir = fileURLToPath(blogOut);
+  let blogIsLink = false;
+  try {
+    blogIsLink = lstatSync(blogDir).isSymbolicLink();
+  } catch {
+    blogIsLink = false;
+  }
+  if (blogIsLink) {
+    throw new Error("docs/blog is a symlink, refusing to clean through it");
+  }
   if (posts.length === 0) {
     rmSync(blogDir, { recursive: true, force: true });
   } else {
