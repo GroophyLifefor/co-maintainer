@@ -126,6 +126,17 @@ export class Trace {
   step = "setup";
   readonly github: GithubCall[] = [];
   readonly ai: AiCall[] = [];
+  /** How many AI calls `ai` keeps, the latest ones. Unset it keeps every call,
+   * which the flows and checks read. A run of thousands of pull requests sets
+   * it so the bodies do not pile up in memory. */
+  aiLimit: number | undefined;
+  /** What the calls left out of `ai` still count for. */
+  aiDropped = 0;
+  aiDroppedUnscripted = 0;
+  /** Called with each call as it leaves `ai`, so a check can look at it once. */
+  onAiDrop: ((call: AiCall) => void) | undefined;
+  /** Secrets (by name) found in a call that left `ai`. */
+  readonly aiDroppedLeaks = new Set<string>();
   readonly remote: RemoteCall[] = [];
   readonly webhooks: WebhookDelivery[] = [];
   readonly completions: Completion[] = [];
@@ -152,6 +163,23 @@ export class Trace {
 
   constructor(origin: number) {
     this.origin = origin;
+  }
+
+  /** Adds an AI call. With `aiLimit` set, the oldest call leaves `ai` once
+   * there are more, after it is counted and handed to `onAiDrop`. */
+  recordAi(call: AiCall): void {
+    this.ai.push(call);
+    while (this.aiLimit !== undefined && this.ai.length > this.aiLimit) {
+      const dropped = this.ai.shift() as AiCall;
+      this.aiDropped++;
+      if (dropped.unscripted) this.aiDroppedUnscripted++;
+      this.onAiDrop?.(dropped);
+    }
+  }
+
+  /** Every AI call so far, the ones left out included. */
+  aiTotal(): number {
+    return this.ai.length + this.aiDropped;
   }
 
   /** Ms since the run started. */
