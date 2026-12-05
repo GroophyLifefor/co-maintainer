@@ -53,6 +53,15 @@ jobs:
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Set the ee manifest signing key for the build
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
+        run: |
+          if [ -n "$CM_MANIFEST_KEY" ]; then
+            printf '%s\n' "$CM_MANIFEST_KEY" > "$RUNNER_TEMP/ee-manifest.pem"
+            echo "CM_MANIFEST_KEY_FILE=$RUNNER_TEMP/ee-manifest.pem" >> "$GITHUB_ENV"
+            echo "CM_MANIFEST_KID=ee-1" >> "$GITHUB_ENV"
+          fi
       - name: Publish package
         if: steps.check.outputs.published == 'false'
         run: npm publish --provenance --access public --tag "${{ steps.tag.outputs.tag }}"
@@ -111,9 +120,13 @@ jobs:
         if: steps.check.outputs.pushed == 'false'
       - uses: docker/build-push-action@v6
         if: steps.check.outputs.pushed == 'false'
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
         with:
           context: .
           push: true
+          secret-envs: |
+            cm_manifest_key=CM_MANIFEST_KEY
           tags: ${{ steps.image.outputs.tags }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}

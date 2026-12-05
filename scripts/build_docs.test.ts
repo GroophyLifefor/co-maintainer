@@ -121,7 +121,8 @@ async function deadLinks(
       ) {
         continue;
       }
-      const [path, hash] = href.split("#");
+      const [withQuery, hash] = href.split("#");
+      const path = withQuery.split("?")[0];
       if (path === "") continue;
       const target = join(dirname(file), path);
       if (!existsSync(target)) {
@@ -410,7 +411,7 @@ test("the init, sync and probe pages have a few words after their name in the ti
     const html = readFileSync(join(outDir, "docs", "init.html"), "utf8");
     if (
       !html.includes(
-        "<title>init: build review guides from your PR history · co-maintainer docs</title>",
+        "<title>init: build guides from PR history · co-maintainer docs</title>",
       )
     ) {
       throw new Error(html.match(/<title>[^<]*/)?.[0] ?? "no title");
@@ -790,5 +791,43 @@ test("each page has a .md copy beside its .html", async () => {
     }
   } finally {
     await remove(outDir, { recursive: true });
+  }
+});
+
+test("a stale generated blog page is removed when its post is gone", async () => {
+  const outDir = await buildInto();
+  try {
+    const blog = join(outDir, "blog");
+    await writeFile(join(blog, "deleted-post.html"), new Uint8Array([120]));
+    await buildDocs({
+      outDir: new URL(`file://${outDir.replaceAll("\\", "/")}/`),
+      fetchAssets: false,
+      quiet: true,
+    });
+    if (existsSync(join(blog, "deleted-post.html")))
+      throw new Error("a deleted post's page was left on disk");
+    if (!existsSync(join(blog, "index.html")))
+      throw new Error("the list page was removed with the stale page");
+  } finally {
+    await remove(outDir, { recursive: true }).catch(() => {});
+  }
+});
+
+test("removing stale blog pages never touches anything outside docs/blog", async () => {
+  const outDir = await buildInto();
+  try {
+    const blog = join(outDir, "blog");
+    await writeFile(join(blog, "%2e%2e.html"), new Uint8Array([120]));
+    await buildDocs({
+      outDir: new URL(`file://${outDir.replaceAll("\\", "/")}/`),
+      fetchAssets: false,
+      quiet: true,
+    });
+    if (existsSync(join(blog, "%2e%2e.html")))
+      throw new Error("the odd stale page was left on disk");
+    if (!existsSync(join(outDir, "index.html")))
+      throw new Error("a stale page name removed a file outside the blog");
+  } finally {
+    await remove(outDir, { recursive: true }).catch(() => {});
   }
 });
