@@ -303,9 +303,9 @@ export function checkPost(
  * written pages link. The install guide link also gets its Umami event. */
 export function localizeLinks(html: string, origin: string): string {
   return html.replace(
-    /(<a\s[^>]*?href=)"([^"]*)"/g,
-    (whole, head: string, raw: string) => {
-      const href = raw.replace(/&amp;/g, "&");
+    /(<a\s[^>]*?href\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi,
+    (whole, head: string, dq?: string, sq?: string, bare?: string) => {
+      const href = (dq ?? sq ?? bare ?? "").replace(/&amp;/g, "&");
       const path = sitePathOf(href, origin);
       if (path === undefined) return whole;
       const target = path === "/" ? "/index.html" : path;

@@ -456,3 +456,15 @@ test("an install anchor with attributes before href still gets the event and a r
     throw new Error("link was not made relative");
   if (!/data-umami-event=/.test(out)) throw new Error("event is missing");
 });
+
+test("single-quoted and unquoted install anchors get the event and a relative link", () => {
+  for (const href of [
+    `'${SITE_ORIGIN}/docs/getting-started.html'`,
+    `${SITE_ORIGIN}/docs/getting-started.html`,
+  ]) {
+    const out = localizeLinks(`<a class=x href=${href}>go</a>`, SITE_ORIGIN);
+    if (!/href="\.\.\/docs\/getting-started\.html"/.test(out))
+      throw new Error(`link was not made relative: ${out}`);
+    if (!/data-umami-event=/.test(out)) throw new Error("event is missing");
+  }
+});
