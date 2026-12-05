@@ -1,7 +1,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -25,6 +34,24 @@ const NON_LITERAL = new RegExp(
   "g",
 );
 
+// Built-ins that can load code from any path (createRequire, register). The
+// literal-specifier scan cannot see what they load, so they fail closed.
+const LOADER_BUILTINS = new Set(["node:module"]);
+
+const realEeDir = realpathSync(eeDir);
+
+// Follows symlinks on the part of the path that exists, so a link under ee/
+// that points outside it is judged by where it really leads.
+function realTarget(target: string): string {
+  let existing = target;
+  const rest: string[] = [];
+  while (!existsSync(existing) && dirname(existing) !== existing) {
+    rest.unshift(basename(existing));
+    existing = dirname(existing);
+  }
+  return join(realpathSync(existing), ...rest);
+}
+
 export function specifiersOf(source: string): string[] {
   const literal = [...source.matchAll(SPECIFIER)].map((m) => m[2]);
   const dynamic = [...source.matchAll(NON_LITERAL)].map(() => "<non-literal>");
@@ -41,10 +68,10 @@ export function escapes(file: string, source: string): string[] {
     if (spec.includes("\\")) {
       bad.push(spec);
     } else if (spec.startsWith(".")) {
-      const target = resolve(dirname(file), spec);
-      const rel = relative(eeDir, target);
+      const target = realTarget(resolve(dirname(file), spec));
+      const rel = relative(realEeDir, target);
       if (rel.startsWith("..") || rel.split(sep)[0] === "..") bad.push(spec);
-    } else if (!spec.startsWith("node:")) {
+    } else if (!spec.startsWith("node:") || LOADER_BUILTINS.has(spec)) {
       bad.push(spec);
     }
   }
@@ -94,5 +121,27 @@ test("the boundary check catches a leak", () => {
   assert.deepEqual(
     escapes(file, 'import("./\\x2e\\x2e/\\x2e\\x2e/src/a.ts")'),
     ["./\\x2e\\x2e/\\x2e\\x2e/src/a.ts"],
+  );
+});
+
+test("a symlink under ee/ that leads outside is a leak", () => {
+  const outside = mkdtempSync(join(tmpdir(), "ee-outside-"));
+  const link = join(eeDir, `.boundary-link-${process.pid}`);
+  try {
+    symlinkSync(outside, link, "dir");
+    const file = join(eeDir, "license", "x.ts");
+    const spec = `../${basename(link)}/a.ts`;
+    assert.deepEqual(escapes(file, `import a from "${spec}"`), [spec]);
+  } finally {
+    rmSync(link, { force: true });
+    rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test("a loader built-in is a leak", () => {
+  const file = join(eeDir, "license", "x.ts");
+  assert.deepEqual(
+    escapes(file, 'import { createRequire } from "node:module"'),
+    ["node:module"],
   );
 });
