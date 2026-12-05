@@ -210,7 +210,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
 <script>
 // Each reason is one claim the product can back. Numbers are stable: links in the wild depend on them.
 const REASONS = {
-  1: { t: "Open source, MIT", d: "The reviewer that reads your pull requests is code you can audit like any other dependency. No vendor agreement, no per-seat license to negotiate.", p: ["LICENSE", "https://github.com/GroophyLifefor/co-maintainer/blob/main/LICENSE"] },
+  1: { t: "Open source, MIT", d: "The reviewer that reads your pull requests is code you can audit like any other dependency. No vendor agreement is needed to run the open-source code.", p: ["LICENSE", "https://github.com/GroophyLifefor/co-maintainer/blob/main/LICENSE"] },
   2: { t: "Your server, your model key", d: "It runs as a GitHub App on your infrastructure. Reviews from the App are paid by a project key you control, never by one maintainer's personal quota.", p: ["Providers", "https://co-maintainer.com/docs/providers.html"], logos: [["OpenAI", "openai"], ["Anthropic", "anthropic"], ["OpenRouter", "openrouter"], ["OpenCode", "opencode"]] },
   3: { t: "Local models too", d: "Point it at Ollama or any OpenAI-compatible endpoint. If a provider changes its terms or shuts down, you switch the endpoint, not the tool.", p: ["Providers", "https://co-maintainer.com/docs/providers.html"], logos: [["Ollama", "ollama"]] },
   4: { t: "Every finding shows its source", d: "Turn references on and each finding names the rule, the codebase notes or the review instructions it rests on, so you can see why it said something before you trust it.", p: ["How a review works", "https://co-maintainer.com/docs/review.html"], demo: "finding" },
@@ -222,7 +222,7 @@ const REASONS = {
   10: { t: "No telemetry", d: "The self-hosted version sends no usage signal or crash report to us. Your traffic goes from your server to your provider directly.", p: ["Privacy", "https://co-maintainer.com/privacy.html"] },
   11: { t: "Fits the GitHub flow you have", d: "A review starts when a pull request opens or gets a push, and leaves review comments and a check run where your team already looks.", p: ["GitHub App", "https://co-maintainer.com/docs/github-app.html"] },
   12: { t: "Install in minutes", d: "One npm package, or one Docker image with all its data in a single volume. Moving servers means moving that volume.", p: ["Getting started", "https://co-maintainer.com/docs/getting-started.html"] },
-  13: { t: "Or let us run it: Cloud", d: "Rather not run a server? Cloud runs the same open-source software for you, Early access: ask by email for an invite. If Cloud ever closes, you move to your own server with the same software.", p: ["Cloud", "https://cloud.co-maintainer.com/?utm_source=why"] },
+  13: { t: "Or let us run it: Cloud", d: "Rather not run a server? Cloud runs the same open-source software for you. If Cloud ever closes, you move to your own server with the same software.", p: ["Cloud", "https://cloud.co-maintainer.com/?utm_source=why"] },
 };
 
 // A real finding from co-maintainer's own pull request #146, shown the way it reads on GitHub.
