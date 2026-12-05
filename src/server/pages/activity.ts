@@ -492,9 +492,7 @@ function failedBody(
   const explanation = failureExplanation(job.error);
   const rows = [
     provider ? `<div><dt>Provider</dt><dd>${text(provider)}</dd></div>` : "",
-    model
-      ? `<div><dt>Model</dt><dd>${text(model)}</dd></div>`
-      : "",
+    model ? `<div><dt>Model</dt><dd>${text(model)}</dd></div>` : "",
     note ? `<div><dt>Pull request note</dt><dd>${text(note)}</dd></div>` : "",
     durationMs !== undefined
       ? `<div><dt>Duration</dt><dd class="tnum">${jobDuration(
