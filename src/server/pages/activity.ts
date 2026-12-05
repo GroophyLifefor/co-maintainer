@@ -493,7 +493,7 @@ function failedBody(
   const rows = [
     provider ? `<div><dt>Provider</dt><dd>${text(provider)}</dd></div>` : "",
     model
-      ? `<div><dt>Model</dt><dd class="mono">${text(model)}</dd></div>`
+      ? `<div><dt>Model</dt><dd>${text(model)}</dd></div>`
       : "",
     note ? `<div><dt>Pull request note</dt><dd>${text(note)}</dd></div>` : "",
     durationMs !== undefined
