@@ -175,6 +175,8 @@ export default defineFlow({
             }),
             FIRST_END + 5 * DAY,
             signer.keys,
+            // The renewal drops a module on purpose, so it is confirmed.
+            { confirmReduction: true },
           ),
         );
         sim.state.renewalBound = loaded.ok && loaded.replaced;
@@ -215,6 +217,7 @@ export default defineFlow({
             }),
             SECOND_END + 40 * DAY,
             signer.keys,
+            { confirmReduction: true },
           ),
         );
         sim.state.thirdBound = loaded.ok;

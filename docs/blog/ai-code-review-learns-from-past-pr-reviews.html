@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI code review that learns from past PRs · co-maintainer</title>
+<meta name="description" content="How a reviewer can learn from the review comments your team already wrote: what it reads, the Markdown it writes, what it costs to try.">
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="canonical" href="https://co-maintainer.com/blog/ai-code-review-learns-from-past-pr-reviews.html">
+<meta property="og:title" content="AI code review that learns from past PRs · co-maintainer">
+<meta property="og:description" content="How a reviewer can learn from the review comments your team already wrote: what it reads, the Markdown it writes, what it costs to try.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://co-maintainer.com/blog/ai-code-review-learns-from-past-pr-reviews.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../assets/blog.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"AI code review that learns from past PR reviews","description":"How a reviewer can learn from the review comments your team already wrote: what it reads, the Markdown it writes, what it costs to try.","datePublished":"2026-12-04","dateModified":"2026-12-04","mainEntityOfPage":"https://co-maintainer.com/blog/ai-code-review-learns-from-past-pr-reviews.html","author":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"},"publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"}}</script>
+<script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100">
+    <path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+    <path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/>
+    <path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/>
+  </symbol>
+</svg>
+<header class="w top">
+  <a class="home" href="../index.html"><svg class="bird ink" width="30" height="30"><use href="#mark"/></svg><b>co-maintainer</b></a>
+  <nav><a href="../docs/getting-started.html">Docs</a><a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Newsletter</a><a class="gh" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a></nav>
+</header>
+<main>
+<article class="post"><div class="w">
+<div class="label"><a href="index.html">Blog</a></div>
+<h1>AI code review that learns from past PR reviews</h1>
+<p class="meta"><time datetime="2026-12-04">December 4, 2026</time></p>
+<p>A reviewer can learn from your past pull request reviews in one of three ways: you correct it in comment threads, it watches how people react to its comments, or it reads the review history you already have. The third needs no training period. The history is sitting in your merged pull requests.</p>
+<p>co-maintainer, an open source (MIT) reviewer that runs on your machine or server with your own model key, does the third. This post covers what it reads, what it writes down, and how to see whether it learned anything useful before you pay for a full run.</p>
+<h3>What it reads</h3>
+<p><code>co-maintainer init owner/repo</code> reads the code on the default branch, merged pull requests, and the review comments on them. <code>--max-pr-months=N</code> limits how far back it goes. <code>--only-request-changed-pr</code> keeps only pull requests that had a <code>CHANGES_REQUESTED</code> review, which is a quick way to focus on what reviewers actually pushed back on. A smaller model extracts evidence, a stronger one writes the guides. You pick both.</p>
+<h3>What it writes</h3>
+<p>Plain Markdown, stored next to your config and not inside your repository:</p>
+<ul>
+<li><code>SKILL.md</code> and <code>CODEBASE.md</code>: how the repository is laid out and how changes are made.</li>
+<li><code>PR_REVIEW_GUIDE.md</code>: a short checklist of findings that keep coming back. Each line ends with an id such as <code>[R12]</code>.</li>
+<li><code>RULES.json</code>: the data behind those ids.</li>
+</ul>
+<h3>Checking where a rule came from</h3>
+<p>A learned rule you cannot trace is a rule you cannot trust. <code>co-maintainer view owner/repo --sources</code> lists each rule with the pull requests behind it:</p>
+<pre><code>$ co-maintainer view owner/repo --sources
+PR_REVIEW_DETAILED_GUIDE.md
+  R4  When a feature is added or a public export changes, CHANGELOG.md must include a concise Unreleased entry describing the capability and the new name · consumers need to discover additions and understand compatibility
+      #2, #15 · newest 2026-09
+  R6  Every exported parser limit must have tests verifying the parser behavior it constrains · exported limits can otherwise drift from the values the parser accepts
+      #11 · 1 PR
+</code></pre>
+<p>If you disagree with R4, open #2 and #15 and see the review that produced it. (Real output from a small test repository, shortened, repository name replaced with <code>owner/repo</code>.)</p>
+<h3>Try it without spending tokens first</h3>
+<pre><code class="language-sh">npm install -g co-maintainer
+co-maintainer set --auth=gh --ai=openrouter --token=YOUR_KEY \
+  --low-model=YOUR_LOW_MODEL_ID --high-model=YOUR_HIGH_MODEL_ID
+co-maintainer probe owner/repo
+</code></pre>
+<p><code>probe</code> only reads GitHub. It prints an estimate of what <code>init</code> will cost for your repository and the exact <code>init</code> line to run, including a PR window. The estimate is not a bill. After <code>init</code>, run <code>co-maintainer view owner/repo</code> and read what it wrote. <code>co-maintainer sync owner/repo</code> picks up newly merged pull requests later and reuses unchanged evidence from cache. Every run ends with a line like <code>Done in 21.0s · 3,125 in, 1,308 out tokens · $0.0016</code>.</p>
+<h3>Limits</h3>
+<ul>
+<li>The review guides need at least three review findings in the history. With fewer, only <code>SKILL.md</code> and <code>CODEBASE.md</code> are written and <code>init</code> says: <code>PR_REVIEW_GUIDE.md skipped: found 1 review signals, needs at least 3</code>.</li>
+<li>It learns from reviews that already happened, not from a thumbs-down after install.</li>
+<li><code>init</code> and <code>sync</code> call a model, so there is no offline mode.</li>
+<li>GitHub only.</li>
+<li>A history of mostly &quot;LGTM&quot; gives a short guide.</li>
+<li>We have not run other tools side by side.</li>
+</ul>
+<p>Next: <a href="../blog/self-hosted-ai-code-review.html">self-hosted setup</a>, <a href="../docs/getting-started.html" data-umami-event="blog-to-install">getting started</a>, <a href="../docs/init.html">init</a>, <a href="../docs/view.html">view</a>.</p>
+</div></article>
+</main>
+<footer>
+  <div class="w">
+    <svg class="bird ink" width="22" height="22"><use href="#mark"/></svg>
+    <span>Made by <a href="https://muratkirazkaya.com" target="_blank" rel="noopener">Murat Kirazkaya</a></span>
+    <nav><a href="../vs/coderabbit.html">vs CodeRabbit</a><a href="../privacy.html">Privacy</a><a href="../trust.html">Trust</a><a href="https://github.com/GroophyLifefor/co-maintainer/blob/main/LICENSE">MIT License</a></nav>
+  </div>
+</footer>
+<script>
+  const bar = document.querySelector(".top")
+  const mark = () => bar.classList.toggle("scrolled", window.scrollY > 4)
+  addEventListener("scroll", mark, { passive: true })
+  mark()
+</script>
+</body>
+</html>
