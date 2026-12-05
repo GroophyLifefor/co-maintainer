@@ -77,7 +77,7 @@ function effectiveNote(setting: ResolvedSetting<string | undefined>): string {
     init: "the last init or sync of this repository, because the account has none",
     default: "the default",
   }[setting.source];
-  return `<div class="hint">In use: <span class="mono">${text(setting.value ?? "not set")}</span>, from ${text(from)}</div>`;
+  return `<div class="hint">In use: <span>${text(setting.value ?? "not set")}</span>, from ${text(from)}</div>`;
 }
 
 function scriptJson(value: unknown): string {
@@ -177,7 +177,7 @@ export function renderRepoSettings(
     const checked = current === choice.value;
     const sub =
       choice.value === "on-request-only"
-        ? `Label <span class="mono">co-maintainer:review</span> or comment <span class="mono">/co-maintainer review</span>`
+        ? `Label <code>co-maintainer:review</code> or comment <code>/co-maintainer review</code>`
         : text(choice.sub);
     return `<label${checked ? ' class="on"' : ""}><input type="radio" name="policy-choice" value="${choice.value}"${checked ? " checked" : ""}><div><span>${text(choice.label)}</span><span class="sub">${sub}</span></div></label>`;
   }).join("");
