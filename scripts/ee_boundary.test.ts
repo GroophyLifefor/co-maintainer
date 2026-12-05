@@ -71,8 +71,6 @@ test("the boundary check catches a leak", () => {
   assert.deepEqual(escapes(file, 'import { x } from "node:fs"'), []);
   assert.deepEqual(escapes(file, "await import(name)"), ["<non-literal>"]);
   assert.deepEqual(escapes(file, "require(`./${n}`)"), ["<non-literal>"]);
-  assert.deepEqual(escapes(file, 'import("./a.ts" + name)'), [
-    "<non-literal>",
-  ]);
+  assert.deepEqual(escapes(file, 'import("./a.ts" + name)'), ["<non-literal>"]);
   assert.deepEqual(escapes(file, 'import( "./a.ts" )'), []);
 });
