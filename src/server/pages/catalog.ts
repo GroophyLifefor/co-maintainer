@@ -124,9 +124,9 @@ ${card(
       { k: "Provider", v: "OpenRouter" },
       {
         k: "High model",
-        v: `<span class="mono">anthropic/claude-sonnet-4</span>`,
+        v: `<span>anthropic/claude-sonnet-4</span>`,
       },
-      { k: "Low model", v: `<span class="mono">deepseek/deepseek-chat</span>` },
+      { k: "Low model", v: `<span>deepseek/deepseek-chat</span>` },
     ])}`,
     { title: "Form fields" },
   ),

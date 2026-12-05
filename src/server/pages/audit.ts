@@ -50,7 +50,7 @@ function changesCell(row: AuditRow): string {
   return `<ul class="audit-changes">${row.changes
     .map(
       (change) =>
-        `<li><span class="mono">${text(change.setting)}</span>: ${text(
+        `<li><span>${text(change.setting)}</span>: ${text(
           change.from,
         )} to ${text(change.to)}</li>`,
     )
