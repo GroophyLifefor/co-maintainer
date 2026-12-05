@@ -135,6 +135,44 @@ jobs:
         env:
           CM_FAKE_AI: "1"
 
+  # Builds with the release signing key and checks what ships: the manifest in
+  # dist/ee verifies against the public key in the source, a changed ee file
+  # shows the note for a licensed install and nothing for an unlicensed one.
+  # It publishes nothing and has read-only permissions. A secret is not given
+  # to a pull request from a fork, so those skip this job.
+  ee-manifest:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Key file from the secret
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
+        run: |
+          if [ -z "$CM_MANIFEST_KEY" ]; then
+            echo "::error::CM_MANIFEST_KEY is not available to this run"
+            exit 1
+          fi
+          printf '%s\n' "$CM_MANIFEST_KEY" > "$RUNNER_TEMP/ee-manifest.pem"
+          echo "CM_MANIFEST_KEY_FILE=$RUNNER_TEMP/ee-manifest.pem" >> "$GITHUB_ENV"
+          echo "CM_MANIFEST_KID=ee-1" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Verify the signed manifest and the note
+        run: node scripts/ee_ci_check.ts dist/ee
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ee-manifest.pem"
+
   # Its own job on Linux only: `npx` and the fake `gh` both need a POSIX
   # spawn, and it downloads the published 0.4.13, so it must not slow the
   # matrix above.
