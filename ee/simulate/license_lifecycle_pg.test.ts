@@ -23,10 +23,9 @@ test(
   async () => {
     const { Pool } = await loadPg();
     const schema = `cm_sim_${randomBytes(4).toString("hex")}`;
-    const admin = new Pool({ connectionString: PG_URL as string });
-    await admin.query(`CREATE SCHEMA ${schema}`);
     const url = new URL(PG_URL as string);
     url.searchParams.set("options", `-c search_path=${schema}`);
+    const admin = new Pool({ connectionString: PG_URL as string });
     let pool: InstanceType<typeof Pool> | undefined;
     const restart = async () => {
       if (pool) await pool.end();
@@ -43,6 +42,7 @@ test(
       return result;
     };
     try {
+      await admin.query(`CREATE SCHEMA ${schema}`);
       const signer = makeTestSigner();
       const id = await step((store) => installId(store));
       const first = signer.sign({
@@ -127,9 +127,16 @@ test(
       assert.equal(back.status, "active");
       assert.deepEqual(back.modules, ["sso"]);
     } finally {
-      if (pool) await pool.end();
-      await admin.query(`DROP SCHEMA ${schema} CASCADE`);
-      await admin.end();
+      // Each cleanup step runs even when an earlier one fails.
+      try {
+        if (pool) await pool.end();
+      } finally {
+        try {
+          await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+        } finally {
+          await admin.end();
+        }
+      }
     }
   },
 );
