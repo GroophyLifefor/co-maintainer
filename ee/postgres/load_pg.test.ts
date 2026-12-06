@@ -52,7 +52,32 @@ test("Pool is found on the default export of a CommonJS pg", async () => {
   assert.equal(mod.Pool, Pool as unknown as typeof mod.Pool);
 });
 
-test("the real import fails cleanly when pg is not installed", async () => {
-  // pg is never a dependency of this repo, so this runs the real path.
-  await assert.rejects(loadPg(), PgMissingError);
-});
+const PG_INSTALLED = (() => {
+  try {
+    import.meta.resolve("pg");
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+test(
+  "the real import fails cleanly when pg is not installed",
+  {
+    skip: PG_INSTALLED ? "pg is installed, as in the enterprise image" : false,
+  },
+  async () => {
+    await assert.rejects(loadPg(), PgMissingError);
+  },
+);
+
+test(
+  "the real import loads pg when it is installed",
+  {
+    skip: PG_INSTALLED ? false : "pg is not installed, as in the free package",
+  },
+  async () => {
+    const mod = await loadPg();
+    assert.equal(typeof mod.Pool, "function");
+  },
+);
