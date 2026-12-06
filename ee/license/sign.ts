@@ -27,12 +27,14 @@ import {
   appendFileSync,
   closeSync,
   existsSync,
+  linkSync,
   lstatSync,
   openSync,
   readFileSync,
   readSync,
   readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
   truncateSync,
@@ -231,6 +233,13 @@ export function readLedger(
   if (Buffer.byteLength(text) > MAX_LEDGER_BYTES) {
     throw new Error("the ledger file is too large to read");
   }
+  // Count line breaks first so an over-long file is refused before any split.
+  let breaks = 0;
+  for (let at = text.indexOf("\n"); at !== -1; at = text.indexOf("\n", at + 1)) {
+    if (++breaks > MAX_LEDGER_ENTRIES + 1) {
+      throw new Error("the ledger has too many entries to read");
+    }
+  }
   const lines = text.split("\n").filter((line) => line !== "");
   if (lines.length > MAX_LEDGER_ENTRIES) {
     throw new Error("the ledger has too many entries to read");
@@ -414,10 +423,20 @@ function main(): void {
       }
     } finally {
       // Remove the lock only when it is still ours.
+      // The lock is first renamed to a name only this run uses (one atomic
+      // step), then read there. A lock another signer made in between is put
+      // back with linkSync, which never overwrites an existing file.
+      const tomb = `${lockPath}.${process.pid}.release`;
       try {
-        if (readFileSync(lockPath, "utf8") === lockToken) {
-          rmSync(lockPath, { force: true });
+        renameSync(lockPath, tomb);
+        if (readFileSync(tomb, "utf8") !== lockToken) {
+          try {
+            linkSync(tomb, lockPath);
+          } catch {
+            // A newer lock already exists, leave it alone.
+          }
         }
+        rmSync(tomb, { force: true });
       } catch {
         // Already gone.
       }
