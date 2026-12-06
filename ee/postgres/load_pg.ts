@@ -25,11 +25,14 @@ export class PgMissingError extends Error {
 
 type Importer = (specifier: string) => Promise<unknown>;
 
-/** `importer` is a test seam. The specifier is a variable so the type checker
- * does not demand `pg` to resolve and bundlers do not pull it in. */
-export async function loadPg(
-  importer: Importer = (specifier) => import(specifier),
-): Promise<PgModule> {
+/** The one literal `pg` import under `ee/`. The boundary test allows it by
+ * file name, every other non-`node:` specifier still fails. `pg` has no types
+ * here on purpose, so the type check is skipped on this line. */
+// @ts-ignore pg is an optional peer without types
+const importPg: Importer = () => import("pg");
+
+/** `importer` is a test seam. */
+export async function loadPg(importer: Importer = importPg): Promise<PgModule> {
   let loaded: unknown;
   try {
     loaded = await importer("pg");

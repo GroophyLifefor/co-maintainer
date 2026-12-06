@@ -60,6 +60,10 @@ function realTarget(target: string): string {
   return join(realpathSync(existing), ...rest);
 }
 
+function isPgLoader(file: string): boolean {
+  return relative(root, file).split(sep).join("/") === "ee/postgres/load_pg.ts";
+}
+
 export function specifiersOf(source: string): string[] {
   const literal = [...source.matchAll(SPECIFIER)].map((m) => m[2]);
   const dynamic = [...source.matchAll(NON_LITERAL)].map(() => "<non-literal>");
@@ -84,6 +88,8 @@ export function escapes(file: string, source: string): string[] {
       const rel = relative(realEeDir, target);
       // On Windows a target on another drive comes back as an absolute path.
       if (isAbsolute(rel) || rel.split(sep)[0] === "..") bad.push(spec);
+    } else if (spec === "pg" && isPgLoader(file)) {
+      // The optional peer is loaded by one file only, see load_pg.ts.
     } else if (!spec.startsWith("node:") || LOADER_BUILTINS.has(spec)) {
       bad.push(spec);
     }
@@ -118,6 +124,11 @@ test("the boundary check catches a leak", () => {
     "../../src/config.ts",
   ]);
   assert.deepEqual(escapes(file, 'import("undici")'), ["undici"]);
+  assert.deepEqual(escapes(file, 'import("pg")'), ["pg"]);
+  assert.deepEqual(
+    escapes(join(eeDir, "postgres", "load_pg.ts"), 'import("pg")'),
+    [],
+  );
   assert.deepEqual(escapes(file, 'export * from "../sso/a.ts"'), []);
   assert.deepEqual(escapes(file, 'import { x } from "node:fs"'), []);
   assert.deepEqual(escapes(file, "await import(name)"), ["<non-literal>"]);
