@@ -9,10 +9,14 @@ import { insertAudit } from "../store/audit.ts";
 
 /** A staging license sends nothing to GitHub: the client records each write
  * in the audit log and answers as if it had been sent. */
-export function wrapForLicense(client: GitHubClient): GitHubClient {
+export function wrapForLicense(
+  client: GitHubClient,
+  isDry: () => boolean = () =>
+    peekLicenseState(getAppDb(), Date.now())?.dryRun === true,
+): GitHubClient {
   let dry = false;
   try {
-    dry = peekLicenseState(getAppDb(), Date.now())?.dryRun === true;
+    dry = isDry();
   } catch {
     dry = false;
   }
