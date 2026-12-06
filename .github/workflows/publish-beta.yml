@@ -48,6 +48,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+      # The build below has the manifest signing key. A manual dispatch may
+      # name any ref, so it only builds a commit that is already on main or on
+      # the release branch (code that went through review and merge). A tag
+      # push is the normal beta path and is not affected.
+      - name: Refuse an unmerged ref on manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          for base in origin/main origin/0.7.49; do
+            if git merge-base --is-ancestor HEAD "$base" 2>/dev/null; then
+              echo "::notice::HEAD is on $base"
+              exit 0
+            fi
+          done
+          echo "::error::the dispatched ref is not on main or 0.7.49, refusing to build with the signing key. Push a prerelease tag instead."
+          exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
