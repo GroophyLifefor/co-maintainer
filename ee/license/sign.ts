@@ -235,7 +235,11 @@ export function readLedger(
   }
   // Count line breaks first so an over-long file is refused before any split.
   let breaks = 0;
-  for (let at = text.indexOf("\n"); at !== -1; at = text.indexOf("\n", at + 1)) {
+  for (
+    let at = text.indexOf("\n");
+    at !== -1;
+    at = text.indexOf("\n", at + 1)
+  ) {
     if (++breaks > MAX_LEDGER_ENTRIES + 1) {
       throw new Error("the ledger has too many entries to read");
     }
