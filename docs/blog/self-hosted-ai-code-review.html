@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../assets/blog.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Self-hosted AI code review for GitHub: what to run and what it costs","description":"How do you run an AI pull request reviewer on your own server? Install co-maintainer, check the cost with probe, then run your first review.","datePublished":"2026-12-02","dateModified":"2026-12-04","mainEntityOfPage":"https://co-maintainer.com/blog/self-hosted-ai-code-review.html","author":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"},"publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Self-hosted AI code review for GitHub: what to run and what it costs","description":"How do you run an AI pull request reviewer on your own server? Install co-maintainer, check the cost with probe, then run your first review.","datePublished":"2026-12-02","dateModified":"2026-12-06","mainEntityOfPage":"https://co-maintainer.com/blog/self-hosted-ai-code-review.html","author":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"},"publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"}}</script>
 <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
 </head>
 <body>
@@ -33,8 +33,8 @@
 <article class="post"><div class="w">
 <div class="label"><a href="index.html">Blog</a></div>
 <h1>Self-hosted AI code review for GitHub: what to run and what it costs</h1>
-<p class="meta"><time datetime="2026-12-02">December 2, 2026</time> · Updated <time datetime="2026-12-04">December 4, 2026</time></p>
-<p>&quot;Self-hosted&quot; gets used for two different things. Some tools let you host the web app and still send your diffs to their servers. Others run the whole review on a machine you control, and the only outside call is to the model provider you picked. This page is about the second kind, using co-maintainer, an open source (MIT) reviewer for GitHub.</p>
+<p class="meta"><time datetime="2026-12-02">December 2, 2026</time> · Updated <time datetime="2026-12-06">December 6, 2026</time></p>
+<p>To run an AI pull request reviewer on your own server, install co-maintainer, run <code>probe</code> to see the cost, then run <code>init</code> and your first review. The whole review runs on a machine you control. It reads your repository through GitHub and sends review content only to the model provider you picked. Some tools called &quot;self-hosted&quot; host the web app but still send your diffs to their servers, so this page is about the kind where your code goes nowhere except GitHub, where it already lives, and that model call. co-maintainer is an open source (MIT) reviewer for GitHub.</p>
 <h2>What runs where</h2>
 <ul>
 <li>The CLI runs on your laptop or server. It reads your repository through the GitHub CLI.</li>
