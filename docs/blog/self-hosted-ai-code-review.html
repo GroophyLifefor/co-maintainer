@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-hosted AI code review for GitHub · co-maintainer</title>
+<meta name="description" content="How do you run an AI pull request reviewer on your own server? Install co-maintainer, check the cost with probe, then run your first review.">
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="canonical" href="https://co-maintainer.com/blog/self-hosted-ai-code-review.html">
+<meta property="og:title" content="Self-hosted AI code review for GitHub · co-maintainer">
+<meta property="og:description" content="How do you run an AI pull request reviewer on your own server? Install co-maintainer, check the cost with probe, then run your first review.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://co-maintainer.com/blog/self-hosted-ai-code-review.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../assets/blog.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Self-hosted AI code review for GitHub: what to run and what it costs","description":"How do you run an AI pull request reviewer on your own server? Install co-maintainer, check the cost with probe, then run your first review.","datePublished":"2026-12-02","dateModified":"2026-12-03","mainEntityOfPage":"https://co-maintainer.com/blog/self-hosted-ai-code-review.html","author":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"},"publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"}}</script>
+<script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100">
+    <path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+    <path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/>
+    <path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/>
+  </symbol>
+</svg>
+<header class="w top">
+  <a class="home" href="../index.html"><svg class="bird ink" width="30" height="30"><use href="#mark"/></svg><b>co-maintainer</b></a>
+  <nav><a href="../docs/getting-started.html">Docs</a><a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Newsletter</a><a class="gh" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a></nav>
+</header>
+<main>
+<article class="post"><div class="w">
+<div class="label"><a href="index.html">Blog</a></div>
+<h1>Self-hosted AI code review for GitHub: what to run and what it costs</h1>
+<p class="meta"><time datetime="2026-12-02">December 2, 2026</time> · Updated <time datetime="2026-12-03">December 3, 2026</time></p>
+<p>&quot;Self-hosted&quot; gets used for two different things. Some tools let you host the web app and still send your diffs to their servers. Others run the whole review on a machine you control, and the only outside call is to the model provider you picked. This page is about the second kind, using co-maintainer, an open source (MIT) reviewer for GitHub.</p>
+<h2>What runs where</h2>
+<ul>
+<li>The CLI runs on your laptop or server. It reads your repository through the GitHub CLI.</li>
+<li>Your model key stays in your config directory. The model calls go to the provider you chose: OpenRouter, OpenAI, Anthropic or OpenCode (Zen or Go).</li>
+<li>For team-wide automatic reviews, one <code>serve</code> process receives GitHub App webhooks, runs the review jobs and hosts a dashboard. It keeps one <code>app.db</code> and one config directory. Linux is the recommended platform.</li>
+</ul>
+<p>Review content goes only to the model provider you chose. The CLI sends nothing to a co-maintainer server. Two optional things reach other hosts: the dashboard reads the public changelog from GitHub, and diagrams go to a PlantUML server only if you switch the diagram setting from its Mermaid default.</p>
+<h2>Install and look before you spend</h2>
+<p>You need Node 24 or newer, the GitHub CLI and a model key.</p>
+<pre><code class="language-sh">npm install -g co-maintainer
+gh auth login
+co-maintainer set --auth=gh
+co-maintainer probe owner/repo
+</code></pre>
+<p><a href="../docs/probe.html"><code>probe</code></a> does not call a model. It reads the repository metadata and prints what <code>init</code> will cost, plus the <code>init</code> line it recommends for your repository. If that line differs from the one below, use the one <code>probe</code> printed.</p>
+<h2>Learn the repository, then review</h2>
+<pre><code class="language-sh">co-maintainer init owner/repo --include-codebase --include-pull-requests --max-pr-months=12 --max-commits=500
+co-maintainer review
+</code></pre>
+<p><a href="../docs/init.html"><code>init</code></a> does call your model and costs tokens. It reads the code, merged pull requests and the review comments on them, and writes Markdown guides you can open and edit. <code>--max-pr-months</code> limits how far back it reads, so keep it on the command.</p>
+<h2>Move it to a server</h2>
+<p>Once the CLI works on one machine, the team setup is: create a GitHub App (the dashboard can create it for you), run <code>co-maintainer serve --port=5000</code> (<a href="../docs/serve.html">serve guide</a>), add repositories in the <a href="../docs/dashboard.html">dashboard</a>, and let webhooks start a review on each pull request. Developers who do not want to run <code>init</code> themselves can use <code>review --remote</code> against the same server.</p>
+<h2>Limits</h2>
+<ul>
+<li>It reviews GitHub pull requests. GitLab is not covered by this setup.</li>
+<li><code>init</code> is the one step that costs money, and the amount depends on how much history you allow.</li>
+<li>The review quality depends on the model you pick. You choose the model, and a cheap one will review differently from a strong one.</li>
+</ul>
+<p>Every step with its flags is in the <a href="../docs/getting-started.html?utm_source=blog&amp;utm_medium=post&amp;utm_campaign=self-hosted-install" data-umami-event="blog-to-install">getting started guide</a>.</p>
+</div></article>
+</main>
+<footer>
+  <div class="w">
+    <svg class="bird ink" width="22" height="22"><use href="#mark"/></svg>
+    <span>Made by <a href="https://muratkirazkaya.com" target="_blank" rel="noopener">Murat Kirazkaya</a></span>
+    <nav><a href="../vs/coderabbit.html">vs CodeRabbit</a><a href="../privacy.html">Privacy</a><a href="../trust.html">Trust</a><a href="https://github.com/GroophyLifefor/co-maintainer/blob/main/LICENSE">MIT License</a></nav>
+  </div>
+</footer>
+<script>
+  const bar = document.querySelector(".top")
+  const mark = () => bar.classList.toggle("scrolled", window.scrollY > 4)
+  addEventListener("scroll", mark, { passive: true })
+  mark()
+</script>
+</body>
+</html>
