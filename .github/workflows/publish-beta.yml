@@ -86,6 +86,16 @@ jobs:
             echo "CM_MANIFEST_KEY_FILE=$RUNNER_TEMP/ee-manifest.pem" >> "$GITHUB_ENV"
             echo "CM_MANIFEST_KID=ee-1" >> "$GITHUB_ENV"
           fi
+      - name: Check the ee manifest signing key before publish
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
+        run: |
+          if [ -z "$CM_MANIFEST_KEY" ]; then
+            echo "::error::CM_MANIFEST_KEY is not available, refusing to publish an unsigned ee manifest"
+            exit 1
+          fi
+          npm run build
+          node scripts/ee_ci_check.ts dist/ee
       - name: Publish package
         if: steps.check.outputs.published == 'false'
         run: npm publish --provenance --access public --tag beta
