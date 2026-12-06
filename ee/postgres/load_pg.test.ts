@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { test } from "node:test";
 import { loadPg, PG_MISSING_MESSAGE, PgMissingError } from "./load_pg.ts";
 
@@ -55,7 +54,7 @@ test("Pool is found on the default export of a CommonJS pg", async () => {
 
 const PG_INSTALLED = (() => {
   try {
-    createRequire(import.meta.url).resolve("pg");
+    import.meta.resolve("pg");
     return true;
   } catch {
     return false;
