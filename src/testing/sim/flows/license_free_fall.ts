@@ -9,7 +9,7 @@
  * The license clock is the `now` the state is worked out for, so the flow does
  * not wait. Every check reads GitHub's reviews, app.db rows and the registry,
  * never what the model said, so it passes with a real model too. */
-import type { AiRule } from "../fake_ai.ts";
+import { type AiRule, finding } from "../fake_ai.ts";
 import { check, defineFlow, type CheckResult, type Sim } from "../flow.ts";
 import type { SimPull } from "../github.ts";
 import { OPENED_MATH, appRows, openPull, serveRepo } from "./app.ts";
@@ -41,7 +41,18 @@ const AI: AiRule[] = [
     name: "any review",
     job: "review_pull_request",
     prompt: /[\s\S]*/,
-    reply: { findings: [] },
+    reply: {
+      json: {
+        findings: [
+          finding({
+            path: "src/math.ts",
+            line: 1,
+            title: "the divide helper has no zero guard",
+            body: "A zero divisor returns Infinity.",
+          }),
+        ],
+      },
+    },
   },
 ];
 
@@ -83,6 +94,7 @@ function checks(sim: Sim): CheckResult[] {
     check(
       "the review rows and findings from before the fall are the same rows after it",
       s.rowsBefore.reviews.length >= 1 &&
+        s.rowsBefore.findings.length >= 1 &&
         JSON.stringify(s.rowsBefore) === JSON.stringify(s.rowsAfterFall),
       `${s.rowsBefore.reviews.length} reviews, ${s.rowsBefore.findings.length} findings`,
     ),
