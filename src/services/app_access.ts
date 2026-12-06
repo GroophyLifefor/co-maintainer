@@ -22,13 +22,9 @@ export function wrapForLicense(
   isDry: () => boolean = () =>
     peekLicenseState(getAppDb(), Date.now(), testLicenseKeys)?.dryRun === true,
 ): GitHubClient {
-  let dry = false;
-  try {
-    dry = isDry();
-  } catch {
-    dry = false;
-  }
-  if (!dry) return client;
+  // A license check that throws is not an answer: the error propagates so a
+  // staging license can never fall back to a client that writes to GitHub.
+  if (!isDry()) return client;
   return dryRunClient(client, (blocked) => {
     try {
       insertAudit({

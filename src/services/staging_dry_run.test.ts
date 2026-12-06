@@ -11,10 +11,10 @@ import {
   bindLicense,
   peekLicenseState,
   readInstallId,
-} from "../license/bind.ts";
-import { wrapForLicense } from "../../src/services/app_access.ts";
-import type { GitHubClient } from "../../src/types.ts";
-import { iso, makeTestSigner } from "./license_signer.ts";
+} from "../../ee/license/bind.ts";
+import { wrapForLicense } from "./app_access.ts";
+import type { GitHubClient } from "../types.ts";
+import { iso, makeTestSigner } from "../../ee/simulate/license_signer.ts";
 
 const START = Date.parse("2027-03-01T00:00:00Z");
 const END = Date.parse("2028-03-01T00:00:00Z");
@@ -39,6 +39,14 @@ async function reviewFlow(c: GitHubClient): Promise<void> {
   await c.updateCheckRun!("repos/o/r/check-runs/5", {});
 }
 
+function cleanup(db: DatabaseSync, dir: string): void {
+  try {
+    db.close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 function run(kind: "staging" | "enterprise") {
   const dir = mkdtempSync(join(tmpdir(), "cm-dry-"));
   const db = new DatabaseSync(join(dir, "app.db"));
@@ -59,8 +67,7 @@ function run(kind: "staging" | "enterprise") {
       db,
     };
   } catch (e) {
-    db.close();
-    rmSync(dir, { recursive: true, force: true });
+    cleanup(db, dir);
     throw e;
   }
 }
@@ -71,8 +78,7 @@ test("staging license: the review flow sends 0 writes to GitHub", async () => {
     await reviewFlow(client);
     assert.deepEqual(sent, ["GET repos/o/r/pulls/1"]);
   } finally {
-    db.close();
-    rmSync(dir, { recursive: true, force: true });
+    cleanup(db, dir);
   }
 });
 
@@ -82,7 +88,16 @@ test("enterprise license: the same flow writes", async () => {
     await reviewFlow(client);
     assert.equal(sent.filter((s) => !s.startsWith("GET")).length, 4);
   } finally {
-    db.close();
-    rmSync(dir, { recursive: true, force: true });
+    cleanup(db, dir);
   }
+});
+
+test("a license check that throws fails closed", () => {
+  assert.throws(
+    () =>
+      wrapForLicense(recordingClient([]), () => {
+        throw new Error("license state unavailable");
+      }),
+    /license state unavailable/,
+  );
 });
