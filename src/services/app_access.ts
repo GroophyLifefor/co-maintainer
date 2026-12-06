@@ -2,6 +2,34 @@ import { AppClient, findInstallationForRepo } from "../github/app.ts";
 import { readConfig, resolveAppPrivateKey } from "../config.ts";
 import { getRepo, setInstallationId } from "../store/repos.ts";
 import type { GitHubClient } from "../types.ts";
+import { dryRunClient } from "../github/dry_run.ts";
+import { peekLicenseState } from "../../ee/license/bind.ts";
+import { getAppDb } from "../store/app_db.ts";
+import { insertAudit } from "../store/audit.ts";
+
+/** A staging license sends nothing to GitHub: the client records each write
+ * in the audit log and answers as if it had been sent. */
+export function wrapForLicense(client: GitHubClient): GitHubClient {
+  let dry = false;
+  try {
+    dry = peekLicenseState(getAppDb(), Date.now())?.dryRun === true;
+  } catch {
+    dry = false;
+  }
+  if (!dry) return client;
+  return dryRunClient(client, (blocked) => {
+    try {
+      insertAudit({
+        actor: "system",
+        kind: "license",
+        target: "dry-run",
+        summary: `staging license: ${blocked.method} ${blocked.endpoint} not sent to GitHub`,
+      });
+    } catch {
+      // The block still holds when the log cannot be written.
+    }
+  });
+}
 
 /** A GitHub client that acts as the App on one installation. Review jobs and
  * the init, sync and remake jobs `serve` runs both read and write through it,
@@ -12,7 +40,9 @@ export function clientFor(installationId: number): GitHubClient {
   if (!config.githubAppId || !privateKeyPem) {
     throw new Error("this job needs the GitHub App configured");
   }
-  return new AppClient(config.githubAppId, privateKeyPem, installationId);
+  return wrapForLicense(
+    new AppClient(config.githubAppId, privateKeyPem, installationId),
+  );
 }
 
 export async function resolveInstallationId(
