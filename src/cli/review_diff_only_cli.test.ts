@@ -55,10 +55,11 @@ const NOTICE =
 
 test("a CLI review whose clone fails prints the diff only notice once", async () => {
   const root = await makeTempDir({ prefix: "cm-diff-only-" });
-  const server = await startFakeOpenRouter("success", {
-    chatContent: () => JSON.stringify({ findings: [] }),
-  });
+  let server: Awaited<ReturnType<typeof startFakeOpenRouter>> | undefined;
   try {
+    server = await startFakeOpenRouter("success", {
+      chatContent: () => JSON.stringify({ findings: [] }),
+    });
     const repo = "acme/widgets";
     await mkdir(`${root}/repos/${repo}`, { recursive: true });
     await writeTextFile(
@@ -121,7 +122,10 @@ test("a CLI review whose clone fails prints the diff only notice once", async ()
       throw new Error(`the models line printed ${models} times:\n${output}`);
     }
   } finally {
-    await server.close();
-    await remove(root, { recursive: true });
+    try {
+      await server?.close();
+    } finally {
+      await remove(root, { recursive: true });
+    }
   }
 });
