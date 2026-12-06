@@ -8,7 +8,13 @@
     "rewriteRelativeImportExtensions": true,
     "sourceMap": false
   },
-  "include": ["main.ts", "mod.ts", "src/**/*.ts", "ee/license/**/*.ts"],
+  "include": [
+    "main.ts",
+    "mod.ts",
+    "src/**/*.ts",
+    "ee/license/**/*.ts",
+    "ee/postgres/**/*.ts"
+  ],
   "exclude": [
     "node_modules",
     "dist",
