@@ -1,5 +1,5 @@
 /** A staging license on a real database: the server client built for it sends
- * 0 writes to GitHub and the audit log shows each blocked write; an
+ * 0 writes to GitHub and the audit log shows each blocked write, an
  * enterprise license on the same flow writes. */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";

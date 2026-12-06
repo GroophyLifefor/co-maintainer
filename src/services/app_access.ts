@@ -4,15 +4,23 @@ import { getRepo, setInstallationId } from "../store/repos.ts";
 import type { GitHubClient } from "../types.ts";
 import { dryRunClient } from "../github/dry_run.ts";
 import { peekLicenseState } from "../../ee/license/bind.ts";
+import type { PublicKeys } from "../../ee/license/format.ts";
 import { getAppDb } from "../store/app_db.ts";
 import { insertAudit } from "../store/audit.ts";
+
+/** Keys a test hands in so a license it signed reads as valid. Never set in
+ * the product: the real key list stays in `ee/license/keys.ts`. */
+let testLicenseKeys: PublicKeys | undefined;
+export function useLicenseKeysForTest(keys: PublicKeys | undefined): void {
+  testLicenseKeys = keys;
+}
 
 /** A staging license sends nothing to GitHub: the client records each write
  * in the audit log and answers as if it had been sent. */
 export function wrapForLicense(
   client: GitHubClient,
   isDry: () => boolean = () =>
-    peekLicenseState(getAppDb(), Date.now())?.dryRun === true,
+    peekLicenseState(getAppDb(), Date.now(), testLicenseKeys)?.dryRun === true,
 ): GitHubClient {
   let dry = false;
   try {
