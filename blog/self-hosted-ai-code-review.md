@@ -5,7 +5,7 @@ description: How do you run an AI pull request reviewer on your own server? Inst
 date: 2026-12-02
 ---
 
-To run an AI pull request reviewer on your own server, install co-maintainer, run `probe` to see the cost, then run `init` and your first review. The whole review runs on a machine you control. It reads your repository through GitHub and sends review content only to the model provider you picked. Some tools called "self-hosted" host the web app but still send your diffs to their servers, so this page is about the kind where your code goes nowhere except that model call. co-maintainer is an open source (MIT) reviewer for GitHub.
+To run an AI pull request reviewer on your own server, install co-maintainer, run `probe` to see the cost, then run `init` and your first review. The whole review runs on a machine you control. It reads your repository through GitHub and sends review content only to the model provider you picked. Some tools called "self-hosted" host the web app but still send your diffs to their servers, so this page is about the kind where your code goes nowhere except GitHub, where it already lives, and that model call. co-maintainer is an open source (MIT) reviewer for GitHub.
 
 ## What runs where
 
