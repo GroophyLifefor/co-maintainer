@@ -34,7 +34,7 @@
 <div class="label"><a href="index.html">Blog</a></div>
 <h1>Self-hosted AI code review for GitHub: what to run and what it costs</h1>
 <p class="meta"><time datetime="2026-12-02">December 2, 2026</time> · Updated <time datetime="2026-12-06">December 6, 2026</time></p>
-<p>To run an AI pull request reviewer on your own server, install co-maintainer, run <code>probe</code> to see the cost, then run <code>init</code> and your first review. The whole review runs on a machine you control, and the only outside call is to the model provider you picked. Some tools called &quot;self-hosted&quot; host the web app but still send your diffs to their servers, so this page is about the kind where nothing leaves your machine except that model call. co-maintainer is an open source (MIT) reviewer for GitHub.</p>
+<p>To run an AI pull request reviewer on your own server, install co-maintainer, run <code>probe</code> to see the cost, then run <code>init</code> and your first review. The whole review runs on a machine you control. It reads your repository through GitHub and sends review content only to the model provider you picked. Some tools called &quot;self-hosted&quot; host the web app but still send your diffs to their servers, so this page is about the kind where your code goes nowhere except that model call. co-maintainer is an open source (MIT) reviewer for GitHub.</p>
 <h2>What runs where</h2>
 <ul>
 <li>The CLI runs on your laptop or server. It reads your repository through the GitHub CLI.</li>
