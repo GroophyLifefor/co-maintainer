@@ -12,7 +12,7 @@
 import type { AiRule } from "../fake_ai.ts";
 import { check, defineFlow, type CheckResult, type Sim } from "../flow.ts";
 import type { SimPull } from "../github.ts";
-import { APP_REPO, OPENED_MATH, appRows, openPull, serveRepo } from "./app.ts";
+import { OPENED_MATH, appRows, openPull, serveRepo } from "./app.ts";
 import { INIT_AI } from "./init.ts";
 import { createModuleRegistry } from "../../../../ee/license/gate.ts";
 import {
