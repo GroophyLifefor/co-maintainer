@@ -17,6 +17,18 @@ test("a missing pg gives one clear error", async () => {
   );
 });
 
+test("a missing dependency of an installed pg keeps its own error", async () => {
+  const inner = Object.assign(new Error("Cannot find module 'pg-types'"), {
+    code: "MODULE_NOT_FOUND",
+  });
+  await assert.rejects(
+    loadPg(async () => {
+      throw inner;
+    }),
+    (error: unknown) => error === inner,
+  );
+});
+
 test("another load failure is not hidden as a missing pg", async () => {
   const broken = new Error("syntax error in pg");
   await assert.rejects(

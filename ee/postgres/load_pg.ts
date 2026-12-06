@@ -38,7 +38,11 @@ export async function loadPg(importer: Importer = importPg): Promise<PgModule> {
     loaded = await importer("pg");
   } catch (error) {
     const code = (error as { code?: string } | null)?.code;
-    if (code === "ERR_MODULE_NOT_FOUND" || code === "MODULE_NOT_FOUND") {
+    const message = String((error as { message?: unknown } | null)?.message ?? "");
+    const isMissingCode = code === "ERR_MODULE_NOT_FOUND" || code === "MODULE_NOT_FOUND";
+    // Only wrap when pg itself is the missing specifier. A dependency of an
+    // installed pg that fails to resolve keeps its own error and cause.
+    if (isMissingCode && /(['"])pg\1/.test(message)) {
       throw new PgMissingError({ cause: error });
     }
     throw error;
