@@ -49,6 +49,9 @@ try {
 } catch {
   check("manifest-verifies", false, `${join(root, MANIFEST_FILE)} not found`);
 }
+if (text === "" && failed === 0) {
+  check("manifest-verifies", false, `${join(root, MANIFEST_FILE)} is empty`);
+}
 const verified = text ? verifyManifest(text, MANIFEST_KEYS) : undefined;
 if (verified) {
   check(
