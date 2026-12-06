@@ -3,18 +3,13 @@
  * enterprise license on the same flow writes. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bindLicense, readInstallId } from "../license/bind.ts";
-import { useLicenseKeysForTest } from "../../src/services/app_access.ts";
-import {
-  APP_REPO,
-  appRows,
-  openPull,
-  serveRepo,
-} from "../../src/testing/sim/flows/app.ts";
-import { INIT_AI } from "../../src/testing/sim/flows/init.ts";
-import { check, defineFlow, runFlow } from "../../src/testing/sim/flow.ts";
-import type { Printer, RunSettings, Sim } from "../../src/testing/sim/flow.ts";
-import { iso, makeTestSigner } from "./license_signer.ts";
+import { bindLicense, readInstallId } from "../../../../ee/license/bind.ts";
+import { useLicenseKeysForTest } from "../../../services/app_access.ts";
+import { APP_REPO, appRows, openPull, serveRepo } from "./app.ts";
+import { INIT_AI } from "./init.ts";
+import { check, defineFlow, runFlow } from "../flow.ts";
+import type { Printer, RunSettings, Sim } from "../flow.ts";
+import { iso, makeTestSigner } from "../../../../ee/simulate/license_signer.ts";
 
 const quiet: Printer = {
   step() {},
@@ -32,10 +27,9 @@ const settings = (): RunSettings => ({
 });
 
 async function page(path: string): Promise<string> {
-  const { handlePageRequest } =
-    await import("../../src/server/pages/router.ts");
+  const { handlePageRequest } = await import("../../../server/pages/router.ts");
   const { memoryPasswordStore, createSession } =
-    await import("../../src/server/auth.ts");
+    await import("../../../server/auth.ts");
   const { token } = await createSession();
   const response = await handlePageRequest(
     new Request(`http://localhost${path}`, {
@@ -70,7 +64,7 @@ function flow(kind: "staging" | "enterprise") {
           await serveRepo(sim);
           const signer = makeTestSigner();
           useLicenseKeysForTest(signer.keys);
-          const { getAppDb } = await import("../../src/store/app_db.ts");
+          const { getAppDb } = await import("../../../store/app_db.ts");
           const db = getAppDb();
           const file = signer.sign({
             install_id: readInstallId(db),
