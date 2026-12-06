@@ -127,14 +127,39 @@ jobs:
   ee:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: co_maintainer
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: co_maintainer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U co_maintainer -d co_maintainer_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+      # pg is an optional peer, so it is installed the way the enterprise
+      # image does it: in an empty folder, then copied next to the code.
+      - name: Install pg as the enterprise image does
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').peerDependencies.pg")"
+          mkdir "$RUNNER_TEMP/pg"
+          echo '{"private":true}' > "$RUNNER_TEMP/pg/package.json"
+          npm install --prefix "$RUNNER_TEMP/pg" "pg@$version" --omit=dev --no-audit --no-fund
+          cp -r "$RUNNER_TEMP/pg/node_modules" ./node_modules
       - run: npm run ee:simulate
         env:
           CM_FAKE_AI: "1"
+          CM_TEST_PG_URL: postgres://co_maintainer:ci-only-password@127.0.0.1:5432/co_maintainer_test
 
   # Its own job on Linux only: `npx` and the fake `gh` both need a POSIX
   # spawn, and it downloads the published 0.4.13, so it must not slow the
