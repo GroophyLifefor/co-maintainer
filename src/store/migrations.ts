@@ -520,4 +520,13 @@ export const migrations: string[][] = [
     `ALTER TABLE repos ADD COLUMN removed_by_github_at TEXT`,
     `ALTER TABLE repos ADD COLUMN returned_at TEXT`,
   ],
+  // 29: the audit log can only be added to. A row cannot be changed or
+  // removed, by the product or by a hand with the database open, so the
+  // record of who did what stays as it was written.
+  [
+    `CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log
+     BEGIN SELECT RAISE(ABORT, 'audit_log rows cannot be changed'); END`,
+    `CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log
+     BEGIN SELECT RAISE(ABORT, 'audit_log rows cannot be removed'); END`,
+  ],
 ];
