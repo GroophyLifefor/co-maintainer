@@ -3,6 +3,7 @@
  * enterprise license on the same flow writes. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { PublicKeys } from "../../../../ee/license/format.ts";
 import { bindLicense, readInstallId } from "../../../../ee/license/bind.ts";
 import { useLicenseKeysForTest } from "../../../services/app_access.ts";
 import { APP_REPO, appRows, openPull, serveRepo } from "./app.ts";
@@ -26,7 +27,7 @@ const settings = (): RunSettings => ({
   origin: performance.now(),
 });
 
-async function page(path: string): Promise<string> {
+async function page(path: string, licenseKeys?: PublicKeys): Promise<string> {
   const { handlePageRequest } = await import("../../../server/pages/router.ts");
   const { memoryPasswordStore, createSession } =
     await import("../../../server/auth.ts");
@@ -38,6 +39,7 @@ async function page(path: string): Promise<string> {
     {
       passwordStore: memoryPasswordStore("sim-password-1234"),
       authOverrides: {},
+      licenseKeys,
     },
     "127.0.0.1",
   );
@@ -64,11 +66,15 @@ function flow(kind: "staging" | "enterprise") {
           await serveRepo(sim);
           const signer = makeTestSigner();
           useLicenseKeysForTest(signer.keys);
+          sim.state.keys = signer.keys;
           const { getAppDb } = await import("../../../store/app_db.ts");
           const db = getAppDb();
           const file = signer.sign({
             install_id: readInstallId(db),
             kind,
+            // the audit page opens only with the audit module
+            modules: ["audit"],
+            not_before: iso(Date.now() - 86_400_000),
             expires_at: iso(Date.now() + 365 * 86_400_000),
           });
           assert.ok(bindLicense(db, file, Date.now(), signer.keys).ok);
@@ -89,9 +95,9 @@ function flow(kind: "staging" | "enterprise") {
           sim.state.onDashboard =
             activity.includes(APP_REPO) &&
             activity.includes(`#${round.pull.number}`);
-          sim.state.audited = (await page("/settings/audit")).includes(
-            "not sent to GitHub",
-          );
+          sim.state.audited = (
+            await page("/settings/audit", sim.state.keys as PublicKeys)
+          ).includes("not sent to GitHub");
           return `${String(sim.state.writes)} writes`;
         },
       },
