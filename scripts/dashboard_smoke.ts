@@ -346,7 +346,8 @@ const env = sandboxEnv(sandbox);
 let serve: ReturnType<typeof commandSpawn> | undefined;
 let serveStopped = false;
 let serveOutput:
-  Awaited<ReturnType<ReturnType<typeof commandSpawn>["output"]>> | undefined;
+  | Awaited<ReturnType<ReturnType<typeof commandSpawn>["output"]>>
+  | undefined;
 
 // The child gets the sandbox env, and this process needs it too for the
 // in-process seeding below to land in the same files.
