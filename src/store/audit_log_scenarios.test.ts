@@ -147,6 +147,37 @@ test("a row cannot be removed, one by one or all at once", async () => {
   });
 });
 
+test("a row cannot be rewritten by an insert under its id", async () => {
+  await withTempDb(async () => {
+    insertAudit({ actor: "a", kind: "repo", summary: "added repo" });
+    const db = getAppDb();
+    assert.throws(
+      () =>
+        db
+          .prepare(
+            `INSERT OR REPLACE INTO audit_log (id, at, actor, kind, summary)
+             VALUES (1, '2027-01-01T00:00:00.000Z', 'mallory', 'repo', 'nothing')`,
+          )
+          .run(),
+      /cannot be replaced/,
+    );
+    assert.throws(
+      () =>
+        db
+          .prepare(
+            `REPLACE INTO audit_log (id, at, actor, kind, summary)
+             VALUES (1, '2027-01-01T00:00:00.000Z', 'mallory', 'repo', 'nothing')`,
+          )
+          .run(),
+      /cannot be replaced/,
+    );
+    const rows = listAudit({}, 10, 0);
+    assert.equal(rows.total, 1);
+    assert.equal(rows.items[0]?.actor, "a");
+    assert.equal(rows.items[0]?.summary, "added repo");
+  });
+});
+
 test("the log keeps growing after a failed change", async () => {
   await withTempDb(async () => {
     insertAudit({ actor: "a", kind: "repo", summary: "one" });
