@@ -16,7 +16,7 @@ import type {
   StoredLicense,
 } from "../license/runtime.ts";
 import { sqliteLicenseStore } from "../license/sqlite_store.ts";
-import { loadPg } from "../postgres/load_pg.ts";
+import { loadPg, PgMissingError } from "../postgres/load_pg.ts";
 import { pgLicenseStore } from "../postgres/pg_license_store.ts";
 
 export type SimStore = LicenseStore & {
@@ -38,6 +38,21 @@ export type Env = {
 };
 
 const PG_URL = process.env.CM_TEST_PG_URL;
+
+/** Why the PostgreSQL run cannot happen on this machine, or false when it can.
+ * A missing `pg` package skips the run like a missing URL does. Any other
+ * load error is left to fail the run. */
+async function postgresSkip(): Promise<string | false> {
+  if (!PG_URL) return "CM_TEST_PG_URL is not set";
+  try {
+    await loadPg();
+  } catch (error) {
+    if (error instanceof PgMissingError) return "the pg package is not installed";
+  }
+  return false;
+}
+
+const PG_SKIP = await postgresSkip();
 
 async function sqliteEnv(work: (env: Env) => Promise<void>): Promise<void> {
   const dir = mkdtempSync(join(tmpdir(), "cm-sim-"));
@@ -147,7 +162,7 @@ export function bothStores(
   test(`${title} (sqlite)`, () => sqliteEnv(scenario));
   test(
     `${title} (postgres)`,
-    { skip: PG_URL ? false : "CM_TEST_PG_URL is not set" },
+    { skip: PG_SKIP },
     () => postgresEnv(scenario),
   );
 }
