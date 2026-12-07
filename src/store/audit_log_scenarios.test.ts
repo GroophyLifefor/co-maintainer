@@ -4,21 +4,21 @@
  * changed nor removed. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closeAppDb, getAppDb, openAppDb } from "../../src/store/app_db.ts";
-import { AUDIT_KINDS, insertAudit, listAudit } from "../../src/store/audit.ts";
+import { closeAppDb, getAppDb, openAppDb } from "./app_db.ts";
+import { AUDIT_KINDS, insertAudit, listAudit } from "./audit.ts";
 import {
   audit,
   settingChanges,
   inAuditScope,
-} from "../../src/services/audit.ts";
+} from "../services/audit.ts";
 import {
   deleteEnv,
   getEnv,
   removePath,
   setEnv,
   tempDirSync,
-} from "../../src/testing/runtime.ts";
-import { isolateTestFile } from "../../src/testing/locations.ts";
+} from "../testing/runtime.ts";
+import { isolateTestFile } from "../testing/locations.ts";
 
 isolateTestFile();
 
