@@ -39,9 +39,9 @@ async function reviewFlow(c: GitHubClient): Promise<void> {
   await c.updateCheckRun!("repos/o/r/check-runs/5", {});
 }
 
-function cleanup(db: DatabaseSync, dir: string): void {
+function cleanup(db: DatabaseSync | undefined, dir: string): void {
   try {
-    db.close();
+    db?.close();
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -49,22 +49,24 @@ function cleanup(db: DatabaseSync, dir: string): void {
 
 function run(kind: "staging" | "enterprise") {
   const dir = mkdtempSync(join(tmpdir(), "cm-dry-"));
-  const db = new DatabaseSync(join(dir, "app.db"));
+  let db: DatabaseSync | undefined;
   try {
+    const handle = new DatabaseSync(join(dir, "app.db"));
+    db = handle;
     const signer = makeTestSigner();
     const file = signer.sign({
-      install_id: readInstallId(db),
+      install_id: readInstallId(handle),
       kind,
       expires_at: iso(END),
     });
-    assert.ok(bindLicense(db, file, NOW, signer.keys).ok);
-    const dry = () => peekLicenseState(db, NOW, signer.keys)?.dryRun === true;
+    assert.ok(bindLicense(handle, file, NOW, signer.keys).ok);
+    const dry = () => peekLicenseState(handle, NOW, signer.keys)?.dryRun === true;
     const sent: string[] = [];
     return {
       sent,
       client: wrapForLicense(recordingClient(sent), dry),
       dir,
-      db,
+      db: handle,
     };
   } catch (e) {
     cleanup(db, dir);
