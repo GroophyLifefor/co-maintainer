@@ -47,7 +47,8 @@ async function postgresSkip(): Promise<string | false> {
   try {
     await loadPg();
   } catch (error) {
-    if (error instanceof PgMissingError) return "the pg package is not installed";
+    if (error instanceof PgMissingError)
+      return "the pg package is not installed";
   }
   return false;
 }
@@ -160,9 +161,5 @@ export function bothStores(
   scenario: (env: Env) => Promise<void>,
 ): void {
   test(`${title} (sqlite)`, () => sqliteEnv(scenario));
-  test(
-    `${title} (postgres)`,
-    { skip: PG_SKIP },
-    () => postgresEnv(scenario),
-  );
+  test(`${title} (postgres)`, { skip: PG_SKIP }, () => postgresEnv(scenario));
 }
