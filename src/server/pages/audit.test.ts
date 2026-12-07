@@ -137,7 +137,7 @@ test("the audit screen is closed without the module and the log is still written
       const open = await get("/settings/audit");
       assert.match(open.html, /Removed a repository/);
       assert.match((await get("/")).html, /href="\/settings\/audit"/);
-      },
+    },
     {},
     { licenseKeys: signer.keys },
   );

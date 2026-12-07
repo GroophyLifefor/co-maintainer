@@ -307,7 +307,8 @@ export function setOpenModulesSource(
 /** What the license banner says, or nothing. `createApp` registers it. A page
  * rendered without an app has no banner. */
 let bannerSource:
-  (() => { tone: string; text: string } | undefined) | undefined;
+  | (() => { tone: string; text: string } | undefined)
+  | undefined;
 
 export function setLicenseBannerSource(
   source: (() => { tone: string; text: string } | undefined) | undefined,
