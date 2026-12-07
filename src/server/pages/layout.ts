@@ -239,7 +239,7 @@ function ico(name: string): string {
 
 const NAV_GROUPS: {
   label: string;
-  items: { href: string; label: string; icon: string }[];
+  items: { href: string; label: string; icon: string; module?: string }[];
 }[] = [
   {
     label: "Reviews",
@@ -269,7 +269,12 @@ const NAV_GROUPS: {
       { href: "/settings/sign-in", label: "Sign-in", icon: "shield-check" },
       { href: "/settings/extensions", label: "Extensions", icon: "layers" },
       { href: "/settings/license", label: "License", icon: "key-round" },
-      { href: "/settings/audit", label: "Audit log", icon: "history" },
+      {
+        href: "/settings/audit",
+        label: "Audit log",
+        icon: "history",
+        module: "audit",
+      },
       {
         href: "/settings/danger",
         label: "Danger zone",
@@ -286,6 +291,17 @@ let navSource: (() => NavCounts) | undefined;
 
 export function setNavSource(source: (() => NavCounts) | undefined): void {
   navSource = source;
+}
+
+/** The enterprise modules the license opens now. A menu item that names a
+ * module shows only while the module is open. `createApp` registers it, a page
+ * rendered without an app filters nothing. */
+let modulesSource: (() => string[]) | undefined;
+
+export function setOpenModulesSource(
+  source: (() => string[]) | undefined,
+): void {
+  modulesSource = source;
 }
 
 /** What the license banner says, or nothing. `createApp` registers it. A page
@@ -368,6 +384,10 @@ function navHtml(active: string | undefined): string {
       `<div class="grp"><p>${group.label}</p>${
         group.label === "Settings" ? SETTINGS_SEARCH : ""
       }${group.items
+        .filter((item) => {
+          const open = modulesSource?.();
+          return !item.module || !open || open.includes(item.module);
+        })
         .map((item) => {
           const link = `<a class="item${item.href === active ? " on" : ""}" href="${
             item.href
