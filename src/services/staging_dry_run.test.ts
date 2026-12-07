@@ -60,7 +60,8 @@ function run(kind: "staging" | "enterprise") {
       expires_at: iso(END),
     });
     assert.ok(bindLicense(handle, file, NOW, signer.keys).ok);
-    const dry = () => peekLicenseState(handle, NOW, signer.keys)?.dryRun === true;
+    const dry = () =>
+      peekLicenseState(handle, NOW, signer.keys)?.dryRun === true;
     const sent: string[] = [];
     return {
       sent,
