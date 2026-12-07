@@ -524,8 +524,10 @@ export const migrations: string[][] = [
   // removed, by the product or by a hand with the database open, so the
   // record of who did what stays as it was written.
   [
+    // punctuation: code, a trigger body in SQL ends its statement with a semicolon
     `CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log
      BEGIN SELECT RAISE(ABORT, 'audit_log rows cannot be changed'); END`,
+    // punctuation: code, a trigger body in SQL ends its statement with a semicolon
     `CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log
      BEGIN SELECT RAISE(ABORT, 'audit_log rows cannot be removed'); END`,
   ],
