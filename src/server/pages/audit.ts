@@ -1,7 +1,7 @@
 /** Settings > Audit log: who did what on this server, and when. Filters by
  * kind and person live in the URL, like every other list. */
 import { empty, escapeHtml, html, layout, text, when } from "./layout.ts";
-import { pageHeader } from "./ui.ts";
+import { alert, pageHeader } from "./ui.ts";
 import {
   AUDIT_KINDS,
   type AuditKind,
@@ -167,6 +167,29 @@ document.querySelectorAll("[data-audit-filter]").forEach(function(select) {
   });
 });
 </script>`,
+    }),
+  );
+}
+
+/** The page while the audit module is closed: no license, or one that ended.
+ * The log keeps being written, so what was recorded shows again when the
+ * module opens. Nothing here asks the free product to buy anything. */
+export function renderAuditClosed(username: string): Response {
+  return html(
+    layout({
+      title: "Audit log · co-maintainer",
+      username,
+      active: "/settings/license",
+      body: `<div class="wrap" id="audit">
+  ${pageHeader({
+    title: "Audit log",
+    lead: "The audit log is an enterprise module and it is closed on this server.",
+  })}
+  ${alert("sky", {
+    title: "Nothing is lost",
+    body: `Changes are still recorded and show here again when a license that includes the audit log is loaded. Reviews are not affected. <a href="/settings/license">See the license</a>.`,
+  })}
+</div>`,
     }),
   );
 }

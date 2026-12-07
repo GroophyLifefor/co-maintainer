@@ -126,6 +126,9 @@ function expectedActive(pathname: string): string | undefined {
   }
   if (pathname === "/usage") return "/usage";
   if (pathname === "/findings") return "/findings";
+  // The smoke server runs on the free license, where the audit screen is
+  // closed and the page shows the License menu item as active.
+  if (pathname === "/settings/audit") return "/settings/license";
   if (pathname.startsWith("/settings/")) return pathname;
   return undefined;
 }
