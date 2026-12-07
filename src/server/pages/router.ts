@@ -92,10 +92,20 @@ import { renderAnalytics } from "./analytics.ts";
 import { parseUsageQuery } from "./usage_query.ts";
 import { renderLicense } from "./license.ts";
 import { getAppDb } from "../../store/app_db.ts";
-import { readInstallId, readLicenseState } from "../../../ee/license/bind.ts";
+import {
+  peekLicenseState,
+  readInstallId,
+  readLicenseState,
+} from "../../../ee/license/bind.ts";
 import { licenseView } from "../../../ee/license/view.ts";
 import { readEeNote } from "../../../ee/license/ee_check.ts";
-import { AUDIT_PER_PAGE, parseAuditQuery, renderAudit } from "./audit.ts";
+import {
+  AUDIT_PER_PAGE,
+  parseAuditQuery,
+  renderAudit,
+  renderAuditClosed,
+} from "./audit.ts";
+import { requireModule } from "../../../ee/license/gate.ts";
 import { auditActors, listAudit } from "../../store/audit.ts";
 import { usageCsv } from "./usage_csv.ts";
 import { renderSettings, renderSettingsPage } from "./settings.ts";
@@ -416,6 +426,12 @@ export async function handlePageRequest(
       );
     }
     if (url.pathname === "/settings/audit" && request.method === "GET") {
+      const licensed = peekLicenseState(
+        getAppDb(),
+        Date.now(),
+        deps.licenseKeys,
+      );
+      if (!requireModule(licensed, "audit")) return renderAuditClosed(username);
       const query = parseAuditQuery(url.searchParams);
       return renderAudit(username, query, {
         ...listAudit(
