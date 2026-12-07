@@ -67,7 +67,7 @@
     "e2e": "node scripts/e2e.ts",
     "e2e:fake": "node scripts/e2e_fake.ts",
     "e2e:simulate": "node scripts/e2e_simulate.ts",
-    "ee:simulate": "node --test \"ee/**/*.test.ts\"",
+    "ee:simulate": "node --test \"ee/**/*.test.ts\" src/store/audit_log_scenarios.test.ts",
     "review-local-e2e": "node scripts/review_local_e2e.ts",
     "docs:build": "node scripts/build_docs.ts",
     "pack:smoke": "node scripts/pack_smoke.ts",
