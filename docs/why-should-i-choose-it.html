@@ -13,7 +13,7 @@
 @font-face{font-family:"JetBrains Mono";src:url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2");font-weight:100 800;font-display:swap}
 /* co-maintainer.com/why-should-i-choose-it#reasons=1,2,6
    Hand written, like index.html. The docs build does not touch this page.
-   One page, many links. The hash picks which reasons show and in what order.
+   One page, many links. The hash picks which reasons show. Full-width cards move so no row has a gap.
    No reasons in the hash shows all of them. */
 :root{--paper:#f3efe6;--card:#ffffff;--ink:#101215;--ink-2:#4f5560;--blue:#0969da;--blue-deep:#063e86;--sky:#d6e6fb;--rule:rgba(16,18,21,.16);
 --sans:"Outfit",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
@@ -210,26 +210,26 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offse
 <script>
 // Each reason is one claim the product can back. Numbers are stable: links in the wild depend on them.
 const REASONS = {
-  1: { t: "Open source, MIT", d: "The reviewer that reads your pull requests is code you can audit like any other dependency. No vendor agreement, no per-seat license to negotiate.", p: ["LICENSE", "https://github.com/GroophyLifefor/co-maintainer/blob/main/LICENSE"], logos: [["MIT License, OSI approved", "https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/opensourceinitiative.svg"]] },
-  2: { t: "Your server, your model key", d: "It runs as a GitHub App on your infrastructure. Reviews from the App are paid by a project key you control, never by one maintainer's personal quota.", p: ["Providers", "https://co-maintainer.com/docs/providers.html"], logos: [["OpenAI", "openai"], ["Anthropic", "anthropic"], ["OpenRouter", "openrouter"], ["OpenCode", "opencode"], ["Azure OpenAI", "azure"], ["Amazon Bedrock", "bedrock"], ["Gemini", "gemini"]] },
-  3: { t: "Local models too", d: "Point it at Ollama or any OpenAI-compatible endpoint. If a provider changes its terms or shuts down, you switch the endpoint, not the tool.", p: ["Providers", "https://co-maintainer.com/docs/providers.html"], logos: [["Ollama", "ollama"], ["vLLM", "vllm"], ["LM Studio", "lmstudio"]] },
-  4: { t: "Every finding shows its source", d: "Turn references on and each finding names the rule and past reviews it rests on, so you can see why it said something before you trust it.", p: ["How a review works", "https://co-maintainer.com/docs/review.html"], demo: "finding" },
-  5: { t: "Learns how your team reviews", d: "It reads your past reviews and keeps the rules your team actually follows, including the ones nobody wrote down.", p: ["Init", "https://co-maintainer.com/docs/init.html"], demo: "learn" },
+  1: { t: "Open source, MIT", d: "The reviewer that reads your pull requests is code you can audit like any other dependency. No vendor agreement is needed to run the open-source code.", p: ["LICENSE", "https://github.com/GroophyLifefor/co-maintainer/blob/main/LICENSE"] },
+  2: { t: "Your server, your model key", d: "It runs as a GitHub App on your infrastructure. Reviews from the App run on the model key saved on your server. A server can also let a remote review bring its own key, and you choose whether it does.", p: ["Providers", "https://co-maintainer.com/docs/providers.html"], logos: [["OpenAI", "openai"], ["Anthropic", "anthropic"], ["OpenRouter", "openrouter"], ["OpenCode", "opencode"]] },
+  3: { t: "Local models too", d: "Point it at Ollama or any OpenAI-compatible endpoint. If a provider changes its terms or shuts down, you switch the endpoint, not the tool.", p: ["Providers", "https://co-maintainer.com/docs/providers.html"], logos: [["Ollama", "ollama"]] },
+  4: { t: "Every finding shows its source", d: "Turn references on and each finding names the rule, the codebase notes or the review instructions it rests on, so you can see why it said something before you trust it.", p: ["How a review works", "https://co-maintainer.com/docs/review.html"], demo: "finding" },
+  5: { t: "Learns how your team reviews", d: "It reads your merged pull requests and the review comments on them, then writes review guides from what your reviewers keep raising.", p: ["Init", "https://co-maintainer.com/docs/init.html"], demo: "learn" },
   6: { t: "You decide which pull requests get a review", d: "Skip drafts and bots, review members automatically, and let outside contributors wait until a maintainer adds a label. A pull request that waits is never sent to the model.", p: ["Review policy", "https://co-maintainer.com/docs/review-policy.html"], img: ["assets/why/policy.png", "The review policy screen: everyone, trusted authors or only when asked, with a plain summary of what happens to drafts, bots, members and everyone else"] },
-  7: { t: "Comment-only when you want it", d: "One setting and the bot never approves or blocks. Findings arrive as a comment and merging stays with people.", p: ["Comment only", "https://co-maintainer.com/docs/review-policy.html#comment-only"], demo: "review" },
-  8: { t: "See the cost before you spend", d: "A probe estimates what a review will cost on your repository before you run it. On our own repository the probe estimated a median of about $0.07 per review.", p: ["Cost", "https://co-maintainer.com/docs/cost.html"], demo: "probe", more: ["What are the low and high models?", "The low model does the high-volume, cheaper work: reading history and summarizing diffs. The high model writes your team's guides and the review itself. You pick both, so you choose where to save and where to spend."] },
+  7: { t: "Comment-only when you want it", d: "One setting and the bot never approves or requests changes. Findings arrive as a comment and merging stays with people.", p: ["Comment only", "https://co-maintainer.com/docs/review-policy.html#comment-only"], demo: "review" },
+  8: { t: "See the cost before you spend", d: "A probe estimates what a review will cost on your repository before you run it.", p: ["Cost", "https://co-maintainer.com/docs/cost.html"], demo: "probe", more: ["What are the low and high models?", "The low model does the high-volume, cheaper work: reading history and summarizing diffs. The high model writes your team's guides and the review itself. You pick both, so you choose where to save and where to spend."] },
   9: { t: "Your keys stay on your server", d: "By default your model key lives only on your server. Known secret shapes in a diff are masked before anything reaches your provider, unless you turn masking off.", p: ["Trust", "https://co-maintainer.com/trust.html"], mini: "mask" },
   10: { t: "No telemetry", d: "The self-hosted version sends no usage signal or crash report to us. Your traffic goes from your server to your provider directly.", p: ["Privacy", "https://co-maintainer.com/privacy.html"] },
   11: { t: "Fits the GitHub flow you have", d: "A review starts when a pull request opens or gets a push, and leaves review comments and a check run where your team already looks.", p: ["GitHub App", "https://co-maintainer.com/docs/github-app.html"] },
-  12: { t: "Install in minutes", d: "One npm package, or one Docker image with all its data in a single volume. Moving servers means moving that volume.", p: ["Getting started", "https://co-maintainer.com/docs/getting-started.html"] },
-  13: { t: "Or let us run it: Cloud", d: "Rather not run a server? Cloud runs the same open-source software for you, still with your own model key. Ask for access with a short form. If Cloud ever closes, you move to your own server with the same software.", p: ["Cloud", "https://cloud.co-maintainer.com/?utm_source=why"] },
+  12: { t: "Install in minutes", d: "One npm package, or one Docker image that keeps its data in a single /data volume.", p: ["Getting started", "https://co-maintainer.com/docs/getting-started.html"] },
+  13: { t: "Or let us run it: Cloud", d: "Rather not run a server? Cloud runs the same open-source software for you. If Cloud ever closes, the same software still runs on your own server.", p: ["Cloud", "https://cloud.co-maintainer.com/?utm_source=why"] },
 };
 
 // A real finding from co-maintainer's own pull request #146, shown the way it reads on GitHub.
 const DEMOS = {
-  // Real probe output on co-maintainer's own repository, 27 Nov 2026 (same numbers as the brand ad).
+  // Real probe output on co-maintainer's own repository, 5 Dec 2026 (10 of the 30 most recently updated pull requests).
   // The run used the saved provider and models (openrouter, gpt-6-luna, gpt-6.1-sol), so the flags show the same run.
-  probe: `<figure class="term" aria-label="co-maintainer probe estimates the cost per pull request before any review runs: median 6.5 cents, highest 38 cents">
+  probe: `<figure class="term" aria-label="co-maintainer probe estimates the cost per pull request before any review runs: median 5.7 cents, highest 91 cents">
     <div class="t-bar"><span class="dot"></span>terminal</div>
 <pre class="t-body"><span class="t-l" style="--d:.1s"><span class="t-p">$</span> co-maintainer probe \\</span>
 <span class="t-l" style="--d:.15s">    GroophyLifefor/co-maintainer \\</span>
@@ -238,8 +238,8 @@ const DEMOS = {
 <span class="t-l" style="--d:.4s">    --high-model=<span class="t-box">openai/gpt-6.1-sol</span></span>
 <span class="t-l" style="--d:.6s"> </span>
 <span class="t-l" style="--d:.7s">review estimate  per pull request</span>
-<span class="t-l" style="--d:.9s">    median  <b class="t-box">$0.0652</b> · 112 changed lines</span>
-<span class="t-l" style="--d:1.1s">    highest $0.38 · 807 changed lines</span>
+<span class="t-l" style="--d:.9s">    median  <b class="t-box">$0.0566</b> · 64 changed lines</span>
+<span class="t-l" style="--d:1.1s">    highest $0.91 · 2,994 changed lines</span>
 <span class="t-l" style="--d:1.3s"> </span>
 <span class="t-l t-dim" style="--d:1.4s">Probe only reads. It does not write guides.</span></pre>
   </figure>`,
