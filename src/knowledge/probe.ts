@@ -193,6 +193,11 @@ export function analyzeProbe(
       );
     }
   }
+  if (!commits.length) {
+    reasons.push(
+      "The repository has no commits yet, so there is no history or code to read.",
+    );
+  }
   if (maxChangeLines) {
     reasons.push(
       `The sampled diff p90 is ${p90Diff} lines. The cap keeps the largest outliers out while retaining about 90% of sampled diffs.`,

@@ -252,16 +252,23 @@ export async function probePlan(
   const branch = String(meta.default_branch ?? "main");
   say(`sampled ${detailSamples.length} PR details · reading ${branch} commits`);
   const commits = await timedRun("probe commit history", () =>
-    client.pages<Json>(
-      `repos/${repo}/commits?sha=${encodeURIComponent(branch)}`,
-      undefined,
-      // One line per page buried the summary: 62 lines for 6,000 commits.
-      (page, fetched) => {
-        if (page === 1 || page % 20 === 0) {
-          say(`commit history · page ${page} · fetched ${fetched}`);
-        }
-      },
-    ),
+    client
+      .pages<Json>(
+        `repos/${repo}/commits?sha=${encodeURIComponent(branch)}`,
+        undefined,
+        // One line per page buried the summary: 62 lines for 6,000 commits.
+        (page, fetched) => {
+          if (page === 1 || page % 20 === 0) {
+            say(`commit history · page ${page} · fetched ${fetched}`);
+          }
+        },
+      )
+      // GitHub answers 409 "Git Repository is empty" for a repository with no
+      // commit yet. That is an empty history, not a failed probe.
+      .catch((error: unknown) => {
+        if ((error as { status?: number }).status === 409) return [];
+        throw error;
+      }),
   );
   say(`commit history · ${commits.length} commits read`);
 
