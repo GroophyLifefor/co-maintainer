@@ -31,7 +31,10 @@ co-maintainer probe owner/repo
 ## Learn the repository, then review
 
 ```sh
-co-maintainer init owner/repo --include-codebase --include-pull-requests --max-pr-months=12 --max-commits=500
+co-maintainer init owner/repo \
+  --include-codebase \
+  --include-pull-requests \
+  --max-pr-months=12 --max-commits=500
 co-maintainer review
 ```
 
