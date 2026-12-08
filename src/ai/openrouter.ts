@@ -79,6 +79,8 @@ export function openRouterHost(): ChatHost {
   };
 }
 
+type ErrorBody = { error?: { message?: string } };
+
 /** Provider failures as actionable text. A 401 and a 400 for
  * an unknown model are preconditions the user can fix, so they are usage
  * errors. Anything else is a runtime failure. Only the provider's own
@@ -92,12 +94,19 @@ export function openRouterError(
 ): CliError {
   let detail = "";
   try {
-    const parsed = JSON.parse(body) as { error?: { message?: string } };
-    detail = String(parsed.error?.message ?? "");
+    // Gemini wraps its error in an array: `[{"error":{...}}]`.
+    const json = JSON.parse(body) as ErrorBody | ErrorBody[];
+    const parsed = Array.isArray(json) ? json[0] : json;
+    detail = String(parsed?.error?.message ?? "");
   } catch {
     detail = host.jsonErrorOnly ? "" : body.trim().slice(0, 200);
   }
-  if (status === 401 || status === 403) {
+  if (
+    status === 401 ||
+    status === 403 ||
+    // Gemini answers a wrong key with 400 "Please pass a valid API key".
+    (status === 400 && /\b(api key|authorization)\b/i.test(detail))
+  ) {
     return new CliError(
       `${host.code}_unauthorized`,
       `${host.name} rejected the API key.`,

@@ -3,11 +3,12 @@ import { test } from "node:test";
 import { parseAiBaseUrl, presetBaseUrl } from "./openai_compatible.ts";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { OpenRouterProvider } from "./openrouter.ts";
+import { OpenRouterProvider, openRouterError } from "./openrouter.ts";
 import {
   compatibleBody,
   openAiCompatibleHost,
   refusedField,
+  verifyCompatible,
 } from "./openai_compatible.ts";
 import { readConfig, writeUserConfig } from "../config.ts";
 import { isolateTestFile } from "../testing/locations.ts";
@@ -255,5 +256,48 @@ test("no base URL, or an unusable one, stops with a message that says how to set
       aiAllowHttp: true,
     }).sendKey,
     false,
+  );
+});
+
+// The body is what generativelanguage.googleapis.com returned on 2026-12-08
+// for a fake key (reports/e-3-gercek-uc-nokta-testi.md): HTTP 400, an array.
+const GEMINI_WRONG_KEY = `[{
+  "error": {
+    "code": 400,
+    "message": "Please pass a valid API key",
+    "status": "INVALID_ARGUMENT"
+  }
+}
+]`;
+
+test("Gemini's 400 for a wrong key is rejected, not unreachable", async () => {
+  const server = createServer((_req, res) => {
+    res.statusCode = 400;
+    res.setHeader("content-type", "application/json");
+    res.end(GEMINI_WRONG_KEY);
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const port = (server.address() as AddressInfo).port;
+  try {
+    const result = await verifyCompatible("fake-key", "gemini-2.5-flash", {
+      aiBaseUrl: `http://127.0.0.1:${port}/v1beta/openai`,
+    });
+    assert.equal(result.status, "rejected");
+    if (result.status === "rejected") {
+      assert.equal(result.error.code, "openai_compatible_unauthorized");
+    }
+  } finally {
+    server.close();
+  }
+});
+
+test("a 400 about the model stays an unknown model, not a key problem", () => {
+  const body = JSON.stringify({ error: { message: "model is not specified" } });
+  const host = openAiCompatibleHost("m", {
+    aiBaseUrl: "http://127.0.0.1:1/v1",
+  });
+  assert.equal(
+    openRouterError("m", 400, body, host).code,
+    "openai_compatible_unknown_model",
   );
 });
