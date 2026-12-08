@@ -32,7 +32,8 @@ co-maintainer probe owner/repo
 
 ```sh
 co-maintainer init owner/repo \
-  --include-codebase --include-pull-requests \
+  --include-codebase \
+  --include-pull-requests \
   --max-pr-months=12 --max-commits=500
 co-maintainer review
 ```
