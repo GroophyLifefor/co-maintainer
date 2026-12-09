@@ -259,8 +259,10 @@ test("no base URL, or an unusable one, stops with a message that says how to set
   );
 });
 
-// The body is what generativelanguage.googleapis.com returned on 2026-12-08
-// for a fake key (reports/e-3-gercek-uc-nokta-testi.md): HTTP 400, an array.
+// Fixture, not a recorded body. The live call to generativelanguage.googleapis.com
+// on 2026-12-08 (fake key, HTTP 400) returned the error wrapped in a JSON array,
+// and a second live call returned the message "Please pass a valid API key" as a
+// plain object. This fixture puts that message in the array shape.
 const GEMINI_WRONG_KEY = `[{
   "error": {
     "code": 400,
