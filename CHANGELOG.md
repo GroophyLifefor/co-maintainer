@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.49] - 2026-12-04
+
+### Fixed
+
+- **The `ee/` note now works in the shipped build.** The public key that checks the release list was empty, so no list ever verified and the note never showed. The key is now in the build and the release workflows sign the list with the matching private key, for the package and the image.
+
 ## [0.7.48] - 2026-12-02
 
 ### Added

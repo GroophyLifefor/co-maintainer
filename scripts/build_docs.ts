@@ -20,11 +20,14 @@
  */
 import { marked } from "marked";
 import { spawnSync } from "node:child_process";
+import { lstatSync, readdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   registryToMarkdown,
   visibleCommandNames,
 } from "../src/cli/commands/registry.ts";
+import { indexHtml, postHtml, readPosts } from "./build_blog.ts";
 import { applySchemaBlock } from "../src/extensions/schema.ts";
 import { logo } from "../src/server/logo.ts";
 import { permissionTable, type TableKind } from "../src/github/permissions.ts";
@@ -601,14 +604,44 @@ export function docPageShell(
   description: string,
 ): string {
   const canonical = `${SITE_ORIGIN}/docs/${activeSlug}.html`;
+  const fullTitle = `${title} · co-maintainer docs`;
+  const image = `${SITE_ORIGIN}/assets/og.png`;
+  // TechArticle suits a reference page. `<` is escaped, so no text can close
+  // the script tag.
+  const articleLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: title,
+    description,
+    url: canonical,
+    mainEntityOfPage: canonical,
+    inLanguage: "en",
+    image,
+    publisher: {
+      "@type": "Organization",
+      name: "co-maintainer",
+      url: SITE_ORIGIN,
+    },
+  }).replaceAll("<", "\\u003c");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${esc(title)} · co-maintainer docs</title>
+  <title>${esc(fullTitle)}</title>
   <meta name="description" content="${esc(description)}">
   <link rel="canonical" href="${canonical}">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="co-maintainer">
+  <meta property="og:title" content="${esc(fullTitle)}">
+  <meta property="og:description" content="${esc(description)}">
+  <meta property="og:url" content="${canonical}">
+  <meta property="og:image" content="${image}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${esc(fullTitle)}">
+  <meta name="twitter:description" content="${esc(description)}">
+  <meta name="twitter:image" content="${image}">
+  <script type="application/ld+json">${articleLd}</script>
   <link rel="stylesheet" href="${ASSET_PREFIX}site.css">
   <link rel="icon" href="${ASSET_PREFIX}logo.png">
   <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
@@ -693,6 +726,7 @@ export function sitemapXml(
   slugs: readonly string[],
   rootPages: readonly string[] = [],
   lastmod: (source: string) => string | undefined = () => undefined,
+  blogPages: ReadonlyArray<{ path: string; date?: string }> = [],
 ): string {
   const urls: Array<{ url: string; source: string }> = [
     { url: `${SITE_ORIGIN}/`, source: "index.html" },
@@ -710,6 +744,11 @@ export function sitemapXml(
     const date = lastmod(source);
     return `  <url><loc>${esc(url)}</loc>${date ? `<lastmod>${date}</lastmod>` : ""}</url>`;
   });
+  for (const { path, date } of blogPages) {
+    entries.push(
+      `  <url><loc>${esc(`${SITE_ORIGIN}/${path}`)}</loc>${date ? `<lastmod>${date}</lastmod>` : ""}</url>`,
+    );
+  }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${entries.join("\n")}
@@ -757,8 +796,7 @@ export function robotsTxt(): string {
 const LANDING_SEO = /<!-- seo:start -->[\s\S]*?<!-- seo:end -->/;
 
 export function landingSeoBlock(facts: SiteFacts, faq = ""): string {
-  const title =
-    "co-maintainer · open source AI code review that learns your repo";
+  const title = "co-maintainer · open source AI code review for your repo";
   const description =
     "An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.";
   const image = `${SITE_ORIGIN}/assets/og.png`;
@@ -856,7 +894,7 @@ export function faqJsonLd(html: string): string {
 /** A few words after a page's name in its `<title>`, for pages whose name
  * alone matches no search. */
 export const TITLE_TAGLINES: Readonly<Record<string, string>> = {
-  init: "build review guides from your PR history",
+  init: "build guides from PR history",
   sync: "keep review guides up to date",
   probe: "estimate cost before you run",
 };
@@ -976,6 +1014,73 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     log(`wrote docs/${slug}.html (redirect to ${slug}.html)`);
   }
 
+  // The blog: blog/*.md becomes docs/blog/<slug>.html and a list page. A
+  // post's date is that of its own file, the list page takes the newest.
+  const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+  const posts = await readPosts(
+    new URL("../blog/", import.meta.url),
+    (source) => gitLastModified(repoRoot, source),
+    SITE_ORIGIN,
+  );
+  const blogPages: Array<{ path: string; date?: string }> = [];
+  // A deleted post must not stay served: drop every generated page that no
+  // current post owns, and the whole folder when no post is left.
+  const blogOut = new URL("blog/", out);
+  const blogDir = fileURLToPath(blogOut);
+  let blogIsLink = false;
+  try {
+    blogIsLink = lstatSync(blogDir).isSymbolicLink();
+  } catch {
+    blogIsLink = false;
+  }
+  if (blogIsLink) {
+    throw new Error("docs/blog is a symlink, refusing to clean through it");
+  }
+  if (posts.length === 0) {
+    rmSync(blogDir, { recursive: true, force: true });
+  } else {
+    const keep = new Set(["index.html", ...posts.map((p) => `${p.slug}.html`)]);
+    let existing: string[] = [];
+    try {
+      existing = readdirSync(blogDir);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      existing = [];
+    }
+    // Names are joined as plain path segments, never parsed as a URL, so an
+    // odd file name cannot point the removal at a parent folder.
+    for (const name of existing) {
+      if (name.endsWith(".html") && !keep.has(name)) {
+        rmSync(join(blogDir, name), { force: true });
+        log(`removed blog/${name}`);
+      }
+    }
+  }
+  if (posts.length > 0) {
+    await mkdir(new URL("blog/", out), { recursive: true });
+    await writeTextFile(
+      new URL("blog/index.html", out),
+      indexHtml(posts, SITE_ORIGIN),
+    );
+    log("wrote blog/index.html");
+    const newest = posts
+      .map((post) => post.modified)
+      .sort()
+      .pop();
+    blogPages.push({ path: "blog/", date: newest });
+    for (const post of posts) {
+      await writeTextFile(
+        new URL(`blog/${post.slug}.html`, out),
+        await postHtml(post, SITE_ORIGIN),
+      );
+      log(`wrote blog/${post.slug}.html`);
+      blogPages.push({
+        path: `blog/${post.slug}.html`,
+        date: post.modified,
+      });
+    }
+  }
+
   await writeTextFile(
     new URL("sitemap.xml", out),
     sitemapXml(
@@ -984,6 +1089,7 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
       // Dates come from the sources in the repository's docs/ folder, also
       // for a test build, which writes elsewhere.
       (source) => gitLastModified(fileURLToPath(DEFAULT_OUT), source),
+      blogPages,
     ),
   );
   log("wrote sitemap.xml");

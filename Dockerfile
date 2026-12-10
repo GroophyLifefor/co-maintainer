@@ -8,7 +8,11 @@ COPY tsconfig.json tsconfig.build.json main.ts mod.ts ./
 COPY scripts ./scripts
 COPY src ./src
 COPY ee ./ee
-RUN npm run build && npm prune --omit=dev
+RUN --mount=type=secret,id=cm_manifest_key \
+    if [ -s /run/secrets/cm_manifest_key ]; then \
+      export CM_MANIFEST_KEY_FILE=/run/secrets/cm_manifest_key CM_MANIFEST_KID=ee-1; \
+    fi; \
+    npm run build && npm prune --omit=dev
 
 FROM node:26-slim AS tools
 COPY src/tools/codegraph.ts /tmp/codegraph.ts
