@@ -30,7 +30,7 @@ After that, a review starts when a pull request opens or changes.
 
 ## What the key pays for
 
-Only calls to the provider you chose are billed: the knowledge `init` builds from your repository, and each review. [`probe`](https://co-maintainer.com/docs/probe.html) calls no model and prints what `init` will cost before you spend anything. The [cost page](https://co-maintainer.com/docs/cost.html) explains how a review is priced. When a provider publishes no price list the dashboard shows the cost as unknown, never as `$0.00`.
+Only calls to the provider you chose are billed: `init` builds the knowledge from your repository, [`sync`](https://co-maintainer.com/docs/sync.html) updates it, and each review uses the model. [`probe`](https://co-maintainer.com/docs/probe.html) calls no model and prints what `init` will cost before you spend anything. The [cost page](https://co-maintainer.com/docs/cost.html) explains how a review is priced. When a provider publishes no price list the dashboard shows the cost as unknown, never as `$0.00`.
 
 ## Limits
 
