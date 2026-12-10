@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI code review without a vendor · co-maintainer</title>
+<meta name="description" content="Can AI review your pull requests without your code going to a review vendor? Yes, if the reviewer runs on your machine. Here is what still leaves it.">
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="canonical" href="https://co-maintainer.com/blog/ai-code-review-without-sending-code-to-a-vendor.html">
+<meta property="og:title" content="AI code review without a vendor · co-maintainer">
+<meta property="og:description" content="Can AI review your pull requests without your code going to a review vendor? Yes, if the reviewer runs on your machine. Here is what still leaves it.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://co-maintainer.com/blog/ai-code-review-without-sending-code-to-a-vendor.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../assets/blog.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"AI code review without sending code to a vendor","description":"Can AI review your pull requests without your code going to a review vendor? Yes, if the reviewer runs on your machine. Here is what still leaves it.","datePublished":"2026-12-10","dateModified":"2026-12-10","mainEntityOfPage":"https://co-maintainer.com/blog/ai-code-review-without-sending-code-to-a-vendor.html","author":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"},"publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"}}</script>
+<script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100">
+    <path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+    <path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/>
+    <path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/>
+  </symbol>
+</svg>
+<header class="w top">
+  <a class="home" href="../index.html"><svg class="bird ink" width="30" height="30"><use href="#mark"/></svg><b>co-maintainer</b></a>
+  <nav><a href="../docs/getting-started.html">Docs</a><a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Newsletter</a><a class="gh" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a></nav>
+</header>
+<main>
+<article class="post"><div class="w">
+<div class="label"><a href="index.html">Blog</a></div>
+<h1>AI code review without sending code to a vendor</h1>
+<p class="meta"><time datetime="2026-12-10">December 10, 2026</time></p>
+<p>AI code review can run without your code going to a review vendor if the reviewer itself runs on your machine or server. co-maintainer works that way: it reads the pull request from GitHub, where the code already is, and sends review content to the one model provider you configured. It has no telemetry and no call home. You can also point it at a model on your own hardware, and then the model call stays on your network too.</p>
+<h2>What leaves your machine</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Goes to</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>probe</code>, <code>init</code>, <code>sync</code></td>
+<td>GitHub API</td>
+<td>Repository reads</td>
+</tr>
+<tr>
+<td><code>init</code>, <code>sync</code>, <code>review</code></td>
+<td>Your model provider</td>
+<td>Prompts: sampled code, pull request text, diffs, guides</td>
+</tr>
+<tr>
+<td>Review by the GitHub App</td>
+<td>GitHub</td>
+<td>The review comment, check run and inline comments</td>
+</tr>
+</tbody></table>
+<p>A review sends the diff, the review guides, the codebase conventions, the pull request title and body and any existing review comments. Your API keys, your <code>config.json</code> and your GitHub credentials are never part of that content. The only thing your provider receives besides the content is its own key, to authenticate the call. The full list is on the <a href="../privacy.html">privacy page</a>.</p>
+<p>Nothing goes to a co-maintainer server. The only other hosts it talks to are ones you set, your provider&#39;s price list when <code>probe</code> prices an estimate, and GitHub&#39;s release page if you ask for an update.</p>
+<h2>Keep the model call local too</h2>
+<p>Any server that speaks OpenAI Chat Completions works as the provider, including Ollama, vLLM and LM Studio:</p>
+<pre><code class="language-sh">co-maintainer set --ai-preset=ollama \
+  --low-model=&lt;model&gt; --high-model=&lt;model&gt;
+</code></pre>
+<p>Then the diff never leaves your network. The <a href="../docs/providers.html">providers page</a> has the other presets and the details.</p>
+<h2>What does not hold up</h2>
+<ul>
+<li>With a hosted provider, that provider sees your diff. Check its retention terms. Choosing it means trusting it with exactly that.</li>
+<li>Secret masking works on known shapes: GitHub, GitLab, npm, Slack, Stripe, Google, AWS, OpenAI, Anthropic and OpenRouter keys, private keys, passwords in URLs and JWT signatures. A secret in another shape is sent as it is.</li>
+<li>Local models are slower. We ran Ollama 0.40 with <code>qwen3:4b</code> on a CPU-only server: the knowledge sync finished, but a review of a small pull request did not, because it took longer than the default 15 minutes a request may wait. On a CPU, raise <code>--ai-timeout-minutes</code> or use a smaller context and a faster model.</li>
+<li>Ollama&#39;s default context is small and cuts long input without a warning. Raise it with <code>OLLAMA_CONTEXT_LENGTH</code>.</li>
+</ul>
+<p>If you want the reviews posted by an App that you own and paid for with your own key, see <a href="../blog/github-app-ai-review-own-api-key.html">GitHub App AI review with your own API key</a>. Setup steps are in the <a href="../docs/getting-started.html?utm_source=blog&amp;utm_medium=post&amp;utm_campaign=no-vendor" data-umami-event="blog-to-install">getting started guide</a>.</p>
+</div></article>
+</main>
+<footer>
+  <div class="w">
+    <svg class="bird ink" width="22" height="22"><use href="#mark"/></svg>
+    <span>Made by <a href="https://muratkirazkaya.com" target="_blank" rel="noopener">Murat Kirazkaya</a></span>
+    <nav><a href="../vs/coderabbit.html">vs CodeRabbit</a><a href="../privacy.html">Privacy</a><a href="../trust.html">Trust</a><a href="https://github.com/GroophyLifefor/co-maintainer/blob/main/LICENSE">MIT License</a></nav>
+  </div>
+</footer>
+<script>
+  const bar = document.querySelector(".top")
+  const mark = () => bar.classList.toggle("scrolled", window.scrollY > 4)
+  addEventListener("scroll", mark, { passive: true })
+  mark()
+</script>
+</body>
+</html>

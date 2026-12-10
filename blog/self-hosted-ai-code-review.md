@@ -39,7 +39,7 @@ co-maintainer review
 
 ## Move it to a server
 
-Once the CLI works on one machine, the team setup is: create a GitHub App (the dashboard can create it for you), run `co-maintainer serve --port=5000` ([serve guide](https://co-maintainer.com/docs/serve.html)), add repositories in the [dashboard](https://co-maintainer.com/docs/dashboard.html), and let webhooks start a review on each pull request. Developers who do not want to run `init` themselves can use `review --remote` against the same server.
+Once the CLI works on one machine, the team setup is: create a GitHub App (the dashboard can create it for you), run `co-maintainer serve --port=5000` ([serve guide](https://co-maintainer.com/docs/serve.html)), add repositories in the [dashboard](https://co-maintainer.com/docs/dashboard.html), and let webhooks start a review on each pull request. The [own API key walkthrough](https://co-maintainer.com/blog/github-app-ai-review-own-api-key.html) covers that setup step by step. Developers who do not want to run `init` themselves can use `review --remote` against the same server.
 
 ## Limits
 

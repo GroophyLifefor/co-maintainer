@@ -56,7 +56,7 @@ co-maintainer review
 </code></pre>
 <p><a href="../docs/init.html"><code>init</code></a> does call your model and costs tokens. It reads the code, merged pull requests and the review comments on them, and writes Markdown guides you can open and edit. <code>--max-pr-months</code> limits how far back it reads, so keep it on the command.</p>
 <h2>Move it to a server</h2>
-<p>Once the CLI works on one machine, the team setup is: create a GitHub App (the dashboard can create it for you), run <code>co-maintainer serve --port=5000</code> (<a href="../docs/serve.html">serve guide</a>), add repositories in the <a href="../docs/dashboard.html">dashboard</a>, and let webhooks start a review on each pull request. Developers who do not want to run <code>init</code> themselves can use <code>review --remote</code> against the same server.</p>
+<p>Once the CLI works on one machine, the team setup is: create a GitHub App (the dashboard can create it for you), run <code>co-maintainer serve --port=5000</code> (<a href="../docs/serve.html">serve guide</a>), add repositories in the <a href="../docs/dashboard.html">dashboard</a>, and let webhooks start a review on each pull request. The <a href="../blog/github-app-ai-review-own-api-key.html">own API key walkthrough</a> covers that setup step by step. Developers who do not want to run <code>init</code> themselves can use <code>review --remote</code> against the same server.</p>
 <h2>Limits</h2>
 <ul>
 <li>It reviews GitHub pull requests. GitLab is not covered by this setup.</li>
