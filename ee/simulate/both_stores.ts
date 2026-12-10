@@ -200,10 +200,7 @@ async function postgresEnv(work: (env: Env) => Promise<void>): Promise<void> {
           await createPgTables(pool);
           const copy = new Map<string, unknown[]>();
           for (const table of PG_TABLES) {
-            copy.set(
-              table,
-              (await pool.query(`SELECT * FROM ${table}`)).rows,
-            );
+            copy.set(table, (await pool.query(`SELECT * FROM ${table}`)).rows);
           }
           return async () => {
             await recreate();

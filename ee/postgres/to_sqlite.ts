@@ -12,10 +12,7 @@ type Db = Parameters<typeof sqliteLicenseStore>[0];
 
 export type Copied = { values: number; logEntries: number };
 
-export async function copyLicenseToSqlite(
-  pool: Pool,
-  db: Db,
-): Promise<Copied> {
+export async function copyLicenseToSqlite(pool: Pool, db: Db): Promise<Copied> {
   const values = (await pool.query("SELECT key, value FROM license_kv"))
     .rows as { key: string; value: string }[];
   // BIGINT columns arrive as strings.

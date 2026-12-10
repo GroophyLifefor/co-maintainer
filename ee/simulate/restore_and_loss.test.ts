@@ -2,10 +2,7 @@
  * data volume, and losing the database with no copy. Reviews on their own are
  * tried by the `customer-moves` flow, these are about the license. */
 import assert from "node:assert/strict";
-import {
-  bindLicenseOn,
-  readLicenseStateOn,
-} from "../license/bind.ts";
+import { bindLicenseOn, readLicenseStateOn } from "../license/bind.ts";
 import { installId } from "../license/runtime.ts";
 import { bothStores } from "./both_stores.ts";
 import { iso, makeTestSigner } from "./license_signer.ts";
@@ -39,11 +36,8 @@ bothStores("a copy of the volume is put back", async (env) => {
     expires_at: iso(END + 365 * DAY),
   });
   assert.ok(
-    (
-      await env.step((s) =>
-        bindLicenseOn(s, renewal, START + DAY, signer.keys),
-      )
-    ).ok,
+    (await env.step((s) => bindLicenseOn(s, renewal, START + DAY, signer.keys)))
+      .ok,
   );
   await env.seedReviews(3);
   await restore();
