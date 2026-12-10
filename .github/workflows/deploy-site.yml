@@ -26,6 +26,13 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          # IndexNow compares this push with the commit before it.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
 
       - name: Check deploy secrets
         env:
@@ -61,3 +68,10 @@ jobs:
           curl --fail --silent --show-error --retry 3 --retry-delay 5 \
             --output /dev/null --write-out '%{http_code} %{url_effective}\n' \
             "${URL}/index.html"
+
+      # Waits until the public address serves the changed pages, then reports
+      # them. A manual run has no commit before it and reports every page.
+      - name: Tell IndexNow what changed
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/indexnow.ts

@@ -173,6 +173,20 @@ test("every page is written under docs/ with a description and canonical", async
   }
 });
 
+test("every page of the site has a meta description", async () => {
+  const root = fileURLToPath(new URL("../docs/", import.meta.url));
+  const missing: string[] = [];
+  for (const file of await htmlFiles(root)) {
+    const html = await readTextFile(file);
+    if (!/<meta\s+name="description"\s+content="[^"]*\S[^"]*"/.test(html)) {
+      missing.push(relative(root, file));
+    }
+  }
+  if (missing.length > 0) {
+    throw new Error(`no meta description: ${missing.join(", ")}`);
+  }
+});
+
 test("CNAME and sitemap are written", async () => {
   const outDir = await buildInto();
   try {
