@@ -33,7 +33,7 @@ Then the diff never leaves your network. The [providers page](https://co-maintai
 ## What does not hold up
 
 - With a hosted provider, that provider sees your diff. Check its retention terms. Choosing it means trusting it with exactly that.
-- Secret masking works on known shapes: GitHub, npm, Slack, Stripe, Google, AWS, OpenAI, Anthropic and OpenRouter keys, private keys, passwords in URLs and JWT signatures. A secret in another shape is sent as it is.
+- Secret masking works on known shapes: GitHub, GitLab, npm, Slack, Stripe, Google, AWS, OpenAI, Anthropic and OpenRouter keys, private keys, passwords in URLs and JWT signatures. A secret in another shape is sent as it is.
 - Local models are slower. We ran Ollama 0.40 with `qwen3:4b` on a CPU-only server: the knowledge sync finished, but a review of a small pull request did not, because it took longer than the default 15 minutes a request may wait. On a CPU, raise `--ai-timeout-minutes` or use a smaller context and a faster model.
 - Ollama's default context is small and cuts long input without a warning. Raise it with `OLLAMA_CONTEXT_LENGTH`.
 
