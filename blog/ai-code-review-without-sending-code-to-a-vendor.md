@@ -15,7 +15,7 @@ AI code review can run without your code going to a review vendor if the reviewe
 | `init`, `sync`, `review` | Your model provider | Prompts: sampled code, pull request text, diffs, guides |
 | Review by the GitHub App | GitHub              | The review comment, check run and inline comments       |
 
-A review sends the diff, the review guides, the codebase conventions, the pull request title and body and any existing review comments. It never sends your API keys, your `config.json` or your GitHub credentials. The full list is on the [privacy page](https://co-maintainer.com/privacy.html).
+A review sends the diff, the review guides, the codebase conventions, the pull request title and body and any existing review comments. Your API keys, your `config.json` and your GitHub credentials are never part of that content. The only thing your provider receives besides the content is its own key, to authenticate the call. The full list is on the [privacy page](https://co-maintainer.com/privacy.html).
 
 Nothing goes to a co-maintainer server. The only other hosts it talks to are ones you set, your provider's price list when `probe` prices an estimate, and GitHub's release page if you ask for an update.
 

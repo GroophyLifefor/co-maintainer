@@ -60,7 +60,7 @@
 <td>The review comment, check run and inline comments</td>
 </tr>
 </tbody></table>
-<p>A review sends the diff, the review guides, the codebase conventions, the pull request title and body and any existing review comments. It never sends your API keys, your <code>config.json</code> or your GitHub credentials. The full list is on the <a href="../privacy.html">privacy page</a>.</p>
+<p>A review sends the diff, the review guides, the codebase conventions, the pull request title and body and any existing review comments. Your API keys, your <code>config.json</code> and your GitHub credentials are never part of that content. The only thing your provider receives besides the content is its own key, to authenticate the call. The full list is on the <a href="../privacy.html">privacy page</a>.</p>
 <p>Nothing goes to a co-maintainer server. The only other hosts it talks to are ones you set, your provider&#39;s price list when <code>probe</code> prices an estimate, and GitHub&#39;s release page if you ask for an update.</p>
 <h2>Keep the model call local too</h2>
 <p>Any server that speaks OpenAI Chat Completions works as the provider, including Ollama, vLLM and LM Studio:</p>

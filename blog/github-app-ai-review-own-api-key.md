@@ -26,7 +26,7 @@ Swap `openrouter` for `openai`, `anthropic`, `opencode-zen` or `opencode-go` if 
 
 Then open the dashboard and set a public webhook address under Settings, GitHub. Press Create GitHub App. GitHub shows the permissions and asks you to confirm, and `serve` writes the App ID, private key and webhook secret into `config.json`. Creating the App does not install it, so install it on your organization or account in GitHub and choose the repositories. The [GitHub App guide](https://co-maintainer.com/docs/github-app.html) lists every permission and why it is asked for. It requests no `administration`, `actions` or `packages` access.
 
-After that, add the repository in the dashboard and turn on auto-review in its Settings. A review then starts when a pull request opens or changes.
+After that, add the repository in the dashboard with Add and start init, which learns the repository, and turn on auto-review in its Settings. A review then starts when a pull request opens or changes.
 
 ## What the key pays for
 
