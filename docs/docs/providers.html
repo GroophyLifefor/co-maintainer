@@ -210,10 +210,12 @@ speaks Chat Completions, in unit tests and in the <code>e2e:simulate</code>
 A review of a small pull request did not finish, because the model took longer
 than the default 15 minutes a request may wait. On a CPU, raise the limit with
 <code>--ai-timeout-minutes</code> or use a smaller context and a faster model. Azure
-OpenAI, Amazon Bedrock and Gemini have not been tried against a real
-endpoint, so their presets and addresses follow each service&#39;s documentation
-and are not confirmed. If one fails for you, run <code>set</code> with <code>--ai-base-url</code>
-and open an issue with the error.</li>
+OpenAI and Amazon Bedrock were tried against recorded answers: a contract
+test checks the address, the key header, the body and how each answer is read,
+but no live account was used. Gemini has not been tried against a real
+endpoint. Their presets and addresses follow each service&#39;s documentation and
+are not confirmed. If one fails for you, run <code>set</code> with <code>--ai-base-url</code> and
+open an issue with the error.</li>
 <li><strong>Known limits.</strong> Ollama&#39;s default context is small and cuts long input
 silently: raise it in the model file or with <code>OLLAMA_CONTEXT_LENGTH</code>. Answers
 are not streamed, so a gateway with a short timeout can cut a long review.
