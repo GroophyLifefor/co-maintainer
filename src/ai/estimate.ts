@@ -137,7 +137,7 @@ export function estimateCostLine(
 
 /** Said in place of a cost when no models were given. */
 export const MODELS_NEEDED =
-  "to see the cost estimate, add --ai=openrouter --low-model=<id> --high-model=<id>";
+  "no dollar figure without prices and models, to see it add --ai=openrouter --token=<openrouter-key> --low-model=<id> --high-model=<id>";
 
 /** Why there is no dollar figure. */
 export function costReason(

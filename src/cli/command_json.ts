@@ -6,6 +6,7 @@
  * envelope as `review --json` and the CLI error. Progress stays on stderr.
  */
 import type { Estimate } from "../ai/estimate.ts";
+import { basisText } from "../services/probe_render.ts";
 import type { InitOption, ProbeEstimate } from "../services/probe_estimate.ts";
 import type { ReviewCost } from "../ai/review_estimate.ts";
 import type { RunSummary } from "../util/run_summary.ts";
@@ -55,6 +56,7 @@ export function buildProbeJson(input: ProbeJsonInput): string {
       usd: estimate.usd ?? null,
       cost: input.costNote,
       basis: estimate.basis,
+      basisNote: basisText(estimate.basis),
       ...(input.probe ? probeParts(input.probe) : {}),
     },
     ...(input.commitWatch ? { commitWatch: input.commitWatch } : {}),
@@ -107,6 +109,11 @@ function probeParts(probe: ProbeEstimate) {
     totalSeconds: recommended.seconds.map(Math.round),
     bottleneck: recommended.bottleneck,
     github: option(recommended).github,
+    probeCalls: {
+      rest: probe.own.rest,
+      graphql: probe.own.graphql,
+      total: probe.own.rest + probe.own.graphql,
+    },
     faster: probe.faster ? option(probe.faster) : null,
     review: probe.review
       ? {

@@ -16,6 +16,7 @@ import {
   loadLicense,
   type LoadResult,
 } from "./runtime.ts";
+import type { LicenseStore } from "./runtime.ts";
 import { sqliteLicenseStore } from "./sqlite_store.ts";
 import { evaluateLicense, nextLastSeen, type LicenseState } from "./state.ts";
 
@@ -43,7 +44,16 @@ export function previewReductions(
   text: string,
   keys: PublicKeys = LICENSE_KEYS,
 ): Reduction[] {
-  const store = sqliteLicenseStore(db);
+  return previewReductionsOn(sqliteLicenseStore(db), text, keys);
+}
+
+/** The same on any license store, so the SQLite and PostgreSQL stores run one
+ * set of rules. */
+export function previewReductionsOn(
+  store: LicenseStore,
+  text: string,
+  keys: PublicKeys = LICENSE_KEYS,
+): Reduction[] {
   const next = verifyLicenseFile(text, keys);
   if (!next.ok) return [];
   const active = store.getActive();
@@ -62,8 +72,17 @@ export function bindLicense(
   keys: PublicKeys = LICENSE_KEYS,
   options: { confirmReduction?: boolean } = {},
 ): BindResult {
-  const store = sqliteLicenseStore(db);
-  const reductions = previewReductions(db, text, keys);
+  return bindLicenseOn(sqliteLicenseStore(db), text, now, keys, options);
+}
+
+export function bindLicenseOn(
+  store: LicenseStore,
+  text: string,
+  now: number,
+  keys: PublicKeys = LICENSE_KEYS,
+  options: { confirmReduction?: boolean } = {},
+): BindResult {
+  const reductions = previewReductionsOn(store, text, keys);
   if (reductions.length > 0 && !options.confirmReduction) {
     store.appendEvent({
       at: now,
@@ -102,6 +121,15 @@ export function readLicenseState(
   keys: PublicKeys = LICENSE_KEYS,
 ): LicenseState {
   return currentLicense(sqliteLicenseStore(db), keys, now);
+}
+
+/** `readLicenseState` on any license store. */
+export function readLicenseStateOn(
+  store: LicenseStore,
+  now: number,
+  keys: PublicKeys = LICENSE_KEYS,
+): LicenseState {
+  return currentLicense(store, keys, now);
 }
 
 /** The state now, worked out from what is stored and written nowhere, so a

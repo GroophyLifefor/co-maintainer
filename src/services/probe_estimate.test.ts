@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { estimateGithub } from "../ai/estimate.ts";
 import { isolateTestFile } from "../testing/locations.ts";
 import { type ProbePlan, pullRequestsInWindow, reviewable } from "./probe.ts";
+import { buildProbeJson } from "../cli/command_json.ts";
 import { estimateProbe, FASTER_TARGET_SECONDS } from "./probe_estimate.ts";
 import {
   duration,
@@ -63,6 +64,8 @@ function bigPlan(overrides: Partial<ProbePlan> = {}): ProbePlan {
     reviewSample: [],
     github: {
       calls: 300,
+      restCalls: 138,
+      graphqlCalls: 162,
       secondsPerCall: 0.3,
       quota: {
         limit: 5000,
@@ -262,13 +265,59 @@ test("probe output: colors only when asked, commands whole and copyable", async 
       throw new Error(`a command is indented 7 spaces: "${line}"`);
     }
   }
-  if (!plain.includes("--low-model=<id> --high-model=<id>")) {
-    throw new Error("the model warning is missing");
+  if (
+    !plain.includes(
+      "--ai=openrouter --token=<openrouter-key> --low-model=<id> --high-model=<id>",
+    )
+  ) {
+    throw new Error("the model warning is missing the whole flag set");
+  }
+  if (!plain.includes("no dollar figure")) {
+    throw new Error("the cost line does not say why there is no dollar figure");
   }
   if (!plain.includes("◆ faster"))
     throw new Error("the faster option is missing");
   if (!plain.includes("typical job sizes measured on a sample repository")) {
     throw new Error("the basis line does not say where the figures come from");
+  }
+  if (
+    !plain.includes("the probe itself made 300 calls (138 REST, 162 GraphQL)")
+  ) {
+    throw new Error(
+      `the github line leaves out the probe's own calls:\n${plain}`,
+    );
+  }
+  if (!plain.includes("basis: calibration (")) {
+    throw new Error("the text basis does not carry the JSON label");
+  }
+  const json = JSON.parse(
+    buildProbeJson({
+      repo: "acme/big",
+      recommended: "x",
+      research: {
+        pullRequests: 1,
+        sampledPullRequests: 1,
+        commits: 1,
+        usefulCommits: 1,
+        maxPrMonths: null,
+        maxCommits: null,
+        maxPullRequestChangeLines: null,
+        reasons: [],
+      },
+      estimate: estimate.recommended.ai,
+      costNote: "",
+      probe: estimate,
+      durationMs: 1,
+    }),
+  );
+  if (json.estimate.basis !== "calibration") {
+    throw new Error(`json basis: ${json.estimate.basis}`);
+  }
+  if (!plain.includes(`basis: ${json.estimate.basisNote},`)) {
+    throw new Error(`text and JSON basis differ: ${json.estimate.basisNote}`);
+  }
+  if (json.estimate.probeCalls.rest !== 138) {
+    throw new Error(`probeCalls: ${JSON.stringify(json.estimate.probeCalls)}`);
   }
   const colored = renderProbe({ ...input, color: true });
   if (!colored.includes("\x1b["))
@@ -338,4 +387,31 @@ test("probe estimate: instruction files are REST calls and count toward the quot
     codebaseGraphqlCalls: 1,
   });
   if (without.quotaWaitSeconds !== 0) throw new Error("2 REST calls waited");
+});
+
+test("probe output: --run carries a spend warning and the given limits show", async () => {
+  const plan = bigPlan();
+  const estimate = await estimateProbe(plan, OPTIONS);
+  const text = renderProbe({
+    repo: "acme/big",
+    plan,
+    estimate,
+    ai: "none",
+    given: { maxPrMonths: 1, maxCommits: 9999 },
+    color: false,
+  });
+  if (!/--run starts init and spends AI credits/.test(text)) {
+    throw new Error(`no --run warning:\n${text}`);
+  }
+  if (!text.includes("you set --max-pr-months=1 --max-commits=9999")) {
+    throw new Error(`given limits not shown:\n${text}`);
+  }
+  const quiet = renderProbe({
+    repo: "acme/big",
+    plan,
+    estimate,
+    ai: "none",
+    color: false,
+  });
+  if (quiet.includes("you set")) throw new Error("no limits were given");
 });

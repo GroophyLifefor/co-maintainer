@@ -75,7 +75,7 @@ export function renderRepoPulls(
                   )}/pulls/${pull.number}">#${pull.number}</a>
               ${escape(pull.title)}</td>
               <td class="muted">${escape(pull.author)}</td>
-              <td class="muted mono">${escape(pull.headRef)}</td>
+              <td class="muted">${escape(pull.headRef)}</td>
               <td class="muted">${when(pull.updatedAt)}</td>
               <td class="num"><button class="btn sm" type="button"
                 data-review-pr="${pull.number}">Review</button></td></tr>`,

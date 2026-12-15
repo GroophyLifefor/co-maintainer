@@ -1,6 +1,9 @@
 import { computeScope, scopeInClone } from "./scope.ts";
 import type { CommandResult, Run } from "./checkout.ts";
 import { test } from "node:test";
+import { isolateTestFile } from "../testing/locations.ts";
+
+isolateTestFile();
 
 function same(actual: unknown, expected: unknown, what: string): void {
   const a = JSON.stringify(actual);
@@ -189,4 +192,24 @@ test("computeScope returns undefined when the clone itself cannot be made, witho
     run,
   });
   same(scope, undefined, "a failed clone falls back to unscoped, not a crash");
+});
+
+test("computeScope tells the caller the clone failed, so the review can say it is diff only", async () => {
+  const run: Run = (_command, args) =>
+    Promise.resolve(
+      args.includes("clone") ? fail("could not read Username") : fail(),
+    );
+  let failure = "";
+  const scope = await computeScope("owner/repo", "base", "head", {
+    run,
+    onCloneFailure: (error) => {
+      failure = String(error);
+    },
+  });
+  same(scope, undefined, "no scope without a clone");
+  same(
+    /git clone failed/.test(failure) && /could not read Username/.test(failure),
+    true,
+    "the clone error reaches the caller with git's own reason",
+  );
 });

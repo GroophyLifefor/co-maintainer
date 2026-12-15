@@ -7,9 +7,14 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, test } from "node:test";
 import { SimGithub } from "../github.ts";
-import { type Completion, Trace } from "../trace.ts";
+import { type AiCall, type Completion, Trace } from "../trace.ts";
 import type { World } from "../world.ts";
-import { type CommonInput, commonChecks, commonScores } from "./common.ts";
+import {
+  type CommonInput,
+  commonChecks,
+  commonScores,
+  secretsIn,
+} from "./common.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "cm-sim-checks-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
@@ -296,4 +301,72 @@ test("scores count calls, tokens, cost and tool rounds per job", () => {
   assert.equal(scores["AI cost"]!.value, null, "one unknown cost is unknown");
   assert.equal(scores["tool rounds per job"]!.value, 1);
   assert.ok(Object.values(scores).every((score) => score.fakeAi));
+});
+
+function aiCall(patch: Partial<AiCall> = {}): AiCall {
+  return {
+    step: "s",
+    startMs: 0,
+    method: "POST",
+    url: "https://openrouter.ai/api/v1/chat/completions",
+    status: 200,
+    ms: 0,
+    request: null,
+    response: null,
+    mode: "fake",
+    ...patch,
+  };
+}
+
+test("with a limit the trace keeps the latest AI calls and still counts the rest", () => {
+  const trace = new Trace(0);
+  trace.aiLimit = 3;
+  for (let i = 0; i < 10; i++) trace.recordAi(aiCall({ startMs: i }));
+  assert.deepEqual(
+    trace.ai.map((call) => call.startMs),
+    [7, 8, 9],
+  );
+  assert.equal(trace.aiDropped, 7);
+  assert.equal(trace.aiTotal(), 10);
+  const scripted = result("every AI call scripted", input({ trace }));
+  assert.equal(scripted.ok, true);
+  assert.match(scripted.detail, /10 calls, the last 3 kept/);
+});
+
+test("without a limit the trace keeps every AI call", () => {
+  const trace = new Trace(0);
+  for (let i = 0; i < 10; i++) trace.recordAi(aiCall());
+  assert.equal(trace.ai.length, 10);
+  assert.equal(trace.aiDropped, 0);
+});
+
+test("an unscripted call that left the trace still fails the check", () => {
+  const trace = new Trace(0);
+  trace.aiLimit = 1;
+  trace.recordAi(aiCall({ unscripted: true, job: "old_job" }));
+  trace.recordAi(aiCall());
+  const scripted = result("every AI call scripted", input({ trace }));
+  assert.equal(scripted.ok, false);
+  assert.match(scripted.detail, /1 more no longer kept/);
+});
+
+test("a secret in a call that left the trace still fails the leak check", () => {
+  const trace = new Trace(0);
+  trace.aiLimit = 1;
+  const secrets = [
+    { name: "GitHub token", value: SECRET, hosts: ["api.github.com"] },
+  ];
+  trace.onAiDrop = (call) => {
+    for (const name of secretsIn(JSON.stringify(call), secrets)) {
+      trace.aiDroppedLeaks.add(name);
+    }
+  };
+  trace.recordAi(aiCall({ request: { prompt: `token ${SECRET}` } }));
+  trace.recordAi(aiCall());
+  const leak = result(
+    "no secret in the trace, logs, files or GitHub",
+    input({ trace }),
+  );
+  assert.equal(leak.ok, false);
+  assert.match(leak.detail, /GitHub token in AI calls/);
 });

@@ -9,7 +9,7 @@ import {
 } from "../../services/setup.ts";
 import { costUsage } from "../../util/cost.ts";
 import { costLabel } from "../../util/run_summary.ts";
-import { modelSummary, reviewPullRequest } from "../../pr/reviewer.ts";
+import { reviewPullRequest } from "../../pr/reviewer.ts";
 import { GhClient } from "../../github/gh.ts";
 import {
   log,
@@ -115,7 +115,6 @@ async function runReviewPr(
         "review",
         `reading PR #${options.prNumber} in ${options.repo} via gh`,
       );
-      log("review", modelSummary(options));
       const client = new GhClient(options.debug);
       // The `--with` checkouts and the companion pull requests the
       // repository's `companions` setting allows.
@@ -153,7 +152,9 @@ async function runReviewPr(
               },
               undefined,
               undefined,
-              undefined,
+              // Progress lines reach the CLI, including the "diff only" notice
+              // when the repository could not be cloned.
+              (message) => log("review", message),
               // The stored run leaves out what it saw, so the next run sends
               // the files this one dropped.
               {

@@ -46,6 +46,9 @@ export type ProbeEstimate = {
    * is faster. */
   faster?: InitOption;
   review?: ReviewEstimate;
+  /** The calls the probe itself made reading the repository. The init
+   * estimates above leave them out: they are already spent. */
+  own: { rest: number; graphql: number };
   /** True when no price is known because no models were given. */
   modelsMissing: boolean;
   /** True when OpenRouter prices were needed but could not be read. */
@@ -96,6 +99,7 @@ export async function estimateProbe(
     recommended,
     faster: fasterOption(recommended, option),
     review: estimateReview(plan.reviewSample, { low, high }),
+    own: { rest: plan.github.restCalls, graphql: plan.github.graphqlCalls },
     modelsMissing: !modelsGiven,
     pricesUnavailable: needsPrices && prices.source === "unavailable",
   };

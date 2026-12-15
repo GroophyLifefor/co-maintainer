@@ -27,6 +27,7 @@ test("customer-upgrade: the flow passes, with no failing step or check", async (
     "an app.db from an older release is backed up first, migrated to the current schema, and keeps its repository and job history",
     "reviews carry on after the upgrade: a new pull request is reviewed once",
     "a server started from a moved config file and data folder reads its settings and reviews once",
+    "the App private key kept in a .pem file moves with the volume: config.json names the new path, the old file is gone, and the key is read from the new place",
   ]) {
     assert.ok(names.includes(name), `the check did not run: ${name}`);
   }

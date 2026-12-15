@@ -175,7 +175,7 @@ export default defineFlow({
             }),
             FIRST_END + 5 * DAY,
             signer.keys,
-            // The renewal drops a module on purpose, so it is confirmed.
+            // The renewal gives one module less, which now asks for a confirmation.
             { confirmReduction: true },
           ),
         );
@@ -217,6 +217,7 @@ export default defineFlow({
             }),
             SECOND_END + 40 * DAY,
             signer.keys,
+            // One module against two before, so this asks for a confirmation too.
             { confirmReduction: true },
           ),
         );

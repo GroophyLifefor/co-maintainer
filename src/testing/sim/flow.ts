@@ -14,6 +14,7 @@ import { watchAi } from "./ai_watch.ts";
 import {
   INHERITED_CHECKS,
   commonChecks,
+  secretsIn,
   commonScores,
   type CheckResult,
   type Score,
@@ -348,6 +349,11 @@ export async function runFlow(
 
   let at = performance.now();
   const world = createWorld({ aiKey: settings.aiKey });
+  trace.onAiDrop = (call) => {
+    for (const name of secretsIn(JSON.stringify(call), world.secretValues())) {
+      trace.aiDroppedLeaks.add(name);
+    }
+  };
   // The run's start on the wall clock, which git's trace events use.
   const epoch = Date.now() - trace.now();
   // Everything installed from here on is undone in `finally`, in reverse,

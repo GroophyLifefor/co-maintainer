@@ -67,10 +67,12 @@ co-maintainer set --ai-base-url=https://llm.example.com/v1 --ai-key=... --low-mo
   A review of a small pull request did not finish, because the model took longer
   than the default 15 minutes a request may wait. On a CPU, raise the limit with
   `--ai-timeout-minutes` or use a smaller context and a faster model. Azure
-  OpenAI, Amazon Bedrock and Gemini have not been tried against a real
-  endpoint, so their presets and addresses follow each service's documentation
-  and are not confirmed. If one fails for you, run `set` with `--ai-base-url`
-  and open an issue with the error.
+  OpenAI and Amazon Bedrock were tried against recorded answers: a contract
+  test checks the address, the key header, the body and how each answer is read,
+  but no live account was used. Gemini has not been tried against a real
+  endpoint. Their presets and addresses follow each service's documentation and
+  are not confirmed. If one fails for you, run `set` with `--ai-base-url` and
+  open an issue with the error.
 - **Known limits.** Ollama's default context is small and cuts long input
   silently: raise it in the model file or with `OLLAMA_CONTEXT_LENGTH`. Answers
   are not streamed, so a gateway with a short timeout can cut a long review.

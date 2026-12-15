@@ -20,7 +20,7 @@
  */
 import { marked } from "marked";
 import { spawnSync } from "node:child_process";
-import { readdirSync, rmSync } from "node:fs";
+import { lstatSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -47,6 +47,10 @@ export const SITE_ORIGIN = "https://co-maintainer.com";
 
 /** The custom domain GitHub Pages serves the site from. */
 export const CNAME = "co-maintainer.com";
+
+/** The IndexNow key. The site serves it at `<key>.txt`, which proves to the
+ * search engines that a submitted address is ours. It is public by design. */
+export const INDEXNOW_KEY = "0a49654d722e4acc8597b194fad0e7e6";
 
 type NavItem = { slug: string; label: string };
 type NavSection = { title: string; items: NavItem[] };
@@ -680,6 +684,7 @@ export function redirectStub(from: string, to: string): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Moved · co-maintainer docs</title>
+  <meta name="description" content="This co-maintainer docs page moved to ${SITE_ORIGIN}/${target}.">
   <meta name="robots" content="noindex">
   <meta http-equiv="refresh" content="0; url=${target}">
   <link rel="canonical" href="${SITE_ORIGIN}/${target}">
@@ -700,6 +705,7 @@ export function movedToRootStub(slug: string): string {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Moved · co-maintainer</title>
+  <meta name="description" content="This co-maintainer page moved to ${SITE_ORIGIN}/${slug}.html.">
   <meta name="robots" content="noindex">
   <meta http-equiv="refresh" content="0; url=${target}">
   <link rel="canonical" href="${SITE_ORIGIN}/${slug}.html">
@@ -923,6 +929,7 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   await writeFile(new URL("logo.png", assetsDir), logo);
   await writeFile(new URL(".nojekyll", out), new Uint8Array());
   await writeTextFile(new URL("CNAME", out), `${CNAME}\n`);
+  await writeTextFile(new URL(`${INDEXNOW_KEY}.txt`, out), INDEXNOW_KEY);
 
   // The command reference is generated from the registry, so a flag that
   // changes in the code cannot drift out of the docs.
@@ -1027,6 +1034,15 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   // current post owns, and the whole folder when no post is left.
   const blogOut = new URL("blog/", out);
   const blogDir = fileURLToPath(blogOut);
+  let blogIsLink = false;
+  try {
+    blogIsLink = lstatSync(blogDir).isSymbolicLink();
+  } catch {
+    blogIsLink = false;
+  }
+  if (blogIsLink) {
+    throw new Error("docs/blog is a symlink, refusing to clean through it");
+  }
   if (posts.length === 0) {
     rmSync(blogDir, { recursive: true, force: true });
   } else {
@@ -1034,7 +1050,8 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     let existing: string[] = [];
     try {
       existing = readdirSync(blogDir);
-    } catch {
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       existing = [];
     }
     // Names are joined as plain path segments, never parsed as a URL, so an

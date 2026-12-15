@@ -20,17 +20,21 @@ import {
   createPrivateKey,
   createPublicKey,
   sign,
+  randomBytes,
   randomUUID,
 } from "node:crypto";
 import {
   appendFileSync,
   closeSync,
   existsSync,
+  linkSync,
   lstatSync,
   openSync,
+  readFileSync,
   readSync,
   readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
   truncateSync,
@@ -209,6 +213,8 @@ export function readBounded(path: string, maxBytes: number): string {
 /** The most a ledger file may hold. A ledger has one line per license, so
  * this is far more than it will ever need, and signing never reads more. */
 export const MAX_LEDGER_BYTES = 5_000_000;
+/** The most entries a ledger may hold, checked before any line is parsed. */
+export const MAX_LEDGER_ENTRIES = 50_000;
 /** The most a private key file may hold. */
 const MAX_KEY_BYTES = 10_000;
 
@@ -227,7 +233,21 @@ export function readLedger(
   if (Buffer.byteLength(text) > MAX_LEDGER_BYTES) {
     throw new Error("the ledger file is too large to read");
   }
+  // Count line breaks first so an over-long file is refused before any split.
+  let breaks = 0;
+  for (
+    let at = text.indexOf("\n");
+    at !== -1;
+    at = text.indexOf("\n", at + 1)
+  ) {
+    if (++breaks > MAX_LEDGER_ENTRIES + 1) {
+      throw new Error("the ledger has too many entries to read");
+    }
+  }
   const lines = text.split("\n").filter((line) => line !== "");
+  if (lines.length > MAX_LEDGER_ENTRIES) {
+    throw new Error("the ledger has too many entries to read");
+  }
   const entries: LedgerEntry[] = [];
   let prev = LEDGER_START;
   lines.forEach((line, index) => {
@@ -357,8 +377,9 @@ function main(): void {
     // The lock is named after the real file, so a symlink to the ledger and
     // the ledger itself take the same lock.
     const lockPath = `${canonicalPath(ledgerPath)}.lock`;
+    const lockToken = `${process.pid}-${randomBytes(8).toString("hex")}`;
     try {
-      writeFileSync(lockPath, String(process.pid), { flag: "wx" });
+      writeFileSync(lockPath, lockToken, { flag: "wx" });
     } catch {
       throw new Error(`another run holds ${lockPath}, or it was left behind`);
     }
@@ -405,7 +426,24 @@ function main(): void {
         throw new Error("the ledger could not be written, nothing was kept");
       }
     } finally {
-      rmSync(lockPath, { force: true });
+      // Remove the lock only when it is still ours.
+      // The lock is first renamed to a name only this run uses (one atomic
+      // step), then read there. A lock another signer made in between is put
+      // back with linkSync, which never overwrites an existing file.
+      const tomb = `${lockPath}.${process.pid}.release`;
+      try {
+        renameSync(lockPath, tomb);
+        if (readFileSync(tomb, "utf8") !== lockToken) {
+          try {
+            linkSync(tomb, lockPath);
+          } catch {
+            // A newer lock already exists, leave it alone.
+          }
+        }
+        rmSync(tomb, { force: true });
+      } catch {
+        // Already gone.
+      }
     }
     console.log(`license ${payload.id} written to ${outPath}`);
     console.log(`ledger line ${entry.n} added to ${ledgerPath}`);

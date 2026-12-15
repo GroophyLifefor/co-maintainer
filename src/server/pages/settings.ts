@@ -146,7 +146,7 @@ function aiCard(config: UserConfig): string {
           <div class="cli"><code>--ai-base-url=URL</code></div></div>
         <div class="field"><label for="token">API key</label>${
           config.token
-            ? `<div class="actions-row"><span class="inp mono key-mask">${text(
+            ? `<div class="actions-row"><span class="inp key-mask tnum">${text(
                 maskKey(config.token),
               )}</span><button type="button" class="btn gh sm" id="replace-key">Replace</button>${clearButton("token", "Remove")}</div>`
             : ""
@@ -280,7 +280,7 @@ function extensionsCard(config: UserConfig): string {
             (row) => `<tr data-ext="${text(row.name)}">
               <td><b>${text(row.name)}</b>${row.disabled ? ' <span class="st warn">Disabled</span>' : ""}</td>
               <td class="mono" style="word-break:break-all">${text(row.command)}</td>
-              <td class="mono">${text(row.repos)}</td>
+              <td>${text(row.repos)}</td>
               <td>${text((row.reviewTypes ?? ["all"]).join(", "))}${row.runAfter ? ` · after ${text(row.runAfter)}` : ""} · ${text(formatTimeout(row.timeoutSeconds))}</td>
               <td style="white-space:nowrap"><button type="button" class="btn sm" data-ext-toggle="${row.disabled ? "enable" : "disable"}">${row.disabled ? "Enable" : "Disable"}</button>
                 <button type="button" class="btn gh sm" data-ext-remove>Remove</button></td>

@@ -157,7 +157,13 @@ async function listPullRequestPages(
   const seen = new Set<number>();
   const concurrency = Math.max(1, options.ghConcurrent);
   const states = stateKey(options.prState) || "all";
-  log("fetch", `pull request listing · ${states} · concurrency=${concurrency}`);
+  const window = options.maxPrMonths
+    ? `last ${options.maxPrMonths} month${options.maxPrMonths === 1 ? "" : "s"}`
+    : "any age";
+  log(
+    "fetch",
+    `pull request listing · states ${states} · window ${window} · concurrency=${concurrency}`,
+  );
   // One count first, so the progress line has a total. Without GraphQL it
   // stays unknown, as before.
   const total = await graphqlOr<number | undefined>(

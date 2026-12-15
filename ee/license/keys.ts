@@ -9,6 +9,12 @@ import type { PublicKeys } from "./format.ts";
 export const LICENSE_KEYS: PublicKeys = {};
 
 /** The public key that signs the `ee/` manifest of a release. A separate key
- * from the license keys, made in the build. Empty until it is added: with no
- * key no manifest verifies, so no note is ever shown. */
-export const MANIFEST_KEYS: Readonly<Record<string, string>> = {};
+ * from the license keys. The private half is the `CM_MANIFEST_KEY` secret of
+ * the release workflows and is never in the repo. Tests that sign their own
+ * manifests pass their own keys. */
+export const MANIFEST_KEYS: Readonly<Record<string, string>> = {
+  "ee-1": `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAnRzQuvMh4FaqPSAwUTF/nwwbNT9EO2FIYnZSkB1W/5c=
+-----END PUBLIC KEY-----
+`,
+};

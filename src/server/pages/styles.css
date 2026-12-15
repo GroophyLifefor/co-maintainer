@@ -807,9 +807,8 @@ svg.ic {
   height: 16px;
   flex: none;
 }
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
+.tnum {
+  font-variant-numeric: tabular-nums;
 }
 
 .app,

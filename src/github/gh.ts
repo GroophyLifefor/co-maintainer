@@ -12,6 +12,7 @@ import {
 } from "./client.ts";
 import type { GitHubClient } from "../types.ts";
 import { log } from "../util/log.ts";
+import { ghArgsCall, noteDebugCall, setDebugCalls } from "./debug_calls.ts";
 import { interrupted } from "../util/interrupt.ts";
 import { CliError, EXIT_RUNTIME, EXIT_USAGE } from "../cli/error.ts";
 import {
@@ -53,6 +54,8 @@ export function setGhRunner(runner: GhRunner | undefined): void {
 }
 
 function runGh(args: string[], input?: string): Promise<CommandOutput> {
+  const call = ghArgsCall(args);
+  if (call) noteDebugCall("gh", call.method, call.endpoint);
   if (ghRunner) return ghRunner(args, input);
   const { command, prefix } = ghSpawn();
   const options: CommandOptions = {
@@ -82,6 +85,18 @@ function ghFailure(method: string, endpoint: string, stderr: string): CliError {
       "GitHub CLI (gh) was not found.",
       "Install it from https://cli.github.com or use --auth=pat.",
       EXIT_USAGE,
+    );
+  }
+  if (
+    /gh auth login|GH_TOKEN|not logged in|HTTP 401|Bad credentials/i.test(
+      stderr,
+    )
+  ) {
+    return new CliError(
+      "gh_not_signed_in",
+      `gh is not signed in to GitHub, so it could not read ${endpoint}.`,
+      "Run gh auth login, set GH_TOKEN, or skip gh with --auth=pat --github-pat=TOKEN.",
+      EXIT_RUNTIME,
     );
   }
   if (/HTTP 404|Not Found/i.test(stderr)) {
@@ -232,6 +247,7 @@ export class GhClient implements GitHubClient {
 
   constructor(debug = false) {
     this.debug = debug;
+    if (debug) setDebugCalls(true);
   }
 
   request<T>(endpoint: string): Promise<T> {

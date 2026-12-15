@@ -150,7 +150,7 @@ export function renderPr(
                     review.job_id,
                   )}" title="Open the log of this round">Round ${text(review.round)}</a></td>
               <td>${when(review.created_at)}</td>
-              <td class="mono">${text((review.head_sha ?? "").slice(0, 7))}</td>
+              <td class="tnum">${text((review.head_sha ?? "").slice(0, 7))}</td>
               <td class="muted">${text(
                 review.scope === "incremental"
                   ? "Changes since the last review"

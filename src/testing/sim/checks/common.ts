@@ -121,6 +121,22 @@ function squeezed(text: string): string {
   return text.replaceAll(/\\[nrt]|\s+/g, "");
 }
 
+/** The names of the secrets in one text, searched the way the leak check
+ * searches a place. */
+export function secretsIn(
+  text: string,
+  secrets: { name: string; value: string }[],
+): string[] {
+  const flat = squeezed(text);
+  return secrets
+    .filter(({ value }) =>
+      secretForms(value).some(
+        (form) => text.includes(form) || flat.includes(form),
+      ),
+    )
+    .map(({ name }) => name);
+}
+
 function leakCheck(input: CommonInput): CheckResult {
   const { trace, github } = input;
   const places: [string, string][] = [
@@ -159,6 +175,8 @@ function leakCheck(input: CommonInput): CheckResult {
       }
     }
   }
+  // Calls the trace let go of were searched as they left it.
+  for (const name of trace.aiDroppedLeaks) found.push(`${name} in AI calls`);
   // A secret in a request header may only go to its own hosts: the GitHub
   // token to GitHub, the AI key to the AI provider.
   const allowed = new Map(input.secrets.map((s) => [s.name, s.hosts]));
@@ -313,6 +331,7 @@ export function commonChecks(input: CommonInput): CheckResult[] {
   const { trace } = input;
   const unhandled = trace.github.filter((call) => !call.handled);
   const unscripted = trace.ai.filter((call) => call.unscripted);
+  const unscriptedCount = unscripted.length + trace.aiDroppedUnscripted;
   return [
     {
       name: "no call left the simulation",
@@ -337,12 +356,17 @@ export function commonChecks(input: CommonInput): CheckResult[] {
         }
       : {
           name: "every AI call scripted",
-          ok: unscripted.length === 0,
-          detail: unscripted.length
-            ? unscripted
-                .map((call) => `job ${call.job ?? "(unknown)"}`)
-                .join(", ")
-            : `${trace.ai.length} calls`,
+          ok: unscriptedCount === 0,
+          detail: unscriptedCount
+            ? [
+                ...unscripted.map((call) => `job ${call.job ?? "(unknown)"}`),
+                ...(trace.aiDroppedUnscripted
+                  ? [`${trace.aiDroppedUnscripted} more no longer kept`]
+                  : []),
+              ].join(", ")
+            : trace.aiDropped
+              ? `${trace.aiTotal()} calls, the last ${trace.ai.length} kept`
+              : `${trace.ai.length} calls`,
         },
     leakCheck(input),
     costCheck(input),

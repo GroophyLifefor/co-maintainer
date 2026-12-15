@@ -17,6 +17,8 @@ import {
   appendLedger,
   canonicalPath,
   readBounded,
+  MAX_LEDGER_BYTES,
+  MAX_LEDGER_ENTRIES,
   readLedger,
   signLicense,
   type SignInput,
@@ -121,6 +123,12 @@ test("a ledger of multibyte text is bounded by its bytes, not its characters", (
   const wide = "é".repeat(2_600_000);
   assert.ok(wide.length < 5_000_000 && Buffer.byteLength(wide) > 5_000_000);
   assert.throws(() => readLedger(wide), /too large/);
+});
+
+test("a ledger with too many entries is rejected before it is parsed", () => {
+  const many = "\n".repeat(MAX_LEDGER_ENTRIES + 1).replace(/\n/g, "x\n");
+  assert.ok(Buffer.byteLength(many) < MAX_LEDGER_BYTES);
+  assert.throws(() => readLedger(many), /too many entries/);
 });
 
 test("a ledger has one name however it is spelled, also before it exists", () => {

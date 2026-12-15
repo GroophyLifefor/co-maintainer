@@ -2,6 +2,7 @@
  * with a plain `Request`. */
 import { VERSION } from "../version.ts";
 import { errorResponse } from "./errors.ts";
+import { notFoundFocus } from "./pages/layout.ts";
 import { readBoundedJson } from "../remote/server/body.ts";
 import {
   hasCsrfHeader,
@@ -27,7 +28,11 @@ import { handleJobsRoute } from "./api/jobs.ts";
 import { handleReposRoute } from "./api/repos.ts";
 import { searchAll } from "../services/search.ts";
 import { navCounts } from "../services/nav_counts.ts";
-import { setLicenseBannerSource, setNavSource } from "./pages/layout.ts";
+import {
+  setLicenseBannerSource,
+  setNavSource,
+  setOpenModulesSource,
+} from "./pages/layout.ts";
 import type { PublicKeys } from "../../ee/license/format.ts";
 import { peekLicenseState } from "../../ee/license/bind.ts";
 import { licenseView } from "../../ee/license/view.ts";
@@ -184,6 +189,10 @@ function liveGithubConfig() {
 export function createApp(deps: AppDeps): App {
   const passwords = deps.passwordStore ?? memoryPasswordStore(deps.password);
   setNavSource(() => navCounts(deps));
+  setOpenModulesSource(
+    () =>
+      peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys)?.modules ?? [],
+  );
   setLicenseBannerSource(
     () =>
       licenseView(peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys))
@@ -328,6 +337,9 @@ export function createApp(deps: AppDeps): App {
         return errorResponse(404, "not_found", `no route for ${url.pathname}`);
       }
 
+      if (request.headers.get("accept")?.includes("text/html")) {
+        return notFoundFocus();
+      }
       return errorResponse(404, "not_found", `no route for ${url.pathname}`);
     },
   };

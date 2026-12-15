@@ -178,16 +178,22 @@ export function readProbePulls(
   meta: Json,
   say: (message: string) => void,
 ): Promise<ProbePulls> {
+  // A renamed or transferred repository answers the old name with zero
+  // matches, so ask by the name GitHub reports now.
+  const name =
+    typeof meta.full_name === "string" && meta.full_name
+      ? meta.full_name
+      : repo;
   return graphqlOr(
     client,
     "counting pull requests",
     () => {
       say("counting pull requests");
-      return withGraphql(client, repo, String(meta.created_at ?? ""));
+      return withGraphql(client, name, String(meta.created_at ?? ""));
     },
     () => {
       say("reading pull request list");
-      return withRest(client, repo, say);
+      return withRest(client, name, say);
     },
   );
 }

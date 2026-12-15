@@ -678,12 +678,21 @@ async function pullRequestReview(
   } else if (!headSha) {
     report("scope skipped · no head commit for this pull request");
   }
+  let cloneFailed = false;
   const scope =
     options.reviewUpstream || !headSha
       ? undefined
-      : await computeScope(options.repo, baseRevision, headSha);
+      : await computeScope(options.repo, baseRevision, headSha, {
+          onCloneFailure: () => {
+            cloneFailed = true;
+          },
+        });
   if (!options.reviewUpstream && headSha && !scope) {
-    report("scope unavailable · reviewing every changed file");
+    report(
+      cloneFailed
+        ? "diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper"
+        : "scope unavailable · reviewing every changed file",
+    );
   }
 
   const named = files.map((file) => {

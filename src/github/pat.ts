@@ -1,15 +1,18 @@
 import { githubFetch, httpError, paginate } from "./client.ts";
 import type { GitHubClient } from "../types.ts";
+import { noteDebugCall, setDebugCalls } from "./debug_calls.ts";
 
 export class PatClient implements GitHubClient {
   private readonly token: string;
 
-  constructor(token: string) {
+  constructor(token: string, debug = false) {
     if (!token) throw new Error("PAT mode requires GITHUB_TOKEN or GH_TOKEN");
     this.token = token;
+    if (debug) setDebugCalls(true);
   }
 
   async request<T>(endpoint: string): Promise<T> {
+    noteDebugCall("http", "GET", endpoint);
     const response = await githubFetch(`https://api.github.com/${endpoint}`, {
       headers: {
         Accept: "application/vnd.github+json",
@@ -24,6 +27,7 @@ export class PatClient implements GitHubClient {
   }
 
   async write<T>(endpoint: string, body: unknown): Promise<T> {
+    noteDebugCall("http", "POST", endpoint);
     const response = await githubFetch(`https://api.github.com/${endpoint}`, {
       method: "POST",
       headers: {
@@ -45,6 +49,7 @@ export class PatClient implements GitHubClient {
   }
 
   async updateCheckRun<T>(endpoint: string, body: unknown): Promise<T> {
+    noteDebugCall("http", "PATCH", endpoint);
     const response = await githubFetch(`https://api.github.com/${endpoint}`, {
       method: "PATCH",
       headers: {

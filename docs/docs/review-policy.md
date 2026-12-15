@@ -164,8 +164,11 @@ round decides.
 
 | Value | What the App posts |
 | ----- | ------------------ |
-| `auto` | Approve, or request changes when a finding blocks. The default |
+| `auto` | Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default |
+| `auto-forks` | Like `auto`, and a pull request from a fork is approved or blocked too |
 | `comment` | A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people |
+
+A fork's author also writes what the change says about itself, which is why a fork is not approved unless you choose `auto-forks`. This holds on every path that approves, including the catch-up after the server was down.
 
 ### Round limit
 

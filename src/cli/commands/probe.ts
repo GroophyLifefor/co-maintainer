@@ -83,6 +83,10 @@ async function probe(options: Options): Promise<void> {
         estimate,
         ai: options.ai,
         commitWatch,
+        given: {
+          maxPrMonths: options.maxPrMonths,
+          maxCommits: options.maxCommits,
+        },
         color: wantsColor(Boolean(process.stdout.isTTY), getEnv),
       }),
   );

@@ -16,6 +16,21 @@ import { APP_REPO, appRows, serveRepo } from "./app.ts";
 import { INIT_AI } from "./init.ts";
 
 const PRS = Number(process.env.LOAD_PRS ?? 20);
+/** `LOAD_AI_KEEP`: how many of the latest AI calls the trace keeps. A run of
+ * thousands of pull requests would hold every request and answer otherwise.
+ * The calls left out are still counted and searched for secrets. */
+function aiKeepFromEnv(): number {
+  const raw = process.env.LOAD_AI_KEEP;
+  if (raw === undefined) return 200;
+  const value = Number(raw);
+  if (raw.trim() === "" || !Number.isInteger(value) || value < 0) {
+    throw new Error(
+      `LOAD_AI_KEEP must be a whole number of 0 or more, got "${raw}"`,
+    );
+  }
+  return value;
+}
+const AI_KEEP = aiKeepFromEnv();
 const AI_MS = Number(process.env.LOAD_AI_MS ?? 200);
 /** `LOAD_BUDGET`: GitHub's requests an hour for the installation. Unset, the
  * fake GitHub has no limit. Set, the run spends it, waits when the product
@@ -248,6 +263,7 @@ export default defineFlow({
     {
       name: "serve",
       async run(sim) {
+        sim.trace.aiLimit = AI_KEEP;
         await serveRepo(sim);
         const now = Math.round(process.memoryUsage().rss / 1_048_576);
         sim.state.memory = { startMb: now, peakMb: now };

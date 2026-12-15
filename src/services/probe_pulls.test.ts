@@ -116,3 +116,25 @@ test("a GraphQL error falls back to the REST listing", async () => {
   }
   if (pulls.updatedAt?.length !== 2) throw new Error("no listing kept");
 });
+
+test("a renamed repository is searched by its current full name", async () => {
+  const queries: string[] = [];
+  const client: GitHubClient = {
+    request: async () => ({}) as never,
+    pages: async () => [],
+    write: async <T>(_path: string, body?: unknown): Promise<T> => {
+      queries.push(JSON.stringify(body));
+      return { data: { total: { issueCount: 4, nodes: [] } } } as T;
+    },
+  };
+  await readProbePulls(
+    client,
+    "old/name",
+    { full_name: "new/name", created_at: `${year}-01-01T00:00:00Z` },
+    () => {},
+  );
+  if (!queries[0]?.includes("repo:new/name is:pr")) {
+    throw new Error(`not the full name: ${queries[0]}`);
+  }
+  if (queries[0].includes("old/name")) throw new Error("the old name is used");
+});

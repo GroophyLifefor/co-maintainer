@@ -79,7 +79,7 @@ test("a saved key is shown masked with a Replace button, never in full", async (
   }
   if (
     !html.includes(
-      '<span class="inp mono key-mask">sk-or-v1-••••••••428</span>',
+      '<span class="inp key-mask tnum">sk-or-v1-••••••••428</span>',
     )
   ) {
     throw new Error("no masked key");

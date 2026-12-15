@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI review with your own API key · co-maintainer</title>
+<meta name="description" content="Want a GitHub App that reviews pull requests with your own model key? Create the App from the co-maintainer dashboard and pay the provider directly.">
+<link rel="icon" href="../assets/logo.png" type="image/png">
+<link rel="canonical" href="https://co-maintainer.com/blog/github-app-ai-review-own-api-key.html">
+<meta property="og:title" content="AI review with your own API key · co-maintainer">
+<meta property="og:description" content="Want a GitHub App that reviews pull requests with your own model key? Create the App from the co-maintainer dashboard and pay the provider directly.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://co-maintainer.com/blog/github-app-ai-review-own-api-key.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../assets/blog.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"GitHub App AI review with your own API key","description":"Want a GitHub App that reviews pull requests with your own model key? Create the App from the co-maintainer dashboard and pay the provider directly.","datePublished":"2026-12-10","dateModified":"2026-12-10","mainEntityOfPage":"https://co-maintainer.com/blog/github-app-ai-review-own-api-key.html","author":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"},"publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com/"}}</script>
+<script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100">
+    <path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
+    <path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/>
+    <path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/>
+  </symbol>
+</svg>
+<header class="w top">
+  <a class="home" href="../index.html"><svg class="bird ink" width="30" height="30"><use href="#mark"/></svg><b>co-maintainer</b></a>
+  <nav><a href="../docs/getting-started.html">Docs</a><a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Newsletter</a><a class="gh" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a></nav>
+</header>
+<main>
+<article class="post"><div class="w">
+<div class="label"><a href="index.html">Blog</a></div>
+<h1>GitHub App AI review with your own API key</h1>
+<p class="meta"><time datetime="2026-12-10">December 10, 2026</time></p>
+<p>To get AI reviews on GitHub pull requests with your own API key, run co-maintainer&#39;s <code>serve</code>, let the dashboard create a GitHub App that belongs to you, and save your key from OpenRouter, OpenAI, Anthropic or OpenCode on that server. The App posts the reviews. The model bill goes from your provider account to you, and there is no co-maintainer plan in between. co-maintainer is open source (MIT).</p>
+<h2>What you end up with</h2>
+<ul>
+<li>A GitHub App you own, installed only on the repositories you pick. Its name defaults to <code>co-maintainer-&lt;host&gt;</code>.</li>
+<li>One <code>serve</code> process that receives the App&#39;s webhooks, runs each review and shows a dashboard.</li>
+<li>Your model key in <code>config.json</code> in your config directory, as plain text with <code>chmod 0600</code> where the system supports it. No other service holds it.</li>
+</ul>
+<h2>Set it up</h2>
+<pre><code class="language-sh">npm install -g co-maintainer
+co-maintainer set --ai=openrouter --ai-key=... \
+  --low-model=&lt;model&gt; --high-model=&lt;model&gt;
+co-maintainer serve --port=5000
+</code></pre>
+<p>Swap <code>openrouter</code> for <code>openai</code>, <code>anthropic</code>, <code>opencode-zen</code> or <code>opencode-go</code> if that is where your key is. <code>set</code> checks the key and the model with the provider before it saves them and refuses a bad one. For OpenCode the check covers the model only.</p>
+<p>Then open the dashboard and set a public webhook address under Settings, GitHub. Press Create GitHub App. GitHub shows the permissions and asks you to confirm, and <code>serve</code> writes the App ID, private key and webhook secret into <code>config.json</code>. Creating the App does not install it, so install it on your organization or account in GitHub and choose the repositories. The <a href="../docs/github-app.html">GitHub App guide</a> lists every permission and why it is asked for. It requests no <code>administration</code>, <code>actions</code> or <code>packages</code> access.</p>
+<p>After that, add the repository in the dashboard with Add and start init, which learns the repository, and turn on auto-review in its Settings. A review then starts when a pull request opens or changes.</p>
+<h2>What the key pays for</h2>
+<p>Only calls to the provider you chose are billed: <code>init</code> builds the knowledge from your repository, <a href="../docs/sync.html"><code>sync</code></a> updates it, and each review uses the model. <a href="../docs/probe.html"><code>probe</code></a> calls no model and prints what <code>init</code> will cost before you spend anything. The <a href="../docs/cost.html">cost page</a> explains how a review is priced. When a provider publishes no price list the dashboard shows the cost as unknown, never as <code>$0.00</code>.</p>
+<h2>Limits</h2>
+<ul>
+<li>The webhook address must be reachable from GitHub. The dashboard refuses to create the App until it looks reachable.</li>
+<li>You run the server. That means updates, backups of <code>app.db</code> and a machine that stays on. Linux is the recommended platform.</li>
+<li>The key sits in a file on that server in plain text, so keep the host and its backups private.</li>
+<li>Your provider still receives the diff and the pull request text. If that is the part you want to avoid, read <a href="../blog/ai-code-review-without-sending-code-to-a-vendor.html">AI code review without sending code to a vendor</a>.</li>
+</ul>
+<p>For the server side in more detail, see <a href="../blog/self-hosted-ai-code-review.html">self-hosted AI code review for GitHub</a>. Every step with its flags is in the <a href="../docs/getting-started.html?utm_source=blog&amp;utm_medium=post&amp;utm_campaign=github-app-own-key" data-umami-event="blog-to-install">getting started guide</a>.</p>
+</div></article>
+</main>
+<footer>
+  <div class="w">
+    <svg class="bird ink" width="22" height="22"><use href="#mark"/></svg>
+    <span>Made by <a href="https://muratkirazkaya.com" target="_blank" rel="noopener">Murat Kirazkaya</a></span>
+    <nav><a href="../vs/coderabbit.html">vs CodeRabbit</a><a href="../privacy.html">Privacy</a><a href="../trust.html">Trust</a><a href="https://github.com/GroophyLifefor/co-maintainer/blob/main/LICENSE">MIT License</a></nav>
+  </div>
+</footer>
+<script>
+  const bar = document.querySelector(".top")
+  const mark = () => bar.classList.toggle("scrolled", window.scrollY > 4)
+  addEventListener("scroll", mark, { passive: true })
+  mark()
+</script>
+</body>
+</html>
