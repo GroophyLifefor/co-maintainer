@@ -604,8 +604,12 @@ function cliChecks(sim: Sim): CheckResult[] {
     (json?.companions as Json[] | undefined) ?? [];
   const clientOf = (json: Json | undefined) =>
     entries(json).filter((item) => item.repo === CLIENT);
-  const withReads = githubReads(sim, STEP.cliWith).filter((line) =>
-    line.startsWith(`repos/${CLIENT}/pulls`),
+  // The one-pull-request lookup of a `--with` branch's base is not a read of
+  // the companion pull request.
+  const withReads = githubReads(sim, STEP.cliWith).filter(
+    (line) =>
+      line.startsWith(`repos/${CLIENT}/pulls`) &&
+      !line.includes("per_page=1&head="),
   );
   const prompt = firstPrompts(sim, STEP.cliBody)[0] ?? "";
   return [
