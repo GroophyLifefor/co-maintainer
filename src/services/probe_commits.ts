@@ -36,13 +36,21 @@ async function historyTotal(
       } | null;
     }>(
       client,
-      `query($owner: String!, $name: String!, $ref: String!) {
-        repository(owner: $owner, name: $name) {
-          ref(qualifiedName: $ref) {
-            target { ... on Commit { history { totalCount } } }
+      `
+        query ($owner: String!, $name: String!, $ref: String!) {
+          repository(owner: $owner, name: $name) {
+            ref(qualifiedName: $ref) {
+              target {
+                ... on Commit {
+                  history {
+                    totalCount
+                  }
+                }
+              }
+            }
           }
         }
-      }`,
+      `,
       { owner, name, ref: `refs/heads/${branch}` },
     );
     if (data.repository?.ref === null) return 0;
