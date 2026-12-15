@@ -176,6 +176,10 @@ present).</p>
 <td>What the change is for, from a file or <code>-</code> for standard input. Context only, read into the <code>PULL REQUEST</code> block, see <a href="review.html#intent">Intent</a></td>
 </tr>
 <tr>
+<td><code>--exclude=GLOB</code></td>
+<td>Leave files whose path matches out of the diff the model reads, see <a href="local-review.html"><code>--exclude</code></a>. Repeat it for each glob</td>
+</tr>
+<tr>
 <td><code>--with=PATH[@BRANCH]</code></td>
 <td>Read a local checkout&#39;s changes as context, up to 5. The repository&#39;s <code>companions</code> setting adds <a href="companions.html#companion-pull-requests">companion pull requests</a>, and <code>--with</code> wins for a repository given both ways</td>
 </tr>

@@ -134,6 +134,10 @@ export type RepoConfig = {
   /** A regular expression over changed file paths. A review drops matching
    * files before any diff or summary is built. Unset or blank means none. */
   reviewExclude?: string;
+  /** Path globs (`**` + `/drizzle/meta/*.json`) a review leaves out of the
+   * diff, like `reviewExclude` but without regex. `review --exclude` adds to
+   * them for one run. Unset or empty means none. */
+  reviewExcludeGlobs?: string[];
   /** Which diagram language this repository's reviews use. Unset means
    * `mermaid`. `set --repo` writes it, so App reviews can use it too. */
   diagramRuntime?: "mermaid" | "plantuml" | "plantuml-server";

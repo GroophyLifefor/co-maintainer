@@ -68,7 +68,12 @@ import {
   type Coverage,
   type CoverageWarning,
 } from "../review/coverage.ts";
-import { applyExclude, excludedPromptNote } from "./exclude.ts";
+import {
+  applyExclude,
+  excludedPromptNote,
+  excludeGlobsFor,
+  excludeLabel,
+} from "./exclude.ts";
 import { readConfig } from "../config.ts";
 import { FakeAiProvider } from "../ai/fake.ts";
 import { getEnv } from "../util/runtime.ts";
@@ -643,14 +648,20 @@ async function pullRequestReview(
         `repos/${options.repo}/pulls/${number}/files`,
       )));
   const excludePattern = readConfig().repos?.[options.repo]?.reviewExclude;
+  const excludeGlobs = excludeGlobsFor(
+    readConfig().repos?.[options.repo]?.reviewExcludeGlobs,
+    options.reviewExcludeGlobs,
+  );
+  const excludedBy = excludeLabel(excludePattern, excludeGlobs);
   const { kept: files, excluded } = applyExclude(
     withResent(listedFiles, extras?.resend),
     excludePattern,
     report,
+    excludeGlobs,
   );
   report(`diff files loaded · ${files.length} files`);
   if (excluded > 0) {
-    report(`excluded · ${excluded} files by the repository's exclude pattern`);
+    report(`excluded · ${excluded} files by the exclude pattern or --exclude`);
   }
   if (!guide) {
     throw notInitializedError(options.repo);
@@ -1010,8 +1021,8 @@ ${reviewText}`,
     mcpServers: reviewTools.mcp.servers,
     diffStats: diffStats(named.map(({ file }) => diffFileFromGithub(file))),
     ...(moved.findings.length ? { companionFindings: moved.findings } : {}),
-    ...(excluded > 0 && excludePattern
-      ? { excluded: { count: excluded, pattern: excludePattern } }
+    ...(excluded > 0 && excludedBy
+      ? { excluded: { count: excluded, pattern: excludedBy } }
       : {}),
   };
 }
@@ -1065,6 +1076,11 @@ async function workspaceReview(
   // The repository's exclude pattern applies here too, the same as on a pull
   // request: local, remote and push reviews all come through this path.
   const excludePattern = readConfig().repos?.[options.repo]?.reviewExclude;
+  const excludeGlobs = excludeGlobsFor(
+    readConfig().repos?.[options.repo]?.reviewExcludeGlobs,
+    options.reviewExcludeGlobs,
+  );
+  const excludedBy = excludeLabel(excludePattern, excludeGlobs);
   const exclusion = applyExclude(
     revision.files
       .map((file) => diffFileFromRevision(file, revision.producer))
@@ -1075,11 +1091,12 @@ async function workspaceReview(
       })),
     excludePattern,
     report,
+    excludeGlobs,
   );
   const excluded = exclusion.excluded;
   const files = exclusion.kept.map(({ file }) => file);
   if (excluded > 0) {
-    report(`excluded · ${excluded} files by the repository's exclude pattern`);
+    report(`excluded · ${excluded} files by the exclude pattern or --exclude`);
   }
   const unchanged = new Set(extras?.unchangedPaths ?? []);
   const ownFiles = files.filter(({ path }) => !unchanged.has(path));
@@ -1249,8 +1266,8 @@ ${reviewText}`,
     mcpServers: reviewTools.mcp.servers,
     diffStats: diffStats(files),
     ...(moved.findings.length ? { companionFindings: moved.findings } : {}),
-    ...(excluded > 0 && excludePattern
-      ? { excluded: { count: excluded, pattern: excludePattern } }
+    ...(excluded > 0 && excludedBy
+      ? { excluded: { count: excluded, pattern: excludedBy } }
       : {}),
   };
 }

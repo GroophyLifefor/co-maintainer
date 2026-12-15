@@ -194,6 +194,7 @@ export async function runLocalReview(
       );
       options.reviewSystemPromptAdd = promptFlags.add;
       options.reviewSystemPromptOverride = promptFlags.override;
+      options.reviewExcludeGlobs = cli.exclude;
       const intentLoad = await loadIntentFlag(
         cli.intentFile,
         reviewSystemPromptLimitFor(repo),

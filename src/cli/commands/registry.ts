@@ -711,6 +711,17 @@ export const COMMANDS: CommandSpec[] = [
         ],
       },
       {
+        title: "Excluding files",
+        flags: [
+          {
+            name: "exclude",
+            value: "GLOB",
+            description:
+              "Leave changed files whose repo-relative path matches the glob out of the diff before the model reads it, such as a generated migration snapshot (--exclude='**/drizzle/meta/*.json'). Repeat it for each glob. * stays in one directory, ** crosses directories, no braces. Adds to the repository's saved globs (set --repo --review-exclude-glob). Works in local, PR and remote review.",
+          },
+        ],
+      },
+      {
         title: "Diagrams",
         flags: [
           {
@@ -1185,6 +1196,12 @@ export const COMMANDS: CommandSpec[] = [
             value: "owner/repo,...",
             description:
               "Repositories whose pull requests a review of this one may read as companions, up to 5. A Companion: owner/repo#N line in the pull request body names one, otherwise an open pull request with the same branch name is used. Needs --repo.",
+          },
+          {
+            name: "review-exclude-glob",
+            value: "GLOB,...",
+            description:
+              "Path globs a review of this repository leaves out of the diff, in every review: CLI, App, remote and push. Same syntax as review --exclude, separated by commas. A blank value clears it. Needs --repo.",
           },
           {
             name: "review-blocking",

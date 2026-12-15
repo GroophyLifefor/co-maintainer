@@ -55,6 +55,7 @@ Same as [local review](local-review.md) for diff and output flags:
 | `--allow-tool-install` | Allow codegraph install without a prompt |
 | `--fresh` | No carry-over from a prior remote run |
 | `--intent-file=PATH` | What the change is for, from a file or `-` for standard input. Context only, see [The intent file](#the-intent-file). Not with `--range` |
+| `--exclude=GLOB` | Leave files whose path matches out of the submission, so they never leave the machine, see [`--exclude`](local-review.md). Repeat it for each glob |
 | `--with=PATH[@BRANCH]` | Send another checkout's changes as context, up to 5, see [Companions](companions.md#remote-review). Not with `--range` |
 | `--to-branch=<name>` | Diff base branch |
 | `--branch=<name>` | Branch when HEAD is detached |

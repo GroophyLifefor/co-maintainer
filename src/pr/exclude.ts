@@ -3,6 +3,8 @@
  * get a diff section, a summary or a place in the prompt. Only reviews use
  * it, init and sync still read every file. */
 
+import { globToRegExp } from "./glob.ts";
+
 /** Why a pattern cannot be saved, or undefined when it can. Blank is valid
  * and means no pattern. */
 export function excludePatternError(pattern: string): string | undefined {
@@ -19,7 +21,7 @@ export function excludePatternError(pattern: string): string | undefined {
 
 export type ExcludeResult<T> = {
   kept: T[];
-  /** How many files the pattern removed. */
+  /** How many files the pattern or a glob removed. */
   excluded: number;
 };
 
@@ -30,20 +32,25 @@ export function applyExclude<T extends Record<string, unknown>>(
   files: T[],
   pattern: string | undefined,
   warn: (message: string) => void = () => {},
+  globs: string[] = [],
 ): ExcludeResult<T> {
-  if (!pattern || pattern.trim() === "") return { kept: files, excluded: 0 };
-  let regex: RegExp;
-  try {
-    regex = new RegExp(pattern);
-  } catch {
-    warn(`exclude pattern ignored · not a valid regular expression`);
-    return { kept: files, excluded: 0 };
+  let regex: RegExp | undefined;
+  if (pattern && pattern.trim() !== "") {
+    try {
+      regex = new RegExp(pattern);
+    } catch {
+      warn(`exclude pattern ignored · not a valid regular expression`);
+    }
   }
+  const globRegexes = globs.map((glob) => globToRegExp(glob));
+  if (!regex && globRegexes.length === 0) return { kept: files, excluded: 0 };
+  const hit = (path: string) =>
+    (regex?.test(path) ?? false) || globRegexes.some((g) => g.test(path));
   const kept = files.filter((file) => {
     const path = String(file.filename ?? "");
     const previous =
       typeof file.previous_filename === "string" ? file.previous_filename : "";
-    return !(regex.test(path) || (previous !== "" && regex.test(previous)));
+    return !(hit(path) || (previous !== "" && hit(previous)));
   });
   return { kept, excluded: files.length - kept.length };
 }
@@ -54,4 +61,22 @@ export function excludedPromptNote(excluded: number): string {
   if (excluded === 0) return "";
   const files = excluded === 1 ? "1 changed file" : `${excluded} changed files`;
   return `\n\nEXCLUDED BY THE REPOSITORY: ${files} matched this repository's review exclude pattern and are not shown. They were left out on purpose. Do not raise findings about them.`;
+}
+
+/** Every glob a review applies: the repository's saved list, then this run's
+ * `--exclude` values, without repeats. */
+export function excludeGlobsFor(
+  saved: string[] | undefined,
+  run: string[] | undefined,
+): string[] {
+  return [...new Set([...(saved ?? []), ...(run ?? [])])];
+}
+
+/** What the Metadata block names as the reason, the regex and the globs
+ * together. Empty when neither is set. */
+export function excludeLabel(
+  pattern: string | undefined,
+  globs: string[],
+): string {
+  return [pattern?.trim() ? pattern : "", ...globs].filter(Boolean).join(", ");
 }
