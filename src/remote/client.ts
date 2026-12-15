@@ -621,9 +621,11 @@ export async function runRemoteReview(
               });
             } else {
               const resultGuide = payload.result.guide as
-                { builtAt?: string | null } | undefined;
+                | { builtAt?: string | null }
+                | undefined;
               const resultCodegraph = payload.result.codegraph as
-                { state?: "used" | "disabled" | "unavailable" } | undefined;
+                | { state?: "used" | "disabled" | "unavailable" }
+                | undefined;
               console.log(
                 "\n" +
                   formatHumanReview({
