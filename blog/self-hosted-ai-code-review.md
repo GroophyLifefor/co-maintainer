@@ -5,7 +5,7 @@ description: How do you run an AI pull request reviewer on your own server? Inst
 date: 2026-12-02
 ---
 
-"Self-hosted" gets used for two different things. Some tools let you host the web app and still send your diffs to their servers. Others run the whole review on a machine you control, and the only outside call is to the model provider you picked. This page is about the second kind, using co-maintainer, an open source (MIT) reviewer for GitHub.
+To run an AI pull request reviewer on your own server, install co-maintainer, run `probe` to see the cost, then run `init` and your first review. The whole review runs on a machine you control. It reads your repository through GitHub and sends review content only to the model provider you picked. Some tools called "self-hosted" host the web app but still send your diffs to their servers, so this page is about the kind where your code goes nowhere except GitHub, where it already lives, and that model call. co-maintainer is an open source (MIT) reviewer for GitHub.
 
 ## What runs where
 
@@ -31,7 +31,10 @@ co-maintainer probe owner/repo
 ## Learn the repository, then review
 
 ```sh
-co-maintainer init owner/repo --include-codebase --include-pull-requests --max-pr-months=12 --max-commits=500
+co-maintainer init owner/repo \
+  --include-codebase \
+  --include-pull-requests \
+  --max-pr-months=12 --max-commits=500
 co-maintainer review
 ```
 
@@ -47,4 +50,4 @@ Once the CLI works on one machine, the team setup is: create a GitHub App (the d
 - `init` is the one step that costs money, and the amount depends on how much history you allow.
 - The review quality depends on the model you pick. You choose the model, and a cheap one will review differently from a strong one.
 
-Every step with its flags is in the [getting started guide](https://co-maintainer.com/docs/getting-started.html?utm_source=blog&utm_medium=post&utm_campaign=self-hosted-install).
+Every step with its flags is in the [getting started guide](https://co-maintainer.com/docs/getting-started.html?utm_source=blog&utm_medium=post&utm_campaign=self-hosted-install). To see how it learns from past reviews, read [AI code review that learns from past PRs](https://co-maintainer.com/blog/ai-code-review-learns-from-past-pr-reviews.html).
