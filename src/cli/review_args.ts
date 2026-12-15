@@ -9,6 +9,7 @@ import {
 } from "../review/system_prompt.ts";
 import { type IntentLoad, loadIntentFlag } from "./review_intent.ts";
 import { withFlagValues } from "./review_with.ts";
+import { globError } from "../pr/glob.ts";
 import type { Options } from "../types.ts";
 
 export type ReviewMode = "local" | "remote" | "pr";
@@ -45,6 +46,9 @@ type ReviewFlags = {
   /** `--with=PATH[@BRANCH]`, each given: companion checkouts read as
    * context. */
   with?: string[];
+  /** `--exclude=GLOB`, each given: repo-relative paths left out of the diff
+   * for this run. */
+  exclude?: string[];
   /** `--range=<before>..<after>`: review a push instead of the working tree
    * (commit watch). Only with `--remote`. */
   range?: { before: string; after: string };
@@ -82,6 +86,20 @@ function parseTimeout(value: string | undefined): number | undefined {
     die("--timeout-minutes must be a number of minutes between 1 and 360");
   }
   return minutes;
+}
+
+/** Every `--exclude=GLOB`, checked. `die`s on one that cannot be used. */
+function excludeFlagValues(rest: string[]): string[] {
+  const globs: string[] = [];
+  for (const arg of rest) {
+    if (arg === "--exclude") die("--exclude needs a value: --exclude=GLOB");
+    if (!arg.startsWith("--exclude=")) continue;
+    const glob = arg.slice("--exclude=".length).trim();
+    const problem = globError(glob);
+    if (problem) die(`--exclude: ${problem}`);
+    globs.push(glob);
+  }
+  return globs;
 }
 
 function reviewFlags(rest: string[]): ReviewFlags {
@@ -130,6 +148,7 @@ function reviewFlags(rest: string[]): ReviewFlags {
     systemPromptOverrideFile: text("system-prompt-override-file"),
     intentFile: text("intent-file"),
     with: withFlagValues(rest),
+    exclude: excludeFlagValues(rest),
     range: parseRange(text("range")),
     timeoutMinutes: parseTimeout(text("timeout-minutes")),
     includeExtensionMarkdowns: rest.includes("--include-extension-markdowns"),
@@ -164,6 +183,7 @@ export function filterReviewConfigArgs(raw: string[]): string[] {
       arg.startsWith("--system-prompt-override-file=") ||
       arg.startsWith("--intent-file=") ||
       arg.startsWith("--with=") ||
+      arg.startsWith("--exclude=") ||
       arg.startsWith("--range=") ||
       arg.startsWith("--timeout-minutes=")
     ) {
@@ -232,6 +252,7 @@ const REMOTE_FLAGS = new Set([
   "system-prompt-override-file",
   "intent-file",
   "with",
+  "exclude",
   "disable-codegraph",
   "allow-tool-install",
   "include-extension-markdowns",
@@ -362,6 +383,7 @@ export async function parseReviewArgs(args: string[]): Promise<ReviewCliArgs> {
         reviewSystemPromptAdd: promptFlags.add,
         reviewSystemPromptOverride: promptFlags.override,
         reviewIntent: intentLoad.intent?.text,
+        reviewExcludeGlobs: flags.exclude,
       },
       intentLoad,
       ...flags,
