@@ -307,3 +307,141 @@ test("a companion is private unless GitHub says it is public, or the reviewed re
     "no client",
   );
 });
+
+/** A docs checkout with a long-lived `release` branch ahead of `main`, and
+ * `feature/x` made from it with one file of its own. */
+function releaseWorld() {
+  const w = world();
+  try {
+    return buildRelease(w);
+  } catch (error) {
+    w.done();
+    throw error;
+  }
+}
+
+function buildRelease(w: ReturnType<typeof world>) {
+  git(w.docs, ["switch", "-q", "-c", "release"]);
+  for (let i = 0; i < 3; i++) {
+    writeFileSync(join(w.docs, `old${i}.md`), `old ${i}\n`);
+  }
+  git(w.docs, ["add", "-A"]);
+  git(w.docs, ["commit", "-q", "-m", "release work"]);
+  git(w.docs, ["update-ref", "refs/remotes/origin/release", "HEAD"]);
+  git(w.docs, ["switch", "-q", "-c", "feature/x"]);
+  writeFileSync(join(w.docs, "own.md"), "own\n");
+  git(w.docs, ["add", "-A"]);
+  git(w.docs, ["commit", "-q", "-m", "own"]);
+  git(w.docs, ["switch", "-q", "main"]);
+  return w;
+}
+
+const paths = (c: Companion | undefined) =>
+  c!.files
+    .map((f) => f.path)
+    .sort()
+    .join(",");
+
+test("@BRANCH...BASE reads the branch against the base it targets", async () => {
+  const w = releaseWorld();
+  try {
+    must(
+      JSON.stringify(splitWithValue("../docs@feature/x...release", w.app)) ===
+        '{"path":"../docs","branch":"feature/x","base":"release"}',
+      "split",
+    );
+    const reviewed = { repo: "acme/app", root: w.app };
+    const [wide] = await loadCompanions(
+      ["../docs@feature/x"],
+      reviewed,
+      undefined,
+      w.app,
+    );
+    must(wide!.files.length === 4, "default base reads the release work too");
+    const [own] = await loadCompanions(
+      ["../docs@feature/x...release"],
+      reviewed,
+      undefined,
+      w.app,
+    );
+    must(paths(own) === "own.md", paths(own));
+  } finally {
+    w.done();
+  }
+});
+
+test("the open pull request's base is the base, and a failed lookup falls back", async () => {
+  const w = releaseWorld();
+  try {
+    const reviewed = { repo: "acme/app", root: w.app };
+    const urls: string[] = [];
+    const client = {
+      request: async <T>(url: string) => {
+        urls.push(url);
+        return [{ base: { ref: "release" } }] as unknown as T;
+      },
+    };
+    const [own] = await loadCompanions(
+      ["../docs@feature/x"],
+      reviewed,
+      undefined,
+      w.app,
+      client,
+    );
+    must(paths(own) === "own.md", paths(own));
+    must(urls[0]!.includes("repos/owner/docs/pulls"), urls[0]!);
+    must(urls[0]!.includes("head=owner%3Afeature%2Fx"), urls[0]!);
+    const none = { request: async <T>() => [] as unknown as T };
+    const [defaulted] = await loadCompanions(
+      ["../docs@feature/x"],
+      reviewed,
+      undefined,
+      w.app,
+      none,
+    );
+    must(defaulted!.files.length === 4, "no pull request, default base");
+    const broken = {
+      request: async <T>(): Promise<T> => {
+        throw new Error("down");
+      },
+    };
+    const [fallback] = await loadCompanions(
+      ["../docs@feature/x"],
+      reviewed,
+      undefined,
+      w.app,
+      broken,
+    );
+    must(fallback!.files.length === 4, "GitHub down, default base");
+  } finally {
+    w.done();
+  }
+});
+
+test("a remote branch may be given with its remote's name", async () => {
+  const w = releaseWorld();
+  try {
+    const asked: string[] = [];
+    const client = {
+      request: async <T>(url: string) => {
+        asked.push(url);
+        return [] as unknown as T;
+      },
+    };
+    const [docs] = await loadCompanions(
+      ["../docs@origin/release"],
+      { repo: "acme/app", root: w.app },
+      undefined,
+      w.app,
+      client,
+    );
+    must(docs!.branch === "origin/release", docs!.branch);
+    must(docs!.files.length === 3, "read");
+    must(
+      asked[0]!.includes("head=owner%3Arelease"),
+      `the pull request is looked up without the remote's name: ${asked[0]}`,
+    );
+  } finally {
+    w.done();
+  }
+});

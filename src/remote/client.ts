@@ -164,11 +164,18 @@ export async function runRemoteReview(
       cli.intentFile,
       reviewSystemPromptLimitFor(repo),
     );
+    const github = configGitHubClient();
     const companions = cli.with?.length
       ? await readCompanionVisibility(
-          await loadCompanions(cli.with, { repo, root }),
+          await loadCompanions(
+            cli.with,
+            { repo, root },
+            undefined,
+            undefined,
+            github,
+          ),
           repo,
-          configGitHubClient(),
+          github,
         )
       : [];
 
