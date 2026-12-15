@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`review --exclude=GLOB` leaves generated files out of the diff.** A migration snapshot that is most of a pull request no longer costs tokens or draws findings: `--exclude='**/drizzle/meta/*.json'` removes matching paths before the model reads the diff, in local, pull request and remote review. Repeat it for each glob. `set --repo --review-exclude-glob=GLOB,...` saves a list the App, `serve` and push reviews use too, and the Metadata block names what was left out.
+
 ## [0.7.49] - 2026-12-04
 
 ### Fixed

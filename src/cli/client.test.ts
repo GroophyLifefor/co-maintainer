@@ -755,6 +755,35 @@ test("review --remote sends the per-run system prompts in the submit body", asyn
   );
 });
 
+test("review --remote --exclude: a matching file is never submitted", async () => {
+  await withByokWorktreeReview(
+    { reviewArgs: ["--exclude=**/*.ts"] },
+    ({ code, stdout, stderr, remote }) => {
+      if (code !== 0) throw new Error(`exit ${code}\n${stdout}\n${stderr}`);
+      if (remote.requests.some((r) => r.path === "/api/remote/reviews")) {
+        throw new Error("the excluded file was submitted");
+      }
+      if (!stdout.includes("No changes to review.")) {
+        throw new Error(`stdout: ${stdout}`);
+      }
+    },
+  );
+});
+
+test("review --remote --exclude: a glob that matches nothing submits the file", async () => {
+  await withByokWorktreeReview(
+    { reviewArgs: ["--exclude=docs/**"] },
+    ({ code, stdout, stderr, remote }) => {
+      if (code !== 0) throw new Error(`exit ${code}\n${stdout}\n${stderr}`);
+      const body = remote.requests.find((r) => r.path === "/api/remote/reviews")
+        ?.body as { revision?: { files?: { path: string }[] } } | undefined;
+      if (body?.revision?.files?.[0]?.path !== "x.ts") {
+        throw new Error(`files: ${JSON.stringify(body?.revision?.files)}`);
+      }
+    },
+  );
+});
+
 test("a key in the environment is never sent unless --remote-byok asked for it", async () => {
   await withByokWorktreeReview(
     {

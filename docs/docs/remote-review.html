@@ -185,6 +185,10 @@ cd your/clone
 <td>What the change is for, from a file or <code>-</code> for standard input. Context only, see <a href="#the-intent-file">The intent file</a>. Not with <code>--range</code></td>
 </tr>
 <tr>
+<td><code>--exclude=GLOB</code></td>
+<td>Leave files whose path matches out of the submission, so they never leave the machine, see <a href="local-review.html"><code>--exclude</code></a>. Repeat it for each glob</td>
+</tr>
+<tr>
 <td><code>--with=PATH[@BRANCH]</code></td>
 <td>Send another checkout&#39;s changes as context, up to 5, see <a href="companions.html#remote-review">Companions</a>. Not with <code>--range</code></td>
 </tr>

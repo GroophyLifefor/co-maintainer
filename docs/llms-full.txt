@@ -1834,6 +1834,7 @@ co-maintainer review --to-branch=main --sync-before-review
 | `--fresh` | Ignore carry-over from the previous local review on this branch |
 | `--intent-file=PATH` | What the change is for, from a file or `-` for standard input. Context only, read into the `WORKSPACE` block, see [Intent](review.md#intent) |
 | `--with=PATH[@BRANCH]` | Read another checkout's changes as context, up to 5, see [Companions](companions.md) |
+| `--exclude=GLOB` | Leave files whose repo-relative path matches out of the diff before the model reads it, for example a generated migration snapshot: `--exclude='**/drizzle/meta/*.json'`. Repeat it for each glob. `*` stays in one directory, `**` crosses directories, braces are not supported. The repository's `set --repo --review-exclude-glob` list always applies |
 | `--diagram-runtime`, `--plantuml-server`, `--plantuml-output-format` | The diagram language of the review, see [Diagrams](review.md#diagrams) |
 | `--to-branch=<name>` | Base branch for the diff (default: remote default branch) |
 | `--branch=<name>` | Branch name when HEAD is detached |
@@ -1964,6 +1965,7 @@ Same as [local review](local-review.md) for diff and output flags:
 | `--allow-tool-install` | Allow codegraph install without a prompt |
 | `--fresh` | No carry-over from a prior remote run |
 | `--intent-file=PATH` | What the change is for, from a file or `-` for standard input. Context only, see [The intent file](#the-intent-file). Not with `--range` |
+| `--exclude=GLOB` | Leave files whose path matches out of the submission, so they never leave the machine, see [`--exclude`](local-review.md). Repeat it for each glob |
 | `--with=PATH[@BRANCH]` | Send another checkout's changes as context, up to 5, see [Companions](companions.md#remote-review). Not with `--range` |
 | `--to-branch=<name>` | Diff base branch |
 | `--branch=<name>` | Branch when HEAD is detached |
@@ -2778,6 +2780,7 @@ co-maintainer review owner/repo 123 --disable-codegraph --debug
 | `--allow-tool-install` | Install pinned codegraph without a prompt |
 | `--improve-matrix=N` | Scales review depth (see CLI help) |
 | `--intent-file=PATH` | What the change is for, from a file or `-` for standard input. Context only, read into the `PULL REQUEST` block, see [Intent](review.md#intent) |
+| `--exclude=GLOB` | Leave files whose path matches out of the diff the model reads, see [`--exclude`](local-review.md). Repeat it for each glob |
 | `--with=PATH[@BRANCH]` | Read a local checkout's changes as context, up to 5. The repository's `companions` setting adds [companion pull requests](companions.md#companion-pull-requests), and `--with` wins for a repository given both ways |
 | `--diagram-runtime`, `--plantuml-server`, `--plantuml-output-format` | The diagram language of the review, see [Diagrams](review.md#diagrams) |
 | `--include-extension-markdowns` | With `--json`, keep each extension's Markdown, which is empty otherwise |
@@ -4900,6 +4903,12 @@ co-maintainer review [options]
 |---|---|---|
 | `--with=PATH[@BRANCH]` |  | Read the changes of another checkout as context, such as the docs or a client of this code. Without @BRANCH its current branch and working tree, with @BRANCH that branch against its default branch, without a checkout. Repeat it for each companion, up to 5. Not with --range. |
 
+### Excluding files
+
+| Flag | Default | Description |
+|---|---|---|
+| `--exclude=GLOB` |  | Leave changed files whose repo-relative path matches the glob out of the diff before the model reads it, such as a generated migration snapshot (--exclude='**/drizzle/meta/*.json'). Repeat it for each glob. * stays in one directory, ** crosses directories, no braces. Adds to the repository's saved globs (set --repo --review-exclude-glob). Works in local, PR and remote review. |
+
 ### Diagrams
 
 | Flag | Default | Description |
@@ -5111,6 +5120,7 @@ co-maintainer set [options]
 | `--mcp-allow-forks=true\|false` | false | Offer MCP tools in serve reviews of pull requests from forks. Needs --repo. |
 | `--guide-full-every=N` | 10 | Every N-th sync whose input changed rewrites the review guide in full, the others edit it. 1 always rewrites, 0 never after init. Needs --repo. |
 | `--companions=owner/repo,...` |  | Repositories whose pull requests a review of this one may read as companions, up to 5. A Companion: owner/repo#N line in the pull request body names one, otherwise an open pull request with the same branch name is used. Needs --repo. |
+| `--review-exclude-glob=GLOB,...` |  | Path globs a review of this repository leaves out of the diff, in every review: CLI, App, remote and push. Same syntax as review --exclude, separated by commas. A blank value clears it. Needs --repo. |
 | `--review-blocking=model\|severity` | model | How a review decides a blocking finding. With --repo, for that repository. |
 | `--review-event=auto\|comment\|auto-forks` | auto | How the App posts a review: approve or request changes (on pull requests from forks it only comments), or comment only. auto-forks approves or requests changes on forks too. With --repo, for that repository. |
 | `--ai-timeout-minutes=N` | 15 | How long one AI request may wait for the provider before it fails, in minutes. |
@@ -5536,7 +5546,8 @@ value that comes from the fallback.
 
 `set --repo` also takes `--ai`, `--low-model`, `--auth`, `--review-blocking`,
 `--review-exclude` (a pattern of changed files every review leaves out: pull
-request, local, remote and push) and `--only-request-changed-pr=true|false`. Every review
+request, local, remote and push), `--review-exclude-glob=GLOB,...` (the same with
+path globs, see [`--exclude`](local-review.md)) and `--only-request-changed-pr=true|false`. Every review
 and every sync of the repository uses them: CLI, App, remote and push.
 
 [`clear owner/repo`](caching.md#clearing) deletes this entry, so the repository

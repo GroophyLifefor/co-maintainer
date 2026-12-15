@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { parseReviewArgs } from "./review_args.ts";
 import { setCliInteractive } from "./args.ts";
 import { writeUserConfig } from "../config.ts";
@@ -357,4 +358,40 @@ test("parseReviewArgs: a per-run file over the repository's cap is refused", asy
     else setEnv("CM_CONFIG_PATH", previous);
     await remove(dir, { recursive: true });
   }
+});
+
+test("parseReviewArgs: --exclude is repeatable, reaches PR options and is not a parseArgs flag", async () => {
+  const parsed = await parseReviewArgs([
+    "owner/repo",
+    "42",
+    "--exclude=**/drizzle/meta/*.json",
+    "--exclude=dist/**",
+    "--token=test",
+    "--low-model=low/model",
+    "--high-model=test/model",
+  ]);
+  if (parsed.mode !== "pr") throw new Error("expected pr mode");
+  assert.deepEqual(parsed.options.reviewExcludeGlobs, [
+    "**/drizzle/meta/*.json",
+    "dist/**",
+  ]);
+  assert.deepEqual(parsed.exclude, ["**/drizzle/meta/*.json", "dist/**"]);
+});
+
+test("parseReviewArgs: --exclude is read for local and remote review", async () => {
+  const local = await parseReviewArgs(["--exclude=a/*.json"]);
+  assert.deepEqual(local.exclude, ["a/*.json"]);
+  const remote = await parseReviewArgs(["--remote", "--exclude=a/*.json"]);
+  assert.deepEqual(remote.exclude, ["a/*.json"]);
+});
+
+test("parseReviewArgs: an unusable --exclude is refused", async () => {
+  await assertFailsFast(
+    ["--exclude=src/{a,b}.ts"],
+    "--exclude: The glob src/{a,b}.ts uses { } or [ ], which are not supported. Pass one --exclude per pattern.",
+  );
+  await assertFailsFast(
+    ["--exclude"],
+    "--exclude needs a value: --exclude=GLOB",
+  );
 });

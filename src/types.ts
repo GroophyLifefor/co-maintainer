@@ -95,6 +95,10 @@ export type Options = {
   /** What a pull request review is for (`review --intent-file`), added to the
    * PULL REQUEST block of the prompt as context, never as a rule. */
   reviewIntent?: string;
+  /** `review --exclude=GLOB`, each given: changed files whose repo-relative
+   * path matches are left out of the diff for this run, added to the
+   * repository's saved `reviewExcludeGlobs`. */
+  reviewExcludeGlobs?: string[];
   /** The diagram language a review asks for (`review --diagram-runtime`, or
    * the repository's `diagramRuntime`). Unset means `mermaid`. */
   diagramRuntime?: "mermaid" | "plantuml" | "plantuml-server";

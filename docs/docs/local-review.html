@@ -174,6 +174,10 @@ base branch. AI and guides run on <strong>your machine</strong>, with the
 <td>Read another checkout&#39;s changes as context, up to 5, see <a href="companions.html">Companions</a></td>
 </tr>
 <tr>
+<td><code>--exclude=GLOB</code></td>
+<td>Leave files whose repo-relative path matches out of the diff before the model reads it, for example a generated migration snapshot: <code>--exclude=&#39;**/drizzle/meta/*.json&#39;</code>. Repeat it for each glob. <code>*</code> stays in one directory, <code>**</code> crosses directories, braces are not supported. The repository&#39;s <code>set --repo --review-exclude-glob</code> list always applies</td>
+</tr>
+<tr>
 <td><code>--diagram-runtime</code>, <code>--plantuml-server</code>, <code>--plantuml-output-format</code></td>
 <td>The diagram language of the review, see <a href="review.html#diagrams">Diagrams</a></td>
 </tr>

@@ -257,6 +257,12 @@ co-maintainer review [options]
 |---|---|---|
 | `--with=PATH[@BRANCH]` |  | Read the changes of another checkout as context, such as the docs or a client of this code. Without @BRANCH its current branch and working tree, with @BRANCH that branch against its default branch, without a checkout. Repeat it for each companion, up to 5. Not with --range. |
 
+### Excluding files
+
+| Flag | Default | Description |
+|---|---|---|
+| `--exclude=GLOB` |  | Leave changed files whose repo-relative path matches the glob out of the diff before the model reads it, such as a generated migration snapshot (--exclude='**/drizzle/meta/*.json'). Repeat it for each glob. * stays in one directory, ** crosses directories, no braces. Adds to the repository's saved globs (set --repo --review-exclude-glob). Works in local, PR and remote review. |
+
 ### Diagrams
 
 | Flag | Default | Description |
@@ -468,6 +474,7 @@ co-maintainer set [options]
 | `--mcp-allow-forks=true\|false` | false | Offer MCP tools in serve reviews of pull requests from forks. Needs --repo. |
 | `--guide-full-every=N` | 10 | Every N-th sync whose input changed rewrites the review guide in full, the others edit it. 1 always rewrites, 0 never after init. Needs --repo. |
 | `--companions=owner/repo,...` |  | Repositories whose pull requests a review of this one may read as companions, up to 5. A Companion: owner/repo#N line in the pull request body names one, otherwise an open pull request with the same branch name is used. Needs --repo. |
+| `--review-exclude-glob=GLOB,...` |  | Path globs a review of this repository leaves out of the diff, in every review: CLI, App, remote and push. Same syntax as review --exclude, separated by commas. A blank value clears it. Needs --repo. |
 | `--review-blocking=model\|severity` | model | How a review decides a blocking finding. With --repo, for that repository. |
 | `--review-event=auto\|comment\|auto-forks` | auto | How the App posts a review: approve or request changes (on pull requests from forks it only comments), or comment only. auto-forks approves or requests changes on forks too. With --repo, for that repository. |
 | `--ai-timeout-minutes=N` | 15 | How long one AI request may wait for the provider before it fails, in minutes. |

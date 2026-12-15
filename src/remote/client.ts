@@ -53,6 +53,7 @@ import {
 } from "../tools/search_non_code.ts";
 import { toolUsageFromJson } from "../ai/tool_gate.ts";
 import { runCommand } from "../pr/checkout.ts";
+import { applyExclude, excludeGlobsFor } from "../pr/exclude.ts";
 import {
   assertGitQuiet,
   currentBranch,
@@ -204,6 +205,30 @@ export async function runRemoteReview(
       base.label,
       runCommand,
     );
+    // The server cannot see this run's `--exclude`, so the files go out of the
+    // submission here and never leave the machine.
+    const excludeGlobs = excludeGlobsFor(
+      config.repos?.[repo]?.reviewExcludeGlobs,
+      cli.exclude,
+    );
+    const exclusion = applyExclude(
+      built.revision.files.map((file) => ({
+        filename: file.path,
+        previous_filename: file.previousPath ?? undefined,
+        file,
+      })),
+      undefined,
+      () => {},
+      excludeGlobs,
+    );
+    if (exclusion.excluded > 0) {
+      built.revision.files = exclusion.kept.map(({ file }) => file);
+      if (!cli.json) {
+        console.log(
+          `Excluded: ${exclusion.excluded} ${exclusion.excluded === 1 ? "file" : "files"} by ${excludeGlobs.join(", ")}`,
+        );
+      }
+    }
     if (built.revision.files.length === 0) {
       if (cli.json) {
         console.log(
