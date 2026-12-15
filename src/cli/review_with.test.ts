@@ -312,6 +312,15 @@ test("a companion is private unless GitHub says it is public, or the reviewed re
  * `feature/x` made from it with one file of its own. */
 function releaseWorld() {
   const w = world();
+  try {
+    return buildRelease(w);
+  } catch (error) {
+    w.done();
+    throw error;
+  }
+}
+
+function buildRelease(w: ReturnType<typeof world>) {
   git(w.docs, ["switch", "-q", "-c", "release"]);
   for (let i = 0; i < 3; i++) {
     writeFileSync(join(w.docs, `old${i}.md`), `old ${i}\n`);
@@ -412,14 +421,26 @@ test("the open pull request's base is the base, and a failed lookup falls back",
 test("a remote branch may be given with its remote's name", async () => {
   const w = releaseWorld();
   try {
+    const asked: string[] = [];
+    const client = {
+      request: async <T>(url: string) => {
+        asked.push(url);
+        return [] as unknown as T;
+      },
+    };
     const [docs] = await loadCompanions(
       ["../docs@origin/release"],
       { repo: "acme/app", root: w.app },
       undefined,
       w.app,
+      client,
     );
     must(docs!.branch === "origin/release", docs!.branch);
     must(docs!.files.length === 3, "read");
+    must(
+      asked[0]!.includes("head=owner%3Arelease"),
+      `the pull request is looked up without the remote's name: ${asked[0]}`,
+    );
   } finally {
     w.done();
   }

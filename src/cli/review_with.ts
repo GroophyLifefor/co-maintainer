@@ -84,6 +84,13 @@ async function remoteName(root: string, run: Run): Promise<string> {
   );
 }
 
+/** `origin/feature/x` names the remote branch `feature/x`. */
+function bareBranch(branch: string, remote: string): string {
+  return branch.startsWith(`${remote}/`)
+    ? branch.slice(remote.length + 1)
+    : branch;
+}
+
 /** The commit `branch` points at, a local branch first, then the remote's. */
 async function branchCommit(
   root: string,
@@ -91,10 +98,7 @@ async function branchCommit(
   branch: string,
   run: Run,
 ): Promise<string | undefined> {
-  // `origin/feature/x` names the remote branch `feature/x`.
-  const bare = branch.startsWith(`${remote}/`)
-    ? branch.slice(remote.length + 1)
-    : branch;
+  const bare = bareBranch(branch, remote);
   for (const ref of [
     `refs/heads/${branch}`,
     `refs/remotes/${remote}/${bare}`,
@@ -213,7 +217,9 @@ export async function loadCompanions(
       if (!commit) die(`--with: no branch ${branch} in ${repo}`);
       // The base the change targets: the flag's, then the open pull
       // request's, then the default branch.
-      const target = given ?? (await pullRequestBase(client, repo, branch));
+      const target =
+        given ??
+        (await pullRequestBase(client, repo, bareBranch(branch, remote)));
       const base = await named(path, () =>
         resolveBaseRef(root, remote, target, run),
       );
