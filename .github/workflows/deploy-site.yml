@@ -69,6 +69,10 @@ jobs:
             --output /dev/null --write-out '%{http_code} %{url_effective}\n' \
             "${URL}/index.html"
 
+      # build_docs.ts, which indexnow.ts imports, needs the npm packages.
+      - name: Install dependencies
+        run: npm ci
+
       # Waits until the public address serves the changed pages, then reports
       # them. A manual run has no commit before it and reports every page.
       - name: Tell IndexNow what changed
