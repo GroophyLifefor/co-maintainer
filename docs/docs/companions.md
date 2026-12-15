@@ -26,15 +26,22 @@ co-maintainer review --remote --with=../vscode-ext@feature/session-api
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `--with=PATH[@BRANCH]` | none | A companion checkout. Repeat it for each companion, up to 5 |
+| `--with=PATH[@BRANCH[...BASE]]` | none | A companion checkout. Repeat it for each companion, up to 5 |
 
 - **Without `@BRANCH`** the companion's current branch and working tree are
   read, the same way local review reads its own checkout: committed, staged,
   unstaged and untracked changes against the merge base with its default
   branch.
 - **With `@BRANCH`** that branch is diffed against its merge base with the
-  companion's default branch. The checkout is never switched, and its working
-  tree is not read. A local branch is tried first, then the remote's.
+  base its change targets. That is the `BASE` of `@BRANCH...BASE` when given,
+  else the base of the branch's open pull request in the companion repository,
+  else the companion's default branch. Name `BASE` when the change targets a
+  long-lived branch and the pull request cannot be read. The checkout is never
+  switched, and its working tree is not read. A local branch is tried first,
+  then the remote's. `origin/feature/x` is the same as `feature/x`.
+- **A companion with more files than a block lists** (200) is printed as
+  `(595 files, only the first 200 listed, read against a base that may be too
+  wide)`.
 - **The repository name** comes from the companion's git remote, `upstream`
   first, then `origin`. Only GitHub remotes work, as in local review.
 - **A folder with `@` in its name** works: a value that names a folder is a

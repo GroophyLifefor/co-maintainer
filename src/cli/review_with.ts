@@ -1,8 +1,9 @@
 /** `review --with=PATH[@BRANCH]` (issue 81): a companion checkout, read as
  * context. Without `@BRANCH` the companion's current branch and working tree
  * are read, the way local review reads its own checkout. With `@BRANCH` that
- * branch is diffed against its merge base with the companion's default
- * branch, and the checkout is never switched. */
+ * branch is diffed against its merge base with the base its change targets
+ * (`@BRANCH...BASE`, else the base of its open pull request, else the
+ * companion's default branch), and the checkout is never switched. */
 import { resolve } from "node:path";
 import { die } from "./error.ts";
 import { CliError } from "./error.ts";
@@ -56,12 +57,17 @@ function isDirectory(path: string): boolean {
 export function splitWithValue(
   value: string,
   cwd = process.cwd(),
-): { path: string; branch?: string } {
+): { path: string; branch?: string; base?: string } {
   const at = value.lastIndexOf("@");
   if (at <= 0 || at === value.length - 1 || isDirectory(resolve(cwd, value))) {
     return { path: value };
   }
-  return { path: value.slice(0, at), branch: value.slice(at + 1) };
+  const path = value.slice(0, at);
+  const rest = value.slice(at + 1);
+  // `BRANCH...BASE`: git refuses `..` in a branch name, so the split is safe.
+  const dots = rest.indexOf("...");
+  if (dots <= 0 || dots === rest.length - 3) return { path, branch: rest };
+  return { path, branch: rest.slice(0, dots), base: rest.slice(dots + 3) };
 }
 
 /** The remote local review reads its base from: `upstream`, then `origin`,
@@ -85,9 +91,13 @@ async function branchCommit(
   branch: string,
   run: Run,
 ): Promise<string | undefined> {
+  // `origin/feature/x` names the remote branch `feature/x`.
+  const bare = branch.startsWith(`${remote}/`)
+    ? branch.slice(remote.length + 1)
+    : branch;
   for (const ref of [
     `refs/heads/${branch}`,
-    `refs/remotes/${remote}/${branch}`,
+    `refs/remotes/${remote}/${bare}`,
   ]) {
     const found = await run(
       "git",
@@ -97,6 +107,30 @@ async function branchCommit(
     if (found.code === 0 && found.stdout.trim()) return found.stdout.trim();
   }
   return undefined;
+}
+
+/** The base branch of the open pull request whose head is `branch` in
+ * `repo`, so a companion is read against the branch its change targets.
+ * `undefined` without a client, without a pull request, or when GitHub does
+ * not answer: the default branch is the fallback. */
+async function pullRequestBase(
+  client: Pick<GitHubClient, "request"> | undefined,
+  repo: string,
+  branch: string,
+): Promise<string | undefined> {
+  if (!client) return undefined;
+  const owner = repo.split("/")[0]!;
+  try {
+    const found = await client.request<Json[]>(
+      `repos/${repo}/pulls?state=open&per_page=1&head=${encodeURIComponent(`${owner}:${branch}`)}`,
+    );
+    const base = Array.isArray(found)
+      ? (found[0]?.base as Json | undefined)
+      : undefined;
+    return typeof base?.ref === "string" && base.ref ? base.ref : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The name of the branch a checkout is on, or its short commit when it is
@@ -145,11 +179,12 @@ export async function loadCompanions(
   reviewed: { repo: string; root?: string },
   run: Run = runCommand,
   cwd = process.cwd(),
+  client?: Pick<GitHubClient, "request">,
 ): Promise<LocalCompanion[]> {
   const out: LocalCompanion[] = [];
   const reviewedRoot = reviewed.root ? resolve(reviewed.root) : undefined;
   for (const value of values) {
-    const { path, branch } = splitWithValue(value, cwd);
+    const { path, branch, base: given } = splitWithValue(value, cwd);
     const dir = resolve(cwd, path);
     if (!isDirectory(dir)) die(`--with: ${path} is not a git repository`);
     let root: string;
@@ -176,8 +211,11 @@ export async function loadCompanions(
     if (branch !== undefined) {
       const commit = await branchCommit(root, remote, branch, run);
       if (!commit) die(`--with: no branch ${branch} in ${repo}`);
+      // The base the change targets: the flag's, then the open pull
+      // request's, then the default branch.
+      const target = given ?? (await pullRequestBase(client, repo, branch));
       const base = await named(path, () =>
-        resolveBaseRef(root, remote, undefined, run),
+        resolveBaseRef(root, remote, target, run),
       );
       const since = await mergeBaseOf(root, base.ref, commit, run);
       if (!since) {

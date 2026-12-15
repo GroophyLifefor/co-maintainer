@@ -168,4 +168,10 @@ test("the --json entries and the human line", () => {
     companionsLine([{ ...json[0]!, files: 1 }]).endsWith("(1 file)"),
     "one file",
   );
+  must(
+    companionsLine([{ ...json[0]!, files: 595 }]).includes(
+      "(595 files, only the first 200 listed, read against a base that may be too wide)",
+    ),
+    "a count past the listed files says so",
+  );
 });

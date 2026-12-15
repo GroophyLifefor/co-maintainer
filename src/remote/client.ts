@@ -164,11 +164,18 @@ export async function runRemoteReview(
       cli.intentFile,
       reviewSystemPromptLimitFor(repo),
     );
+    const github = configGitHubClient();
     const companions = cli.with?.length
       ? await readCompanionVisibility(
-          await loadCompanions(cli.with, { repo, root }),
+          await loadCompanions(
+            cli.with,
+            { repo, root },
+            undefined,
+            undefined,
+            github,
+          ),
           repo,
-          configGitHubClient(),
+          github,
         )
       : [];
 
@@ -614,11 +621,9 @@ export async function runRemoteReview(
               });
             } else {
               const resultGuide = payload.result.guide as
-                | { builtAt?: string | null }
-                | undefined;
+                { builtAt?: string | null } | undefined;
               const resultCodegraph = payload.result.codegraph as
-                | { state?: "used" | "disabled" | "unavailable" }
-                | undefined;
+                { state?: "used" | "disabled" | "unavailable" } | undefined;
               console.log(
                 "\n" +
                   formatHumanReview({

@@ -200,7 +200,13 @@ export async function runLocalReview(
       );
       const companions = cli.with?.length
         ? await readCompanionVisibility(
-            await loadCompanions(cli.with, { repo, root }),
+            await loadCompanions(
+              cli.with,
+              { repo, root },
+              undefined,
+              undefined,
+              clientFor(options),
+            ),
             repo,
             clientFor(options),
           )

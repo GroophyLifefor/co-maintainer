@@ -43,7 +43,13 @@ export async function prReviewCompanions(
   // same as the pull request.
   const local = flags?.length
     ? await readCompanionVisibility(
-        await loadCompanions(flags, { repo: options.repo }),
+        await loadCompanions(
+          flags,
+          { repo: options.repo },
+          undefined,
+          undefined,
+          client,
+        ),
         options.repo,
         client,
       )

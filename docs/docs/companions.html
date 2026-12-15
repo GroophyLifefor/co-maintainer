@@ -130,7 +130,7 @@ in <a href="github-app.html">App review</a> and <a href="local-pr-review.html">P
 </tr>
 </thead>
 <tbody><tr>
-<td><code>--with=PATH[@BRANCH]</code></td>
+<td><code>--with=PATH[@BRANCH[...BASE]]</code></td>
 <td>none</td>
 <td>A companion checkout. Repeat it for each companion, up to 5</td>
 </tr>
@@ -141,8 +141,14 @@ read, the same way local review reads its own checkout: committed, staged,
 unstaged and untracked changes against the merge base with its default
 branch.</li>
 <li><strong>With <code>@BRANCH</code></strong> that branch is diffed against its merge base with the
-companion&#39;s default branch. The checkout is never switched, and its working
-tree is not read. A local branch is tried first, then the remote&#39;s.</li>
+base its change targets. That is the <code>BASE</code> of <code>@BRANCH...BASE</code> when given,
+else the base of the branch&#39;s open pull request in the companion repository,
+else the companion&#39;s default branch. Name <code>BASE</code> when the change targets a
+long-lived branch and the pull request cannot be read. The checkout is never
+switched, and its working tree is not read. A local branch is tried first,
+then the remote&#39;s. <code>origin/feature/x</code> is the same as <code>feature/x</code>.</li>
+<li><strong>A companion with more files than a block lists</strong> (200) is printed as
+<code>(595 files, only the first 200 listed, read against a base that may be too wide)</code>.</li>
 <li><strong>The repository name</strong> comes from the companion&#39;s git remote, <code>upstream</code>
 first, then <code>origin</code>. Only GitHub remotes work, as in local review.</li>
 <li><strong>A folder with <code>@</code> in its name</strong> works: a value that names a folder is a

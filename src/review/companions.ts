@@ -193,7 +193,12 @@ export function companionsLine(companions: CompanionJson[]): string {
       companion.files === 0
         ? "no changes"
         : `${companion.files} ${companion.files === 1 ? "file" : "files"}`;
-    return `${oneLine(companion.repo)}@${oneLine(companion.branch ?? "")} (${counted})`;
+    // More files than a block lists: the base is probably too wide.
+    const cut =
+      companion.files > COMPANION_LIST_MAX_FILES
+        ? `, only the first ${COMPANION_LIST_MAX_FILES} listed, read against a base that may be too wide`
+        : "";
+    return `${oneLine(companion.repo)}@${oneLine(companion.branch ?? "")} (${counted}${cut})`;
   });
   return `Companions: ${items.join(" · ")}`;
 }
