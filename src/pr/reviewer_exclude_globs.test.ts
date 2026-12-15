@@ -28,7 +28,7 @@ import { reviewPullRequest, reviewWorkspaceRevision } from "./reviewer.ts";
 const SNAPSHOT = "drizzle/meta/0001_snapshot.json";
 const MARKER = "generatedSnapshotMarker";
 const PATCH = (marker: string) =>
-  `@@ -1,1 +1,2 @@\n const a = 1;\n+${marker}();`;
+  `@@ -1,1 +1,2 @@\n const a = 1,\n+${marker}()`;
 
 class RecordingProvider implements AiProvider {
   requests: AiRequest[] = [];

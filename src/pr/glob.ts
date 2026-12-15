@@ -4,8 +4,8 @@
  *
  * - `*` any characters except `/`
  * - `?` one character except `/`
- * - `**` any characters including `/`; `**` followed by `/` also matches no
- *   directory at all, so `**` + `/x.json` matches `x.json` too
+ * - `**` any characters including `/`, and `**` followed by `/` also matches
+ *   no directory at all, so `**` + `/x.json` matches `x.json` too
  *
  * There is no brace or bracket syntax, so a comma is never part of a glob and
  * can separate a saved list. */
