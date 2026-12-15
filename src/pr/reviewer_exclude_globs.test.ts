@@ -58,26 +58,24 @@ class FakeClient implements GitHubClient {
 
   pages<T>(endpoint: string): Promise<T[]> {
     if (!endpoint.endsWith("/files")) return Promise.resolve([] as T[]);
-    return Promise.resolve(
-      [
-        {
-          filename: "src/app.ts",
-          status: "modified",
-          additions: 1,
-          deletions: 0,
-          changes: 1,
-          patch: PATCH("keptMarker"),
-        },
-        {
-          filename: SNAPSHOT,
-          status: "modified",
-          additions: 1,
-          deletions: 0,
-          changes: 1,
-          patch: PATCH(MARKER),
-        },
-      ] as Json[] as T[],
-    );
+    return Promise.resolve([
+      {
+        filename: "src/app.ts",
+        status: "modified",
+        additions: 1,
+        deletions: 0,
+        changes: 1,
+        patch: PATCH("keptMarker"),
+      },
+      {
+        filename: SNAPSHOT,
+        status: "modified",
+        additions: 1,
+        deletions: 0,
+        changes: 1,
+        patch: PATCH(MARKER),
+      },
+    ] as Json[] as T[]);
   }
 }
 

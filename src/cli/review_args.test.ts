@@ -390,5 +390,8 @@ test("parseReviewArgs: an unusable --exclude is refused", async () => {
     ["--exclude=src/{a,b}.ts"],
     "--exclude: The glob src/{a,b}.ts uses { } or [ ], which are not supported. Pass one --exclude per pattern.",
   );
-  await assertFailsFast(["--exclude"], "--exclude needs a value: --exclude=GLOB");
+  await assertFailsFast(
+    ["--exclude"],
+    "--exclude needs a value: --exclude=GLOB",
+  );
 });

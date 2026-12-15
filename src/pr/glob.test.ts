@@ -45,12 +45,10 @@ test("applyExclude drops glob matches and a rename's old path, and counts", () =
     { filename: "drizzle/meta/0001_snapshot.json" },
     { filename: "src/new.json", previous_filename: "gen/old.json" },
   ];
-  const { kept, excluded } = applyExclude(
-    files,
-    undefined,
-    () => {},
-    ["**/drizzle/meta/*.json", "gen/*.json"],
-  );
+  const { kept, excluded } = applyExclude(files, undefined, () => {}, [
+    "**/drizzle/meta/*.json",
+    "gen/*.json",
+  ]);
   assert.deepEqual(
     kept.map((file) => file.filename),
     ["src/app.ts"],
@@ -60,13 +58,20 @@ test("applyExclude drops glob matches and a rename's old path, and counts", () =
 
 test("globs and the regex pattern work together, repeats are dropped", () => {
   const { excluded } = applyExclude(
-    [{ filename: "vendor/a.js" }, { filename: "gen/b.json" }, { filename: "c.ts" }],
+    [
+      { filename: "vendor/a.js" },
+      { filename: "gen/b.json" },
+      { filename: "c.ts" },
+    ],
     "^vendor/",
     () => {},
     ["gen/*.json"],
   );
   assert.equal(excluded, 2);
   assert.deepEqual(excludeGlobsFor(["a", "b"], ["b", "c"]), ["a", "b", "c"]);
-  assert.equal(excludeLabel("^vendor/", ["gen/*.json"]), "^vendor/, gen/*.json");
+  assert.equal(
+    excludeLabel("^vendor/", ["gen/*.json"]),
+    "^vendor/, gen/*.json",
+  );
   assert.equal(excludeLabel(undefined, []), "");
 });
