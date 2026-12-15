@@ -108,7 +108,15 @@ export function renderProbe(input: RenderInput): string {
   out(
     `  ${p.dim("commits")} ${p.bold(String(analysis.report.commits ?? 0))} ${p.dim(
       "· useful",
-    )} ${p.bold(String(analysis.report.usefulCommits ?? 0))}`,
+    )} ${p.bold(
+      `${analysis.report.usefulCommitsEstimated ? "~" : ""}${analysis.report.usefulCommits ?? 0}`,
+    )}${
+      analysis.report.usefulCommitsEstimated
+        ? ` ${p.dim(
+            `(estimate from the newest ${analysis.report.sampledCommits} commits)`,
+          )}`
+        : ""
+    }`,
   );
   out(
     `  ${p.dim(
