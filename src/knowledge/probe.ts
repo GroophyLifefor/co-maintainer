@@ -50,7 +50,7 @@ function commitStats(commits: Json[]): {
 
 /** Reads the commit windows of 100, newest first, against the newest 100.
  * `stableThrough` is how many commits keep the same merge and convention
- * ratios; `broke` is true when a window did not, which no later commit can
+ * ratios. `broke` is true when a window did not, which no later commit can
  * change. */
 function scanCommitWindows(commits: Json[]): {
   stableThrough: number;
