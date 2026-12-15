@@ -286,7 +286,8 @@ value that comes from the fallback.
 
 `set --repo` also takes `--ai`, `--low-model`, `--auth`, `--review-blocking`,
 `--review-exclude` (a pattern of changed files every review leaves out: pull
-request, local, remote and push) and `--only-request-changed-pr=true|false`. Every review
+request, local, remote and push), `--review-exclude-glob=GLOB,...` (the same with
+path globs, see [`--exclude`](local-review.md)) and `--only-request-changed-pr=true|false`. Every review
 and every sync of the repository uses them: CLI, App, remote and push.
 
 [`clear owner/repo`](caching.md#clearing) deletes this entry, so the repository

@@ -39,6 +39,7 @@ import { getRepo, updateRepoSettings } from "../../store/repos.ts";
 import { parseRemakeCron } from "../../services/remake_cron.ts";
 import { webhookUrlProblem } from "../../server/webhook_url.ts";
 import { excludePatternError } from "../../pr/exclude.ts";
+import { globError, splitGlobs } from "../../pr/glob.ts";
 import { parsePolicy } from "../../services/review_policy.ts";
 import { isCodegraphVersion } from "../../tools/codegraph.ts";
 import {
@@ -205,6 +206,7 @@ export async function runSet(args: string[]): Promise<void> {
     "mcp-allow-forks",
     "guide-full-every",
     "companions",
+    "review-exclude-glob",
     "password",
     "extension-rerun-on-restart",
     "webhook-url",
@@ -247,6 +249,7 @@ export async function runSet(args: string[]): Promise<void> {
     "mcp-config",
     "mcp-allow-forks",
     "companions",
+    "review-exclude-glob",
   ]) {
     if (text(args, name) !== undefined) die(`--${name} needs --repo`);
   }
@@ -790,6 +793,7 @@ const REPO_SCOPED_FLAGS = new Set([
   "guide-full-every",
   "review-references",
   "companions",
+  "review-exclude-glob",
   "gh-concurrent",
   "ai-concurrent",
   ...REPO_TEXT_FLAGS.map(([flag]) => flag),
@@ -826,6 +830,8 @@ const REPO_SCOPED_UNSET = new Set([
   "review-references",
   "reviewReferences",
   "companions",
+  "review-exclude-glob",
+  "reviewExcludeGlobs",
   ...REPO_TEXT_FLAGS.flat(),
   "remake-cron",
   "remakeCron",
@@ -1062,6 +1068,18 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
       die(error instanceof Error ? error.message : String(error));
     }
   }
+  if (unset.has("review-exclude-glob") || unset.has("reviewExcludeGlobs")) {
+    patch.reviewExcludeGlobs = undefined;
+  }
+  const globsRaw = text(args, "review-exclude-glob");
+  if (globsRaw !== undefined) {
+    const globs = splitGlobs(globsRaw);
+    for (const glob of globs) {
+      const problem = globError(glob);
+      if (problem) die(`--review-exclude-glob: ${problem}`);
+    }
+    patch.reviewExcludeGlobs = globs.length > 0 ? globs : undefined;
+  }
   const prompt = text(args, "review-system-prompt");
   if (prompt !== undefined) {
     patch.reviewSystemPrompt = prompt.trim() === "" ? undefined : prompt;
@@ -1165,7 +1183,7 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
   }
   if (Object.keys(patch).length === 0) {
     die(
-      "Nothing to set. Pass --review-system-prompt=, --review-system-prompt-max-chars=N, --diagram-runtime=, --plantuml-server=, --plantuml-output-format=, --review-read-diff-max-chars=N, --review-tool-result-max-chars=N, --review-tool-budget-chars=N, --review-search-max-context-lines=N, --mcp-config=PATH, --mcp-allow-forks=true|false, --guide-full-every=N, --review-references=on|off, --companions=owner/repo,..., --ai=, --low-model=, --high-model=, --auth=, --review-blocking=, --review-exclude=, --only-request-changed-pr=true|false, or --unset=name with --repo.",
+      "Nothing to set. Pass --review-system-prompt=, --review-system-prompt-max-chars=N, --diagram-runtime=, --plantuml-server=, --plantuml-output-format=, --review-read-diff-max-chars=N, --review-tool-result-max-chars=N, --review-tool-budget-chars=N, --review-search-max-context-lines=N, --mcp-config=PATH, --mcp-allow-forks=true|false, --guide-full-every=N, --review-references=on|off, --companions=owner/repo,..., --ai=, --low-model=, --high-model=, --auth=, --review-blocking=, --review-exclude=, --review-exclude-glob=GLOB,..., --only-request-changed-pr=true|false, or --unset=name with --repo.",
     );
   }
   // The values after this write are the ones given here, or the stored ones.

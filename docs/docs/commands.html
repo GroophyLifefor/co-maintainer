@@ -816,6 +816,21 @@ co-maintainer review [options]
 <td>Read the changes of another checkout as context, such as the docs or a client of this code. Without @BRANCH its current branch and working tree, with @BRANCH that branch against its default branch, without a checkout. Repeat it for each companion, up to 5. Not with --range.</td>
 </tr>
 </tbody></table>
+<h3 id="excluding-files">Excluding files</h3>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>--exclude=GLOB</code></td>
+<td></td>
+<td>Leave changed files whose repo-relative path matches the glob out of the diff before the model reads it, such as a generated migration snapshot (--exclude=&#39;**/drizzle/meta/*.json&#39;). Repeat it for each glob. * stays in one directory, ** crosses directories, no braces. Adds to the repository&#39;s saved globs (set --repo --review-exclude-glob). Works in local, PR and remote review.</td>
+</tr>
+</tbody></table>
 <h3 id="diagrams">Diagrams</h3>
 <table>
 <thead>
@@ -1389,6 +1404,11 @@ co-maintainer oauth list-models --provider=sign-in-with-chatgpt
 <td><code>--companions=owner/repo,...</code></td>
 <td></td>
 <td>Repositories whose pull requests a review of this one may read as companions, up to 5. A Companion: owner/repo#N line in the pull request body names one, otherwise an open pull request with the same branch name is used. Needs --repo.</td>
+</tr>
+<tr>
+<td><code>--review-exclude-glob=GLOB,...</code></td>
+<td></td>
+<td>Path globs a review of this repository leaves out of the diff, in every review: CLI, App, remote and push. Same syntax as review --exclude, separated by commas. A blank value clears it. Needs --repo.</td>
 </tr>
 <tr>
 <td><code>--review-blocking=model|severity</code></td>
