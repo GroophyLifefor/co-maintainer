@@ -3,7 +3,7 @@
  * local and remote workspace review. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseArgs, setCliInteractive } from "../cli/args.ts";
+import { isCliInteractive, parseArgs, setCliInteractive } from "../cli/args.ts";
 import { writeRepoConfig } from "../config.ts";
 import type { Revision } from "../review/revision.ts";
 import type {
@@ -108,6 +108,7 @@ async function withRepo(
   const saved = {
     config: getEnv("CM_CONFIG_PATH"),
     repos: getEnv("CM_REPOS_DIR"),
+    interactive: isCliInteractive(),
   };
   try {
     setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
@@ -137,6 +138,7 @@ async function withRepo(
     };
     return await fn(options);
   } finally {
+    setCliInteractive(saved.interactive);
     for (const [name, value] of [
       ["CM_CONFIG_PATH", saved.config],
       ["CM_REPOS_DIR", saved.repos],
