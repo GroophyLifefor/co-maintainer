@@ -3,7 +3,8 @@ name: Publish beta
 # A fallback for a beta release. `publish.yml` runs on a push to `main`, so a
 # prerelease on a working branch never reaches npm or gets an image. This
 # workflow publishes exactly the prerelease version: npm under the `beta`
-# dist-tag, and one Docker tag. It leaves npm `latest` and Docker `latest` alone.
+# dist-tag (and `pr-<number>` for a <version>-beta.<number>.<n> version), and
+# one Docker tag. It leaves npm `latest` and Docker `latest` alone.
 #
 # It refuses a stable version on purpose: the image path through `publish.yml`
 # owns `latest`, and letting this workflow touch a stable tag would race it.
@@ -116,6 +117,13 @@ jobs:
         if: steps.check.outputs.published == 'false'
         run: npm publish --provenance --access public --tag beta
         env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Runs also when the version was already published, so a re-run puts
+      # the pr tag on the right version. `beta` and `latest` are not touched.
+      - name: Point the per-PR dist-tag at this beta
+        run: bash scripts/beta_pr_tag.sh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   docker:
