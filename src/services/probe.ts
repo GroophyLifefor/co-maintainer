@@ -19,6 +19,7 @@ import {
   type ReviewSamplePull,
 } from "../ai/review_estimate.ts";
 import { timed } from "../util/log.ts";
+import { readProbeCommits } from "./probe_commits.ts";
 import { readProbePulls } from "./probe_pulls.ts";
 import { FILE_BATCH } from "../github/graphql_files.ts";
 import type { GitHubClient, Json } from "../types.ts";
@@ -251,26 +252,15 @@ export async function probePlan(
 
   const branch = String(meta.default_branch ?? "main");
   say(`sampled ${detailSamples.length} PR details · reading ${branch} commits`);
-  const commits = await timedRun("probe commit history", () =>
-    client
-      .pages<Json>(
-        `repos/${repo}/commits?sha=${encodeURIComponent(branch)}`,
-        undefined,
-        // One line per page buried the summary: 62 lines for 6,000 commits.
-        (page, fetched) => {
-          if (page === 1 || page % 20 === 0) {
-            say(`commit history · page ${page} · fetched ${fetched}`);
-          }
-        },
-      )
-      // GitHub answers 409 "Git Repository is empty" for a repository with no
-      // commit yet. That is an empty history, not a failed probe.
-      .catch((error: unknown) => {
-        if ((error as { status?: number }).status === 409) return [];
-        throw error;
-      }),
+  const history = await timedRun("probe commit history", () =>
+    readProbeCommits(client, repo, meta, say),
   );
-  say(`commit history · ${commits.length} commits read`);
+  const commits = history.commits;
+  say(
+    history.total > commits.length
+      ? `commit history · ${commits.length} of ${history.total} commits read`
+      : `commit history · ${commits.length} commits read`,
+  );
 
   const analysis = await timedRun("probe analysis", async () =>
     analyzeProbe(
@@ -278,6 +268,7 @@ export async function probePlan(
       pullData.counts,
       detailSamples,
       commits,
+      history.total,
     ),
   );
 
