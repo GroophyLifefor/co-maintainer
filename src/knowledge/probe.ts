@@ -48,10 +48,14 @@ function commitStats(commits: Json[]): {
   };
 }
 
-function recommendCommitWindow(commits: Json[]): number | undefined {
-  if (commits.length <= 300) return undefined;
-  const useful = commits.filter((commit) => !isMerge(commit));
-  if (useful.length < 100) return undefined;
+/** Reads the commit windows of 100, newest first, against the newest 100.
+ * `stableThrough` is how many commits keep the same merge and convention
+ * ratios. `broke` is true when a window did not, which no later commit can
+ * change. */
+function scanCommitWindows(commits: Json[]): {
+  stableThrough: number;
+  broke: boolean;
+} {
   const recent = commitStats(commits.slice(0, 100));
   let stableThrough = 100;
   for (let start = 100; start < commits.length; start += 100) {
@@ -60,10 +64,32 @@ function recommendCommitWindow(commits: Json[]): number | undefined {
     const stable =
       Math.abs(stats.mergeRatio - recent.mergeRatio) <= 0.15 &&
       Math.abs(stats.conventionalRatio - recent.conventionalRatio) <= 0.15;
-    if (!stable) break;
+    if (!stable) return { stableThrough, broke: true };
     stableThrough = start + window.length;
   }
-  return stableThrough < commits.length ? stableThrough : undefined;
+  return { stableThrough, broke: false };
+}
+
+/** True once more commits cannot change `recommendCommitWindow`: a window
+ * already differs from the newest. probe stops paging there. */
+export function commitWindowSettled(commits: Json[]): boolean {
+  if (commits.length <= 300) return false;
+  if (commits.filter((commit) => !isMerge(commit)).length < 100) return false;
+  return scanCommitWindows(commits).broke;
+}
+
+/** `total` is the history's real size when `commits` is only its newest
+ * part. A window that stays stable through the whole part reaches as far as
+ * was read, since the rest is unknown. */
+function recommendCommitWindow(
+  commits: Json[],
+  total: number = commits.length,
+): number | undefined {
+  if (commits.length <= 300) return undefined;
+  const useful = commits.filter((commit) => !isMerge(commit));
+  if (useful.length < 100) return undefined;
+  const { stableThrough } = scanCommitWindows(commits);
+  return stableThrough < total ? stableThrough : undefined;
 }
 
 /** How many pull requests a repository has, and how many were last updated
@@ -124,6 +150,8 @@ export function analyzeProbe(
   pullsOrCounts: Json[] | PullCounts,
   detailSamples: Json[],
   commits: Json[],
+  /** The history's real commit count when `commits` is only its newest part. */
+  totalCommits: number = commits.length,
 ): ProbeResult {
   const counts = Array.isArray(pullsOrCounts)
     ? pullCountsFromList(pullsOrCounts)
@@ -142,9 +170,15 @@ export function analyzeProbe(
   const maxDiff = Math.max(...diffs, 0);
   const latestReleaseAt = String(meta.latest_release_at ?? "");
   const maxPrMonths = recommendPrWindow(counts, latestReleaseAt);
-  const maxCommits = recommendCommitWindow(commits);
+  const maxCommits = recommendCommitWindow(commits, totalCommits);
   const commitSignal = commitStats(commits);
-  const usefulCommits = commits.filter((commit) => !isMerge(commit)).length;
+  const sampled = commits.length > 0 && totalCommits > commits.length;
+  const sampledUseful = commits.filter((commit) => !isMerge(commit)).length;
+  // A partly read history counts its non-merge commits from the sampled
+  // merge ratio, and the report says so.
+  const usefulCommits = sampled
+    ? Math.round((sampledUseful / commits.length) * totalCommits)
+    : sampledUseful;
   const includeCommitHistory =
     usefulCommits >= 20 && commitSignal.mergeRatio < 0.75;
   const includeChanges = counts.total > 0 && diffs.length > 0;
@@ -180,7 +214,7 @@ export function analyzeProbe(
     // Only claim the history is noise when the useful-commit ratio actually
     // supports it. With `commits: 8 · useful: 5` the ratio is above a half,
     // and the old unconditional sentence contradicted the numbers beside it.
-    const usefulRatio = usefulCommits / commits.length;
+    const usefulRatio = sampledUseful / commits.length;
     if (usefulRatio < 0.5) {
       reasons.push(
         "Commit history is mostly merge/noise commits, so it is not recommended as a source.",
@@ -221,8 +255,11 @@ export function analyzeProbe(
         p90: p90Diff,
         maximum: maxDiff,
       },
-      commits: commits.length,
+      commits: totalCommits,
       usefulCommits,
+      ...(sampled
+        ? { usefulCommitsEstimated: true, sampledCommits: commits.length }
+        : {}),
       commitSignal,
       defaultBranch: String(meta.default_branch ?? "main"),
       latestReleaseAt: latestReleaseAt || undefined,
