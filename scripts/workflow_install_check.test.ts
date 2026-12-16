@@ -39,6 +39,16 @@ test("a comment that mentions npm ci does not count as the install", () => {
   assert.equal(missingInstalls(text, root).length, 1);
 });
 
+test("an inline comment that mentions npm ci does not count as the install", () => {
+  const text = [
+    "jobs:",
+    "  deploy:",
+    "    steps:",
+    "      - run: node scripts/indexnow.ts # npm ci is missing",
+  ].join("\n");
+  assert.equal(missingInstalls(text, root).length, 1);
+});
+
 test("a script that imports only node modules needs no install", () => {
   const text =
     "jobs:\n  tag:\n    steps:\n      - run: node scripts/tag_release.ts\n";

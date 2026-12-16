@@ -9,7 +9,8 @@
  * A file "needs the install" when it, or a file it imports by a relative
  * path, imports a package listed in package.json. A job is covered when an
  * `npm ci` or `npm install` step comes before the node step. Comment lines
- * are ignored, so a comment that mentions `npm ci` does not count. */
+ * and the end of a line after ` #` are ignored, so a comment that mentions
+ * `npm ci` does not count. */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
@@ -74,7 +75,9 @@ function jobsOf(workflow: string): { name: string; lines: string[] }[] {
     if (!inJobs) continue;
     const head = /^ {2}([\w-]+):\s*$/.exec(line);
     if (head) jobs.push({ name: head[1] ?? "", lines: [] });
-    else if (!/^\s*#/.test(line)) jobs.at(-1)?.lines.push(line);
+    else if (!/^\s*#/.test(line)) {
+      jobs.at(-1)?.lines.push(line.replace(/\s#.*$/, ""));
+    }
   }
   return jobs;
 }
