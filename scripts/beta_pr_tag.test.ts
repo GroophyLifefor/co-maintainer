@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tempDirSync } from "../src/testing/runtime.ts";
@@ -24,6 +24,7 @@ function run(version: string): { code: number | null; stdout: string; calls: str
     env: { PATH: `${bin}:${process.env.PATH ?? ""}`, VERSION: version },
   });
   const calls = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
+  rmSync(dir, { recursive: true, force: true });
   return { code: result.status, stdout: result.stdout, calls };
 }
 
