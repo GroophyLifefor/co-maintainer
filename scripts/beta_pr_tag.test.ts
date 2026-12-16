@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const script = join(here, "beta_pr_tag.sh");
 
 function run(version: string): { code: number | null; stdout: string; calls: string[] } {
-  const dir = tempDirSync("beta-pr-tag-");
+  const dir = tempDirSync({ prefix: "beta-pr-tag-" });
   const bin = join(dir, "bin");
   const log = join(dir, "npm.log");
   mkdirSync(bin);
