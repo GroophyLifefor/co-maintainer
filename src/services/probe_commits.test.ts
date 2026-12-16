@@ -128,3 +128,41 @@ test("a history stable through the cap reads exactly the cap", async () => {
   const read = await readProbeCommits(client, "acme/big", META, () => {}, 500);
   if (read.commits.length !== 500) throw new Error(`${read.commits.length}`);
 });
+
+test("a skewed history keeps the exact total and labels the rest an estimate", async () => {
+  // The newest 3,000 commits have no merge, the older 13,000 merge every 2nd.
+  const all = history(16_000, 2).map((commit, index) =>
+    index < 3_000 ? { ...commit, parents: [{}] } : commit,
+  );
+  const { client, calls } = fakeClient(all);
+  const read = await readProbeCommits(client, "acme/big", META, () => {});
+  if (read.commits.length !== 3_000 || read.total !== 16_000) {
+    throw new Error(`read ${read.commits.length} of ${read.total}`);
+  }
+  if (calls.pages !== 0) throw new Error("the whole history was paged");
+  const partial = analyzeProbe(
+    META,
+    { total: 0, byYear: new Map() },
+    [],
+    read.commits,
+    read.total,
+  );
+  const full = analyzeProbe(META, { total: 0, byYear: new Map() }, [], all);
+  // The sample cannot see the older merges: the estimate differs from the
+  // exact count, and the report says it is an estimate.
+  if (partial.report.commits !== 16_000 || full.report.commits !== 16_000) {
+    throw new Error("the total is not exact");
+  }
+  if (partial.report.usefulCommits === full.report.usefulCommits) {
+    throw new Error("the skewed fixture did not skew the estimate");
+  }
+  if (
+    partial.report.usefulCommitsEstimated !== true ||
+    partial.report.sampledCommits !== 3_000
+  ) {
+    throw new Error("the estimate was not labelled with its sample size");
+  }
+  if ("usefulCommitsEstimated" in full.report) {
+    throw new Error("an exact count was labelled an estimate");
+  }
+});
