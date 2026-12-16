@@ -46,7 +46,7 @@ const MD_DIR = new URL("md/", DEFAULT_OUT);
 export const SITE_ORIGIN = "https://co-maintainer.com";
 
 /** The custom domain GitHub Pages serves the site from. */
-export const CNAME = "co-maintainer.com";
+export const CNAME = "docs.co-maintainer.com";
 
 /** The IndexNow key. The site serves it at `<key>.txt`, which proves to the
  * search engines that a submitted address is ours. It is public by design. */
