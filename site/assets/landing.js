@@ -17,7 +17,12 @@
       const a = document.createElement("textarea");
       a.value = t;
       a.setAttribute("readonly", "");
-      a.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      Object.assign(a.style, {
+        position: "fixed",
+        top: "0",
+        left: "0",
+        opacity: "0",
+      });
       document.body.appendChild(a);
       a.select();
       let r = false;
