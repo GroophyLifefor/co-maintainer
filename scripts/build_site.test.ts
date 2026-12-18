@@ -219,3 +219,14 @@ test("the changelog leaves out a release with an impossible date and escapes a l
     /"onmouseover/,
   );
 });
+
+test("a link with a query keeps its ampersand once, and a month 13 is skipped without a crash", () => {
+  assert.match(
+    changelogInline("[x](https://a.b/?p=1&q=2)"),
+    /href="https:\/\/a\.b\/\?p=1&amp;q=2"/,
+  );
+  assert.doesNotMatch(
+    changelogHtml("## [0.7.9] - 2026-13-01\n### Added\n- **A.** b"),
+    /0\.7\.9/,
+  );
+});
