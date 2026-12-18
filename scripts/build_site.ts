@@ -108,7 +108,7 @@ export function changelogInline(markdown: string): string {
         .replace(
           /\[([^\]]+)\]\(([^)\s]+)\)/g,
           (_, text, href) =>
-            `<a class="pg-a" href="${changelogHref(href)}">${text}</a>`,
+            `<a class="pg-a" href="${escapeHtml(changelogHref(href)).replaceAll('"', "&quot;")}">${text}</a>`,
         );
     })
     .join("");
@@ -128,6 +128,13 @@ const MONTHS = [
   "November",
   "December",
 ];
+
+/** Whether `iso` is a day that exists: 2026-02-31 is not. */
+function realDate(iso: string | undefined): boolean {
+  return (
+    !!iso && new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) === iso
+  );
+}
 
 /** `2026-12-17` as `17 December 2026`. */
 export function longDate(iso: string): string {
@@ -168,7 +175,7 @@ export function changelogHtml(
   }
   const shown = releases
     .filter((r) => r.groups.some((g) => g.items.length))
-    .filter((r) => r.name === "Unreleased" || r.date)
+    .filter((r) => r.name === "Unreleased" || realDate(r.date))
     .filter(
       (r, i, all) =>
         r.name === "Unreleased" ||

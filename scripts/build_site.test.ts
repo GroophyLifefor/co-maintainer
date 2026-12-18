@@ -200,3 +200,22 @@ test("the sitemap lists every page of the site", () => {
     rmSync(out, { recursive: true, force: true });
   }
 });
+
+test("the changelog leaves out a release with an impossible date and escapes a link", () => {
+  const html = changelogHtml(
+    [
+      "## [0.7.9] - 2026-02-31",
+      "### Added",
+      '- **Bad.** [x](https://a.b/"onmouseover="alert(1))',
+      "## [0.7.8] - 2026-02-01",
+      "### Added",
+      "- **Good.** Text",
+    ].join("\n"),
+  );
+  assert.doesNotMatch(html, /0\.7\.9/);
+  assert.match(html, /0\.7\.8/);
+  assert.doesNotMatch(
+    changelogInline('[x](https://a.b/"onmouseover="y)'),
+    /"onmouseover/,
+  );
+});
