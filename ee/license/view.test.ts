@@ -30,7 +30,7 @@ function at(now: number, over: Partial<LicensePayload> = {}) {
   );
 }
 
-test("no license is the free edition with no banner and no plea", () => {
+test("no license is FOSS with no banner and no plea", () => {
   for (const view of [
     licenseView(undefined),
     licenseView({

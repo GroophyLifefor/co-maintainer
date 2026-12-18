@@ -553,6 +553,19 @@ test("JSX text is checked", () => {
   );
 });
 
+test("an edition name other than FOSS and Enterprise fails in any file, case and spelling", () => {
+  const name = (word: string) => `Free${word}Edition`;
+  for (const file of ["a.ts", "a.md", "a.json", "a.html", "a.yml", "a.txt"]) {
+    assert.deepEqual(kinds(file, `x ${name("-")} y\n`).slice(0, 1), [
+      "1:edition name (the editions are FOSS and Enterprise)",
+    ]);
+  }
+  assert.deepEqual(kinds("a.md", `${name(" ").toLowerCase()}\n`), [
+    "1:edition name (the editions are FOSS and Enterprise)",
+  ]);
+  assert.deepEqual(kinds("a.md", "Runs FOSS or Enterprise.\n"), []);
+});
+
 test("the repository has no punctuation violations", () => {
   const found = scanRepository(root);
   if (found.length > 0) {

@@ -24,7 +24,8 @@ export type Kind =
   | "semicolon in a string"
   | "semicolon in prose"
   | "note without a reason"
-  | "note covers no semicolon";
+  | "note covers no semicolon"
+  | "edition name (the editions are FOSS and Enterprise)";
 
 export type Violation = {
   file: string;
@@ -43,6 +44,7 @@ const SKIPPED: RegExp[] = [
   /^THIRD_PARTY_NOTICES$/,
   /^LICENSE$/,
   /^package-lock\.json$/,
+  /^site\/tokens\.css$/,
   /^dist\//,
   /^node_modules\//,
   /^dev-work\//,
@@ -815,10 +817,33 @@ function htmlViolations(file: string, text: string): Violation[] {
   return found;
 }
 
+/** The product has two editions, FOSS and Enterprise. No other edition name is
+ * written, in any case, with a hyphen, a space or a line break between its
+ * words. */
+const OTHER_EDITION_NAME = /free[\s-]+edition/gi;
+
+function editionNameViolations(file: string, text: string): Violation[] {
+  const found: Violation[] = [];
+  for (const match of text.matchAll(OTHER_EDITION_NAME)) {
+    const line = lineAt(text, match.index);
+    found.push({
+      file,
+      line,
+      kind: "edition name (the editions are FOSS and Enterprise)",
+      text: text.split(/\r?\n/)[line - 1]!.trim(),
+    });
+  }
+  return found;
+}
+
 /** Every violation in one file's text. A file type this does not know is read
  * as prose, so no text file escapes the rule. */
 export function scanText(file: string, text: string): Violation[] {
   if (isSkipped(file)) return [];
+  return [...editionNameViolations(file, text), ...scanKind(file, text)];
+}
+
+function scanKind(file: string, text: string): Violation[] {
   if (SCRIPT_FILE.test(file)) return scriptViolations(file, text);
   if (SCRIPT_COMMENT_ONLY.test(file)) return cssViolations(file, text);
   if (file.endsWith(".md")) return markdownViolations(file, text);

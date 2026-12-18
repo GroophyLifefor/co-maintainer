@@ -52,8 +52,8 @@ function viewFor(state: LicenseState | undefined): LicenseView {
   const none = (): LicenseView => ({
     tone: "neutral",
     label: "Free",
-    headline: "Free edition",
-    body: "This server runs the free edition. Every review works as usual. A license file for an enterprise installation can be loaded below.",
+    headline: "FOSS",
+    body: "This server runs FOSS. Every review works as usual. A license file for an enterprise installation can be loaded below.",
     notes: [],
   });
   if (!state || state.status === "none") return none();
@@ -160,7 +160,7 @@ function viewFor(state: LicenseState | undefined): LicenseView {
       return {
         tone: "amber",
         label: "Free",
-        headline: "Back on the free edition",
+        headline: "Back on FOSS",
         body: trial
           ? `The trial ended on ${endText}, so enterprise modules are off. Reviews and your data are untouched. Please write to ${CONTACT_EMAIL} to talk about what comes next.`
           : `The license${who} ended on ${endText} and enterprise modules are off. Reviews and your data are untouched. Please get in touch at ${CONTACT_EMAIL}, and we will sort this out together.`,

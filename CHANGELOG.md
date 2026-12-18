@@ -7,9 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.53] - 2026-12-17
+
 ### Added
 
-- **`review --exclude=GLOB` leaves generated files out of the diff.** A migration snapshot that is most of a pull request no longer costs tokens or draws findings: `--exclude='**/drizzle/meta/*.json'` removes matching paths before the model reads the diff, in local, pull request and remote review. Repeat it for each glob. `set --repo --review-exclude-glob=GLOB,...` saves a list the App, `serve` and push reviews use too, and the Metadata block names what was left out.
+- **`review --exclude=GLOB` leaves generated files out of the diff.** A migration snapshot that is most of a pull request no longer costs tokens or draws findings: `--exclude='**/drizzle/meta/*.json'` removes matching paths before the model reads the diff, in local, pull request and remote review. Repeat it for each glob. `set --repo --review-exclude-glob=GLOB,...` saves a list the App, `serve` and push reviews use too, and the Metadata block names what was left out. (#290)
+- **A beta also gets its own npm tag per pull request.** A beta published as `<version>-beta.<pr>.<n>` now also carries the dist-tag `pr-<pr>`, so `npm i co-maintainer@pr-240` installs the newest beta of that pull request. `beta` stays the latest beta and `latest` is not touched. (#295)
+
+### Changed
+
+- **The docs are served at docs.co-maintainer.com.** They are still published by GitHub Pages, and co-maintainer.com itself is served from our own server. (#294)
+
+### Fixed
+
+- **`probe` no longer pages the whole commit history of a large repository.** Without `--max-commits` it read every commit page, 160 sequential pages on a repository of 16,000 commits. The total now comes from one call, and a history above 3,000 commits is read newest first until the recommended window is decided or 3,000 commits are read. The report keeps the true total. When the history is read in part, the count of non-merge commits is an estimate and the text report marks it with `~`. Histories within the cap read as before, and `init` is unchanged. (#286)
+
+## [0.7.50] - 2026-12-15
+
+### Changed
+
+- **`--with=PATH@BRANCH` reads the companion against the base its change targets.** `--with=PATH@BRANCH...BASE` names the base. Without it, the base of the branch's open pull request in the companion repository is used (best effort, the default branch when GitHub does not answer), otherwise the default branch as before. The Companions line says when a companion has more files than a block lists, and `@origin/feature/x` is accepted as `@feature/x`. (#288)
 
 ## [0.7.49] - 2026-12-04
 
@@ -27,7 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Settings has a License page.** It shows the license state in plain words for every case: no license, a file that cannot be used, a license that has not started, an active one, one that ended a few days ago, one that needs attention, and one that fell back to the free edition. It also shows this installation's id and has a form that loads a license file. Reviews run in every state.
+- **Settings has a License page.** It shows the license state in plain words for every case: no license, a file that cannot be used, a license that has not started, an active one, one that ended a few days ago, one that needs attention, and one that fell back to FOSS. It also shows this installation's id and has a form that loads a license file. Reviews run in every state.
 - **A banner on every page when the license needs a look.** It appears 30 days before the end, after the third day past the end, and always for a staging license. A server with no license shows none.
 - **A license file that gives less than the one in use asks first.** Fewer modules, fewer seats, an earlier end, another installation or a staging file over a real one is listed on the page and loads only after a second click. `set --license=FILE` refuses it until `--confirm-license-change` is added. The change is written to the audit log.
 - **One gate for enterprise modules.** A module registers only while the license lists it, so with no license, a bad file or a license that ended more than 30 days ago nothing registers and the core runs as if the module did not exist.
