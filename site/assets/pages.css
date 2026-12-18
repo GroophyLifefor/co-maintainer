@@ -326,7 +326,7 @@ button.solid {
     text-overflow: clip;
   }
 }
-/* the details sheet floats: a 1px line with --shadow-2; its scrim is 40% Ink, --bg at 60% in dark (Shadow) */
+/* the details sheet floats: a 1px line with --shadow-2, its scrim is 40% Ink, --bg at 60% in dark (Shadow) */
 .sheet {
   box-shadow: var(--shadow-2);
   border: 1px solid var(--line-2);
@@ -860,7 +860,7 @@ button.solid {
   display: grid;
   gap: var(--sp-2);
 }
-/* the text of a checked item is one inline run (a flex row would make each no-break word a column of its own);
+/* the text of a checked item is one inline run (a flex row would make each no-break word a column of its own),
    the check sits in the 24px before it, on the first line */
 .pg-checks li {
   position: relative;
@@ -1279,7 +1279,7 @@ small,
 html {
   scroll-padding-top: var(--sp-16);
 }
-/* 35: a feature picture that is not shown takes no keyboard focus (its slider was reachable while invisible);
+/* 35: a feature picture that is not shown takes no keyboard focus (its slider was reachable while invisible),
    it hides after its fade */
 .pane {
   filter: none;
@@ -1296,8 +1296,8 @@ html {
     transform var(--mid) var(--ease),
     visibility 0s;
 }
-/* Motion: every transition runs on --ease, in --fast or --mid; only opacity, transform and colors move (the v4
-   styles wrote "var(--fast)" with the browser's own curve, and 500 to 900ms for the pictures; the panes blurred) */
+/* Motion: every transition runs on --ease, in --fast or --mid, only opacity, transform and colors move (the v4
+   styles wrote "var(--fast)" with the browser's own curve, and 500 to 900ms for the pictures, the panes blurred) */
 *,
 *::before,
 *::after {
@@ -1340,11 +1340,11 @@ body.sheet-open .sheet {
   text-align: left;
   justify-self: start;
 }
-/* 13: the terminal is as high as a useful log, not as the longest one; longer logs scroll inside */
+/* 13: the terminal is as high as a useful log, not as the longest one, longer logs scroll inside */
 .hs-pre {
   height: 320px;
 }
-/* 19, 21: the closing band: the command and the button share one width; the large mark is left out, since at
+/* 19, 21: the closing band: the command and the button share one width, the large mark is left out, since at
    every width it sat behind the command, the button or the heading */
 .cta .acts {
   justify-items: stretch;
@@ -1546,7 +1546,7 @@ body.sheet-open .sheet {
     grid-column: 3;
     grid-row: 1/3;
   }
-  /* 20, 21: the closing band fits a 320px screen: the command wraps inside its box; no mark behind the text */
+  /* 20, 21: the closing band fits a 320px screen: the command wraps inside its box, no mark behind the text */
   .cta .acts {
     justify-self: stretch;
   }
@@ -1645,7 +1645,7 @@ body.sheet-open .sheet {
 .pg-sec.tight .pg-grid {
   margin-top: var(--sp-2);
 }
-/* a table: header row, lines between rows, a surface step; below 641px each row is a stack with its column names */
+/* a table: header row, lines between rows, a surface step, below 641px each row is a stack with its column names */
 .pg-tbl {
   margin-top: var(--sp-2);
   border: 1px solid var(--line);

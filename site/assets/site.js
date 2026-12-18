@@ -1,4 +1,4 @@
-// Written by landing/pages.js. The nav gets its line once the page scrolls; the Talk to us form checks its fields
+// Written by landing/pages.js. The nav gets its line once the page scrolls, the Talk to us form checks its fields
 // and opens the visitor's mail app with the message to cos@co-maintainer.com (nothing is sent from the page itself).
 (function () {
   const nav = document.getElementById("nav");
@@ -8,14 +8,14 @@
       () => nav.classList.toggle("scrolled", scrollY > 8),
       { passive: true },
     );
-  // "On this page" list on the long-form pages: marks the section being read (aria-current); a click marks its link at once and holds it while the scroll runs.
+  // "On this page" list on the long-form pages: marks the section being read (aria-current), a click marks its link at once and holds it while the scroll runs.
   const toc = document.querySelector(".pg-toc");
   if (toc) {
     const links = [...toc.querySelectorAll("a")];
     const heads = links.map((a) =>
       document.getElementById(a.getAttribute("href").slice(1)),
     );
-    // a docs page scrolls only its content column ([data-scroll]); the other long pages scroll the window
+    // a docs page scrolls only its content column ([data-scroll]), the other long pages scroll the window
     const sc = document.querySelector("[data-scroll]");
     const target = sc || window;
     const y = () => (sc ? sc.scrollTop : scrollY);
@@ -117,7 +117,12 @@
       const a = document.createElement("textarea");
       a.value = t;
       a.setAttribute("readonly", "");
-      a.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      Object.assign(a.style, {
+        position: "fixed",
+        top: "0",
+        left: "0",
+        opacity: "0",
+      });
       document.body.appendChild(a);
       a.select();
       let r = false;
@@ -162,7 +167,7 @@
     }),
   );
   // docs search, a Ctrl K (Cmd K) menu: the search box in the nav, Ctrl K, Cmd K or / opens it. It lists the docs pages
-  // and the sections of the page you are on; typing filters both, the arrow keys move, Enter opens, Escape or a click
+  // and the sections of the page you are on, typing filters both, the arrow keys move, Enter opens, Escape or a click
   // outside closes it and gives the focus back.
   const cmdk = document.getElementById("cmdk");
   if (cmdk) {
