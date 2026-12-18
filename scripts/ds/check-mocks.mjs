@@ -27,13 +27,19 @@ for (const f of files) {
   const rel = path.relative(ROOT, f);
   const isCss = f.endsWith(".css");
   const isScriptData = /application\/json/.test(text);
+  // Style blocks and style attributes in a page are style sheet text too, so #123 there is a color.
+  const styleRanges = [
+    ...text.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>|\bstyle="([^"]*)"/g),
+  ].map((s) => [s.index, s.index + s[0].length]);
   for (const m of text.matchAll(
     /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/g,
   )) {
     const before = text.slice(Math.max(0, m.index - 40), m.index);
+    const inStyle =
+      isCss || styleRanges.some(([a, b]) => m.index >= a && m.index < b);
     // A style sheet has no links or PR numbers, so #123 there is a color. Elsewhere it may be a link or a PR number.
     if (
-      !isCss &&
+      !inStyle &&
       (/href="$|&#$|#\d+$/.test(before) ||
         /^#\d+$/.test(m[0]) ||
         (isScriptData && /^#\d{2,}$/.test(m[0])))

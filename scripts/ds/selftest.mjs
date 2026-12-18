@@ -47,6 +47,8 @@ function makeSite(css) {
 const good = makeSite("");
 const bar = makeSite(`.page p { ${BAR}; }`);
 const raw = makeSite(".page p { color: #ff0000; }");
+// A short hex color in a rule no element matches: only the source scan can see it.
+const short = makeSite(".unused { color: #123; }");
 const empty = mkdtempSync(join(tmpdir(), "ds-empty-"));
 made.push(empty);
 const cases = [
@@ -66,6 +68,7 @@ const cases = [
     1,
     "a page with a raw color fails the design system audit",
   ],
+  ["check-mocks.mjs", short, 1, "#123 in a style block fails"],
   ["check-mocks.mjs", empty, 1, "zero pages fails"],
   ["check-ds.mjs", empty, 1, "zero pages fails the design system audit"],
 ];
