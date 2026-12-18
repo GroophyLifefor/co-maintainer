@@ -1,199 +1,118 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Where co-maintainer sends data, what it keeps on your server, and what is still missing. Written for security and procurement reviews.">
-<title>co-maintainer · trust</title>
+<title>Trust center · co-maintainer</title>
+<meta name="description" content="Where co-maintainer data goes, what stays on your server, and the gaps we know of.">
 <link rel="icon" href="assets/logo.png" type="image/png">
 <link rel="canonical" href="https://co-maintainer.com/trust.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="co-maintainer">
-<meta property="og:title" content="co-maintainer · trust">
-<meta property="og:description" content="Where co-maintainer sends data, what it keeps on your server, and what is still missing. Written for security and procurement reviews.">
+<meta property="og:title" content="Trust center · co-maintainer">
+<meta property="og:description" content="Where co-maintainer data goes, what stays on your server, and the gaps we know of.">
 <meta property="og:url" content="https://co-maintainer.com/trust.html">
 <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="co-maintainer · trust">
-<meta name="twitter:description" content="Where co-maintainer sends data, what it keeps on your server, and what is still missing. Written for security and procurement reviews.">
+<meta name="twitter:title" content="Trust center · co-maintainer">
+<meta name="twitter:description" content="Where co-maintainer data goes, what stays on your server, and the gaps we know of.">
 <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"co-maintainer · trust","description":"Where co-maintainer sends data, what it keeps on your server, and what is still missing. Written for security and procurement reviews.","url":"https://co-maintainer.com/trust.html","isPartOf":{"@type":"WebSite","name":"co-maintainer","url":"https://co-maintainer.com/"}}</script>
-<!-- Hand written, like index.html. The docs build does not touch this page. -->
-<style>
-  @font-face { font-family: "Outfit"; src: url("assets/fonts/outfit-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-  @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
-
-  /* Tokens and header/footer: same as index.html */
-  :root {
-    --paper: #f3efe6;
-    --card: #ffffff;
-    --ink: #101215;
-    --ink-2: #4f5560;
-    --blue: #0969da;
-    --blue-deep: #063e86;
-    --sky: #d6e6fb;
-    --rule: rgba(16, 18, 21, .16);
-    --sans: "Outfit", system-ui, sans-serif;
-    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
-    --w: 880px;
-    --gut: 24px;
-  }
-  * { box-sizing: border-box; }
-  html { background: var(--paper); }
-  body { margin: 0; color: var(--ink); font: 400 18px/1.6 var(--sans); }
-  a { color: var(--blue); text-decoration: none; background: linear-gradient(currentColor, currentColor) left bottom / 0% 1.5px no-repeat; padding-bottom: 1px; transition: background-size .25s ease; }
-  a:hover, a:focus-visible { background-size: 100% 1.5px; }
-  code { font: 14px var(--mono); background: var(--card); border: 1px solid var(--rule); padding: 1px 5px; }
-  .w { max-width: calc(var(--w) + 2 * var(--gut)); margin: 0 auto; padding: 0 var(--gut); }
-  .wide { max-width: calc(1160px + 2 * var(--gut)); }
-  .label { font: 500 12px/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-
-  .top { --rule-c: transparent; display: flex; align-items: center; gap: 12px; height: 76px; position: sticky; top: 0; z-index: 20; border-image: linear-gradient(to bottom, var(--paper) calc(100% - 2px), var(--rule-c) 0) fill 0 / 0 / 0 100vmax 2px; }
-  .top.scrolled { --rule-c: var(--ink); }
-  .top .home { display: flex; align-items: center; gap: 12px; color: var(--ink); background: none; }
-  .top b { font: 600 19px var(--sans); }
-  .top nav { margin-left: auto; display: flex; align-items: center; gap: 28px; font-size: 16px; }
-  .top nav a { color: var(--ink); }
-  .top nav a.gh { border: 2px solid var(--ink); padding: 6px 12px; font-weight: 500; background: linear-gradient(var(--ink), var(--ink)) left / 0% 100% no-repeat; transition: background-size .25s ease, color .25s ease; }
-  .top nav a.gh:hover, .top nav a.gh:focus-visible { background-size: 100% 100%; color: var(--paper); }
-  .bird { color: var(--ink); display: block; }
-
-  .head { padding: 72px 0 40px; }
-  h1 { font: 800 clamp(40px, 6vw, 68px)/1 var(--sans); letter-spacing: -.04em; margin: 14px 0 20px; }
-  h1 span { color: var(--blue); }
-  .lede { color: var(--ink-2); font-size: 20px; margin: 0; max-width: 36em; }
-  .updated { margin-top: 16px; font: 13px var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-
-  .promise { border: 2px solid var(--ink); background: var(--card); box-shadow: 6px 6px 0 var(--blue); padding: 22px 24px; margin: 8px 0 56px; }
-  .promise > b { display: block; font: 600 20px/1.3 var(--sans); margin-bottom: 8px; }
-  .promise p { margin: 0; color: var(--ink-2); font-size: 16px; }
-
-  section.part { padding: 0 0 56px; }
-  h2 { font: 800 30px/1.1 var(--sans); letter-spacing: -.02em; margin: 0 0 18px; }
-  section.part > p { margin: 0 0 16px; }
-  .table { overflow-x: auto; border: 2px solid var(--ink); background: var(--card); }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--rule); }
-  tr:last-child td { border-bottom: 0; }
-  th { font: 500 11px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); background: var(--paper); border-bottom: 2px solid var(--ink); font-variant-numeric: tabular-nums; }
-  td:first-child { white-space: nowrap; }
-  .del td:first-child { white-space: normal; }
-  .del .note { color: var(--ink-2); font: 12px var(--sans); font-variant-numeric: tabular-nums; }
-  @media (min-width: 760px) { .del td:last-child code { white-space: nowrap; } }
-  .yes { color: #a40e26; font-weight: 600; }
-  ul.points { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
-  ul.points li { padding: 12px 0 12px 26px; border-bottom: 1px solid var(--rule); position: relative; }
-  ul.points li::before { content: ""; position: absolute; left: 2px; top: 20px; width: 12px; height: 6px; border-left: 2px solid var(--blue); border-bottom: 2px solid var(--blue); transform: rotate(-45deg); }
-
-  footer { padding: 36px 0 48px; border-top: 2px solid var(--ink); margin-top: 40px; }
-  footer .w { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; font-size: 15px; color: var(--ink-2); }
-  footer nav { margin-left: auto; display: flex; gap: 22px; }
-  footer a { color: var(--ink); }
-
-  @media (max-width: 560px) {
-    :root { --gut: 16px; }
-    body { font-size: 17px; }
-    .top nav a:not(.gh) { display: none; }
-    .head { padding-top: 40px; }
-    td:first-child { white-space: normal; }
-  }
-</style>
-<!-- Same Umami website and events as the live co-maintainer.com. data-domains keeps local previews out of the stats. -->
-<script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
-<script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Trust center · co-maintainer","description":"Where co-maintainer data goes, what stays on your server, and the gaps we know of.","url":"https://co-maintainer.com/trust.html"}</script>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="assets/landing.css">
+<link rel="stylesheet" href="assets/pages.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="mark" viewBox="0 0 100 100">
-    <path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
-    <path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/>
-    <path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/>
-  </symbol>
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="mark-av" viewBox="-4 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 16 16"><path d="M3 2.5h7.5a2 2 0 0 1 2 2V13.5H5a2 2 0 0 1-2-2v-9Z M3 11.5a2 2 0 0 1 2-2h7.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-rule" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.8 8.2l1.5 1.5 3-3.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
-
-<header class="w wide top">
-  <a class="home" href="index.html"><svg class="bird" width="30" height="30"><use href="#mark"/></svg><b>co-maintainer</b></a>
-  <nav><a href="docs/getting-started.html">Docs</a><a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Newsletter</a><a class="gh" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a></nav>
-</header>
-
-<main class="w">
-  <div class="head">
-    <div class="label">Trust</div>
-    <h1>Check it in <span>the code.</span></h1>
-    <p class="lede">co-maintainer is open source and runs on your own server. This page describes where data goes and what is still missing. The code is the final word: everything here can be checked in the repository.</p>
-    <div class="updated">Last updated 2026-11-24 · To hear when this page changes, <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">subscribe to the newsletter</a>.</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="l-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></g></symbol><symbol id="l-circle-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></g></symbol><symbol id="l-circle-pause" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M10 15V9M14 15V9"/></g></symbol><symbol id="l-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></g></symbol><symbol id="l-loader" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M16.2 7.8l2.9-2.9M18 12h4M16.2 16.2l2.9 2.9M12 18v4M4.9 19.1l2.9-2.9M2 12h4M4.9 4.9l2.9 2.9"/></g></symbol><symbol id="l-layout-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></g></symbol><symbol id="l-activity" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></g></symbol><symbol id="l-flag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></g></symbol><symbol id="l-chart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21v-6M12 21V3M19 21V9"/></g></symbol><symbol id="l-list-checks" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4"/></g></symbol><symbol id="l-sparkles" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4M22 4h-4"/><circle cx="4" cy="20" r="2"/></g></symbol><symbol id="l-github" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></g></symbol><symbol id="l-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/></g></symbol><symbol id="l-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/></g></symbol><symbol id="l-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></g></symbol><symbol id="l-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></g></symbol><symbol id="l-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></symbol><symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol><symbol id="l-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></g></symbol><symbol id="l-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></g></symbol><symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol><symbol id="l-circle-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></g></symbol><symbol id="l-triangle-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></g></symbol><symbol id="l-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></g></symbol></svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false" onclick="const m=this.nextElementSibling;const o=m.classList.toggle('open');this.setAttribute('aria-expanded',o)">Menu</button>
+<nav class="menu" aria-label="Main">
+<a href="index.html#product">Product</a>
+<a href="index.html#features">Features</a>
+<a href="enterprise.html">Enterprise</a>
+<a href="pricing.html">Pricing</a>
+<a href="docs/getting-started.html">Docs</a>
+<a href="changelog.html">Changelog</a>
+<a class="m-only" href="https://github.com/GroophyLifefor/co-maintainer">GitHub</a>
+<a class="m-cta" href="https://docs.co-maintainer.com/getting-started.html">Get started</a>
+</nav>
+  <div class="right">
+    <a class="ghost" href="https://github.com/GroophyLifefor/co-maintainer"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+    <a class="line" href="https://docs.co-maintainer.com/getting-started.html">Get started<svg width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg></a>
   </div>
-
-  <section class="part">
-    <h2>Where data goes</h2>
-    <ul class="points">
-      <li><b>Your server.</b> co-maintainer runs where you install it. It clones the repositories it reviews, and keeps reviews, guides, logs and its database (<code>app.db</code>) on that machine.</li>
-      <li><b>Your AI provider.</b> To build guides and write reviews, co-maintainer sends repository content to the provider you connect, with your key. This can include the diff, files from the clone, pull request history, comments, issues and the generated guides. That traffic goes from your server to your provider directly. It does not pass through us.</li>
-      <li><b>MCP servers you add.</b> If you register MCP servers for a repository, a review can call them, so data can reach them too. Pull requests from forks get no MCP tools unless you turn that on.</li>
-      <li><b>GitHub.</b> co-maintainer reads and writes GitHub through the GitHub App you create, with the permissions listed in the <a href="docs/github-app.html#permissions">GitHub App docs</a>.</li>
-      <li><b>Us.</b> The self-hosted version sends no telemetry, usage signal or crash report to us.</li>
-      <li><b>Version checks.</b> "Check for new versions" in the dashboard reads the public release and changelog from github.com when an admin clicks it. If you set <code>CM_UPDATE_URL</code>, the server reads the latest stable release from GitHub at most once a day, and the version numbers go to the address you set only when an admin presses <b>Update</b>. Requests include the co-maintainer version in the user agent. Diagrams use a PlantUML server only if you turn them on, and that can be your own.</li>
-    </ul>
+</div>
+</header>
+<main class="w pg-main">
+<div class="pg-doc">
+<div class="pg-col">
+  <div class="pg-top">
+    <h1 class="pg-h1">Trust center</h1>
+    <p class="pg-lede">Check it in the code. <span class="nw">co-maintainer</span> is open source and runs on your own server. This page describes where data goes and what is still missing. The code is the final word: everything here can be checked in the repository.</p>
+    <p class="pg-when">Last updated 24 November 2026. To hear when this page changes, subscribe to the <a class="pg-a" href="https://buttondown.com/murat">newsletter</a>.</p>
+  </div>
+  <section class="pg-sec tight" aria-labelledby="t-data">
+    <h2 class="pg-h3" id="t-data">Where data goes</h2>
+    <dl class="pg-qa one"><div><dt>Your server</dt><dd><span class="nw">co-maintainer</span> runs where you install it. It clones the repositories it reviews, and keeps reviews, guides, logs and its database (<code>app.db</code>) on that machine.</dd></div><div><dt>Your AI provider</dt><dd>To build guides and write reviews, <span class="nw">co-maintainer</span> sends repository content to the provider you connect, with your key. This can include the diff, files from the clone, pull request history, comments, issues and the generated guides. That traffic goes from your server to your provider directly. It does not pass through us.</dd></div><div><dt>MCP servers you add</dt><dd>If you register MCP servers for a repository, a review can call them, so data can reach them too. Pull requests from forks get no MCP tools unless you turn that on.</dd></div><div><dt>GitHub</dt><dd><span class="nw">co-maintainer</span> reads and writes GitHub through the GitHub App you create, with the permissions listed in the <a class="pg-a" href="docs/getting-started.html">GitHub App docs</a>.</dd></div><div><dt>Us</dt><dd>The self-hosted version sends no telemetry, usage signal or crash report to us.</dd></div><div><dt>Version checks</dt><dd>“Check for new versions” in the dashboard reads the public release and changelog from github.com when an admin clicks it. If you set <code>CM_UPDATE_URL</code>, the server reads the latest stable release from GitHub at most once a day, and the version numbers go to the address you set only when an admin presses Update. Requests include the <span class="nw">co-maintainer</span> version in the user agent. Diagrams use a PlantUML server only if you turn them on, and that can be your own.</dd></div></dl>
   </section>
-
-  <section class="part">
-    <h2>On your server</h2>
-    <ul class="points">
-      <li>Keys and secrets are stored in <code>config.json</code> in plain text, with file mode 0600. Protect the server and its backups like any secret store.</li>
-      <li>The dashboard password is stored as a scrypt hash. Repeated failed sign-ins lock the address out.</li>
-      <li>The audit log records password and GitHub sign-ins, settings changes, token changes, repository and review actions, dismissals and updates.</li>
-      <li>One dashboard owner per installation, signing in with a password or with one allowed GitHub account. Users, teams and roles are designed and planned.</li>
-    </ul>
+  <section class="pg-sec tight" aria-labelledby="t-server">
+    <h2 class="pg-h3" id="t-server">On your server</h2>
+    <dl class="pg-qa one"><div><dt>Keys and secrets</dt><dd>They are stored in <code>config.json</code> in plain text, with file mode 0600. Protect the server and its backups like any secret store.</dd></div><div><dt>Dashboard password</dt><dd>It is stored as a scrypt hash. Repeated failed sign-ins lock the address out.</dd></div><div><dt>Audit log</dt><dd>It records password and GitHub sign-ins, settings changes, token changes, repository and review actions, dismissals and updates.</dd></div><div><dt>Who can sign in</dt><dd>There is one dashboard owner per installation, signing in with a password or with one allowed GitHub account. Users, teams and roles are designed and planned.</dd></div></dl>
   </section>
-
-  <section class="part">
-    <h2>Known gaps</h2>
-    <ul class="points">
-      <li><b>Only known secret shapes are masked.</b> Since 0.7.24, API keys, tokens, private keys, passwords in URLs and JWT signatures are masked before content reaches your provider (see the <a href="privacy.html">privacy page</a> for the list). A secret in another shape is sent with the rest.</li>
-      <li><b>No built-in data export beyond the usage CSV, and no erasure tool yet.</b> Today you remove data by deleting <code>app.db</code>, the config folder and the cloned repositories. This does not remove what your AI provider or GitHub already hold.</li>
-      <li><b>No SOC 2 or similar certification.</b></li>
-    </ul>
+  <section class="pg-sec tight" aria-labelledby="t-gaps">
+    <h2 class="pg-h3" id="t-gaps">Known gaps</h2>
+    <dl class="pg-qa one"><div><dt>Secrets in other shapes</dt><dd>Only known secret shapes are masked. Since 0.7.24, API keys, tokens, private keys, passwords in URLs and JWT signatures are masked before content reaches your provider (the <a class="pg-a" href="privacy.html#p-model">privacy page</a> has the list). A secret in another shape is sent with the rest.</dd></div><div><dt>Data export and erasure</dt><dd>There is no built-in data export beyond the usage CSV, and no erasure tool yet. Today you remove data by deleting <code>app.db</code>, the config folder and the cloned repositories. This does not remove what your AI provider or GitHub already hold.</dd></div><div><dt>Certification</dt><dd>There is no SOC 2 or similar certification.</dd></div></dl>
   </section>
-
-  <section class="part">
-    <h2>Cloud</h2>
-    <p>Cloud at cloud.co-maintainer.com runs the same software for you on our server, with your own model key. Cloud may be shut down one day. If that happens, we intend to tell users well before. A separate page will describe Cloud data handling.</p>
+  <section class="pg-sec tight" aria-labelledby="t-cloud">
+    <h2 class="pg-h3" id="t-cloud">Cloud</h2>
+    <p class="pg-text">Cloud at cloud.co-maintainer.com runs the same software for you on our server, with your own model key. Cloud may be shut down one day. If that happens, we intend to tell users well before. A separate page will describe Cloud data handling.</p>
   </section>
-
-  <section class="part">
-    <h2>Reporting a vulnerability</h2>
-    <p>Use <a href="https://github.com/GroophyLifefor/co-maintainer/security">private vulnerability reporting on GitHub</a> or email <a href="mailto:cos@co-maintainer.com">cos@co-maintainer.com</a>. Our target is to confirm a report within 2 business days. The full policy is in <a href="https://github.com/GroophyLifefor/co-maintainer/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+  <section class="pg-sec tight" aria-labelledby="t-vuln">
+    <h2 class="pg-h3" id="t-vuln">Reporting a vulnerability</h2>
+    <p class="pg-text">Use private vulnerability reporting on GitHub or email <a class="pg-a" href="mailto:cos@co-maintainer.com">cos@co-maintainer.com</a>. Our target is to confirm a report within 2 business days. The <a class="pg-a" href="security.html">security page</a> has the full policy.</p>
   </section>
-
-  <section class="part">
-    <h2>Status</h2>
-    <p>The parts we run are checked from a separate server: <a href="https://status.co-maintainer.com">status page</a>.</p>
+  <section class="pg-sec tight" aria-labelledby="t-status">
+    <h2 class="pg-h3" id="t-status">Status</h2>
+    <p class="pg-text">The parts we run are checked from a separate server: <a class="pg-a" href="status.html">status page</a>.</p>
   </section>
-
-  <section class="part">
-    <h2>Responsibility</h2>
-    <p>A review points at possible problems. The person who writes and merges the code stays responsible for it.</p>
+  <section class="pg-sec tight" aria-labelledby="t-resp">
+    <h2 class="pg-h3" id="t-resp">Responsibility</h2>
+    <p class="pg-text">A review points at possible problems. The person who writes and merges the code stays responsible for it.</p>
   </section>
-
-  <section class="part">
-    <h2>Enterprise</h2>
-    <p>Security questionnaires, a CAIQ and data processing questions: <a href="mailto:cos@co-maintainer.com">cos@co-maintainer.com</a>.</p>
+  <section class="pg-sec tight" aria-labelledby="t-ent">
+    <h2 class="pg-h3" id="t-ent">Enterprise</h2>
+    <p class="pg-text">Security questionnaires, a CAIQ and data processing questions: <a class="pg-a" href="mailto:cos@co-maintainer.com">cos@co-maintainer.com</a>.</p>
   </section>
+</div>
+  <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#t-data">Where data goes</a></li><li><a href="#t-server">On your server</a></li><li><a href="#t-gaps">Known gaps</a></li><li><a href="#t-cloud">Cloud</a></li><li><a href="#t-vuln">Reporting a vulnerability</a></li><li><a href="#t-status">Status</a></li><li><a href="#t-resp">Responsibility</a></li><li><a href="#t-ent">Enterprise</a></li></ul></nav>
+</div>
 </main>
 
-<footer>
-  <div class="w wide">
-    <svg class="bird" width="22" height="22"><use href="#mark"/></svg>
-    <span>Made by <a href="https://muratkirazkaya.com" target="_blank" rel="noopener">Murat Kirazkaya</a></span>
-    <nav><a href="vs/coderabbit.html">vs CodeRabbit</a><a href="privacy.html">Privacy</a><a href="trust.html">Trust</a><a href="https://github.com/GroophyLifefor/co-maintainer/blob/main/LICENSE">MIT License</a></nav>
+<footer class="w">
+  <div class="fcols">
+    <div class="fbrand"><a class="brand" href="index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a><p>Open source code review that learns your team.</p></div>
+    <div><h2>Product</h2><a href="index.html#features">Features</a><a href="enterprise.html">Enterprise</a><a href="pricing.html">Pricing</a><a href="mailto:cos@co-maintainer.com">Talk to us</a><a href="changelog.html">Changelog</a></div>
+    <div><h2>Docs</h2><a href="docs/getting-started.html">Getting started</a><a href="https://docs.co-maintainer.com/docs/review-policy.html">Review policy</a><a href="https://docs.co-maintainer.com/docs/cost.html">Cost estimate</a><a href="https://docs.co-maintainer.com/docs/serve.html"><span class="nw">Self-hosting</span></a></div>
+    <div><h2>Trust</h2><a href="trust.html">Trust center</a><a href="privacy.html">Privacy</a><a href="security.html">Security</a><a href="status.html">Status</a></div>
+    <div><h2>Community</h2><a href="https://github.com/GroophyLifefor/co-maintainer">GitHub</a><a href="https://github.com/GroophyLifefor/co-maintainer/issues">Report an issue</a><a href="https://buttondown.com/murat">Newsletter</a></div>
   </div>
+  <div class="fbase"><span>© 2026 <span class="nw">co-maintainer</span></span><a href="mailto:cos@co-maintainer.com">cos@<span class="nw">co-maintainer</span>.com</a></div>
 </footer>
-
-<script>
-  const topBar = document.querySelector(".top");
-  const markScrolled = () => topBar.classList.toggle("scrolled", scrollY > 4);
-  window.addEventListener("scroll", markScrolled, { passive: true });
-  markScrolled();
-</script>
+<script src="assets/site.js"></script>
+<!-- Same Umami website as before the redesign: privacy.html says the site uses it. data-domains keeps local previews out of the stats. -->
+<script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
+<script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
 </body>
 </html>

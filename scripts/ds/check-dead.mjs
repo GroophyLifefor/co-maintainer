@@ -31,6 +31,12 @@ const pages = [...allPageList(), ...extra];
 const SEL =
   'button, [role="menuitem"], [role="tab"], a[href^="#"], a[href=""], a:not([href]), summary, [onclick], [data-say], [data-confirm]';
 
+// foss/, demo/ and /demo/ are not published: a link to them is red, however it is written (`foss/index.html`,
+// `../demo/x.html`, `/demo/`, `https://co-maintainer.com/demo/`)
+const UNPUBLISHED =
+  /^(?:(?:https?:)?\/\/(?:www\.)?co-maintainer\.com)?\/?(?:(?:\.\.?\/)+)?(?:foss|demo)(?:[/?#]|$)/i;
+const LINKS = `[...document.querySelectorAll('[href],[src],[action]')].map((el) => el.getAttribute('href') ?? el.getAttribute('src') ?? el.getAttribute('action'))`;
+
 // the observer: records what changes after it starts, the noise list holds paths of elements that change by themselves
 const PATH = `(el) => { const p = []; for (let n = el; n && n.nodeType === 1 && n !== document.documentElement; n = n.parentElement) { let i = 1; for (let s = n.previousElementSibling; s; s = s.previousElementSibling) i += 1; p.unshift(n.tagName + i); } return p.join('/'); }`;
 const WATCH = `(() => { const path = ${PATH}; window.__muts = []; window.__start = [location.href, Math.round(scrollY), document.querySelectorAll('dialog[open]').length];
@@ -115,6 +121,10 @@ async function worker(list, out) {
   };
   for (const p of list) {
     const url = pageUrl(p);
+    await load(url);
+    for (const href of new Set(await ev(LINKS)))
+      if (UNPUBLISHED.test(href))
+        out.push(`${p}: link to ${href}, foss/ and demo/ are not published`);
     // what changes by itself: watched for a while with no click (the landing's scenes loop every 11 s)
     await load(url);
     await ev(WATCH);
