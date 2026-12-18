@@ -3,6 +3,7 @@ repos/
 .env
 node_modules/
 dist/
+site-dist/
 *.tgz
 z_flow/
 benchmark/core_v2/dataset.json

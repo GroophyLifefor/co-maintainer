@@ -43,6 +43,7 @@ const SKIPPED: RegExp[] = [
   /^THIRD_PARTY_NOTICES$/,
   /^LICENSE$/,
   /^package-lock\.json$/,
+  /^site\/tokens\.css$/,
   /^dist\//,
   /^node_modules\//,
   /^dev-work\//,
