@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Broken on purpose</title>
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="tokens.css" />
+    <style>
+      .page-head h1 {
+        font: 700 40px / 1 var(--font-display);
+      }
+      .page p {
+        margin: 0;
+      }
+      .page p a {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 3px;
+      }
+      .page p a:hover {
+        text-decoration-thickness: 2px;
+      }
+    </style>
+  <style>.page p { color: #ff0000; }</style></head>
+  <body>
+    <main class="page">
+      <header class="page-head">
+        <div>
+          <h1>Broken on purpose</h1>
+          <p class="sub">
+            The tokens, the fonts and the audits every site page has to pass.
+          </p>
+        </div>
+      </header>
+      <p>
+        Colors, type, space, radius and motion come from
+        <code>tokens.css</code>. The audits in <code>scripts/ds</code> read this
+        page and every page next to it.
+      </p>
+      <p>
+        <a href="ds.html">This page</a> is the one the build always has, so an
+        audit never opens an empty site.
+      </p>
+    </main>
+  </body>
+</html>
