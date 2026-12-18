@@ -49,7 +49,7 @@ if(side){
 }
 const copyText=t=>{
   if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
-  return new Promise((ok,no)=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(a);a.select();let r=false;try{r=document.execCommand("copy")}catch(e){}a.remove();r?ok():no()});
+  return new Promise((ok,no)=>{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(a);a.select();let r=false;try{r=document.execCommand("copy")}catch{}a.remove();r?ok():no()});
 };
 document.querySelectorAll(".dc-code .copy").forEach(b=>b.addEventListener("click",()=>{
   const pre=b.parentElement.querySelector("pre");
