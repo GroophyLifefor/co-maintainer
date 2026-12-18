@@ -1,7 +1,7 @@
 // Shared by the design system audits (scripts/ds/). What every audit needs, in one place:
 // 1. target(): where the pages are. `--root=<folder or address>` (default `site-dist`, or SITE_ROOT):
 //    a folder is read from disk (pages are found recursively, opened as file:// URLs, its CSS, HTML and JS are
-//    scanned); an address (http://127.0.0.1:4400/) is a running server: the pages are the paths given as
+//    scanned), an address (http://127.0.0.1:4400/) is a running server: the pages are the paths given as
 //    arguments (`/`, `/repos`), and only what a browser sees is audited.
 // 2. pages(): the page list of the target, plus the extra paths given on the command line.
 // 3. launch(): a headless Chrome that is safe to run next to other audits: its own new user-data-dir in the

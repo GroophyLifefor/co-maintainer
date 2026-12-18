@@ -1,7 +1,7 @@
 # Design system audits
 
 These audits keep the site pages on the design system. `npm run site:build` copies `site/` to `site-dist/`, and
-`npm run ds:audit` runs every audit against it. CI does both in the `design` job; a red audit is a red job.
+`npm run ds:audit` runs every audit against it. CI does both in the `design` job. A red audit is a red job.
 
 ```
 node scripts/ds/run_all.mjs --root=site-dist          # every audit
@@ -28,4 +28,4 @@ and an empty folder must all turn them red.
 - `check-wrap.mjs`: text that wraps where it should not.
 - `check-dead.mjs`: clicks every control and lists those that do nothing.
 - `shot375.mjs`: a phone screenshot of one page: `node scripts/ds/shot375.mjs <url> <out.png> <height>`.
-- `chrome-cdp.mjs`: the shared helper (page finder, headless Chrome, `finish()`); not run on its own.
+- `chrome-cdp.mjs`: the shared helper (page finder, headless Chrome, `finish()`), not run on its own.

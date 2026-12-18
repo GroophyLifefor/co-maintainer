@@ -19,7 +19,7 @@ import {
   sleep,
 } from "./chrome-cdp.mjs";
 
-// every page under ROOT, recursively; the repository page's tabs and two query pages; any extra URLs given as arguments
+// every page under ROOT, recursively, the repository page's tabs and two query pages, any extra URLs given as arguments
 const extra = ["pulls", "findings", "knowledge", "remote", "pushes", "settings"]
   .map((t) => `demo/ent-repo.html#${t}`)
   .concat([
@@ -31,7 +31,7 @@ const pages = [...allPageList(), ...extra];
 const SEL =
   'button, [role="menuitem"], [role="tab"], a[href^="#"], a[href=""], a:not([href]), summary, [onclick], [data-say], [data-confirm]';
 
-// the observer: records what changes after it starts; the noise list holds paths of elements that change by themselves
+// the observer: records what changes after it starts, the noise list holds paths of elements that change by themselves
 const PATH = `(el) => { const p = []; for (let n = el; n && n.nodeType === 1 && n !== document.documentElement; n = n.parentElement) { let i = 1; for (let s = n.previousElementSibling; s; s = s.previousElementSibling) i += 1; p.unshift(n.tagName + i); } return p.join('/'); }`;
 const WATCH = `(() => { const path = ${PATH}; window.__muts = []; window.__start = [location.href, Math.round(scrollY), document.querySelectorAll('dialog[open]').length];
   window.__mo = new MutationObserver((list) => list.forEach((m) => window.__muts.push({ t: m.target.nodeType === 1 ? m.target : m.target.parentElement, type: m.type, attr: m.attributeName, old: m.oldValue, added: m.addedNodes.length, removed: m.removedNodes.length })));
@@ -81,7 +81,7 @@ async function worker(list, out) {
       (t) => t.type === "page",
     ).length;
   await send("Page.enable");
-  // a person's click may use the clipboard (Copy buttons); the audit's scripted click may too
+  // a person's click may use the clipboard (Copy buttons), the audit's scripted click may too
   await send("Browser.grantPermissions", {
     permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
   });
@@ -134,7 +134,13 @@ async function worker(list, out) {
       const before = await tabs();
       await ev(WATCH);
       const clicked = await ev(
-        `(() => { const el = [...document.querySelectorAll(${JSON.stringify(SEL)})][${it.i}]; if (!el || (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40) !== ${JSON.stringify(it.text)}) return false; el.click(); return true; })()`,
+        `(() => {
+const el = document.querySelectorAll(${JSON.stringify(SEL)})[${it.i}]
+const text = el && (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40)
+if (text !== ${JSON.stringify(it.text)}) return false
+el.click()
+return true
+})()`,
       );
       if (!clicked) {
         out.push(`${p}: "${it.text}" (not found after reload)`);

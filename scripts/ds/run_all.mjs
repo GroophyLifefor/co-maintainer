@@ -3,7 +3,7 @@
 //   node scripts/ds/run_all.mjs [--root=site-dist | --root=http://127.0.0.1:4400] [paths ...]
 //
 // Every audit runs even after one fails, so one CI run shows everything that is wrong. Each audit prints how many
-// pages it looked at; zero pages is red (see finish() in chrome-cdp.mjs).
+// pages it looked at, zero pages is red (see finish() in chrome-cdp.mjs).
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 

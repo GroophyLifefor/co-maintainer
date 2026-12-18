@@ -1,5 +1,5 @@
 // Checks for rebranding-mocks: (1) no raw color, no font outside the tokens, no left or right edge bar in the
-// CSS, HTML and JS; (2) every local link and asset exists; (3) at 375, 768 and 1280 px nothing scrolls sideways; (4) at 375 px no box hides content with an invisible
+// CSS, HTML and JS, (2) every local link and asset exists, (3) at 375, 768 and 1280 px nothing scrolls sideways, (4) at 375 px no box hides content with an invisible
 // scroll (a box whose content is wider than itself and that scrolls or clips it, with no sign of it).
 // (3) drives a headless Chrome over the DevTools protocol with Node's own WebSocket.
 import fs from "node:fs";

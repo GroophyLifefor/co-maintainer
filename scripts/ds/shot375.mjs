@@ -1,5 +1,5 @@
 // Phone screenshot (375 wide, mobile) of one page, cropped to its top: node shot375.mjs <url> <out.png> <height> [light|dark] [width]
-// A theme sets data-theme on <html> after the load; a width of 768 or more is a desktop shot. Its own Chrome on a
+// A theme sets data-theme on <html> after the load, a width of 768 or more is a desktop shot. Its own Chrome on a
 // free port with its own folder (chrome-cdp.mjs), so several shots and audits can run at once.
 import fs from "node:fs";
 import { launch, sleep } from "./chrome-cdp.mjs";

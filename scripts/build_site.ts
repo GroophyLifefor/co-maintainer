@@ -5,7 +5,7 @@
  * The design audits (scripts/ds/) open site-dist/ in a browser, so it holds
  * what a visitor would get: every page, tokens.css, fonts.css and fonts/.
  * Nothing is rewritten here. The pages themselves arrive with the redesign
- * tasks; this step only puts them where the audits and CI can find them.
+ * tasks, this step only puts them where the audits and CI can find them.
  * docs/ is the published site today and is not touched.
  */
 import { cpSync, mkdirSync, rmSync } from "node:fs";

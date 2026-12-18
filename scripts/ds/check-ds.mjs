@@ -15,8 +15,8 @@
 //   size / line   product pairs 12/16, 13/20, 13/16, 14/20, 16/24, 18/24, 26/32, 28/32. On a site page (no
 //                 data-edition, no app shell) page-level headings may use the site sizes: hero 56-96 on 0.92,
 //                 section 44-72 on 0.95, subheading 36-40 on 1, intro 16 on 1.55. Buttons, badges, chips and tabs
-//                 may set line-height 1 (button.ts, badge.ts, tabs.ts; a known gap on Quality). Code may be 0.92em
-//                 (tokens.css; a known gap on Quality).
+//                 may set line-height 1 (button.ts, badge.ts, tabs.ts, a known gap on Quality). Code may be 0.92em
+//                 (tokens.css, a known gap on Quality).
 //   no italics, no all caps or capitalize, no justified text, underline only on links.
 // SPACE (foundations-bosluk)
 //   margin, padding, row/column gap: 0, 2, 4, 8, 12, 16, 24, 32, 40, 48, 64 (80 and 96 on site pages only).
@@ -30,34 +30,34 @@
 //   none, --shadow-1 or --shadow-2 (one per layer, none on a card in the page flow is not checked here).
 //   Enterprise: none at all.
 // LINES (foundations-kose, components-tabs, patterns-odak-ve-klavye)
-//   borders 1px; 2px only as the selected tab's underline. An outline at rest is the 2px --accent focus ring.
+//   borders 1px, 2px only as the selected tab's underline. An outline at rest is the 2px --accent focus ring.
 // COLOR (foundations-renk, foundations-golge)
 //   text, background, border, outline, decoration, accent, SVG fill and stroke, shadow and gradient colors:
-//   only token values of the theme in force (the page's, or a [data-theme] part's; shadow colors of the shadow
+//   only token values of the theme in force (the page's, or a [data-theme] part's, shadow colors of the shadow
 //   tokens too), or a color-mix() written in the mocks' files from tokens only. On a floating layer in Enterprise
 //   also the documented 20% Ink line (20% Paper in dark). No fades (opacity): a disabled item is --text-3.
 // ICONS (foundations-ikon)
 //   a Lucide icon (a 24 unit viewBox) is 16px, 12px in a badge, 20px only below 768px. The logo is not an icon.
 // CONTROLS (components-button, components-text-field)
-//   a button is 32px high, 26px small, corners 8/6px (Enterprise 4px), never full; a primary button's line is its
+//   a button is 32px high, 26px small, corners 8/6px (Enterprise 4px), never full, a primary button's line is its
 //   fill. A text field or select is 32px (a borderless input in a bordered box: the box), 12px at the sides, its
 //   value 14px (13px in Geist Mono, the Code style).
 // COMPONENTS (components-layout, badge.ts, components-tabs, table.ts, stat.ts, foundations-bosluk)
 //   product pages: one page title, 26px/32px (Enterprise Geist 600 or Bricolage 700), its description 4px below
-//   (13px Enterprise, 14px FOSS, on 20px); content 32px from the top and 24px from the side (24px and 16px below
-//   768px); navbar 56px with a 1px line and the page edge as side padding; sidebar 236px; badge 22px, 8px sides,
-//   12px 500, full, a green, amber, red or neutral tone; tab 8px 12px, 13px 500, 4px apart, 2px --text underline
-//   only when selected; table header 12px 500 --text-2, 8px above and below, on --surface or --surface-2; stat
+//   (13px Enterprise, 14px FOSS, on 20px), content 32px from the top and 24px from the side (24px and 16px below
+//   768px), navbar 56px with a 1px line and the page edge as side padding, sidebar 236px, badge 22px, 8px sides,
+//   12px 500, full, a green, amber, red or neutral tone, tab 8px 12px, 13px 500, 4px apart, 2px --text underline
+//   only when selected, table header 12px 500 --text-2, 8px above and below, on --surface or --surface-2, stat
 //   cards padded 16px and 12px apart (Enterprise, and FOSS below 768px: 12px and 8px).
 // FLOATING LAYERS (foundations-golge, foundations-kose): every dialog, menu and the toast, opened here. Enterprise:
-//   no shadow, a 1px 20% Ink line, 4px corners; FOSS: a 1px line with --shadow-2 (--shadow-1 for a notification).
+//   no shadow, a 1px 20% Ink line, 4px corners, FOSS: a 1px line with --shadow-2 (--shadow-1 for a notification).
 //   Scrims 40% Ink, 60% black in dark (--bg at 60% passes as the nearest token). A dialog's content gets every
 //   element check while it is open.
 // FOCUS (patterns-odak-ve-klavye): every field, button, link, tab and summary, focused after a key press, shows a
-//   2px --accent outline 2px outside (or 2px inside) and no glow; no outline at rest.
+//   2px --accent outline 2px outside (or 2px inside) and no glow, no outline at rest.
 // HOVER (components-button, components-link): one element of each kind, hovered through the DevTools protocol:
-//   token colors, no fade, no shadow in Enterprise, no movement; a button --hover with --line-2, a primary Ink
-//   mixed 86% with Paper; a link's underline 2px.
+//   token colors, no fade, no shadow in Enterprise, no movement, a button --hover with --line-2, a primary Ink
+//   mixed 86% with Paper, a link's underline 2px.
 // ALSO (Typography, Link, Murat's rules): letter-spacing only tightening on 16px and up, no cut text (ellipsis,
 //   line clamp), no sticky table header, a blue or in-text link underlined at rest, no left or right edge bar, no
 //   inset edge shadow, no mono on prose.
@@ -119,9 +119,9 @@ for (const f of [TOKENS_CSS, ...files]) {
 }
 
 const AUDIT = (theme) => `(() => {
-const THEME = ${JSON.stringify(theme)};
-const COLOR_TOKENS = ${JSON.stringify(COLOR_TOKENS)};
-const MIXES = ${JSON.stringify([...mixes])};
+const THEME = ${JSON.stringify(theme)}
+const COLOR_TOKENS = ${JSON.stringify(COLOR_TOKENS)}
+const MIXES = ${JSON.stringify([...mixes])}
 const html = document.documentElement;
 const ENT = html.getAttribute('data-edition') === 'enterprise';
 // a site page has no data-edition and no app shell of its own (a picture of the dashboard inside it does not count)
@@ -365,7 +365,7 @@ const checkEl = (el) => {
   if (el.matches(BUTTON) && !el.matches('[role="tab"], [role="menuitem"], [role="switch"], [role="option"], summary, .link-btn, .tab, .st-tab') && cs.display !== 'inline' && cs.display !== 'contents' && !rowLike()) {
     const h = Math.round(rect.height * 10) / 10;
     if (![26, 32].includes(h)) add(el, 'button height', h + 'px', '32px, or 26px small (Button)');
-    // corners (Button, Radius): 8px, 6px small; Enterprise 4px (2px small has no token, so 4px passes too). Never full.
+    // corners (Button, Radius): 8px, 6px small, Enterprise 4px (2px small has no token, so 4px passes too). Never full.
     const rr = parseFloat(cs.borderTopLeftRadius); const boxed = parse(cs.backgroundColor) && parse(cs.backgroundColor)[3] > 0 || parseFloat(cs.borderTopWidth) > 0;
     const okR = ENT ? [2, 4] : h === 26 ? [6] : [8];
     if (boxed && !okR.includes(rr)) add(el, 'button radius', cs.borderTopLeftRadius, okR.join(' or ') + 'px (Button, Radius)');
@@ -379,7 +379,7 @@ const checkEl = (el) => {
       const bs = getComputedStyle(box);
       if (box === el && (bs.paddingLeft !== '12px' || bs.paddingRight !== '12px') && !el.matches('select')) add(el, 'field padding', bs.paddingLeft + ' ' + bs.paddingRight, '12px at the sides (Text field)');
     }
-    // the value is set in Body; an ID, a URL or a command in Geist Mono takes the Code style, 13px (Text field, Typography)
+    // the value is set in Body, an ID, a URL or a command in Geist Mono takes the Code style, 13px (Text field, Typography)
     const mono = fam(cs.fontFamily) === 'code';
     if (box && cs.fontSize !== (mono ? '13px' : '14px')) add(el, 'field value size', cs.fontSize + (mono ? ' (mono)' : ''), (mono ? '13px, the Code style' : '14px, the Body style') + ' (Text field)');
   }
@@ -422,7 +422,7 @@ for (const el of all) checkEl(el);
 const shown = (el) => el && !el.closest('[hidden], dialog:not([open])') && el.checkVisibility({ checkVisibilityCSS: true }) && el.getBoundingClientRect().width > 0;
 const r1 = (x) => Math.round(x * 10) / 10;
 if (!SITE) {
-  // page header (components-layout): the title 26px on 32px, Geist 600 in Enterprise or Bricolage 700; one per screen;
+  // page header (components-layout): the title 26px on 32px, Geist 600 in Enterprise or Bricolage 700, one per screen;
   // its description 4px below, 13px (Enterprise) or 14px (FOSS) on a 20px line
   const h1s = [...document.querySelectorAll('h1')].filter(shown).filter((h) => !h.closest('dialog'));
   if (h1s.length > 1) add(h1s[1], 'page titles', h1s.length + ' on one screen', 'one page title per screen (Typography)');
@@ -449,7 +449,7 @@ if (!SITE) {
       if (dt !== top || dl !== side) add(first, 'content padding', dt + 'px from the top, ' + dl + 'px from the side', top + 'px and ' + side + 'px (Layout)');
     }
   }
-  // navbar (components-layout): 56px high with a 1px line below; side padding is the page edge, 24px (16px below 544px)
+  // navbar (components-layout): 56px high with a 1px line below, side padding is the page edge, 24px (16px below 544px)
   const nb = [...document.querySelectorAll('body > header, body > .app > header, header.nb')].filter(shown).find((h) => h.getBoundingClientRect().top <= 0.5);
   if (nb) {
     const cs = getComputedStyle(nb); const edge = W < 544 ? 16 : 24;
@@ -462,7 +462,7 @@ if (!SITE) {
   if (side && W >= 768 && r1(side.getBoundingClientRect().width) !== 236) add(side, 'sidebar width', r1(side.getBoundingClientRect().width) + 'px', '236px (Layout)');
   // badge (badge.ts): 22px high, 8px at the sides, 12px 500, fully round, 4px between dot or icon and label
   // and one of its four tones: --ok on --ok-soft, --warn on --warn-soft, --danger on --danger-soft, --text-2 on
-  // --neutral-soft (badge.ts; Color: Blue marks only what can be acted on, and Blue on Sky is under 4.5:1)
+  // --neutral-soft (badge.ts, Color: Blue marks only what can be acted on, and Blue on Sky is under 4.5:1)
   const tok = (set, n) => (set.find((t) => t.name === n) || { c: [-9, -9, -9, -9] }).c;
   for (const b of [...document.querySelectorAll('.bdg, .badge, .c-badge, .rb, .pill')].filter(shown)) {
     const cs = getComputedStyle(b); const h = r1(b.getBoundingClientRect().height);
@@ -508,7 +508,7 @@ if (!SITE) {
     if (bg && bg[3] > 0 && !SETS.page.filter((x) => x.name === '--surface' || x.name === '--surface-2').some((x) => near(bg, x.c))) bad.push('background ' + cs.backgroundColor);
     if (bad.length) add(th, 'table header', bad.join(', '), '12px 500 --text-2, 8px above and below, on --surface or --surface-2 (table.ts, Color)');
   }
-  // stat cards (stat.ts; Spacing, "Denser in Enterprise"): card padding 16px FOSS, 12px Enterprise; between cards 12px
+  // stat cards (stat.ts, Spacing, "Denser in Enterprise"): card padding 16px FOSS, 12px Enterprise, between cards 12px
   // FOSS, 8px Enterprise. Below 768px FOSS takes the same one step tighter values (12 and 8).
   const tight = ENT || W < 768;
   const cardPad = tight ? '12px' : '16px', cardGap = tight ? '8px' : '12px';
@@ -599,8 +599,8 @@ for (const el of document.querySelectorAll('input:not([type="hidden"]), select, 
   el.blur();
 }
 // ---- hover (Button, Link, Color, Shadow): the worker forces :hover on one element of each kind and calls this.
-// The hovered state takes token colors, no fade, no shadow in Enterprise, no movement; a default button turns --hover
-// with a --line-2 line, a primary one Ink mixed 86% with Paper; a text link's underline grows to 2px.
+// The hovered state takes token colors, no fade, no shadow in Enterprise, no movement, a default button turns --hover
+// with a --line-2 line, a primary one Ink mixed 86% with Paper, a text link's underline grows to 2px.
 window.__dsHover = (el) => {
   const start = out.length;
   const cs = getComputedStyle(el);
@@ -645,7 +645,7 @@ return out;
 
 // ---- run --------------------------------------------------------------------------------------------------
 // ---- motion (foundations-hareket), read before the audit turns transitions off: a duration is --fast (180ms) or
-// --mid (420ms, 200ms in Enterprise); the curve is --ease; only opacity and transform move, and a color may change
+// --mid (420ms, 200ms in Enterprise), the curve is --ease, only opacity and transform move, and a color may change
 // (--fast: hover, color change). Width, height, margin, position, filter and "all" never animate. A looping
 // animation (a spinner) is left out.
 const MOTION = `(() => {

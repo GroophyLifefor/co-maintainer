@@ -81,7 +81,7 @@ const AUDIT = (min) => `(() => {
   // lines told apart by more than half a button's height, and the groups that may wrap by design are skipped:
   // filter/tab/segmented sets and anchor lists (role tablist, radiogroup, .qseg, .chips, .tabs, .filters, .pills, .st-tabs,
   // .jump), which are lists of choices, not one action, and a stack of buttons that each fill the container's width (a list
-  // of rows on purpose, e.g. the account picker). A wrapped list of choices is a layout choice; a wrapped action pair is a fault.
+  // of rows on purpose, e.g. the account picker). A wrapped list of choices is a layout choice, a wrapped action pair is a fault.
   const BTN = 'button, a.btn, .btn';
   const CHOICES = '[role=tablist], [role=radiogroup], [role=toolbar], .qseg, .seg, .chips, .tabs, .filters, .pills, .st-tabs, .jump, .pm, .pal, .scene, .view, .hs-term';
   for (const parent of scope.querySelectorAll('*')) {

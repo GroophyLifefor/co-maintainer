@@ -1,6 +1,6 @@
 // Wrap audit for rebranding-mocks: text that must stay on one line (URLs and IDs in mono, buttons, badges, tabs,
 // chips, table headers, field labels, stat labels and numbers, menu items) must not break onto a second line.
-// Prints each element that wraps, per page and width. Paragraphs and descriptions may wrap; they are not checked.
+// Prints each element that wraps, per page and width. Paragraphs and descriptions may wrap, they are not checked.
 import { pageUrl, allPageList, finish, launch, sleep } from "./chrome-cdp.mjs";
 
 const pages = allPageList(); // every page under the root, plus extra paths
@@ -11,7 +11,7 @@ const AUDIT = `(() => {
   const out = [];
   for (const el of document.querySelectorAll(${JSON.stringify(SEL)})) {
     if (el.closest('[hidden], dialog:not([open]), .scene, .view, .hs-term, .code, pre, textarea, .guide-md, .snippet, .copy-val') || !el.offsetParent) continue;
-    // display headings are set on several lines on purpose; page titles may wrap on a phone
+    // display headings are set on several lines on purpose, page titles may wrap on a phone
     if (el.matches('.hx h1, .cta h2') || (el.matches('h1, h2, .link-btn') && innerWidth < 768)) continue;
     const text = el.textContent.trim();
     if (!text || text.length > 80) continue;
