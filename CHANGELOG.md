@@ -16,11 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The docs are served at docs.co-maintainer.com.** They are still published by GitHub Pages; co-maintainer.com itself is served from our own server. (#294)
+- **The docs are served at docs.co-maintainer.com.** They are still published by GitHub Pages, and co-maintainer.com itself is served from our own server. (#294)
 
 ### Fixed
 
-- **`probe` no longer pages the whole commit history of a large repository.** Without `--max-commits` it read every commit page, 160 sequential pages on a repository of 16,000 commits. The total now comes from one call, and a history above 3,000 commits is read newest first until the recommended window is decided or 3,000 commits are read. The report keeps the true total; when the history is read in part, the count of non-merge commits is an estimate and the text report marks it with `~`. Histories within the cap read as before, and `init` is unchanged. (#286)
+- **`probe` no longer pages the whole commit history of a large repository.** Without `--max-commits` it read every commit page, 160 sequential pages on a repository of 16,000 commits. The total now comes from one call, and a history above 3,000 commits is read newest first until the recommended window is decided or 3,000 commits are read. The report keeps the true total. When the history is read in part, the count of non-merge commits is an estimate and the text report marks it with `~`. Histories within the cap read as before, and `init` is unchanged. (#286)
 
 ## [0.7.50] - 2026-12-15
 
