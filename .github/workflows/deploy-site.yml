@@ -20,6 +20,14 @@ on:
       - "site/**"
       - "docs/blog/**"
       - "docs/vs/**"
+      # Files the build copies from docs/ as they are, and the landing page
+      # whose seo block the build takes from docs/index.html.
+      - "docs/index.html"
+      - "docs/llms.txt"
+      - "docs/llms-full.txt"
+      - "docs/robots.txt"
+      - "docs/assets/blog.css"
+      - "docs/0a49654d722e4acc8597b194fad0e7e6.txt"
       - "scripts/build_site.ts"
       - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
