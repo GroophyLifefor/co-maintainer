@@ -10,11 +10,11 @@ import { iso, makeTestSigner } from "../../../ee/simulate/license_signer.ts";
 
 const DAY = 86_400_000;
 
-test("with no license the page is the free edition and no banner shows", async () => {
+test("with no license the page is FOSS and no banner shows", async () => {
   await withDashboard(async (get) => {
     const page = await get("/settings/license");
     assert.equal(page.status, 200);
-    assert.match(page.html, /Free edition/);
+    assert.match(page.html, /FOSS/);
     assert.match(page.html, /Every review works as usual/);
     assert.doesNotMatch(page.html, /data-license-banner/);
     const home = await get("/");
@@ -113,7 +113,7 @@ test("a file that does not verify is refused with words and changes nothing", as
       );
       const empty = await send("POST", "/api/license", { text: "  " });
       assert.equal(empty.status, 422);
-      assert.match((await get("/settings/license")).html, /Free edition/);
+      assert.match((await get("/settings/license")).html, /FOSS/);
     },
     {},
     { licenseKeys: signer.keys },
