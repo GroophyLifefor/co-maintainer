@@ -13,7 +13,8 @@
  *
  * The documentation is published from docs/ on docs.co-maintainer.com and
  * nothing here writes to docs/. A link from the site into the docs
- * (`docs/init.html`, `../docs/init.html`) points at that address.
+ * (`docs/init.html`, `../docs/init.html`, `https://co-maintainer.com/docs/init.html`)
+ * points at that address.
  */
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -46,10 +47,13 @@ const DOCS_FILES = [
 
 const SEO_BLOCK = /<!-- seo:start -->[\s\S]*?<!-- seo:end -->/;
 const DOCS_LINK = /\b(href|src)="(?:\.\.\/)?docs\//g;
+const ABSOLUTE_DOCS_LINK = /https:\/\/co-maintainer\.com\/docs\//g;
 
 /** A page of the site with its links into the docs pointed at the docs site. */
 export function docsLinks(html: string): string {
-  return html.replace(DOCS_LINK, `$1="${DOCS_ORIGIN}/docs/`);
+  return html
+    .replace(DOCS_LINK, `$1="${DOCS_ORIGIN}/docs/`)
+    .replace(ABSOLUTE_DOCS_LINK, `${DOCS_ORIGIN}/docs/`);
 }
 
 /** The landing page with the `seo` block of docs/index.html: docs:build keeps

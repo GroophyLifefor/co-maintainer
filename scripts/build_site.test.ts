@@ -92,7 +92,7 @@ test("a link into the docs points at the docs site, other links stay", () => {
       '<a href="https://docs.co-maintainer.com/docs/init.html">',
       '<a href="https://docs.co-maintainer.com/docs/init.html?utm=1">',
       '<a href="privacy.html">',
-      '<a href="https://co-maintainer.com/docs/init.html">',
+      '<a href="https://docs.co-maintainer.com/docs/init.html">',
     ].join("\n"),
   );
 });
