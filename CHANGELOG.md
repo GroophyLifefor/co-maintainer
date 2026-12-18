@@ -7,9 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.53] - 2026-12-17
+
 ### Added
 
-- **`review --exclude=GLOB` leaves generated files out of the diff.** A migration snapshot that is most of a pull request no longer costs tokens or draws findings: `--exclude='**/drizzle/meta/*.json'` removes matching paths before the model reads the diff, in local, pull request and remote review. Repeat it for each glob. `set --repo --review-exclude-glob=GLOB,...` saves a list the App, `serve` and push reviews use too, and the Metadata block names what was left out.
+- **`review --exclude=GLOB` leaves generated files out of the diff.** A migration snapshot that is most of a pull request no longer costs tokens or draws findings: `--exclude='**/drizzle/meta/*.json'` removes matching paths before the model reads the diff, in local, pull request and remote review. Repeat it for each glob. `set --repo --review-exclude-glob=GLOB,...` saves a list the App, `serve` and push reviews use too, and the Metadata block names what was left out. (#290)
+- **A beta also gets its own npm tag per pull request.** A beta published as `<version>-beta.<pr>.<n>` now also carries the dist-tag `pr-<pr>`, so `npm i co-maintainer@pr-240` installs the newest beta of that pull request. `beta` stays the latest beta and `latest` is not touched. (#295)
+
+### Changed
+
+- **The docs are served at docs.co-maintainer.com.** They are still published by GitHub Pages, and co-maintainer.com itself is served from our own server. (#294)
+
+### Fixed
+
+- **`probe` no longer pages the whole commit history of a large repository.** Without `--max-commits` it read every commit page, 160 sequential pages on a repository of 16,000 commits. The total now comes from one call, and a history above 3,000 commits is read newest first until the recommended window is decided or 3,000 commits are read. The report keeps the true total. When the history is read in part, the count of non-merge commits is an estimate and the text report marks it with `~`. Histories within the cap read as before, and `init` is unchanged. (#286)
+
+## [0.7.50] - 2026-12-15
+
+### Changed
+
+- **`--with=PATH@BRANCH` reads the companion against the base its change targets.** `--with=PATH@BRANCH...BASE` names the base. Without it, the base of the branch's open pull request in the companion repository is used (best effort, the default branch when GitHub does not answer), otherwise the default branch as before. The Companions line says when a companion has more files than a block lists, and `@origin/feature/x` is accepted as `@feature/x`. (#288)
 
 ## [0.7.49] - 2026-12-04
 
