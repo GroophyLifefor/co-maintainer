@@ -1,0 +1,194 @@
+// Shared by the design system audits (scripts/ds/). What every audit needs, in one place:
+// 1. target(): where the pages are. `--root=<folder or address>` (default `site-dist`, or SITE_ROOT):
+//    a folder is read from disk (pages are found recursively, opened as file:// URLs, its CSS, HTML and JS are
+//    scanned); an address (http://127.0.0.1:4400/) is a running server: the pages are the paths given as
+//    arguments (`/`, `/repos`), and only what a browser sees is audited.
+// 2. pages(): the page list of the target, plus the extra paths given on the command line.
+// 3. launch(): a headless Chrome that is safe to run next to other audits: its own new user-data-dir in the
+//    temp folder and a free port the OS picks (--remote-debugging-port=0, read back from DevToolsActivePort).
+//    close() stops that Chrome and deletes its folder.
+// 4. finish(): the end of every audit. It prints how many pages it looked at. Zero pages is red: an audit that
+//    looked at nothing proves nothing. Any problem is red too. The exit code carries it to CI.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const argv = process.argv.slice(2);
+const rootArg =
+  (argv.find((a) => a.startsWith("--root=")) || "").slice(7) ||
+  process.env.SITE_ROOT ||
+  "site-dist";
+/** The arguments that are not flags: extra pages. */
+export const extraArgs = argv.filter((a) => !a.startsWith("--"));
+/** A flag's value (`--only=demo/`), or the fallback. */
+export const flag = (name, fallback = "") =>
+  (argv.find((a) => a.startsWith(`--${name}=`)) || "").slice(name.length + 3) ||
+  fallback;
+export const REMOTE = /^https?:\/\//.test(rootArg);
+export const ROOT = REMOTE
+  ? rootArg.replace(/\/+$/, "")
+  : path.resolve(rootArg);
+export const SITE_DIR = path.resolve(
+  new URL("../../site/", import.meta.url).pathname,
+);
+
+/** The URL of one page of the target. `p` is a path under the root, with an optional query or hash. */
+export const pageUrl = (p, root = ROOT) =>
+  REMOTE ? `${root}/${p.replace(/^\/+/, "")}` : `file://${root}/${p}`;
+
+export function pages(root = ROOT) {
+  if (REMOTE) return [];
+  if (!fs.existsSync(root)) return [];
+  const out = [];
+  const walk = (d) => {
+    for (const e of fs
+      .readdirSync(d, { withFileTypes: true })
+      .sort((a, b) => a.name.localeCompare(b.name))) {
+      if (
+        e.name.startsWith(".") ||
+        e.name === "node_modules" ||
+        e.name === "fonts"
+      )
+        continue;
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith(".html")) out.push(path.relative(root, p));
+    }
+  };
+  walk(root);
+  // index.html first, then the rest in folder order
+  return out.sort((a, b) =>
+    a === "index.html" ? -1 : b === "index.html" ? 1 : a.localeCompare(b),
+  );
+}
+
+/** Every page the audit looks at: the target's own pages and the extra paths from the command line. */
+export const allPageList = (extra = extraArgs) => [...pages(), ...extra];
+
+/** The css, html and js files under a folder target (nothing for an address), `fonts/` left out. */
+export function sourceFiles(root = ROOT) {
+  const files = [];
+  if (REMOTE || !fs.existsSync(root)) return files;
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) {
+        if (!/^(fonts|node_modules|\.)/.test(e.name)) walk(p);
+      } else if (/\.(css|html|js)$/.test(e.name) && e.name !== "fonts.css")
+        files.push(p);
+    }
+  };
+  walk(root);
+  return files;
+}
+
+/**
+ * The end of an audit. `name` is the audit, `count` the pages it looked at, `problems` the lines to print.
+ * Sets the exit code: 1 for a problem, 1 for zero pages.
+ */
+export function finish(name, count, problems = []) {
+  console.log(`${name}: ${count} pages checked`);
+  if (!count) {
+    console.log(`${name}: zero pages under ${ROOT}, so nothing was checked`);
+    process.exitCode = 1;
+  }
+  if (problems.length) {
+    console.log(problems.join("\n"));
+    process.exitCode = 1;
+  } else if (count) console.log(`${name}: no problems`);
+}
+
+export async function launch({ tag = "audit" } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `ds-${tag}-`));
+  const chrome = spawn(
+    process.env.CHROME_BIN || "google-chrome",
+    [
+      "--headless=new",
+      "--disable-gpu",
+      "--hide-scrollbars",
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--remote-debugging-port=0",
+      `--user-data-dir=${dir}`,
+      ...(process.env.CI ? ["--no-sandbox"] : []),
+      "about:blank",
+    ],
+    { stdio: "ignore" },
+  );
+  let port = 0;
+  for (let i = 0; i < 120 && !port; i += 1) {
+    try {
+      port =
+        Number(
+          fs
+            .readFileSync(path.join(dir, "DevToolsActivePort"), "utf8")
+            .split("\n")[0],
+        ) || 0;
+    } catch {
+      /* not written yet */
+    }
+    if (!port) await sleep(100);
+  }
+  if (!port) {
+    chrome.kill();
+    throw new Error(`Chrome did not start (no DevToolsActivePort in ${dir})`);
+  }
+  const base = `http://127.0.0.1:${port}`;
+  let ws;
+  for (let i = 0; i < 60 && !ws; i += 1) {
+    try {
+      const p = (await (await fetch(`${base}/json`)).json()).find(
+        (t) => t.type === "page",
+      );
+      if (p) ws = new WebSocket(p.webSocketDebuggerUrl);
+    } catch {
+      /* not ready */
+    }
+    if (!ws) await sleep(250);
+  }
+  await new Promise((r) => ws.addEventListener("open", r, { once: true }));
+  let id = 0;
+  const pend = new Map();
+  const listeners = new Set();
+  ws.addEventListener("message", (e) => {
+    const m = JSON.parse(e.data);
+    if (pend.has(m.id)) {
+      pend.get(m.id)(m);
+      pend.delete(m.id);
+    }
+    for (const f of listeners) f(m);
+  });
+  const send = (method, params = {}) =>
+    new Promise((r) => {
+      id += 1;
+      pend.set(id, r);
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  const close = async () => {
+    try {
+      ws.close();
+    } catch {
+      /* already closed */
+    }
+    const gone = new Promise((r) => chrome.once("exit", r));
+    chrome.kill();
+    await Promise.race([gone, sleep(3000)]);
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      /* a child still holds a file */
+    }
+  };
+  return {
+    port,
+    base,
+    ws,
+    send,
+    close,
+    onMessage: (f) => listeners.add(f),
+    dir,
+  };
+}

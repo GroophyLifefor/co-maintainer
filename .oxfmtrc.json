@@ -7,6 +7,7 @@
     "src/remote/fixtures",
     "src/server/pages/client.ts",
     "src/server/pages/styles.ts",
-    "src/server/pages/icons.ts"
+    "src/server/pages/icons.ts",
+    "site/tokens.css"
   ]
 }

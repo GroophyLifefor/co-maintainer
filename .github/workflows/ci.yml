@@ -89,6 +89,32 @@ jobs:
         if: runner.os == 'Linux' || contains(github.event.pull_request.labels.*.name, 'e2e:windows')
         run: npm run e2e:simulate
 
+  # The site pages against the design system. Linux only: it needs Chrome,
+  # which the runner image ships. The self test first proves the audits can
+  # fail (an edge bar, a raw color and an empty site must turn them red), then
+  # the audits run on the built site. Any red audit, or one that looked at no
+  # page, fails the job.
+  design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Chrome
+        run: google-chrome --version
+      - name: Site build
+        run: npm run site:build
+      - name: Audits can fail
+        run: npm run ds:selftest
+      - name: Design system audits
+        run: npm run ds:audit
+
   # A real PostgreSQL next to the checks, on every pull request, so the day the
   # product talks to PostgreSQL its tests have a server that is already
   # proven to come up. Linux only: service containers need Docker.
