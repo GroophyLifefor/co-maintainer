@@ -26,7 +26,7 @@ and an empty folder must all turn them red.
 - `check-spacing.mjs`: block spacing, scattered controls and torn button groups.
 - `check-icons.mjs`: an icon sitting lower than its text.
 - `check-wrap.mjs`: text that wraps where it should not.
-- `check-dead.mjs`: clicks every control and lists those that do nothing.
+- `check-dead.mjs`: clicks every control and lists those that do nothing. A link to `foss/`, `demo/` or `/demo/`, which are not published, is red.
 - `shot375.mjs`: a phone screenshot of one page: `node scripts/ds/shot375.mjs <url> <out.png> <height>`.
 - `chrome-cdp.mjs`: the shared helper (page finder, headless Chrome, `finish()`), not run on its own.
 - `check-docs.mjs`: the docs rules (Docs and Enterprise Docs pages), measured in Chrome: the page does not scroll and only

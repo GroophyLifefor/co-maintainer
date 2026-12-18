@@ -1,12 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.">
-<title>co-maintainer · open source AI code review for your repo</title>
+<title>co-maintainer: open source code review that learns your team</title>
+<meta name="description" content="Free, open source and self-hosted AI code review. It learns from your past pull request reviews and reviews every new one the same way, on your own server and model key.">
 <link rel="icon" href="assets/logo.png" type="image/png">
-<!-- The build fills this block from CHANGELOG.md. -->
 <!-- seo:start -->
 <link rel="canonical" href="https://co-maintainer.com/">
 <meta property="og:type" content="website">
@@ -25,1594 +24,277 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"co-maintainer","description":"An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.","url":"https://co-maintainer.com/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows","softwareVersion":"0.7.55","dateModified":"2026-12-19","license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/GroophyLifefor/co-maintainer","downloadUrl":"https://www.npmjs.com/package/co-maintainer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does a review cost?","acceptedAnswer":{"@type":"Answer","text":"On our own repository, one review cost about $0.15 with a strong model and about $0.01 with a small one. Your pull requests will differ. Learning a repository the first time costs more, and co-maintainer can estimate that for free before you spend anything."}},{"@type":"Question","name":"What does it learn from?","acceptedAnswer":{"@type":"Answer","text":"It reads your code and your past pull request reviews, and writes down how your team reviews as plain text files you can read and edit. Comments your reviewers make again and again become rules. It updates these files as your repository changes."}},{"@type":"Question","name":"Is co-maintainer free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is open source under the MIT license and there is no fee. You pay your AI provider for what your reviews use."}},{"@type":"Question","name":"Does my code leave my machine?","acceptedAnswer":{"@type":"Answer","text":"Only to the AI provider you choose, when it learns your repository and when it reviews. co-maintainer itself collects nothing."}},{"@type":"Question","name":"Does it work with GitLab, Bitbucket or Azure DevOps?","acceptedAnswer":{"@type":"Answer","text":"Not yet. It works with GitHub only."}},{"@type":"Question","name":"Can I choose which PRs get reviewed?","acceptedAnswer":{"@type":"Answer","text":"Yes. For each repository you can review every pull request, only those from people you trust, or none until a maintainer asks for a review on the pull request."}},{"@type":"Question","name":"How is it different from CodeRabbit?","acceptedAnswer":{"@type":"Answer","text":"co-maintainer is open source, runs on your own AI key, and learns from your past reviews. CodeRabbit is a hosted product that supports more platforms and does more beyond review."}}]}</script>
 <!-- seo:end -->
-<link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-  /* Fonts are served from this site, so a visit reaches no font CDN.
-     Both are variable fonts, one file covers every weight used here. */
-  @font-face { font-family: "Outfit"; src: url("assets/fonts/outfit-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-  @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
-
-  /* Design tokens: paper, ink, the brand blue, Outfit for words and
-     JetBrains Mono for code. Only speech bubbles are round. */
-  :root {
-    --paper: #f3efe6;
-    --card: #ffffff;
-    --ink: #101215;
-    --ink-2: #4f5560;
-    --blue: #0969da;
-    --blue-deep: #063e86;
-    --sky: #d6e6fb;
-    --rule: rgba(16, 18, 21, .16);
-    --sans: "Outfit", system-ui, sans-serif;
-    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
-    --w: 1160px;
-    --gut: 24px;
-    --sec: 128px;
-  }
-  * { box-sizing: border-box; }
-  html { background: var(--paper); }
-  body { margin: 0; color: var(--ink); font: 400 19px/1.55 var(--sans); }
-  /* links: the underline draws in from the left on hover and focus */
-  a { color: var(--blue); text-decoration: none; background: linear-gradient(currentColor, currentColor) left bottom / 0% 1.5px no-repeat; padding-bottom: 1px; transition: background-size .25s ease; }
-  a:hover, a:focus-visible { background-size: 100% 1.5px; }
-  code { font: 15px var(--mono); }
-  .w { max-width: calc(var(--w) + 2 * var(--gut)); margin: 0 auto; padding: 0 var(--gut); }
-
-  .label { font: 500 12px/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  h2 { font: 800 clamp(34px, 4vw, 52px)/1.02 var(--sans); letter-spacing: -.03em; margin: 12px 0 20px; max-width: 16em; }
-  h3 { font: 600 24px/1.2 var(--sans); margin: 0 0 8px; letter-spacing: -.01em; }
-  .lede { color: var(--ink-2); max-width: 34em; margin: 0; }
-
-  /* the bird */
-  .bird { display: block; color: var(--blue); }
-  .bird.ink { color: var(--ink); }
-  .bird.flip { transform: scaleX(-1); }
-
-  /* the signature component: speech */
-  .say { position: relative; background: var(--card); border: 2px solid var(--ink); border-radius: 22px; padding: 18px 20px; font-size: 16px; line-height: 1.5; box-shadow: 4px 4px 0 var(--ink); }
-  .say p { margin: 0 0 8px; }
-  .say p:last-child { margin: 0; }
-  .say code { font-size: 13px; background: var(--sky); color: var(--blue-deep); padding: 1px 5px; }
-  .say .sev { font: 500 12px var(--sans); display: inline-block; margin-bottom: 8px; color: var(--blue-deep); background: var(--sky); padding: 2px 8px; font-variant-numeric: tabular-nums; }
-  .say::after { content: ""; position: absolute; width: 22px; height: 22px; background: inherit; border: 2px solid var(--ink); border-top: 0; border-right: 0; }
-  /* Side tails sit between the two corner radii. A short bubble is held
-     tall enough for that, otherwise the tail lands on a corner and
-     flattens it. */
-  .say.tail-left, .say.tail-right { min-height: 70px; display: flex; flex-direction: column; justify-content: center; }
-  .say.tail-left::after, .say.tail-right::after { width: 18px; height: 18px; top: 24px; transform: rotate(45deg); }
-  .say.tail-left::after { left: -11px; border-bottom-left-radius: 3px; }
-  .say.tail-down::after { left: 46px; bottom: -13px; transform: rotate(-45deg); border-bottom-left-radius: 4px; }
-  .say.human { background: var(--ink); color: var(--paper); }
-  .say.human::after { border-color: var(--ink); }
-  .say.tail-right::after { right: -11px; left: auto; border: 2px solid var(--ink); border-left: 0; border-bottom: 0; border-top-right-radius: 3px; }
-  .src { font: 400 12px/1.5 var(--sans); color: var(--ink-2); margin-top: 14px; font-variant-numeric: tabular-nums; }
-  .src a { color: var(--ink-2); }
-
-  /* header */
-  /* Sticky. The header is only as wide as the content column, so its paper
-     background, and the rule under it once the page has scrolled, are painted
-     out to the window edges with border-image-outset. That paints past the
-     box without making the page any wider, which a wide ::after did. */
-  .top { --rule-c: transparent; display: flex; align-items: center; gap: 12px; height: 76px; position: sticky; top: 0; z-index: 20; border-image: linear-gradient(to bottom, var(--paper) calc(100% - 2px), var(--rule-c) 0) fill 0 / 0 / 0 100vmax 2px; }
-  .top.scrolled { --rule-c: var(--ink); }
-  [id] { scroll-margin-top: 92px; }
-  .top b { font: 600 19px var(--sans); }
-  .top nav { margin-left: auto; display: flex; align-items: center; gap: 28px; font-size: 16px; }
-  .top nav a { color: var(--ink); text-decoration: none; }
-  /* hover: black fills in from the left, the text turns white */
-  .top nav a.gh { border: 2px solid var(--ink); padding: 6px 12px; font-weight: 500; background: linear-gradient(var(--ink), var(--ink)) left / 0% 100% no-repeat; transition: background-size .25s ease, color .25s ease; }
-  .top nav a.gh:hover, .top nav a.gh:focus-visible { background-size: 100% 100%; color: var(--paper); }
-
-  /* hero */
-  .hero { padding: 56px 0 var(--sec); display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
-  .hero > * { min-width: 0; }
-  h1 { font: 800 clamp(46px, 6vw, 86px)/.96 var(--sans); letter-spacing: -.045em; margin: 18px 0 28px; }
-  h1 span { color: var(--blue); }
-  .hero .lede { font-size: 21px; }
-  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 36px; }
-  .cmd { display: inline-flex; align-items: center; gap: 16px; background: var(--ink); color: var(--paper); font: 15px var(--mono); padding: 14px 16px; }
-  .cmd button { all: unset; cursor: pointer; font: 500 12px var(--sans); color: var(--ink); background: var(--paper); padding: 3px 9px; font-variant-numeric: tabular-nums; }
-  .cta small { font: 400 13px var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .cta-link { font: 500 15px var(--sans); color: var(--ink); padding: 14px 4px; font-variant-numeric: tabular-nums; }
-  .home-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 18px; font: 13px var(--sans); font-variant-numeric: tabular-nums; }
-  .home-stats a { color: var(--ink-2); }
-  .home-stats strong { color: var(--ink); font-weight: 500; }
-  /* hero scene: a diff the bird lands on */
-  .scene { position: relative; padding-top: 56px; }
-  .pdiff { background: var(--card); border: 2px solid var(--ink); font: 13px/1.95 var(--mono); }
-  .d-hd { padding: 8px 12px; border-bottom: 2px solid var(--ink); background: var(--paper); font-weight: 500; }
-  .d-row { display: flex; white-space: pre; transition: background .3s, box-shadow .3s; }
-  .d-row .n { flex: none; width: 46px; padding-right: 10px; text-align: right; color: var(--ink-2); user-select: none; }
-  .d-row .t { overflow: hidden; text-overflow: ellipsis; padding-right: 12px; }
-  .d-row.add { background: #e6ffec; }
-  .d-row.add .n { background: #ccffd8; }
-  .d-row.hit { background: #fff3c4; box-shadow: inset 4px 0 0 var(--blue); }
-  .d-comment { max-height: 0; overflow: hidden; padding: 0 14px 0 22px; transition: max-height .7s cubic-bezier(.3, 0, .2, 1), padding .7s cubic-bezier(.3, 0, .2, 1); }
-  /* right padding leaves the bird room, so it never sits on the bubble */
-  .d-comment.open { max-height: 560px; padding: 18px 104px 20px 22px; }
-  .d-comment .say { font: 400 15px/1.5 var(--sans); white-space: normal; }
-  .scene .walker { position: absolute; left: 0; top: 0; width: 88px; pointer-events: none; opacity: 0; transition: transform 1s cubic-bezier(.5, 0, .2, 1), opacity .35s; }
-  .scene .walker.in { opacity: 1; }
-  .scene .walker svg { transform: scaleX(-1); }
-  .mb.pecking .face { animation: mb-peck .8s 1; }
-  @keyframes mb-peck { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-3px); } 40% { transform: translateX(9px); } 55% { transform: translateX(0); } 75% { transform: translateX(7px); } }
-
-  /* field guide plate */
-
-  /* heard / wrote / said */
-  .song { padding: var(--sec) 0; border-top: 2px solid var(--ink); }
-  .say.tail-up::after { left: 34px; top: -11px; width: 18px; height: 18px; transform: rotate(135deg); border-bottom-left-radius: 3px; }
-
-  /* How to start: a terminal with one tab per step */
-  .tty { margin-top: 28px; background: var(--ink); color: var(--paper); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--blue); }
-  .tty-tabs { display: flex; overflow-x: auto; background: #1b1e23; border-bottom: 1px solid #2c3138; }
-  .tty-tabs button { all: unset; cursor: pointer; font: 500 13px var(--sans); color: #8a929c; padding: 12px 20px; border-right: 1px solid #2c3138; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .tty-tabs button:hover { color: var(--paper); }
-  .tty-tabs button[aria-selected="true"] { color: var(--paper); background: var(--ink); box-shadow: inset 0 2px 0 var(--blue); }
-  .tty-tabs button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
-  .tty-tabs .tty-replay { margin-left: auto; border-right: 0; border-left: 1px solid #2c3138; color: #8a929c; }
-  .tty-pane { height: 420px; overflow-y: auto; padding: 20px 22px; font: 14px/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-  .tty-pane .dim { color: #7d8590; }
-  .tty-pane .warn { color: #e3b341; }
-  .tty-pane .ok { color: #56d364; font-weight: 600; }
-  .tty-pane .alt { color: #79c0ff; font-weight: 600; }
-  .tty-pane .sev-tag { color: #ff7b72; font-weight: 600; }
-  .tty-pane b { color: #fff; font-weight: 600; }
-  /* a block of its own, wrapping only between words, never inside a flag */
-  .tty-pane .cmdline { display: block; margin: 4px 0 4px 2ch; padding: 8px 12px; background: rgba(255,255,255,.07); box-shadow: inset 3px 0 0 #56d364; color: var(--paper); overflow-wrap: normal; }
-  .tty-pane .cmdline .tok { white-space: nowrap; }
-  .tty-pane .cmdline .sub { color: #56d364; }
-  .tty-pane .cmdline .flag { color: #79c0ff; }
-  .tty-pane .cmdline .val { color: #ffa657; }
-
-  .tty-note { margin-top: 20px; display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; background: var(--sky); border: 2px solid var(--blue); padding: 14px 18px; font-size: 16px; color: var(--blue-deep); }
-  .tty-note .label { color: var(--blue-deep); padding-top: 3px; }
-  .tty-note code { font: 14px var(--mono); background: var(--card); padding: 1px 6px; white-space: nowrap; }
-  .tty-note dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; }
-  .tty-note dt { margin: 0; }
-  .tty-note dd { margin: 0; }
-  @media (max-width: 560px) {
-    .tty-note { grid-template-columns: 1fr; }
-    .tty-note dl { grid-template-columns: 1fr; gap: 4px; }
-    .tty-note dd { margin-bottom: 10px; }
-  }
-  .tty-pane .ps { color: #56d364; user-select: none; }
-  .cur { display: inline-block; width: 8px; height: 1.1em; vertical-align: text-bottom; background: var(--paper); animation: cur 1.1s steps(1) infinite; }
-  @keyframes cur { 50% { opacity: 0; } }
-
-  /* conversation */
-  .talk { background: var(--sky); padding: var(--sec) 0; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
-  .talk-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 64px; align-items: start; }
-  .talk-grid > * { min-width: 0; }
-  .thread { display: grid; gap: 28px; }
-  .row { display: grid; grid-template-columns: 56px 1fr; gap: 16px; align-items: start; }
-  .row.me { grid-template-columns: 1fr 56px; }
-  .avatar { width: 56px; height: 56px; border: 2px solid var(--ink); background: var(--card); display: grid; place-items: center; font: 600 18px var(--sans); }
-  .avatar.b { background: var(--blue); border-color: var(--blue); }
-  .say ul { margin: 6px 0 8px; padding-left: 18px; }
-  .say li { margin-bottom: 4px; }
-
-  /* pricing: three plans, one price */
-  .diet { padding: var(--sec) 0; border-top: 2px solid var(--ink); }
-  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 48px; align-items: stretch; }
-  .plan { position: relative; border: 2px solid var(--ink); background: var(--card); padding: 28px; display: flex; flex-direction: column; }
-  .plan.pop { box-shadow: 6px 6px 0 var(--blue); border-color: var(--blue); }
-  .p-name { font: 500 13px var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .p-price { font: 800 64px/1 var(--sans); letter-spacing: -.04em; margin: 14px 0 6px; display: flex; align-items: baseline; gap: 10px; }
-  .p-price small { font: 400 14px var(--sans); letter-spacing: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .p-for { margin: 0 0 18px; color: var(--ink-2); font-size: 16px; }
-  .plan ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
-  .plan li { padding: 10px 0 10px 26px; border-bottom: 1px solid var(--rule); position: relative; font-size: 16px; }
-  .plan li::before { content: ""; position: absolute; left: 2px; top: 17px; width: 12px; height: 6px; border-left: 2px solid var(--blue); border-bottom: 2px solid var(--blue); transform: rotate(-45deg); }
-  .plan li code { white-space: nowrap; }
-  .earn { margin-top: 32px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; border: 2px dashed var(--ink); padding: 16px 20px; }
-  .earn p { margin: 0; font-size: 17px; }
-  .plan .nap { position: absolute; right: 18px; top: -44px; width: 64px; --b-bg: var(--paper); }
-
-  /* last call */
-  /* newsletter: one card, the bird, the line, the button */
-  .news { padding: 0 0 var(--sec); }
-  .news-card { display: grid; grid-template-columns: auto 1fr auto; gap: 32px; align-items: center; }
-  .news-card > * { min-width: 0; }
-  .news .news-card { border: 2px solid var(--ink); background: var(--card); box-shadow: 6px 6px 0 var(--blue); padding: 36px 40px; max-width: calc(var(--w) + 2 * var(--gut) - 48px); }
-  .news-bird { width: 96px; --b-bg: var(--card); }
-  .news h2 { margin: 8px 0 10px; font-size: clamp(28px, 3vw, 40px); }
-  .news .lede { font-size: 17px; }
-  .news-btn { display: inline-flex; gap: 10px; align-items: center; white-space: nowrap; font: 600 16px var(--sans); color: #fff; background: var(--ink); border: 2px solid var(--ink); padding: 14px 20px; background-image: linear-gradient(var(--blue), var(--blue)); background-position: left; background-size: 0% 100%; background-repeat: no-repeat; transition: background-size .25s ease, border-color .25s ease; }
-  .news-btn:hover, .news-btn:focus-visible { background-size: 100% 100%; border-color: var(--blue); }
-  @media (max-width: 760px) {
-    .news-card { grid-template-columns: 1fr; gap: 20px; }
-    .news .news-card { padding: 24px; }
-    .news-bird { width: 72px; }
-  }
-
-  /* FAQ: one ink card per question, opened with a click */
-  .faq { padding: 0 0 var(--sec); }
-  .faq-list { display: grid; gap: 14px; max-width: 860px; }
-  .faq details { border: 2px solid var(--ink); background: var(--card); box-shadow: 4px 4px 0 var(--ink); }
-  .faq summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding: 18px 22px; font: 600 20px/1.3 var(--sans); }
-  .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: "+"; font: 500 20px var(--sans); color: var(--blue); font-variant-numeric: tabular-nums; }
-  .faq details[open] summary::after { content: "\2212"; }
-  .faq-a { margin: 0; padding: 0 22px 14px; color: var(--ink-2); font-size: 17px; }
-  .faq-more { margin: 0; padding: 0 22px 18px; font: 14px var(--sans); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  @media (max-width: 640px) {
-    .faq summary { font-size: 18px; padding: 16px; }
-    .faq-a { padding: 0 16px 12px; font-size: 16px; }
-    .faq-more { padding: 0 16px 16px; }
-  }
-
-  .last { background: var(--blue); color: #fff; padding: 112px 0; }
-  .last .w { display: grid; grid-template-columns: auto 1fr; gap: 48px; align-items: center; }
-  .last .bird { width: 220px; color: #fff; }
-  .last h2 { color: #fff; margin: 0 0 24px; max-width: 14em; }
-  .last .say { color: var(--ink); display: inline-block; margin-bottom: 32px; }
-  .last .cmd { background: var(--ink); }
-  .last small { display: block; margin-top: 14px; font: 13px var(--sans); color: rgba(255,255,255,.78); font-variant-numeric: tabular-nums; }
-
-  /* Animated bird. Built from parts by the script at the bottom. Its rest
-     pose is the logo exactly. */
-  .mb { display: block; position: relative; --b-fill: var(--blue); --b-bg: var(--paper); }
-  .mb svg { display: block; width: 100%; height: auto; overflow: visible; }
-  .mb .c, .mb .run { fill: none; stroke-width: 12; stroke-linecap: round; }
-  .mb .c { stroke: var(--b-fill); }
-  .mb .head, .mb .bu, .mb .bl { fill: var(--b-fill); }
-  .mb .eye { fill: var(--b-bg); }
-  .mb .all, .mb .face, .mb .eye, .mb .bu, .mb .bl { transform-box: view-box; }
-  .mb .all { transform-origin: 50px 92px; }
-  .mb .face { transform-origin: 50px 50px; }
-  .mb .eye { transform-origin: 52px 46px; }
-  .mb .bu, .mb .bl { transform-origin: 60px 50px; }
-  .mb.look .face, .mb.look .eye { transition: transform .12s ease-out; }
-
-  .mb.talking .bu { animation: mb-up .9s infinite; }
-  .mb.talking .bl { animation: mb-lo .9s infinite; }
-  @keyframes mb-up { 0%, 100% { transform: rotate(0); } 25%, 55% { transform: rotate(-14deg); } 40% { transform: rotate(-6deg); } }
-  @keyframes mb-lo { 0%, 100% { transform: rotate(0); } 25%, 55% { transform: rotate(14deg); } 40% { transform: rotate(6deg); } }
-
-  .mb.curious .face { animation: mb-tilt 3.4s infinite ease-in-out; }
-  @keyframes mb-tilt { 0%, 20%, 100% { transform: rotate(0); } 35%, 55% { transform: rotate(-14deg); } 70%, 85% { transform: rotate(8deg); } }
-
-  .mb .run { stroke: var(--b-run, var(--blue-deep)); stroke-dasharray: 22 200; opacity: 0; }
-  .mb.reviewing .run { opacity: 1; animation: mb-run 1.8s infinite alternate cubic-bezier(.65, 0, .35, 1); }
-  .mb.reviewing .eye { animation: mb-scan 3.6s infinite cubic-bezier(.65, 0, .35, 1); }
-  @keyframes mb-run { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -78; } }
-  @keyframes mb-scan { 0%, 100% { transform: translate(2px, -3px); } 25% { transform: translate(-3px, 0); } 50% { transform: translate(2px, 3px); } 75% { transform: translate(-3px, 0); } }
-
-  .mb.sleeps .eye { transform: scaleY(.12); }
-  .mb.sleeps .face { animation: mb-breathe 3s infinite ease-in-out; }
-  @keyframes mb-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
-  .mb .z { position: absolute; left: 62%; top: 10%; font: 600 14px var(--sans); color: var(--b-fill); opacity: 0; animation: mb-z 3s infinite; font-variant-numeric: tabular-nums; }
-  .mb .z:nth-of-type(2) { animation-delay: 1s; }
-  .mb .z:nth-of-type(3) { animation-delay: 2s; }
-  @keyframes mb-z { 0% { transform: translate(0, 0) scale(.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(18px, -26px) scale(1.15); opacity: 0; } }
-
-  .mb.startled .all { animation: mb-jolt 2.8s infinite; }
-  .mb.startled .eye { animation: mb-wide 2.8s infinite; }
-  .mb .bang { position: absolute; right: -14%; top: -22%; font: 800 26px/1 var(--sans); color: var(--ink); opacity: 0; animation: mb-bang 2.8s infinite; }
-  @keyframes mb-jolt { 0%, 30%, 100% { transform: translateY(0); } 34% { transform: translateY(-8px) scale(1.04); } 40% { transform: translateY(0); } }
-  @keyframes mb-wide { 0%, 30%, 70%, 100% { transform: scale(1); } 34%, 62% { transform: scale(1.6); } }
-  @keyframes mb-bang { 0%, 30% { opacity: 0; transform: translateY(10px) scale(.5); } 36%, 70% { opacity: 1; transform: none; } 80%, 100% { opacity: 0; } }
-
-  @media (prefers-reduced-motion: reduce) {
-    .mb *, .mb { animation: none !important; transition: none !important; }
-  }
-
-
-  footer { padding: 36px 0 48px; }
-  footer .w { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; font-size: 15px; color: var(--ink-2); }
-  footer nav { margin-left: auto; display: flex; gap: 22px; }
-  footer a { color: var(--ink); text-decoration: none; }
-
-  /* On your server: the dashboard screenshot in a plain browser frame */
-  .serve { padding: var(--sec) 0; }
-  .serve .cmd { margin: 20px 0 40px; }
-  .shot { margin: 0; border: 2px solid var(--ink); background: var(--card); box-shadow: 6px 6px 0 var(--blue); }
-  .shot-bar { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-bottom: 2px solid var(--ink); background: var(--paper); font: 12px var(--mono); }
-  .shot-bar span { width: 9px; height: 9px; border: 1.5px solid var(--ink); border-radius: 50%; }
-  .shot-bar b { margin-left: 10px; font-weight: 400; color: var(--ink-2); }
-  /* the screenshot's lower half is empty, so show only its top */
-  .shot img { display: block; width: 100%; aspect-ratio: 1848 / 820; object-fit: cover; object-position: top left; cursor: zoom-in; }
-  .zoom { position: fixed; inset: 0; z-index: 50; background: rgba(16, 18, 21, .82); display: grid; place-items: center; padding: 24px; cursor: zoom-out; animation: zoom-in .2s ease-out; }
-  .zoom[hidden] { display: none; }
-  .zoom img { max-width: 100%; max-height: 100%; border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--blue); background: var(--card); }
-  @keyframes zoom-in { from { opacity: 0; } }
-
-  /* For agents: --json */
-  .agents { padding: var(--sec) 0; border-top: 2px solid var(--ink); }
-  .agents-grid { display: grid; grid-template-columns: .9fr 1.1fr; gap: 56px; align-items: start; }
-  .agents-grid > * { min-width: 0; }
-  .agents .cmd { margin: 20px 0 28px; }
-  /* relay: the bird carries the JSON from the CLI to an agent, on a loop.
-     Every part runs on the same 6s clock so they stay in step. */
-  .relay { position: relative; height: 340px; border: 2px solid var(--ink); background: var(--card); box-shadow: 6px 6px 0 var(--blue); overflow: hidden; --from: 0px; --to: 0px; }
-  .r-track { position: absolute; top: 62%; left: 24px; right: 24px; border-top: 2px dashed var(--rule); }
-  .r-node { position: absolute; top: 62%; transform: translateY(-50%); z-index: 1; font: 14px var(--sans); padding: 14px 16px; border: 2px solid var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; } .r-cli { font-family: var(--mono); }
-  .r-cli { left: 24px; background: var(--ink); color: var(--paper); }
-  .r-cli .ps { color: #56d364; }
-  .r-agent { right: 24px; background: var(--paper); display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .r-logos { display: flex; gap: 10px; }
-  /* monochrome brand marks from simple-icons, tinted with each brand colour */
-  .logo { display: block; width: 22px; height: 22px; background: var(--c); -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
-  .r-carrier { position: absolute; left: 0; top: calc(62% - 138px); width: 84px; z-index: 2; transform: translateX(var(--from)); }
-  .r-hop { position: relative; }
-  .r-carrier .mb { transform-origin: 50% 50%; }
-  .r-packet { position: absolute; left: 50%; bottom: 100%; margin-bottom: 6px; transform: translateX(-50%); font: 500 12px var(--mono); white-space: nowrap; background: var(--ink); color: #ffa657; padding: 5px 9px; opacity: 0; }
-  /* Sideways and up/down are two animations on two elements. With one
-     animation the easing restarts at every keyframe, so the bird slowed to
-     a stop at the top of the arc. Now it slides across in one eased move
-     while the hop rises and falls on its own. */
-  .agents.go .r-carrier { animation: carry 6s infinite; }
-  .agents.go .r-hop { animation: hop 6s infinite; }
-  .agents.go .r-carrier .mb { animation: face 6s infinite steps(1); }
-  .agents.go .r-packet { animation: packet 6s infinite; }
-  .agents.go .r-agent { animation: agent 6s infinite; }
-  @keyframes carry {
-    0% { transform: translateX(var(--from)); }
-    10% { transform: translateX(var(--from)); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-    50% { transform: translateX(var(--to)); }
-    64% { transform: translateX(var(--to)); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-    94%, 100% { transform: translateX(var(--from)); }
-  }
-  @keyframes hop {
-    0%, 10% { transform: translateY(0); animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
-    30% { transform: translateY(-30px); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
-    50% { transform: translateY(0); }
-    64% { transform: translateY(0); animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
-    79% { transform: translateY(-20px); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
-    94%, 100% { transform: translateY(0); }
-  }
-  @keyframes face { 0% { transform: scaleX(1); } 64% { transform: scaleX(-1); } 94% { transform: scaleX(1); } }
-  @keyframes packet {
-    0%, 4% { opacity: 0; transform: translate(-50%, 40px) scale(.5); }
-    10%, 54% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-    62%, 100% { opacity: 0; transform: translate(-50%, 70px) scale(.5); }
-  }
-  /* the agent lights up without covering the logos: tint, blue edge */
-  @keyframes agent {
-    0%, 56%, 92%, 100% { background: var(--paper); border-color: var(--ink); box-shadow: none; }
-    62%, 84% { background: var(--sky); border-color: var(--blue); box-shadow: 0 0 0 4px rgba(9, 105, 218, .25); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .r-carrier { transform: translateX(var(--to)); }
-    .r-packet { opacity: 1; }
-  }
-  @media (max-width: 560px) {
-    .relay { height: 270px; }
-    .r-node { font-size: 12px; padding: 10px 10px; }
-    .r-track { left: 16px; right: 16px; }
-    .r-cli { left: 12px; } .r-agent { right: 12px; }
-    .r-carrier { width: 60px; top: calc(62% - 100px); }
-    .r-packet { font-size: 10px; padding: 4px 6px; }
-  }
-
-  @media (max-width: 960px) {
-    .agents-grid { grid-template-columns: 1fr; gap: 36px; }
-  }
-  @media (max-width: 960px) {
-    :root { --sec: 88px; }
-    .hero, .talk-grid { grid-template-columns: 1fr; }
-    .hero { gap: 64px; padding-top: 24px; }
-    .plans { grid-template-columns: 1fr; gap: 40px; }
-    .tty-pane { height: 360px; font-size: 12px; padding: 16px; }
-    .talk-grid { gap: 40px; }
-    .last .w { grid-template-columns: 1fr; }
-    .last .bird { width: 140px; }
-  }
-  @media (max-width: 560px) {
-    :root { --gut: 16px; --sec: 72px; }
-    body { font-size: 18px; }
-    .top nav a:not(.gh) { display: none; }
-    .scene .walker { width: 64px; }
-    .d-comment.open { padding-right: 78px; padding-left: 12px; }
-    .scene { padding-top: 44px; }
-    .cmd { font-size: 13px; width: 100%; justify-content: space-between; }
-    .row, .row.me { grid-template-columns: 1fr; }
-    .avatar { width: 40px; height: 40px; font-size: 14px; }
-    .row.me .avatar { order: -1; justify-self: end; }
-    .say.tail-right::after, .row .say.tail-left::after { display: none; }
-  }
-</style>
-<!-- Same Umami website and events as the live co-maintainer.com. data-domains keeps local previews out of the stats. -->
-<script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
-<script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="assets/landing.css">
+<link rel="stylesheet" href="assets/pages.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="mark" viewBox="0 0 100 100">
-    <path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>
-    <path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/>
-    <path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/>
-  </symbol>
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="mark-av" viewBox="-4 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 16 16"><path d="M3 2.5h7.5a2 2 0 0 1 2 2V13.5H5a2 2 0 0 1-2-2v-9Z M3 11.5a2 2 0 0 1 2-2h7.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-rule" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.8 8.2l1.5 1.5 3-3.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="l-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></g></symbol><symbol id="l-circle-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></g></symbol><symbol id="l-circle-pause" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M10 15V9M14 15V9"/></g></symbol><symbol id="l-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></g></symbol><symbol id="l-loader" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M16.2 7.8l2.9-2.9M18 12h4M16.2 16.2l2.9 2.9M12 18v4M4.9 19.1l2.9-2.9M2 12h4M4.9 4.9l2.9 2.9"/></g></symbol><symbol id="l-layout-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></g></symbol><symbol id="l-activity" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></g></symbol><symbol id="l-flag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></g></symbol><symbol id="l-chart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21v-6M12 21V3M19 21V9"/></g></symbol><symbol id="l-list-checks" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4"/></g></symbol><symbol id="l-sparkles" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4M22 4h-4"/><circle cx="4" cy="20" r="2"/></g></symbol><symbol id="l-github" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></g></symbol><symbol id="l-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/></g></symbol><symbol id="l-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/></g></symbol><symbol id="l-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></g></symbol><symbol id="l-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></g></symbol><symbol id="l-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g></symbol><symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol><symbol id="l-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></g></symbol><symbol id="l-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></g></symbol><symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol><symbol id="l-circle-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></g></symbol><symbol id="l-triangle-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></g></symbol><symbol id="l-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></g></symbol></svg>
 
-<header class="w top">
-  <svg class="bird ink" width="30" height="30"><use href="#mark"/></svg>
-  <b>co-maintainer</b>
-  <nav><a href="docs/getting-started.html">Docs</a><a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Newsletter</a><a class="gh" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a></nav>
+<a class="ann" href="changelog.html#v0-7-53"><span class="ann-tag">New</span>review --exclude leaves generated files out of the diff<svg width="13" height="13"><use href="#i-arrow"/></svg></a>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="#top"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false" onclick="const m=this.nextElementSibling;const o=m.classList.toggle('open');this.setAttribute('aria-expanded',o)">Menu</button>
+<nav class="menu" aria-label="Main">
+<a href="#product">Product</a>
+<a href="#features">Features</a>
+<a href="enterprise.html">Enterprise</a>
+<a href="pricing.html">Pricing</a>
+<a href="docs/getting-started.html">Docs</a>
+<a href="changelog.html">Changelog</a>
+<a class="m-only" href="https://github.com/GroophyLifefor/co-maintainer">GitHub</a>
+<a class="m-cta" href="https://docs.co-maintainer.com/getting-started.html">Get started</a>
+</nav>
+  <div class="right">
+    <a class="ghost" href="https://github.com/GroophyLifefor/co-maintainer"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+    <a class="line" href="https://docs.co-maintainer.com/getting-started.html">Get started<svg width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </div>
+</div>
 </header>
 
 <main>
-  <section class="w hero">
-    <div>
-      <div class="label">An imitator of yours, A PR review tool like co-maintainer.</div>
-      <h1>It learns how your repo is reviewed. <span>Then it reviews like that.</span></h1>
-      <p class="lede">An open source PR reviewer that runs on your machine or on your own server.</p>
-      <div class="cta">
-        <div class="cmd"><span>npm install -g co-maintainer</span><button type="button" data-umami-event="copy-install">copy</button></div>
-        <a class="cta-link" href="docs/getting-started.html" data-umami-event="click-getting-started">Getting started →</a>
+  <section class="w hx">
+    <div class="hx-copy">
+      <span class="hx-eyebrow">Free, open source and <span class="nw">self-hosted</span></span>
+      <h1>Code review that learns your team.</h1>
+      <p><span class="nw">co-maintainer</span> studies your past pull request reviews and reviews every new one the same way. You run it on your own server, with your own model provider and key.</p>
+      <div class="hx-actions">
+        <a class="solid lg" href="https://docs.co-maintainer.com/getting-started.html">Get started<svg width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="line lg" href="docs/getting-started.html">Read the install guide</a>
       </div>
-      <!-- Live numbers. The markup carries the last known values, so the row
-           reads fine offline and without JS. The script below refreshes them. -->
-      <div class="home-stats" id="home-stats">
-        <a href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github"><strong data-stat="stars" title="10">10</strong> GitHub stars</a>
-        <a href="https://www.npmjs.com/package/co-maintainer"><strong data-stat="downloads" title="3,714">3.7k</strong> npm downloads this month</a>
-      </div>
+      <div class="hx-trust"><span>MIT licensed</span><i></i><span><span class="nw">Self-hosted</span></span><i></i><span>Your model key</span><i></i><span>No telemetry</span></div>
     </div>
 
-    <div class="scene" id="scene">
-      <!-- Real hunk and finding from PR 54 (src/server/app.ts at 4a3bbea). The bird lands on the line, pecks it, and the comment opens under the range. -->
-      <!-- punctuation: code, the demo shows a real TypeScript diff with its semicolons -->
-      <div class="pdiff">
-        <div class="d-hd">src/server/app.ts</div>
-        <div class="d-row"><span class="n">218</span><span class="t">            remoteAddr,</span></div>
-        <div class="d-row"><span class="n">219</span><span class="t">          );</span></div>
-        <div class="d-row"><span class="n">220</span><span class="t">        }</span></div>
-        <div class="d-row add" id="target" data-hit><span class="n">221</span><span class="t">+       if (url.pathname === "/api/slack/test" &amp;&amp; request.method === "POST") {</span></div>
-        <div class="d-row add" data-hit><span class="n">222</span><span class="t">+         return await handleSlackTestRoute(request);</span></div>
-        <div class="d-row add" data-hit><span class="n">223</span><span class="t">+       }</span></div>
-        <div class="d-comment" id="comment">
-          <div class="say tail-up">
-            <span class="sev">P1 · blocking</span>
-            <p>This dispatch returns before <code>requireSession</code>, allowing unauthenticated callers to send messages through the saved Slack webhook. The handler also accepts a caller-supplied URL and passes it directly to fetch, exposing server-side POST requests without dashboard authentication.</p>
-            <p>Move this route behind the session guard.</p>
-          </div>
+    <div class="hx-shot" aria-label="The co-maintainer dashboard">
+      <div class="db foss">
+        <div class="db-top">
+          <span class="db-org"><svg width="16" height="16" aria-hidden="true"><use href="#mark"/></svg><b><span class="nw">co-maintainer</span></b></span>
         </div>
-        <div class="d-row"><span class="n">224</span><span class="t"> </span></div>
-        <div class="d-row"><span class="n">225</span><span class="t">        const session = await requireSession(request);</span></div>
-      </div>
-      <div class="walker" id="walker" data-bird=""></div>
-      <div class="src"><a href="https://github.com/GroophyLifefor/co-maintainer/pull/54">PR 54</a>, a demo PR · 2026-11-07 · openai/gpt-6.1-sol</div>
-    </div>
-  </section>
-
-  <section class="song">
-    <div class="w">
-      <div class="label">How to start</div>
-      <!-- Tabs are the steps. The panes are left empty on purpose, to be filled with real output. -->
-      <div class="tty">
-        <div class="tty-tabs" role="tablist" aria-label="Steps">
-          <button type="button" role="tab" aria-selected="true" aria-controls="tty-1" id="tab-1">install</button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="tty-2" id="tab-2">probe</button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="tty-init" id="tab-init">init</button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="tty-3" id="tab-3">sync</button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="tty-local" id="tab-local">local review</button>
-          <button type="button" role="tab" aria-selected="false" aria-controls="tty-4" id="tab-4">pr review</button>
-          <button type="button" class="tty-replay" id="tty-replay" aria-label="Replay this tab">replay</button>
-        </div>
-        <!-- data-cmd is typed out, data-out (lines split by &#10;) follows it. A pane with neither shows only the prompt. -->
-        <div class="tty-pane" role="tabpanel" id="tty-1" aria-labelledby="tab-1" data-cmd="npm install -g co-maintainer" data-out="&#10;added 1 package in 185ms"></div>
-        <div class="tty-pane" role="tabpanel" id="tty-2" aria-labelledby="tab-2" hidden data-cmd="co-maintainer probe groophylifefor/co-maintainer --gh-concurrent=4" data-out="[probe] reading groophylifefor/co-maintainer via gh
-[probe] reading groophylifefor/co-maintainer metadata
-[probe] reading pull request list
-[probe] pull request listing · page 1 · fetched 91
-[probe] sampling 30 pull request details · concurrency=4
-[probe] PR detail sampling · 1/30
-[probe] PR detail sampling · 2/30
-[probe] PR detail sampling · 3/30
-[probe] PR detail sampling · 4/30
-[probe] PR detail sampling · 5/30
-[probe] PR detail sampling · 6/30
-[probe] PR detail sampling · 7/30
-[probe] PR detail sampling · 8/30
-[probe] PR detail sampling · 9/30
-[probe] PR detail sampling · 10/30
-[probe] PR detail sampling · 11/30
-[probe] PR detail sampling · 12/30
-[probe] PR detail sampling · 13/30
-[probe] PR detail sampling · 14/30
-[probe] PR detail sampling · 15/30
-[probe] PR detail sampling · 16/30
-[probe] PR detail sampling · 17/30
-[probe] PR detail sampling · 18/30
-[probe] PR detail sampling · 19/30
-[probe] PR detail sampling · 20/30
-[probe] PR detail sampling · 21/30
-[probe] PR detail sampling · 22/30
-[probe] PR detail sampling · 23/30
-[probe] PR detail sampling · 24/30
-[probe] PR detail sampling · 25/30
-[probe] PR detail sampling · 26/30
-[probe] PR detail sampling · 27/30
-[probe] PR detail sampling · 28/30
-[probe] PR detail sampling · 29/30
-[probe] PR detail sampling · 30/30
-[probe] sampled 30 PR details · reading main commits
-[probe] commit history · page 1 · fetched 100
-[probe] commit history · page 2 · fetched 200
-[probe] commit history · page 3 · fetched 300
-[probe] commit history · page 4 · fetched 400
-[probe] commit history · page 5 · fetched 500
-[probe] commit history · page 6 · fetched 600
-[probe] commit history · page 7 · fetched 700
-[probe] commit history · page 8 · fetched 744
-[probe] reading files of 10 recent pull requests
-
-research
-  PRs 91 · sampled 30
-  commits 744 · useful 677
-  windows: PR months=all · commits=400 · diff lines=5600
-  - Pull request volume or history span is small enough to keep all PR months.
-  - 677 non-merge commits contain enough signal to analyze commit conventions.
-  - The sampled diff p90 is 5564 lines. The cap keeps the largest outliers out while retaining about 90% of sampled diffs.
-
-init estimate
-
-  ● recommended  all months · 400 commits
-    time    4m-6m  AI time decides
-    github  488 calls · fits in this hour&#x27;s quota (3,977 left)
-    cost    $0.60-$1.00 · 92 extract + 10 synth jobs
-
-review estimate  per pull request, from the 10 newest, bots and drafts left out
-    median  $0.68 · 2,680 changed lines, 2 files summarized
-    highest $1.25 · 11,842 changed lines, 3 files summarized
-
-  basis: this repository&#x27;s recorded jobs, an estimate, not a bill
-
-run
-  ● recommended
-       co-maintainer init groophylifefor/co-maintainer --include-codebase --include-pull-requests --include-pull-request-changes --include-commit-history --include-how-repo-works --max-pull-request-change-lines=5600 --max-commits=400
-
-  or run the recommended one now: co-maintainer probe groophylifefor/co-maintainer --run
-  Probe only reads. It does not write guides."></div>
-        <div class="tty-pane" role="tabpanel" id="tty-init" aria-labelledby="tab-init" hidden data-cmd="co-maintainer init groophylifefor/co-maintainer --include-codebase --include-pull-requests --include-pull-request-changes --include-commit-history --include-how-repo-works --max-pull-request-change-lines=14100 --max-commits=100 --gh-concurrent=6 --ai-concurrent=8" data-out="[ai] openrouter providers configured · low=openai/gpt-6-luna · high=openai/gpt-6.1-sol
-[fetch] groophylifefor/co-maintainer via gh
-[fetch] codebase · 30 files · concurrency=6
-[fetch] codebase file 1/30 · 3%: README.md
-[fetch] codebase file 2/30 · 7%: benchmark/README.md
-[fetch] codebase file 3/30 · 10%: .github/workflows/publish-beta.yml
-[fetch] codebase file 4/30 · 13%: .github/workflows/ci.yml
-[fetch] codebase file 5/30 · 17%: .github/workflows/publish.yml
-[fetch] codebase file 6/30 · 20%: CHANGELOG.md
-[fetch] codebase file 7/30 · 23%: benchmark/core_v3/README.md
-[fetch] codebase file 8/30 · 27%: package.json
-[fetch] codebase file 9/30 · 30%: benchmark/core_v2/judge.ts
-[fetch] codebase file 10/30 · 33%: benchmark/swe-prbench/README.md
-[fetch] codebase file 11/30 · 37%: benchmark/core_v2/README.md
-[fetch] codebase file 12/30 · 40%: benchmark/core_v2/match.test.ts
-[fetch] codebase file 13/30 · 43%: benchmark/core_v2/match.ts
-[fetch] codebase file 14/30 · 47%: benchmark/core_v2/metrics.ts
-[fetch] codebase file 15/30 · 50%: benchmark/core_v2/run.ts
-[fetch] codebase file 16/30 · 53%: benchmark/core_v2/runners.test.ts
-[fetch] codebase file 17/30 · 57%: benchmark/core_v2/run_rereview.ts
-[fetch] codebase file 18/30 · 60%: benchmark/core_v2/runners.ts
-[fetch] codebase file 19/30 · 63%: benchmark/swe-prbench/prepare_dataset.ts
-[fetch] codebase file 20/30 · 67%: benchmark/core_v3/run.ts
-[fetch] codebase file 21/30 · 70%: docs/assets/docs.js
-[fetch] codebase file 22/30 · 73%: docs/assets/mermaid-init.js
-[fetch] codebase file 23/30 · 77%: benchmark/swe-prbench/run.ts
-[fetch] codebase file 24/30 · 80%: docs/assets/mermaid.min.js
-[fetch] codebase file 25/30 · 83%: mod.ts
-[fetch] codebase file 26/30 · 87%: scripts/action_run.test.ts
-[fetch] codebase file 27/30 · 90%: main.ts
-[fetch] codebase file 28/30 · 93%: docs/assets/svg-pan-zoom.min.js
-[fetch] codebase file 29/30 · 97%: scripts/build_docs.test.ts
-[fetch] codebase file 30/30 · 100%: scripts/build_docs.ts
-[fetch] pull request listing · states all · window any age · concurrency=6
-[fetch] pull request listing · page 1 · fetched 1 · cache catch-up
-[fetch] pull request listing · reused 40 cached PRs · 41 total
-[fetch] 41 pull requests · concurrency=6
-[fetch] PR 1/41 · 2% #54 · comments/reviews cache · diff cache
-[fetch] PR 2/41 · 5% #44 · comments/reviews cache · diff cache
-[fetch] PR 3/41 · 7% #52 · comments/reviews cache · diff cache
-[fetch] PR 4/41 · 10% #51 · comments/reviews cache · diff cache
-[fetch] PR 5/41 · 12% #49 · comments/reviews cache · diff cache
-[fetch] PR 6/41 · 15% #42 · comments/reviews cache · diff cache
-[fetch] PR 7/41 · 17% #39 · comments/reviews cache · diff cache
-[fetch] PR 8/41 · 20% #38 · comments/reviews cache · diff cache
-[fetch] PR 9/41 · 22% #37 · comments/reviews cache · diff cache
-[fetch] PR 10/41 · 24% #29 · comments/reviews cache · diff cache
-[fetch] PR 11/41 · 27% #28 · comments/reviews cache · diff cache
-[fetch] PR 12/41 · 29% #27 · comments/reviews cache · diff cache
-[fetch] PR 13/41 · 32% #26 · comments/reviews cache · diff cache
-[fetch] PR 14/41 · 34% #25 · comments/reviews cache · diff cache
-[fetch] PR 15/41 · 37% #24 · comments/reviews cache · diff cache
-[fetch] PR 16/41 · 39% #23 · comments/reviews cache · diff cache
-[fetch] PR 17/41 · 41% #22 · comments/reviews cache · diff cache
-[fetch] PR 18/41 · 44% #21 · comments/reviews cache · diff cache
-[fetch] PR 19/41 · 46% #34 · comments/reviews cache · diff cache
-[fetch] PR 20/41 · 49% #31 · comments/reviews cache · diff cache
-[fetch] PR 21/41 · 51% #30 · comments/reviews cache · diff cache
-[fetch] PR 22/41 · 54% #16 · comments/reviews cache · diff cache
-[fetch] PR 23/41 · 56% #19 · comments/reviews cache · diff cache
-[fetch] PR 24/41 · 59% #18 · comments/reviews cache · diff cache
-[fetch] PR 25/41 · 61% #20 · comments/reviews cache · diff cache
-[fetch] PR 26/41 · 63% #1 · comments/reviews cache · diff cache
-[fetch] PR 27/41 · 66% #3 · comments/reviews cache · diff cache
-[fetch] PR 28/41 · 68% #2 · comments/reviews cache · diff cache
-[fetch] PR 29/41 · 71% #5 · comments/reviews cache · diff cache
-[fetch] PR 30/41 · 73% #4 · comments/reviews cache · diff cache
-[fetch] PR 31/41 · 76% #6 · comments/reviews cache · diff cache
-[fetch] PR 32/41 · 78% #8 · comments/reviews cache · diff cache
-[fetch] PR 33/41 · 80% #7 · comments/reviews cache · diff cache
-[fetch] PR 34/41 · 83% #10 · comments/reviews cache · diff cache
-[fetch] PR 35/41 · 85% #9 · comments/reviews cache · diff cache
-[fetch] PR 36/41 · 88% #15 · comments/reviews cache · diff cache
-[fetch] PR 37/41 · 90% #12 · comments/reviews cache · diff cache
-[fetch] PR 38/41 · 93% #11 · comments/reviews cache · diff cache
-[fetch] PR 39/41 · 95% #13 · comments/reviews cache · diff cache
-[fetch] PR 40/41 · 98% #14 · comments/reviews cache · diff cache
-[fetch] PR 41/41 · 100% #17 · comments/reviews cache · download diff
-[fetch] commit history · page 1 · fetched 100 · total unknown
-[fetch] source ready · 30 files · 41 PRs · 100 commits
-[ai] starting extract_unit jobs
-[ai] cache hit extract_unit 7c19c8ab
-[ai] cache hit extract_unit 0bc81b5f
-[ai] cache hit extract_unit 7c7b750f
-[ai] cache hit extract_unit 99124c2f
-[ai] cache hit extract_unit ac2cb646
-[ai] cache hit extract_unit c65ea209
-[ai] cache hit extract_unit 6247b18e
-[ai] cache hit extract_unit 02a12875
-[ai] cache hit extract_unit d16d399d
-[ai] cache hit extract_unit 6ab70ef2
-[ai] cache hit extract_unit 35622f76
-[ai] cache hit extract_unit 59d58dd8
-[ai] cache hit extract_unit 4b46f94e
-[ai] cache hit extract_unit ceb22702
-[ai] cache hit extract_unit cfc2e923
-[ai] cache hit extract_unit ef4ccbd8
-[ai] cache hit extract_unit fdf12a64
-[ai] cache hit extract_unit 9bedf098
-[ai] cache hit extract_unit d1560051
-[ai] cache hit extract_unit 293cff6b
-[ai] cache hit extract_unit d6242e7a
-[ai] cache hit extract_unit d56769a2
-[ai] cache hit extract_unit 30307fe8
-[ai] cache hit extract_unit 525414a4
-[ai] cache hit extract_unit f7da0b5e
-[ai] cache hit extract_unit 014de91e
-[ai] cache hit extract_unit e4c7a0f8
-[ai] cache hit extract_unit 5816a636
-[ai] cache hit extract_unit f321c627
-[ai] cache hit extract_unit 3c28f076
-[ai] cache hit extract_unit 34c4052b
-[ai] cache hit extract_unit 261e171f
-[ai] cache hit extract_unit a3c10ca1
-[ai] cache hit extract_unit 234f027e
-[ai] cache hit extract_unit cebbd422
-[ai] cache hit extract_unit 09588141
-[ai] cache hit extract_unit 3feae425
-[ai] cache hit extract_unit efa4e029
-[ai] cache hit extract_unit 2bae56ec
-[ai] cache hit extract_unit 6e740591
-[ai] queue 42 jobs · 2 pending · concurrency 8
-[ai] start extract_unit f6e1bf66
-[ai] start extract_unit b56165d7
-[ai] done extract_unit b56165d7 · 6s
-[ai] done extract_unit f6e1bf66 · 9s
-[ai] extract units 1/42
-[ai] extract units 11/42
-[ai] extract units 21/42
-[ai] extract units 31/42
-[ai] extract units 41/42
-[ai] extract units 42/42
-[ai] extract_unit complete · 114 facts
-[ai] starting synth_section jobs
-[ai] cache hit synth_section 9f03f25b
-[ai] cache hit synth_section 2f84c5f1
-[ai] cache hit synth_section 0ce046f4
-[ai] cache hit synth_section 2b6c3796
-[ai] cache hit synth_section c3781ad3
-[ai] cache hit synth_section 982412c0
-[ai] queue 10 jobs · 4 pending · concurrency 8
-[ai] start synth_section 8e06ee12
-[ai] start synth_section b5926a12
-[ai] start synth_section c63e7f99
-[ai] start synth_section aef8342a
-[ai] done synth_section 8e06ee12 · 3s
-[ai] done synth_section b5926a12 · 6s
-[ai] done synth_section c63e7f99 · 7s
-[ai] done synth_section aef8342a · 14s
-[ai] synth_section complete · 7 sections
-[ai] starting synth_guide jobs
-[ai] cache hit synth_guide 5279f5a0
-[ai] queue 1 jobs · 0 pending · concurrency 8
-[ai] cache hit synth_guide_short a1bce9b1
-[ai] queue 1 jobs · 0 pending · concurrency 8
-[ai] synth_guide complete · short + detailed
-[write] ~/.config/co-maintainer/repos/groophylifefor/co-maintainer/SKILL.md · updated identity, devloop, ship, layout, style, tests, title-body, review-bar
-[done] 114 facts · 41 pull requests · 100 commits
-Done in 1m 22s · 28,244 in, 2,237 out tokens · $0.0270"></div>
-        <div class="tty-pane" role="tabpanel" id="tty-3" aria-labelledby="tab-3" hidden data-cmd="co-maintainer sync groophylifefor/co-maintainer --gh-concurrent=4 --ai-concurrent=8 --log-time" data-out="[ai] openrouter providers configured · low=openai/gpt-6-luna · high=openai/gpt-6.1-sol
-[fetch] groophylifefor/co-maintainer via gh
-[fetch] codebase · 30 files · concurrency=4
-[fetch] codebase cache 1/30 · 3%: .github/workflows/ci.yml
-[fetch] codebase cache 2/30 · 7%: .github/workflows/publish-beta.yml
-[fetch] codebase cache 3/30 · 10%: .github/workflows/publish.yml
-[fetch] codebase cache 4/30 · 13%: CHANGELOG.md
-[fetch] codebase cache 5/30 · 17%: README.md
-[fetch] codebase cache 6/30 · 20%: benchmark/README.md
-[fetch] codebase cache 7/30 · 23%: benchmark/core_v2/README.md
-[fetch] codebase cache 8/30 · 27%: benchmark/core_v3/README.md
-[fetch] codebase cache 9/30 · 30%: benchmark/swe-prbench/README.md
-[fetch] codebase cache 10/30 · 33%: package.json
-[fetch] codebase cache 11/30 · 37%: benchmark/core_v2/judge.ts
-[fetch] codebase cache 12/30 · 40%: benchmark/core_v2/match.test.ts
-[fetch] codebase cache 13/30 · 43%: benchmark/core_v2/match.ts
-[fetch] codebase cache 14/30 · 47%: benchmark/core_v2/metrics.ts
-[fetch] codebase cache 15/30 · 50%: benchmark/core_v2/run.ts
-[fetch] codebase cache 16/30 · 53%: benchmark/core_v2/run_rereview.ts
-[fetch] codebase cache 17/30 · 57%: benchmark/core_v2/runners.test.ts
-[fetch] codebase cache 18/30 · 60%: benchmark/core_v2/runners.ts
-[fetch] codebase cache 19/30 · 63%: benchmark/core_v3/run.ts
-[fetch] codebase cache 20/30 · 67%: benchmark/swe-prbench/prepare_dataset.ts
-[fetch] codebase cache 21/30 · 70%: benchmark/swe-prbench/run.ts
-[fetch] codebase cache 22/30 · 73%: docs/assets/docs.js
-[fetch] codebase cache 23/30 · 77%: docs/assets/mermaid-init.js
-[fetch] codebase cache 24/30 · 80%: docs/assets/mermaid.min.js
-[fetch] codebase cache 25/30 · 83%: docs/assets/svg-pan-zoom.min.js
-[fetch] codebase cache 26/30 · 87%: main.ts
-[fetch] codebase cache 27/30 · 90%: mod.ts
-[fetch] codebase cache 28/30 · 93%: scripts/action_run.test.ts
-[fetch] codebase cache 29/30 · 97%: scripts/build_docs.test.ts
-[fetch] codebase cache 30/30 · 100%: scripts/build_docs.ts
-[fetch] pull request listing · states all · window any age · concurrency=4
-[fetch] pull request listing · page 1 · fetched 1 · cache catch-up
-[fetch] pull request listing · reused 40 cached PRs · 41 total
-[fetch] 41 pull requests · concurrency=4
-[fetch] PR 1/41 · 2% #54 · comments/reviews cache · diff cache
-[fetch] PR 2/41 · 5% #44 · comments/reviews cache · diff cache
-[fetch] PR 3/41 · 7% #52 · comments/reviews cache · diff cache
-[fetch] PR 4/41 · 10% #51 · comments/reviews cache · diff cache
-[fetch] PR 5/41 · 12% #49 · comments/reviews cache · diff cache
-[fetch] PR 6/41 · 15% #42 · comments/reviews cache · diff cache
-[fetch] PR 7/41 · 17% #39 · comments/reviews cache · diff cache
-[fetch] PR 8/41 · 20% #38 · comments/reviews cache · diff cache
-[fetch] PR 9/41 · 22% #37 · comments/reviews cache · diff cache
-[fetch] PR 10/41 · 24% #29 · comments/reviews cache · diff cache
-[fetch] PR 11/41 · 27% #28 · comments/reviews cache · diff cache
-[fetch] PR 12/41 · 29% #27 · comments/reviews cache · diff cache
-[fetch] PR 13/41 · 32% #26 · comments/reviews cache · diff cache
-[fetch] PR 14/41 · 34% #25 · comments/reviews cache · diff cache
-[fetch] PR 15/41 · 37% #24 · comments/reviews cache · diff cache
-[fetch] PR 16/41 · 39% #23 · comments/reviews cache · diff cache
-[fetch] PR 17/41 · 41% #22 · comments/reviews cache · diff cache
-[fetch] PR 18/41 · 44% #21 · comments/reviews cache · diff cache
-[fetch] PR 19/41 · 46% #34 · comments/reviews cache · diff cache
-[fetch] PR 20/41 · 49% #31 · comments/reviews cache · diff cache
-[fetch] PR 21/41 · 51% #30 · comments/reviews cache · diff cache
-[fetch] PR 22/41 · 54% #16 · comments/reviews cache · diff cache
-[fetch] PR 23/41 · 56% #19 · comments/reviews cache · diff cache
-[fetch] PR 24/41 · 59% #18 · comments/reviews cache · diff cache
-[fetch] PR 25/41 · 61% #20 · comments/reviews cache · diff cache
-[fetch] PR 26/41 · 63% #1 · comments/reviews cache · diff cache
-[fetch] PR 27/41 · 66% #3 · comments/reviews cache · diff cache
-[fetch] PR 28/41 · 68% #2 · comments/reviews cache · diff cache
-[fetch] PR 29/41 · 71% #5 · comments/reviews cache · diff cache
-[fetch] PR 30/41 · 73% #4 · comments/reviews cache · diff cache
-[fetch] PR 31/41 · 76% #6 · comments/reviews cache · diff cache
-[fetch] PR 32/41 · 78% #8 · comments/reviews cache · diff cache
-[fetch] PR 33/41 · 80% #7 · comments/reviews cache · diff cache
-[fetch] PR 34/41 · 83% #10 · comments/reviews cache · diff cache
-[fetch] PR 35/41 · 85% #9 · comments/reviews cache · diff cache
-[fetch] PR 36/41 · 88% #15 · comments/reviews cache · diff cache
-[fetch] PR 37/41 · 90% #12 · comments/reviews cache · diff cache
-[fetch] PR 38/41 · 93% #11 · comments/reviews cache · diff cache
-[fetch] PR 39/41 · 95% #13 · comments/reviews cache · diff cache
-[fetch] PR 40/41 · 98% #14 · comments/reviews cache · diff cache
-[fetch] PR 41/41 · 100% #17 · comments/reviews cache · download diff
-[fetch] commit history · page 1 · fetched 11 · total unknown
-[fetch] commit history · reused 295 cached commits · 306 total
-[time] fetch repository data · 3.90s
-[fetch] source ready · 30 files · 41 PRs · 306 commits
-[time] extract deterministic facts · 0.02s
-[ai] starting extract_unit jobs
-[ai] cache hit extract_unit c65ea209
-[ai] cache hit extract_unit 6247b18e
-[ai] cache hit extract_unit 02a12875
-[ai] cache hit extract_unit d16d399d
-[ai] cache hit extract_unit 6ab70ef2
-[ai] cache hit extract_unit 35622f76
-[ai] cache hit extract_unit 59d58dd8
-[ai] cache hit extract_unit 4b46f94e
-[ai] cache hit extract_unit ceb22702
-[ai] cache hit extract_unit cfc2e923
-[ai] cache hit extract_unit ef4ccbd8
-[ai] cache hit extract_unit fdf12a64
-[ai] cache hit extract_unit 9bedf098
-[ai] cache hit extract_unit d1560051
-[ai] cache hit extract_unit 293cff6b
-[ai] cache hit extract_unit d6242e7a
-[ai] cache hit extract_unit d56769a2
-[ai] cache hit extract_unit 30307fe8
-[ai] cache hit extract_unit 525414a4
-[ai] cache hit extract_unit f7da0b5e
-[ai] cache hit extract_unit 014de91e
-[ai] cache hit extract_unit e4c7a0f8
-[ai] cache hit extract_unit 5816a636
-[ai] cache hit extract_unit f321c627
-[ai] cache hit extract_unit 3c28f076
-[ai] cache hit extract_unit 34c4052b
-[ai] cache hit extract_unit 261e171f
-[ai] cache hit extract_unit a3c10ca1
-[ai] cache hit extract_unit 234f027e
-[ai] cache hit extract_unit cebbd422
-[ai] cache hit extract_unit 09588141
-[ai] cache hit extract_unit 3feae425
-[ai] cache hit extract_unit efa4e029
-[ai] cache hit extract_unit 2bae56ec
-[ai] cache hit extract_unit 6e740591
-[ai] queue 42 jobs · 7 pending · concurrency 8
-[ai] start extract_unit 7c19c8ab
-[ai] start extract_unit 0bc81b5f
-[ai] start extract_unit 7c7b750f
-[ai] start extract_unit 99124c2f
-[ai] start extract_unit ac2cb646
-[ai] start extract_unit f6e1bf66
-[ai] start extract_unit f599bbf7
-[ai] done extract_unit 7c7b750f · 1s
-[ai] done extract_unit 7c19c8ab · 2s
-[ai] done extract_unit 99124c2f · 4s
-[ai] done extract_unit ac2cb646 · 5s
-[ai] done extract_unit 0bc81b5f · 6s
-[ai] done extract_unit f599bbf7 · 6s
-[ai] done extract_unit f6e1bf66 · 9s
-[ai] extract units 1/42
-[ai] extract units 11/42
-[ai] extract units 21/42
-[ai] extract units 31/42
-[ai] extract units 41/42
-[ai] extract units 42/42
-[time] extract_unit AI · 58.39s
-[ai] extract_unit complete · 115 facts
-[ai] starting synth_section jobs · 9 dirty sections
-[ai] queue 8 jobs · 8 pending · concurrency 8
-[ai] start synth_section b51bd260
-[ai] start synth_section c5f40340
-[ai] start synth_section 9f03f25b
-[ai] start synth_section 9e6f671a
-[ai] start synth_section 041df9e4
-[ai] start synth_section 2f84c5f1
-[ai] start synth_section c3781ad3
-[ai] start synth_section 982412c0
-[ai] done synth_section 2f84c5f1 · 2s
-[ai] done synth_section 982412c0 · 4s
-[ai] done synth_section b51bd260 · 5s
-[ai] done synth_section c5f40340 · 5s
-[ai] done synth_section c3781ad3 · 5s
-[ai] done synth_section 9e6f671a · 8s
-[ai] done synth_section 9f03f25b · 8s
-[ai] done synth_section 041df9e4 · 14s
-[time] synth_section AI · 13.62s
-[ai] synth_section complete · 6 sections
-[ai] starting synth_guide jobs
-[ai] queue 1 jobs · 1 pending · concurrency 8
-[ai] start synth_guide 5279f5a0
-[ai] still running synth_guide 5279f5a0 · 15s
-[ai] still running synth_guide 5279f5a0 · 30s
-[ai] still running synth_guide 5279f5a0 · 45s
-[ai] still running synth_guide 5279f5a0 · 60s
-[ai] still running synth_guide 5279f5a0 · 75s
-[ai] still running synth_guide 5279f5a0 · 90s
-[ai] still running synth_guide 5279f5a0 · 105s
-[ai] done synth_guide 5279f5a0 · 110s
-[ai] queue 1 jobs · 1 pending · concurrency 8
-[ai] start synth_guide_short a1bce9b1
-[ai] still running synth_guide_short a1bce9b1 · 15s
-[ai] still running synth_guide_short a1bce9b1 · 30s
-[ai] still running synth_guide_short a1bce9b1 · 45s
-[ai] done synth_guide_short a1bce9b1 · 58s
-[time] synth_guide AI · 167.48s
-[ai] synth_guide complete · short + detailed
-[time] assemble skill · 0.00s
-[time] validate skill · 0.00s
-[time] final skill validation · 0.00s
-[time] write skill and state · 0.05s
-[write] ~/.config/co-maintainer/repos/groophylifefor/co-maintainer/SKILL.md · updated identity, devloop, ship, layout, style, tests, review-bar
-[done] 115 facts · 41 pull requests · 306 commits
-Done in 4m 03s · 70,303 in, 14,814 out tokens · $0.2076
-[time] AI total · calls=16 · input=70303 tokens · output=14814 tokens · cost=0.2076
-[time] total init/sync · 243.49s"></div>
-        <!-- Written from the log formats in src/local/review_local.ts and the human output in docs/md/review.md. Both findings point at real lines of 4a3bbea. -->
-        <div class="tty-pane" role="tabpanel" id="tty-local" aria-labelledby="tab-local" hidden data-cmd="co-maintainer review" data-out="[review] models · provider=openrouter · low=openai/gpt-6-luna · high=openai/gpt-6.1-sol
-[codegraph] init · 409 files · 1.5s
-[review-tools] round 1/7 · 4 call(s): codegraph-node, codegraph-node, codegraph-node, codegraph-callers
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/services/slack_notify.ts&quot;}) → 2223 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/util/redact.ts&quot;}) → 1891 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/util/log.ts&quot;}) → 2958 chars
-[review-tools] codegraph-callers({&quot;symbol&quot;:&quot;postSlack&quot;}) → 278 chars
-[progress] still running reviewing local changes · 15s elapsed
-[review-tools] round 2/7 · 3 call(s): codegraph-node, codegraph-callers, codegraph-query
-[review-tools] codegraph-node({&quot;name&quot;:&quot;runReviewJobCore&quot;}) → 13596 chars
-[review-tools] codegraph-callers({&quot;symbol&quot;:&quot;notifyReviewPosted&quot;}) → 145 chars
-[review-tools] codegraph-query({&quot;search&quot;:&quot;AbortSignal.timeout&quot;,&quot;limit&quot;:20}) → 1102 chars
-[progress] still running reviewing local changes · 30s elapsed
-
-co-maintainer review · groophylifefor/co-maintainer · showcase-07-11-26 → origin/main
-13 files · +279 −2 · guide built 2026-11-07 · codegraph used
-
-New (2)
-  • src/services/slack_notify.ts:40-51  [P2 · non-blocking] postSlack() logs the webhook URL
-    Both failure paths write webhookUrl into the job log. A Slack incoming
-    webhook URL is the credential itself, and redact() has no pattern for
-    hooks.slack.com, so anyone who can read job logs can post to the channel.
-  • src/services/slack_notify.ts:34  [P2 · non-blocking] postSlack() has no timeout
-    notifyReviewPosted() is awaited before finishCheck(), so a Slack endpoint
-    that never answers leaves the check run in progress. Pass
-    signal: AbortSignal.timeout(...) to fetch.
-
-Summary: 2 new · 0 open · 0 closed · 0 blocking
-
-Done in 41s · 61,218 in, 2,904 out tokens · $0.0812"></div>
-        <div class="tty-pane" role="tabpanel" id="tty-4" aria-labelledby="tab-4" hidden data-cmd="co-maintainer review groophylifefor/co-maintainer 54" data-out="[review] reading PR #54 in groophylifefor/co-maintainer via gh
-[review] models · provider=openrouter · low=openai/gpt-6-luna · high=openai/gpt-6.1-sol
-[scope] 293 own files · 0 upstream files · 25 commits · 9 merges · default=refs/remotes/origin/main
-[checkout] creating worktree ~/.cache/co-maintainer/wt/17a75f6a/54 at 4a3bbeac24
-[codegraph] init · 409 files · 1.6s
-[review-tools] round 1/7 · 6 call(s): codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node
-[review-tools] codegraph-node({&quot;name&quot;:&quot;validateWebhookUrl&quot;}) → 756 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/config.ts&quot;}) → 19391 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/services/slack_notify.ts&quot;}) → 2223 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;log&quot;}) → 3224 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/server/pages/settings.ts&quot;}) → 37920 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;runReviewJobCore&quot;}) → 13596 chars
-[progress] still running reviewing pull request · 15s elapsed
-[review-tools] round 2/7 · 6 call(s): codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/util/redact.ts&quot;}) → 1891 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;publish&quot;}) → 7236 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/server/app.ts&quot;}) → 10519 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/util/log.ts&quot;}) → 2958 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;runReviewJob&quot;}) → 1923 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;runJob&quot;}) → 2308 chars
-[review-tools] round 3/7 · 6 call(s): codegraph-callers, codegraph-callees, codegraph-impact, codegraph-affected, codegraph-node, codegraph-explore
-[review-tools] codegraph-callers({&quot;symbol&quot;:&quot;postSlack&quot;}) → 278 chars
-[review-tools] codegraph-callees({&quot;symbol&quot;:&quot;postSlack&quot;}) → 125 chars
-[review-tools] codegraph-affected({&quot;files&quot;:[&quot;src/services/slack_notify.ts&quot;,&quot;src/services/review.ts&quot;,&quot;src/server/api/slack.ts&quot;,&quot;src/server/api/settings.ts&quot;,&quot;src/server/pages/settings.ts&quot;,&quot;src/server/app.ts&quot;]}) → 2492 chars
-[progress] still running reviewing pull request · 30s elapsed
-[review-tools] codegraph-impact({&quot;symbol&quot;:&quot;postSlack&quot;,&quot;depth&quot;:3}) → 2903 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;registerReviewJobHandler&quot;}) → 1084 chars
-[review-tools] codegraph-explore({&quot;query&quot;:&quot;HTTP fetch calls with timeouts AbortSignal.timeout and safe logging secrets URLs network integrations&quot;,&quot;maxFiles&quot;:5}) → 20931 chars
-[review-tools] round 4/7 · 6 call(s): codegraph-callers, codegraph-node, codegraph-node, codegraph-node, codegraph-query, codegraph-node
-[review-tools] codegraph-query({&quot;search&quot;:&quot;timeout&quot;,&quot;limit&quot;:40}) → 1588 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;githubFetch&quot;}) → 3124 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;tick&quot;}) → 2149 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/server/api/settings.ts&quot;}) → 13226 chars
-[review-tools] codegraph-callers({&quot;symbol&quot;:&quot;withLogSink&quot;,&quot;limit&quot;:40}) → 387 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;runReviewEngine&quot;}) → 1457 chars
-[progress] still running reviewing pull request · 45s elapsed
-[review-tools] round 5/7 · 7 call(s): codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node
-[review-tools] codegraph-node({&quot;name&quot;:&quot;buildSetupHandler&quot;}) → 1933 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;resolveFailureNote&quot;}) → 1348 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/services/review.test.ts&quot;,&quot;symbolsOnly&quot;:true}) → 2331 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;withRateLimitJob&quot;}) → 602 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/services/slack_notify.test.ts&quot;}) → 2218 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;finishCheck&quot;}) → 1608 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;reconcileReview&quot;}) → 2060 chars
-[progress] still running reviewing pull request · 60s elapsed
-[review-tools] round 6/7 · 7 call(s): codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node
-[review-tools] codegraph-node({&quot;name&quot;:&quot;resolveCarryOutcomes&quot;}) → 6163 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/server/api/settings.test.ts&quot;,&quot;symbolsOnly&quot;:true}) → 786 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/server/api/slack.ts&quot;}) → 1329 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;saved&quot;}) → 699 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;reviewBody&quot;}) → 1391 chars
-[review-tools] codegraph-node({&quot;file&quot;:&quot;src/services/review.test.ts&quot;}) → 33459 chars
-[review-tools] codegraph-node({&quot;name&quot;:&quot;appReviewEvent&quot;}) → 1030 chars
-[progress] still running reviewing pull request · 75s elapsed
-[review-tools] round 7/7 · 8 call(s): codegraph-callers, codegraph-callees, codegraph-impact, codegraph-callers, codegraph-callees, codegraph-impact, codegraph-node, read-mermaid-syntaxes
-[review-tools] read-mermaid-syntaxes({&quot;tools&quot;: [&quot;sequenceDiagram&quot;]}) → 882 chars
-[review-tools] codegraph-callees({&quot;symbol&quot;: &quot;runReviewJobCore&quot;, &quot;limit&quot;: 80}) → 3207 chars
-[review-tools] codegraph-impact({&quot;symbol&quot;: &quot;runReviewJobCore&quot;, &quot;depth&quot;: 3}) → 392 chars
-[review-tools] codegraph-impact({&quot;symbol&quot;: &quot;notifyReviewPosted&quot;, &quot;depth&quot;: 3}) → 486 chars
-[review-tools] codegraph-callers({&quot;symbol&quot;: &quot;notifyReviewPosted&quot;}) → 145 chars
-[review-tools] codegraph-callees({&quot;symbol&quot;: &quot;notifyReviewPosted&quot;}) → 256 chars
-[review-tools] codegraph-node({&quot;file&quot;: &quot;src/util/redact.test.ts&quot;}) → 3103 chars
-[review-tools] codegraph-callers({&quot;symbol&quot;: &quot;resolveCarryOutcomes&quot;}) → 266 chars
-[review-tools] round budget (7) exhausted with the model still requesting tools
-[progress] still running reviewing pull request · 90s elapsed
-[progress] still running reviewing pull request · 105s elapsed
-[progress] still running reviewing pull request · 120s elapsed
-
-co-maintainer review · groophylifefor/co-maintainer · PR #54
-guide built 2026-11-07 · codegraph used
-
-New (1)
-  • src/server/app.ts:221-223  [P1 · blocking] createApp()
-    This dispatch returns before requireSession, allowing unauthenticated
-    callers to send messages through the saved Slack webhook. The handler
-    also accepts a caller-supplied URL and passes it directly to fetch.
-    Move this route behind the session guard.
-
-Summary: 1 new · 0 open · 0 closed · 1 blocking
-
-Done in 2m 14s · 429,644 in, 6,413 out tokens · $0.4696"></div>
-      </div>
-      <div class="tty-note">
-        <span class="label">Flags</span>
-        <dl>
-          <dt><code>--gh-concurrent=N</code></dt>
-          <dd>Runs GitHub requests in parallel. The default is <code>1</code>. Pick a number that keeps you under your GitHub rate limit.</dd>
-          <dt><code>--ai-concurrent=N</code></dt>
-          <dd>Runs AI jobs in parallel. The default is <code>3</code>. Pick a number your model provider's rate limit allows.</dd>
-          <dt><code>--log-time</code></dt>
-          <dd>Prints how long each phase took. Useful when a run feels slower than its estimate.</dd>
-        </dl>
-      </div>
+        <div class="db-body">
+<nav class="db-side" aria-label="Dashboard menu, picture">
+<span class="db-sq"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg>Search<i>Ctrl K</i></span>
+<div class="db-grp">Reviews</div>
+<span class="on"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-layout-grid"/></svg>Repositories<small>5</small></span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-activity"/></svg>Activity<small class="er">2 open failures</small></span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-flag"/></svg>Findings</span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-chart"/></svg>Usage</span>
+<div class="db-grp">Setup</div>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-list-checks"/></svg>Setup<small><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-check"/></svg></small></span>
+<div class="db-grp">Settings</div>
+<span class="db-sq">Search settings</span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-sparkles"/></svg>AI models</span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-github"/></svg>GitHub</span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-sliders"/></svg>Review defaults</span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-key"/></svg>Remote access</span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-server"/></svg>Server</span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-shield"/></svg><span class="nw">Sign-in</span></span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-layers"/></svg>Extensions</span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-key"/></svg>License</span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-history"/></svg>Audit log</span>
+<span><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-triangle-alert"/></svg>Danger zone</span>
+</nav>
+<div class="db-main">
+<div class="db-h"><span class="db-title"><b>Repositories</b><span>5 repositories · 2 reviewing pull requests automatically · 1 needs attention</span></span><i class="db-add"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-plus"/></svg>Add repository</i></div>
+<div class="db-alert"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-circle-alert"/></svg><span><b>mossjs/create-moss could not be set up</b><span>GitHub denied access: the GitHub App is not installed on this repository. Install it, then retry the setup.</span></span><i class="db-btn">See why</i><i class="db-btn">Retry setup</i></div>
+<div class="db-flt"><span class="db-q"><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg>Search repositories</span><span class="db-seg"><span class="on">All <em>5</em></span><span>Reviewing <em>2</em></span><span>Not reviewing <em>3</em></span></span></div>
+<div class="db-tbl">
+<div class="db-row hd"><span>Repository</span><span>Status</span><span>Knowledge</span><span class="tm">Pull requests (30d)</span><span class="tm">Cost (30d)</span></div>
+<div class="db-row"><span class="nm"><b>mossjs/create-moss</b><small>Setup failed 2 hours ago: GitHub denied access to the repository.</small></span><span><i class="db-bdg bdg danger"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#l-circle-alert"/></svg>Setup failed</i></span><span class="kn">Not built</span><span class="tm">0<small class="er">1 open failure</small></span><span class="tm">$0.02</span></div>
+<div class="db-row"><span class="nm"><b>mossjs/docs</b><small>Setting up: reading 214 pull requests, about 6 min left.</small></span><span><i class="db-bdg bdg info"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#l-loader"/></svg>Setting up</i></span><span class="kn">Not built</span><span class="tm">0</span><span class="tm">$0.41</span></div>
+<div class="db-row"><span class="nm"><b>mossjs/moss</b><small>Automatic review on</small></span><span><i class="db-bdg bdg ok"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#l-circle-check"/></svg>Reviewing</i></span><span class="kn">Up to date<small>2 hours ago</small></span><span class="tm">64<small class="er">1 open failure</small></span><span class="tm">$4.82</span></div>
+<div class="db-row"><span class="nm"><b>mossjs/moss-cli</b><small>Automatic review on</small></span><span><i class="db-bdg bdg ok"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#l-circle-check"/></svg>Reviewing</i></span><span class="kn"><i class="db-bdg bdg warn">Needs update</i><small>4 days ago</small></span><span class="tm">21</span><span class="tm">$1.37</span></div>
+<div class="db-row"><span class="nm"><b>mossjs/themes</b><small>Automatic review off since Dec 5. Pull requests are reviewed when someone asks.</small></span><span><i class="db-bdg bdg neutral"><svg class="ic" width="12" height="12" aria-hidden="true"><use href="#l-circle-pause"/></svg>Paused</i></span><span class="kn">Up to date<small>12 days ago</small></span><span class="tm">3</span><span class="tm">$0.18</span></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p class="db-cap">The FOSS dashboard, with sample data · <a href="https://docs.co-maintainer.com/dashboard.html">Read about the dashboard</a></p>
+<div class="hx-works">
+      <div class="wg"><span class="wl">Code hosting</span><div class="wr"><span class="lg"><img src="https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/github.svg" alt="" aria-hidden="true">GitHub</span></div></div>
+      <div class="wg"><span class="wl">Your model, your key</span><div class="wr"><span class="lg"><img src="https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/anthropic.svg" alt="" aria-hidden="true">Anthropic</span><span class="lg"><img src="https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/googlegemini.svg" alt="" aria-hidden="true">Gemini</span><span class="lg"><img src="https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/openrouter.svg" alt="" aria-hidden="true">OpenRouter</span><span class="lg"><img src="https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/ollama.svg" alt="" aria-hidden="true">Ollama</span></div></div>
+      <div class="wg"><span class="wl">Runs on your servers</span><div class="wr"><span class="lg"><img src="https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/docker.svg" alt="" aria-hidden="true">Docker</span><span class="lg"><img src="https://cdn.jsdelivr.net/npm/simple-icons@16.38.1/icons/nodedotjs.svg" alt="" aria-hidden="true">Node.js</span></div></div>
     </div>
   </section>
 
-  <section class="agents">
-    <div class="w agents-grid">
-      <div>
-        <div class="label">For agents</div>
-        <h2>Agent friendly by default.</h2>
-        <p class="lede">The <code>--json</code> flag prints the whole review as JSON.</p>
-        <div class="cmd"><span>co-maintainer review --json</span><button type="button" data-umami-event="copy-json">copy</button></div>
-      </div>
-      <!-- The bird picks up the review's JSON and carries it to an agent, the agent takes it, exit 0 lights up. Loops. -->
-      <div class="relay" id="relay" aria-hidden="true">
-        <div class="r-node r-cli"><span class="ps">$</span> review --json</div>
-        <div class="r-track"></div>
-        <div class="r-node r-agent">
-          <span>your agent</span>
-          <span class="r-logos">
-            <i class="logo" style="--src:url(assets/logos/claude.svg);--c:#d97757" title="Claude"></i>
-            <i class="logo" style="--src:url(assets/logos/openai.svg);--c:#101215" title="OpenAI"></i>
-            <i class="logo" style="--src:url(assets/logos/googlegemini.svg);--c:#8e75b2" title="Gemini"></i>
-          </span>
-        </div>
-        <div class="r-carrier" id="carrier">
-          <div class="r-hop">
-            <div class="r-packet">{ "blocking": 0 }</div>
-            <div data-bird=""></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="talk">
-    <div class="w talk-grid">
-      <div>
-        <div class="label">In the pull request</div>
-        <h2>Ask it what it meant.</h2>
-        <p class="lede">Reply to a finding and it answers on the same thread. This works when co-maintainer runs on <a href="#serve">your own server</a> and is connected to your GitHub repository.</p>
-      </div>
-      <div class="thread">
-        <div class="row me">
-          <div>
-            <div class="say human tail-right"><p>I don't understand the problem</p></div>
-            <div class="src" style="text-align:right">Replying to the finding above</div>
-          </div>
-          <div class="avatar">M</div>
-        </div>
-        <div class="row">
-          <div class="avatar b"><div data-bird="" data-talk="view" data-fill="#fff" data-bg="#0969da" style="width:34px"></div></div>
-          <div>
-            <div class="say tail-left">
-              <p>The concern was <b>bypassing dashboard sign-in</b>: if <code>/api/slack/test</code> runs before <code>requireSession</code>, someone who can reach the server could trigger Slack test messages without logging in.</p>
-              <p>However, <b>the current diff already places this route after the session check</b>:</p>
-              <ul>
-                <li><code>requireSession(request)</code> runs first.</li>
-                <li>Missing sessions receive <code>401</code> and return.</li>
-                <li>Only then can the request reach <code>handleSlackTestRoute</code>.</li>
-              </ul>
-              <p>So the authentication-bypass finding does <b>not</b> apply to the code shown now.</p>
+  <section class="w" id="product">
+    <div class="stage" data-theme="dark" id="stage">
+      <div class="scene">
+        <div class="win prw">
+          <div class="bar"><span class="state"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z"/></svg>Open</span><span class="t">Refund an order by amount</span><span class="n">#482</span><span class="r">acme/payments</span></div>
+          <div class="tabs"><span>Conversation</span><span>Commits</span><span class="tab on">Files changed</span></div>
+          <div class="file">
+            <div class="fh">src/routes/refunds.ts<i>+3 −1</i></div>
+            <div class="code">
+              <div class="ln"><span class="no">40</span><span class="mk"></span><span><span class="k">export async function</span> <span class="f">refund</span>(req: Request) {</span></div>
+              <div class="ln a"><span class="no">41</span><span class="mk">+</span><span>  <span class="k">const</span> amount = req.query.<span class="f">get</span>(<span class="s">"amount"</span>)</span></div>
+              <div class="ln a" id="L42"><span class="focus"></span><span class="no">42</span><span class="mk">+</span><span>  <span class="k">await</span> db.<span class="f">query</span>(<span class="s">`UPDATE orders SET refunded = ${amount}`</span>)</span></div>
+              <div class="ln"><span class="no">43</span><span class="mk"></span><span>  <span class="k">return</span> <span class="f">ok</span>()</span></div>
             </div>
-            <div class="src">same PR, 12 seconds later · shortened</div>
+            <div class="cbox" id="cbox">
+              <div class="card">
+                <div class="ch"><span class="av m"><svg width="12" height="12"><use href="#mark-av"/></svg></span><b><span class="nw">co-maintainer</span></b><span class="sev bdg">P0 · blocking</span><span class="tm">now</span></div>
+                <div class="cb"><code>amount</code> goes from the URL straight into SQL. Use <code>db.orders.refund(id, amount)</code>.</div>
+                <div class="from"><svg width="14" height="14"><use href="#i-book"/></svg>Your guide: <u>SQL lives in db/ only</u></div>
+                <div class="rep"><div class="ch"><span class="av h">JO</span><b>jordan</b><span class="tm">2m</span></div><div class="cb">Good catch, moving it.</div></div>
+                <div class="done">
+                  <div class="fx-h"><span class="sha">a3f9c1e</span><span class="msg"><b>jordan</b> pushed a fix</span><span class="fixed bdg"><svg width="12" height="12"><use href="#i-check"/></svg>Fixed</span></div>
+                  <div class="fx-code"><div class="ln d"><span class="no">42</span><span class="mk">-</span><span>  <span class="k">await</span> db.<span class="f">query</span>(<span class="s">`UPDATE orders SET …`</span>)</span></div><div class="ln a"><span class="no">42</span><span class="mk">+</span><span>  <span class="k">await</span> db.orders.<span class="f">refund</span>(id, amount)</span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="win side">
+          <div class="bar"><svg width="15" height="15" style="color:var(--t1)"><use href="#mark"/></svg><span class="t">Review guide</span><span class="r">acme/payments</span></div>
+          <div class="sb">
+            <div class="lab">Learned from your reviews</div>
+            <div class="guide">
+              <div class="gr" id="G1"><svg width="15" height="15"><use href="#i-rule"/></svg><span>SQL lives in db/ only</span></div>
+              <div class="gr"><svg width="15" height="15"><use href="#i-rule"/></svg><span>Auth check comes first</span></div>
+              <div class="gr"><svg width="15" height="15"><use href="#i-rule"/></svg><span>Migrations go both ways</span></div>
+              <div class="gr new"><svg width="15" height="15"><use href="#i-rule"/></svg><span>Refunds go through db.orders</span><span class="tag">New</span></div>
+            </div>
+            <div class="nums"><div><b>0</b><span>repeated findings</span></div><div><b>$0.06</b><span>this review</span></div></div>
           </div>
         </div>
       </div>
+      <div class="under"><div><b>Reviews the way your team does.</b><span>Every finding points to the rule it came from. Sample data.</span></div></div>
     </div>
   </section>
 
-  <section class="serve" id="serve">
-    <div class="w">
-      <div class="label">On your server</div>
-      <h2>One dashboard for every repository.</h2>
-      <p class="lede"><code>co-maintainer serve</code> starts it. Add a repository and every new pull request gets reviewed.</p>
-      <div class="cmd"><span>co-maintainer serve</span><button type="button" data-umami-event="copy-serve">copy</button></div>
-      <figure class="shot">
-        <div class="shot-bar"><span></span><span></span><span></span><b>localhost:5000</b></div>
-        <img src="assets/dashboard-repositories.png" alt="The co-maintainer dashboard, listing repositories with their status, knowledge, reviews and cost" loading="lazy">
-      </figure>
+  <section class="w feat" id="features">
+    <div class="view" data-theme="dark" aria-live="polite">
+      <div class="pane on" data-p="0"><div class="ui tl"><div class="hd"><b>One finding across three rounds</b><span class="r">#482 · sample data</span></div>
+        <ol class="tl-list">
+          <li class="tl-i"><span class="tl-rail"><i class="tl-dot red"></i></span><span class="tl-k">Round 1</span><span class="tl-t">Raised: use requireSession here</span><span class="tl-c bdg open">Open</span></li>
+          <li class="tl-i"><span class="tl-rail"><i class="tl-dot blue"></i></span><span class="tl-k">Reply</span><span class="tl-t q">jordan: public on purpose</span><span></span></li>
+          <li class="tl-i"><span class="tl-rail"><i class="tl-dot green"></i></span><span class="tl-k">Round 1</span><span class="tl-t">Closed by the reply</span><span class="tl-c bdg closed">Closed</span></li>
+          <li class="tl-i"><span class="tl-rail"><i class="tl-dot"></i></span><span class="tl-k">Round 2</span><span class="tl-t q">Route changed, stays closed</span><span class="tl-c bdg quiet"><svg width="11" height="11"><use href="#i-check"/></svg>Not repeated</span></li>
+          <li class="tl-i"><span class="tl-rail"><i class="tl-dot"></i></span><span class="tl-k">Round 3</span><span class="tl-t q">Only new code is reviewed</span><span class="tl-c bdg quiet"><svg width="11" height="11"><use href="#i-check"/></svg>Not repeated</span></li>
+        </ol>
+      </div></div>
+      <div class="pane" data-p="1"><div class="ui"><div class="hd"><b>Review policy</b>· outside contributors</div>
+        <div class="rule"><span class="k2">When</span><span class="seg"><span>Author</span><span>is not a member</span></span><span class="k2">Then</span><span class="seg"><span>Wait for label</span><span>review-me</span></span></div>
+      </div></div>
+      <div class="pane" data-p="2"><div class="ui est"><div class="hd"><b>Cost estimate</b><span class="r">acme/payments · sample data</span></div>
+        <div class="er"><span>Build the guide, once</span><b>$1.40</b></div>
+        <div class="er"><span>Each review, median</span><b>$0.07</b></div>
+        <div class="es"><label for="prs">Pull requests a month</label><output id="prs-o">300</output><input id="prs" type="range" min="50" max="2000" step="50" value="300"></div>
+        <div class="et"><span>About</span><b id="est">$21</b><span>a month, on your own key</span></div>
+      </div></div>
+      <div class="pane" data-p="3"><div class="ui net"><div class="hd"><span class="live"></span><b>Outbound connections</b><span class="r">from your server · sample data</span></div>
+        <div class="nl" id="nl"></div>
+        <div class="nz"><svg width="14" height="14" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span><span class="nw">co-maintainer</span>.com</span><b>0 requests</b></div>
+      </div></div>
+      <div class="pane" data-p="4"><div class="ui ask"><div class="hd"><b>Thread</b><span class="r">P1 · line 18 · sample data</span></div>
+        <div class="msg"><div class="ch"><span class="av h">JO</span><b>jordan</b><span class="tm">now</span></div><div class="cb" id="askQ"></div></div>
+        <div class="msg cm" id="askM"><div class="ch"><span class="av m"><svg width="12" height="12"><use href="#mark-av"/></svg></span><b><span class="nw">co-maintainer</span></b><span class="tm" id="askT"></span></div><div class="cb" id="askA"><span class="typing"><i></i><i></i><i></i></span></div></div>
+      </div></div>
     </div>
-  </section>
 
-  <section class="diet">
-    <div class="w">
-      <div class="label">Pricing</div>
-      <h2>You're shocked, aren't you?</h2>
-      <div class="plans">
-        <div class="plan">
-          <div class="p-name">Solo</div>
-          <div class="p-price">$0<small>per month</small></div>
-          <p class="p-for">One developer, the CLI on a laptop.</p>
-          <ul>
-            <li>Local and PR review</li>
-            <li>Any model on your own key</li>
-            <li>Cost estimate before the first run</li>
-            <li>Guides as plain Markdown you can read</li>
-          </ul>
-        </div>
-        <div class="plan pop">
-          <div class="nap" data-bird="sleeps"></div>
-          <div class="p-name">Team</div>
-          <div class="p-price">$0<small>per seat</small></div>
-          <p class="p-for">A team sharing one server.</p>
-          <ul>
-            <li>Guides built once, shared with <code>--remote</code></li>
-            <li>Nobody rebuilds them on their laptop</li>
-            <li>One token per developer, with its own usage and cost</li>
-            <li>Dashboard sign-in with GitHub</li>
-          </ul>
-        </div>
-        <div class="plan">
-          <div class="p-name">Company</div>
-          <div class="p-price">$0<small>forever</small></div>
-          <p class="p-for">Your infrastructure, your rules.</p>
-          <ul>
-            <li>MIT licensed</li>
-            <li>No telemetry from the CLI, <code>serve</code> or the dashboard</li>
-            <li>Runs in Docker or behind your reverse proxy</li>
-            <li>OpenRouter, OpenAI, Anthropic or OpenCode</li>
-          </ul>
-        </div>
-      </div>
-      <div class="earn">
-        <span class="label">How we earn</span>
-        <p>Donations and thanks. If you have no money to donate, you can pay with a thank you.</p>
+    <div class="list">
+      <h2>What it does</h2>
+      <div class="items" role="tablist">
+        <button class="item on" type="button" data-i="0"><span class="txt"><b>Remembers every round</b><small>A finding shown wrong closes, and stays closed.</small></span><span class="det" data-sheet="0">Details<svg width="13" height="13"><use href="#i-arrow"/></svg></span></button>
+        <button class="item" type="button" data-i="1"><span class="txt"><b>You decide who gets a review</b><small>Members right away, others when a maintainer says so.</small></span><span class="det" data-sheet="1">Details<svg width="13" height="13"><use href="#i-arrow"/></svg></span></button>
+        <button class="item" type="button" data-i="2"><span class="txt"><b>Know the cost first</b><small>An estimate before a single token is spent.</small></span><span class="det" data-sheet="2">Details<svg width="13" height="13"><use href="#i-arrow"/></svg></span></button>
+        <button class="item" type="button" data-i="3"><span class="txt"><b>Your code stays yours</b><small>Your server, your model key, nothing to us.</small></span><span class="det" data-sheet="3">Details<svg width="13" height="13"><use href="#i-arrow"/></svg></span></button>
+        <button class="item" type="button" data-i="4"><span class="txt"><b>Ask it why</b><small>Reply to a finding and it answers in the thread.</small></span><span class="det" data-sheet="4">Details<svg width="13" height="13"><use href="#i-arrow"/></svg></span></button>
       </div>
     </div>
   </section>
 
-  <!-- Newsletter: a link, not a form. Buttondown's embed form needs a paid
-       plan, so the signup lives on its own page. -->
-  <section class="news">
-    <div class="w news-card">
-      <div class="news-bird" data-bird="" data-talk="view"></div>
-      <div class="news-text">
-        <div class="label">Newsletter</div>
-        <h2>Watch the mockingbird.</h2>
-        <p class="lede">No spam. A meaningful newsletter, written by a human: new features, CVE fixes and privacy changes.</p>
-      </div>
-      <a class="news-btn" href="https://buttondown.com/murat" data-umami-event="newsletter-click">Send me the next one <span aria-hidden="true">→</span></a>
+  <section class="w hs" id="start">
+    <div class="hs-head"><h2>How to start</h2><p>Six steps. The screens below show sample data.</p></div>
+    <div class="hs-steps" role="tablist" aria-label="Steps">
+      <button class="hs-step on" role="tab" aria-selected="true" data-s="0" type="button"><span class="n">1</span><span><b>Install</b><small>From npm</small></span></button>
+      <button class="hs-step" role="tab" aria-selected="false" data-s="1" type="button"><span class="n">2</span><span><b>See the cost</b><small>No model call</small></span></button>
+      <button class="hs-step" role="tab" aria-selected="false" data-s="2" type="button"><span class="n">3</span><span><b>Learn</b><small>Past reviews</small></span></button>
+      <button class="hs-step" role="tab" aria-selected="false" data-s="3" type="button"><span class="n">4</span><span><b>Keep current</b><small>What changed</small></span></button>
+      <button class="hs-step" role="tab" aria-selected="false" data-s="4" type="button"><span class="n">5</span><span><b>Local review</b><small>Your clone</small></span></button>
+      <button class="hs-step" role="tab" aria-selected="false" data-s="5" type="button"><span class="n">6</span><span><b>PR review</b><small>Any pull request</small></span></button>
+      <span class="hs-bar" aria-hidden="true"><i id="hsBar"></i></span>
     </div>
+    <div class="hs-term" data-theme="dark" role="tabpanel">
+      <div class="hs-top"><span class="dots"><i></i><i></i><i></i></span><span class="hs-title" id="hsTitle">Terminal</span><button class="hs-replay" type="button" id="hsReplay" aria-label="Play again"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 0 1.5-3.55M3 3v3h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="copy hs-copy" type="button" aria-label="Copy command"><svg class="ci-idle" width="15" height="15"><use href="#i-copy"/></svg><svg class="ci-done" width="15" height="15"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+      <pre class="hs-pre" id="hsPre" tabindex="0" aria-live="off"></pre>
+    </div>
+    <script type="application/json" id="hsData">[{"cmd": "npm install -g co-maintainer", "lines": ["", "added 1 package in 185ms"]}, {"cmd": "co-maintainer probe groophylifefor/co-maintainer --gh-concurrent=4", "lines": ["[probe] reading groophylifefor/co-maintainer via gh", "[probe] reading groophylifefor/co-maintainer metadata", "[probe] reading pull request list", "[probe] pull request listing · page 1 · fetched 91", "[probe] sampling 30 pull request details · concurrency=4", "[probe] PR detail sampling · 1/30", "[probe] PR detail sampling · 2/30", "[probe] PR detail sampling · 3/30", "[probe] PR detail sampling · 4/30", "[probe] PR detail sampling · 5/30", "[probe] PR detail sampling · 6/30", "[probe] PR detail sampling · 7/30", "[probe] PR detail sampling · 8/30", "[probe] PR detail sampling · 9/30", "[probe] PR detail sampling · 10/30", "[probe] PR detail sampling · 11/30", "[probe] PR detail sampling · 12/30", "[probe] PR detail sampling · 13/30", "[probe] PR detail sampling · 14/30", "[probe] PR detail sampling · 15/30", "[probe] PR detail sampling · 16/30", "[probe] PR detail sampling · 17/30", "[probe] PR detail sampling · 18/30", "[probe] PR detail sampling · 19/30", "[probe] PR detail sampling · 20/30", "[probe] PR detail sampling · 21/30", "[probe] PR detail sampling · 22/30", "[probe] PR detail sampling · 23/30", "[probe] PR detail sampling · 24/30", "[probe] PR detail sampling · 25/30", "[probe] PR detail sampling · 26/30", "[probe] PR detail sampling · 27/30", "[probe] PR detail sampling · 28/30", "[probe] PR detail sampling · 29/30", "[probe] PR detail sampling · 30/30", "[probe] sampled 30 PR details · reading main commits", "[probe] commit history · page 1 · fetched 100", "[probe] commit history · page 2 · fetched 200", "[probe] commit history · page 3 · fetched 300", "[probe] commit history · page 4 · fetched 400", "[probe] commit history · page 5 · fetched 500", "[probe] commit history · page 6 · fetched 600", "[probe] commit history · page 7 · fetched 700", "[probe] commit history · page 8 · fetched 744", "[probe] reading files of 10 recent pull requests", "", "research", "  PRs 91 · sampled 30", "  commits 744 · useful 677", "  windows: PR months=all · commits=400 · diff lines=5600", "  - Pull request volume or history span is small enough to keep all PR months.", "  - 677 non-merge commits contain enough signal to analyze commit conventions.", "  - The sampled diff p90 is 5564 lines. The cap keeps the largest outliers out while retaining about 90% of sampled diffs.", "", "init estimate", "", "  ● recommended  all months · 400 commits", "    time    4m-6m  AI time decides", "    github  488 calls · fits in this hour's quota (3,977 left)", "    cost    $0.60-$1.00 · 92 extract + 10 synth jobs", "", "review estimate  per pull request, from the 10 newest, bots and drafts left out", "    median  $0.68 · 2,680 changed lines, 2 files summarized", "    highest $1.25 · 11,842 changed lines, 3 files summarized", "", "  basis: this repository's recorded jobs, an estimate, not a bill", "", "run", "  ● recommended", "       co-maintainer init groophylifefor/co-maintainer --include-codebase --include-pull-requests --include-pull-request-changes --include-commit-history --include-how-repo-works --max-pull-request-change-lines=5600 --max-commits=400", "", "  or run the recommended one now: co-maintainer probe groophylifefor/co-maintainer --run", "  Probe only reads. It does not write guides."]}, {"cmd": "co-maintainer init groophylifefor/co-maintainer --include-codebase --include-pull-requests --include-pull-request-changes --include-commit-history --include-how-repo-works --max-pull-request-change-lines=14100 --max-commits=100 --gh-concurrent=6 --ai-concurrent=8", "lines": ["[ai] openrouter providers configured · low=openai/gpt-6-luna · high=openai/gpt-6.1-sol", "[fetch] groophylifefor/co-maintainer via gh", "[fetch] codebase · 30 files · concurrency=6", "[fetch] codebase file 1/30 · 3%: README.md", "[fetch] codebase file 2/30 · 7%: benchmark/README.md", "[fetch] codebase file 3/30 · 10%: .github/workflows/publish-beta.yml", "[fetch] codebase file 4/30 · 13%: .github/workflows/ci.yml", "[fetch] codebase file 5/30 · 17%: .github/workflows/publish.yml", "[fetch] codebase file 6/30 · 20%: CHANGELOG.md", "[fetch] codebase file 7/30 · 23%: benchmark/core_v3/README.md", "[fetch] codebase file 8/30 · 27%: package.json", "[fetch] codebase file 9/30 · 30%: benchmark/core_v2/judge.ts", "[fetch] codebase file 10/30 · 33%: benchmark/swe-prbench/README.md", "[fetch] codebase file 11/30 · 37%: benchmark/core_v2/README.md", "[fetch] codebase file 12/30 · 40%: benchmark/core_v2/match.test.ts", "[fetch] codebase file 13/30 · 43%: benchmark/core_v2/match.ts", "[fetch] codebase file 14/30 · 47%: benchmark/core_v2/metrics.ts", "[fetch] codebase file 15/30 · 50%: benchmark/core_v2/run.ts", "[fetch] codebase file 16/30 · 53%: benchmark/core_v2/runners.test.ts", "[fetch] codebase file 17/30 · 57%: benchmark/core_v2/run_rereview.ts", "[fetch] codebase file 18/30 · 60%: benchmark/core_v2/runners.ts", "[fetch] codebase file 19/30 · 63%: benchmark/swe-prbench/prepare_dataset.ts", "[fetch] codebase file 20/30 · 67%: benchmark/core_v3/run.ts", "[fetch] codebase file 21/30 · 70%: docs/assets/docs.js", "[fetch] codebase file 22/30 · 73%: docs/assets/mermaid-init.js", "[fetch] codebase file 23/30 · 77%: benchmark/swe-prbench/run.ts", "[fetch] codebase file 24/30 · 80%: docs/assets/mermaid.min.js", "[fetch] codebase file 25/30 · 83%: mod.ts", "[fetch] codebase file 26/30 · 87%: scripts/action_run.test.ts", "[fetch] codebase file 27/30 · 90%: main.ts", "[fetch] codebase file 28/30 · 93%: docs/assets/svg-pan-zoom.min.js", "[fetch] codebase file 29/30 · 97%: scripts/build_docs.test.ts", "[fetch] codebase file 30/30 · 100%: scripts/build_docs.ts", "[fetch] pull request listing · all · concurrency=6", "[fetch] pull request listing · page 1 · fetched 1 · cache catch-up", "[fetch] pull request listing · reused 40 cached PRs · 41 total", "[fetch] 41 pull requests · concurrency=6", "[fetch] PR 1/41 · 2% #54 · comments/reviews cache · diff cache", "[fetch] PR 2/41 · 5% #44 · comments/reviews cache · diff cache", "[fetch] PR 3/41 · 7% #52 · comments/reviews cache · diff cache", "[fetch] PR 4/41 · 10% #51 · comments/reviews cache · diff cache", "[fetch] PR 5/41 · 12% #49 · comments/reviews cache · diff cache", "[fetch] PR 6/41 · 15% #42 · comments/reviews cache · diff cache", "[fetch] PR 7/41 · 17% #39 · comments/reviews cache · diff cache", "[fetch] PR 8/41 · 20% #38 · comments/reviews cache · diff cache", "[fetch] PR 9/41 · 22% #37 · comments/reviews cache · diff cache", "[fetch] PR 10/41 · 24% #29 · comments/reviews cache · diff cache", "[fetch] PR 11/41 · 27% #28 · comments/reviews cache · diff cache", "[fetch] PR 12/41 · 29% #27 · comments/reviews cache · diff cache", "[fetch] PR 13/41 · 32% #26 · comments/reviews cache · diff cache", "[fetch] PR 14/41 · 34% #25 · comments/reviews cache · diff cache", "[fetch] PR 15/41 · 37% #24 · comments/reviews cache · diff cache", "[fetch] PR 16/41 · 39% #23 · comments/reviews cache · diff cache", "[fetch] PR 17/41 · 41% #22 · comments/reviews cache · diff cache", "[fetch] PR 18/41 · 44% #21 · comments/reviews cache · diff cache", "[fetch] PR 19/41 · 46% #34 · comments/reviews cache · diff cache", "[fetch] PR 20/41 · 49% #31 · comments/reviews cache · diff cache", "[fetch] PR 21/41 · 51% #30 · comments/reviews cache · diff cache", "[fetch] PR 22/41 · 54% #16 · comments/reviews cache · diff cache", "[fetch] PR 23/41 · 56% #19 · comments/reviews cache · diff cache", "[fetch] PR 24/41 · 59% #18 · comments/reviews cache · diff cache", "[fetch] PR 25/41 · 61% #20 · comments/reviews cache · diff cache", "[fetch] PR 26/41 · 63% #1 · comments/reviews cache · diff cache", "[fetch] PR 27/41 · 66% #3 · comments/reviews cache · diff cache", "[fetch] PR 28/41 · 68% #2 · comments/reviews cache · diff cache", "[fetch] PR 29/41 · 71% #5 · comments/reviews cache · diff cache", "[fetch] PR 30/41 · 73% #4 · comments/reviews cache · diff cache", "[fetch] PR 31/41 · 76% #6 · comments/reviews cache · diff cache", "[fetch] PR 32/41 · 78% #8 · comments/reviews cache · diff cache", "[fetch] PR 33/41 · 80% #7 · comments/reviews cache · diff cache", "[fetch] PR 34/41 · 83% #10 · comments/reviews cache · diff cache", "[fetch] PR 35/41 · 85% #9 · comments/reviews cache · diff cache", "[fetch] PR 36/41 · 88% #15 · comments/reviews cache · diff cache", "[fetch] PR 37/41 · 90% #12 · comments/reviews cache · diff cache", "[fetch] PR 38/41 · 93% #11 · comments/reviews cache · diff cache", "[fetch] PR 39/41 · 95% #13 · comments/reviews cache · diff cache", "[fetch] PR 40/41 · 98% #14 · comments/reviews cache · diff cache", "[fetch] PR 41/41 · 100% #17 · comments/reviews cache · download diff", "[fetch] commit history · page 1 · fetched 100 · total unknown", "[fetch] source ready · 30 files · 41 PRs · 100 commits", "[ai] starting extract_unit jobs", "[ai] cache hit extract_unit 7c19c8ab", "[ai] cache hit extract_unit 0bc81b5f", "[ai] cache hit extract_unit 7c7b750f", "[ai] cache hit extract_unit 99124c2f", "[ai] cache hit extract_unit ac2cb646", "[ai] cache hit extract_unit c65ea209", "[ai] cache hit extract_unit 6247b18e", "[ai] cache hit extract_unit 02a12875", "[ai] cache hit extract_unit d16d399d", "[ai] cache hit extract_unit 6ab70ef2", "[ai] cache hit extract_unit 35622f76", "[ai] cache hit extract_unit 59d58dd8", "[ai] cache hit extract_unit 4b46f94e", "[ai] cache hit extract_unit ceb22702", "[ai] cache hit extract_unit cfc2e923", "[ai] cache hit extract_unit ef4ccbd8", "[ai] cache hit extract_unit fdf12a64", "[ai] cache hit extract_unit 9bedf098", "[ai] cache hit extract_unit d1560051", "[ai] cache hit extract_unit 293cff6b", "[ai] cache hit extract_unit d6242e7a", "[ai] cache hit extract_unit d56769a2", "[ai] cache hit extract_unit 30307fe8", "[ai] cache hit extract_unit 525414a4", "[ai] cache hit extract_unit f7da0b5e", "[ai] cache hit extract_unit 014de91e", "[ai] cache hit extract_unit e4c7a0f8", "[ai] cache hit extract_unit 5816a636", "[ai] cache hit extract_unit f321c627", "[ai] cache hit extract_unit 3c28f076", "[ai] cache hit extract_unit 34c4052b", "[ai] cache hit extract_unit 261e171f", "[ai] cache hit extract_unit a3c10ca1", "[ai] cache hit extract_unit 234f027e", "[ai] cache hit extract_unit cebbd422", "[ai] cache hit extract_unit 09588141", "[ai] cache hit extract_unit 3feae425", "[ai] cache hit extract_unit efa4e029", "[ai] cache hit extract_unit 2bae56ec", "[ai] cache hit extract_unit 6e740591", "[ai] queue 42 jobs · 2 pending · concurrency 8", "[ai] start extract_unit f6e1bf66", "[ai] start extract_unit b56165d7", "[ai] done extract_unit b56165d7 · 6s", "[ai] done extract_unit f6e1bf66 · 9s", "[ai] extract units 1/42", "[ai] extract units 11/42", "[ai] extract units 21/42", "[ai] extract units 31/42", "[ai] extract units 41/42", "[ai] extract units 42/42", "[ai] extract_unit complete · 114 facts", "[ai] starting synth_section jobs", "[ai] cache hit synth_section 9f03f25b", "[ai] cache hit synth_section 2f84c5f1", "[ai] cache hit synth_section 0ce046f4", "[ai] cache hit synth_section 2b6c3796", "[ai] cache hit synth_section c3781ad3", "[ai] cache hit synth_section 982412c0", "[ai] queue 10 jobs · 4 pending · concurrency 8", "[ai] start synth_section 8e06ee12", "[ai] start synth_section b5926a12", "[ai] start synth_section c63e7f99", "[ai] start synth_section aef8342a", "[ai] done synth_section 8e06ee12 · 3s", "[ai] done synth_section b5926a12 · 6s", "[ai] done synth_section c63e7f99 · 7s", "[ai] done synth_section aef8342a · 14s", "[ai] synth_section complete · 7 sections", "[ai] starting synth_guide jobs", "[ai] cache hit synth_guide 5279f5a0", "[ai] queue 1 jobs · 0 pending · concurrency 8", "[ai] cache hit synth_guide_short a1bce9b1", "[ai] queue 1 jobs · 0 pending · concurrency 8", "[ai] synth_guide complete · short + detailed", "[write] ~/.config/co-maintainer/repos/groophylifefor/co-maintainer/SKILL.md · updated identity, devloop, ship, layout, style, tests, title-body, review-bar", "[done] 114 facts · 41 pull requests · 100 commits", "Done in 1m 22s · 28,244 in, 2,237 out tokens · $0.0270"]}, {"cmd": "co-maintainer sync groophylifefor/co-maintainer --gh-concurrent=4 --ai-concurrent=8 --log-time", "lines": ["[ai] openrouter providers configured · low=openai/gpt-6-luna · high=openai/gpt-6.1-sol", "[fetch] groophylifefor/co-maintainer via gh", "[fetch] codebase · 30 files · concurrency=4", "[fetch] codebase cache 1/30 · 3%: .github/workflows/ci.yml", "[fetch] codebase cache 2/30 · 7%: .github/workflows/publish-beta.yml", "[fetch] codebase cache 3/30 · 10%: .github/workflows/publish.yml", "[fetch] codebase cache 4/30 · 13%: CHANGELOG.md", "[fetch] codebase cache 5/30 · 17%: README.md", "[fetch] codebase cache 6/30 · 20%: benchmark/README.md", "[fetch] codebase cache 7/30 · 23%: benchmark/core_v2/README.md", "[fetch] codebase cache 8/30 · 27%: benchmark/core_v3/README.md", "[fetch] codebase cache 9/30 · 30%: benchmark/swe-prbench/README.md", "[fetch] codebase cache 10/30 · 33%: package.json", "[fetch] codebase cache 11/30 · 37%: benchmark/core_v2/judge.ts", "[fetch] codebase cache 12/30 · 40%: benchmark/core_v2/match.test.ts", "[fetch] codebase cache 13/30 · 43%: benchmark/core_v2/match.ts", "[fetch] codebase cache 14/30 · 47%: benchmark/core_v2/metrics.ts", "[fetch] codebase cache 15/30 · 50%: benchmark/core_v2/run.ts", "[fetch] codebase cache 16/30 · 53%: benchmark/core_v2/run_rereview.ts", "[fetch] codebase cache 17/30 · 57%: benchmark/core_v2/runners.test.ts", "[fetch] codebase cache 18/30 · 60%: benchmark/core_v2/runners.ts", "[fetch] codebase cache 19/30 · 63%: benchmark/core_v3/run.ts", "[fetch] codebase cache 20/30 · 67%: benchmark/swe-prbench/prepare_dataset.ts", "[fetch] codebase cache 21/30 · 70%: benchmark/swe-prbench/run.ts", "[fetch] codebase cache 22/30 · 73%: docs/assets/docs.js", "[fetch] codebase cache 23/30 · 77%: docs/assets/mermaid-init.js", "[fetch] codebase cache 24/30 · 80%: docs/assets/mermaid.min.js", "[fetch] codebase cache 25/30 · 83%: docs/assets/svg-pan-zoom.min.js", "[fetch] codebase cache 26/30 · 87%: main.ts", "[fetch] codebase cache 27/30 · 90%: mod.ts", "[fetch] codebase cache 28/30 · 93%: scripts/action_run.test.ts", "[fetch] codebase cache 29/30 · 97%: scripts/build_docs.test.ts", "[fetch] codebase cache 30/30 · 100%: scripts/build_docs.ts", "[fetch] pull request listing · all · concurrency=4", "[fetch] pull request listing · page 1 · fetched 1 · cache catch-up", "[fetch] pull request listing · reused 40 cached PRs · 41 total", "[fetch] 41 pull requests · concurrency=4", "[fetch] PR 1/41 · 2% #54 · comments/reviews cache · diff cache", "[fetch] PR 2/41 · 5% #44 · comments/reviews cache · diff cache", "[fetch] PR 3/41 · 7% #52 · comments/reviews cache · diff cache", "[fetch] PR 4/41 · 10% #51 · comments/reviews cache · diff cache", "[fetch] PR 5/41 · 12% #49 · comments/reviews cache · diff cache", "[fetch] PR 6/41 · 15% #42 · comments/reviews cache · diff cache", "[fetch] PR 7/41 · 17% #39 · comments/reviews cache · diff cache", "[fetch] PR 8/41 · 20% #38 · comments/reviews cache · diff cache", "[fetch] PR 9/41 · 22% #37 · comments/reviews cache · diff cache", "[fetch] PR 10/41 · 24% #29 · comments/reviews cache · diff cache", "[fetch] PR 11/41 · 27% #28 · comments/reviews cache · diff cache", "[fetch] PR 12/41 · 29% #27 · comments/reviews cache · diff cache", "[fetch] PR 13/41 · 32% #26 · comments/reviews cache · diff cache", "[fetch] PR 14/41 · 34% #25 · comments/reviews cache · diff cache", "[fetch] PR 15/41 · 37% #24 · comments/reviews cache · diff cache", "[fetch] PR 16/41 · 39% #23 · comments/reviews cache · diff cache", "[fetch] PR 17/41 · 41% #22 · comments/reviews cache · diff cache", "[fetch] PR 18/41 · 44% #21 · comments/reviews cache · diff cache", "[fetch] PR 19/41 · 46% #34 · comments/reviews cache · diff cache", "[fetch] PR 20/41 · 49% #31 · comments/reviews cache · diff cache", "[fetch] PR 21/41 · 51% #30 · comments/reviews cache · diff cache", "[fetch] PR 22/41 · 54% #16 · comments/reviews cache · diff cache", "[fetch] PR 23/41 · 56% #19 · comments/reviews cache · diff cache", "[fetch] PR 24/41 · 59% #18 · comments/reviews cache · diff cache", "[fetch] PR 25/41 · 61% #20 · comments/reviews cache · diff cache", "[fetch] PR 26/41 · 63% #1 · comments/reviews cache · diff cache", "[fetch] PR 27/41 · 66% #3 · comments/reviews cache · diff cache", "[fetch] PR 28/41 · 68% #2 · comments/reviews cache · diff cache", "[fetch] PR 29/41 · 71% #5 · comments/reviews cache · diff cache", "[fetch] PR 30/41 · 73% #4 · comments/reviews cache · diff cache", "[fetch] PR 31/41 · 76% #6 · comments/reviews cache · diff cache", "[fetch] PR 32/41 · 78% #8 · comments/reviews cache · diff cache", "[fetch] PR 33/41 · 80% #7 · comments/reviews cache · diff cache", "[fetch] PR 34/41 · 83% #10 · comments/reviews cache · diff cache", "[fetch] PR 35/41 · 85% #9 · comments/reviews cache · diff cache", "[fetch] PR 36/41 · 88% #15 · comments/reviews cache · diff cache", "[fetch] PR 37/41 · 90% #12 · comments/reviews cache · diff cache", "[fetch] PR 38/41 · 93% #11 · comments/reviews cache · diff cache", "[fetch] PR 39/41 · 95% #13 · comments/reviews cache · diff cache", "[fetch] PR 40/41 · 98% #14 · comments/reviews cache · diff cache", "[fetch] PR 41/41 · 100% #17 · comments/reviews cache · download diff", "[fetch] commit history · page 1 · fetched 11 · total unknown", "[fetch] commit history · reused 295 cached commits · 306 total", "[time] fetch repository data · 3.90s", "[fetch] source ready · 30 files · 41 PRs · 306 commits", "[time] extract deterministic facts · 0.02s", "[ai] starting extract_unit jobs", "[ai] cache hit extract_unit c65ea209", "[ai] cache hit extract_unit 6247b18e", "[ai] cache hit extract_unit 02a12875", "[ai] cache hit extract_unit d16d399d", "[ai] cache hit extract_unit 6ab70ef2", "[ai] cache hit extract_unit 35622f76", "[ai] cache hit extract_unit 59d58dd8", "[ai] cache hit extract_unit 4b46f94e", "[ai] cache hit extract_unit ceb22702", "[ai] cache hit extract_unit cfc2e923", "[ai] cache hit extract_unit ef4ccbd8", "[ai] cache hit extract_unit fdf12a64", "[ai] cache hit extract_unit 9bedf098", "[ai] cache hit extract_unit d1560051", "[ai] cache hit extract_unit 293cff6b", "[ai] cache hit extract_unit d6242e7a", "[ai] cache hit extract_unit d56769a2", "[ai] cache hit extract_unit 30307fe8", "[ai] cache hit extract_unit 525414a4", "[ai] cache hit extract_unit f7da0b5e", "[ai] cache hit extract_unit 014de91e", "[ai] cache hit extract_unit e4c7a0f8", "[ai] cache hit extract_unit 5816a636", "[ai] cache hit extract_unit f321c627", "[ai] cache hit extract_unit 3c28f076", "[ai] cache hit extract_unit 34c4052b", "[ai] cache hit extract_unit 261e171f", "[ai] cache hit extract_unit a3c10ca1", "[ai] cache hit extract_unit 234f027e", "[ai] cache hit extract_unit cebbd422", "[ai] cache hit extract_unit 09588141", "[ai] cache hit extract_unit 3feae425", "[ai] cache hit extract_unit efa4e029", "[ai] cache hit extract_unit 2bae56ec", "[ai] cache hit extract_unit 6e740591", "[ai] queue 42 jobs · 7 pending · concurrency 8", "[ai] start extract_unit 7c19c8ab", "[ai] start extract_unit 0bc81b5f", "[ai] start extract_unit 7c7b750f", "[ai] start extract_unit 99124c2f", "[ai] start extract_unit ac2cb646", "[ai] start extract_unit f6e1bf66", "[ai] start extract_unit f599bbf7", "[ai] done extract_unit 7c7b750f · 1s", "[ai] done extract_unit 7c19c8ab · 2s", "[ai] done extract_unit 99124c2f · 4s", "[ai] done extract_unit ac2cb646 · 5s", "[ai] done extract_unit 0bc81b5f · 6s", "[ai] done extract_unit f599bbf7 · 6s", "[ai] done extract_unit f6e1bf66 · 9s", "[ai] extract units 1/42", "[ai] extract units 11/42", "[ai] extract units 21/42", "[ai] extract units 31/42", "[ai] extract units 41/42", "[ai] extract units 42/42", "[time] extract_unit AI · 58.39s", "[ai] extract_unit complete · 115 facts", "[ai] starting synth_section jobs · 9 dirty sections", "[ai] queue 8 jobs · 8 pending · concurrency 8", "[ai] start synth_section b51bd260", "[ai] start synth_section c5f40340", "[ai] start synth_section 9f03f25b", "[ai] start synth_section 9e6f671a", "[ai] start synth_section 041df9e4", "[ai] start synth_section 2f84c5f1", "[ai] start synth_section c3781ad3", "[ai] start synth_section 982412c0", "[ai] done synth_section 2f84c5f1 · 2s", "[ai] done synth_section 982412c0 · 4s", "[ai] done synth_section b51bd260 · 5s", "[ai] done synth_section c5f40340 · 5s", "[ai] done synth_section c3781ad3 · 5s", "[ai] done synth_section 9e6f671a · 8s", "[ai] done synth_section 9f03f25b · 8s", "[ai] done synth_section 041df9e4 · 14s", "[time] synth_section AI · 13.62s", "[ai] synth_section complete · 6 sections", "[ai] starting synth_guide jobs", "[ai] queue 1 jobs · 1 pending · concurrency 8", "[ai] start synth_guide 5279f5a0", "[ai] still running synth_guide 5279f5a0 · 15s", "[ai] still running synth_guide 5279f5a0 · 30s", "[ai] still running synth_guide 5279f5a0 · 45s", "[ai] still running synth_guide 5279f5a0 · 60s", "[ai] still running synth_guide 5279f5a0 · 75s", "[ai] still running synth_guide 5279f5a0 · 90s", "[ai] still running synth_guide 5279f5a0 · 105s", "[ai] done synth_guide 5279f5a0 · 110s", "[ai] queue 1 jobs · 1 pending · concurrency 8", "[ai] start synth_guide_short a1bce9b1", "[ai] still running synth_guide_short a1bce9b1 · 15s", "[ai] still running synth_guide_short a1bce9b1 · 30s", "[ai] still running synth_guide_short a1bce9b1 · 45s", "[ai] done synth_guide_short a1bce9b1 · 58s", "[time] synth_guide AI · 167.48s", "[ai] synth_guide complete · short + detailed", "[time] assemble skill · 0.00s", "[time] validate skill · 0.00s", "[time] final skill validation · 0.00s", "[time] write skill and state · 0.05s", "[write] ~/.config/co-maintainer/repos/groophylifefor/co-maintainer/SKILL.md · updated identity, devloop, ship, layout, style, tests, review-bar", "[done] 115 facts · 41 pull requests · 306 commits", "Done in 4m 03s · 70,303 in, 14,814 out tokens · $0.2076", "[time] AI total · calls=16 · input=70303 tokens · output=14814 tokens · cost=0.2076", "[time] total init/sync · 243.49s"]}, {"cmd": "co-maintainer review", "lines": ["[review] models · provider=openrouter · low=openai/gpt-6-luna · high=openai/gpt-6.1-sol", "[codegraph] init · 409 files · 1.5s", "[review-tools] round 1/7 · 4 call(s): codegraph-node, codegraph-node, codegraph-node, codegraph-callers", "[review-tools] codegraph-node({\"file\":\"src/services/slack_notify.ts\"}) → 2223 chars", "[review-tools] codegraph-node({\"file\":\"src/util/redact.ts\"}) → 1891 chars", "[review-tools] codegraph-node({\"file\":\"src/util/log.ts\"}) → 2958 chars", "[review-tools] codegraph-callers({\"symbol\":\"postSlack\"}) → 278 chars", "[progress] still running reviewing local changes · 15s elapsed", "[review-tools] round 2/7 · 3 call(s): codegraph-node, codegraph-callers, codegraph-query", "[review-tools] codegraph-node({\"name\":\"runReviewJobCore\"}) → 13596 chars", "[review-tools] codegraph-callers({\"symbol\":\"notifyReviewPosted\"}) → 145 chars", "[review-tools] codegraph-query({\"search\":\"AbortSignal.timeout\",\"limit\":20}) → 1102 chars", "[progress] still running reviewing local changes · 30s elapsed", "", "co-maintainer review · groophylifefor/co-maintainer · showcase-07-11-26 → origin/main", "13 files · +279 −2 · guide built 2026-11-07 · codegraph used", "", "New (2)", "  • src/services/slack_notify.ts:40-51  [P2 · non-blocking] postSlack() logs the webhook URL", "    Both failure paths write webhookUrl into the job log. A Slack incoming", "    webhook URL is the credential itself, and redact() has no pattern for", "    hooks.slack.com, so anyone who can read job logs can post to the channel.", "  • src/services/slack_notify.ts:34  [P2 · non-blocking] postSlack() has no timeout", "    notifyReviewPosted() is awaited before finishCheck(), so a Slack endpoint", "    that never answers leaves the check run in progress. Pass", "    signal: AbortSignal.timeout(...) to fetch.", "", "Summary: 2 new · 0 open · 0 closed · 0 blocking", "", "Done in 41s · 61,218 in, 2,904 out tokens · $0.0812"]}, {"cmd": "co-maintainer review groophylifefor/co-maintainer 54", "lines": ["[review] reading PR #54 in groophylifefor/co-maintainer via gh", "[review] models · provider=openrouter · low=openai/gpt-6-luna · high=openai/gpt-6.1-sol", "[scope] 293 own files · 0 upstream files · 25 commits · 9 merges · default=refs/remotes/origin/main", "[checkout] creating worktree ~/.cache/co-maintainer/wt/17a75f6a/54 at 4a3bbeac24", "[codegraph] init · 409 files · 1.6s", "[review-tools] round 1/7 · 6 call(s): codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node", "[review-tools] codegraph-node({\"name\":\"validateWebhookUrl\"}) → 756 chars", "[review-tools] codegraph-node({\"file\":\"src/config.ts\"}) → 19391 chars", "[review-tools] codegraph-node({\"file\":\"src/services/slack_notify.ts\"}) → 2223 chars", "[review-tools] codegraph-node({\"name\":\"log\"}) → 3224 chars", "[review-tools] codegraph-node({\"file\":\"src/server/pages/settings.ts\"}) → 37920 chars", "[review-tools] codegraph-node({\"name\":\"runReviewJobCore\"}) → 13596 chars", "[progress] still running reviewing pull request · 15s elapsed", "[review-tools] round 2/7 · 6 call(s): codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node", "[review-tools] codegraph-node({\"file\":\"src/util/redact.ts\"}) → 1891 chars", "[review-tools] codegraph-node({\"name\":\"publish\"}) → 7236 chars", "[review-tools] codegraph-node({\"file\":\"src/server/app.ts\"}) → 10519 chars", "[review-tools] codegraph-node({\"file\":\"src/util/log.ts\"}) → 2958 chars", "[review-tools] codegraph-node({\"name\":\"runReviewJob\"}) → 1923 chars", "[review-tools] codegraph-node({\"name\":\"runJob\"}) → 2308 chars", "[review-tools] round 3/7 · 6 call(s): codegraph-callers, codegraph-callees, codegraph-impact, codegraph-affected, codegraph-node, codegraph-explore", "[review-tools] codegraph-callers({\"symbol\":\"postSlack\"}) → 278 chars", "[review-tools] codegraph-callees({\"symbol\":\"postSlack\"}) → 125 chars", "[review-tools] codegraph-affected({\"files\":[\"src/services/slack_notify.ts\",\"src/services/review.ts\",\"src/server/api/slack.ts\",\"src/server/api/settings.ts\",\"src/server/pages/settings.ts\",\"src/server/app.ts\"]}) → 2492 chars", "[progress] still running reviewing pull request · 30s elapsed", "[review-tools] codegraph-impact({\"symbol\":\"postSlack\",\"depth\":3}) → 2903 chars", "[review-tools] codegraph-node({\"name\":\"registerReviewJobHandler\"}) → 1084 chars", "[review-tools] codegraph-explore({\"query\":\"HTTP fetch calls with timeouts AbortSignal.timeout and safe logging secrets URLs network integrations\",\"maxFiles\":5}) → 20931 chars", "[review-tools] round 4/7 · 6 call(s): codegraph-callers, codegraph-node, codegraph-node, codegraph-node, codegraph-query, codegraph-node", "[review-tools] codegraph-query({\"search\":\"timeout\",\"limit\":40}) → 1588 chars", "[review-tools] codegraph-node({\"name\":\"githubFetch\"}) → 3124 chars", "[review-tools] codegraph-node({\"name\":\"tick\"}) → 2149 chars", "[review-tools] codegraph-node({\"file\":\"src/server/api/settings.ts\"}) → 13226 chars", "[review-tools] codegraph-callers({\"symbol\":\"withLogSink\",\"limit\":40}) → 387 chars", "[review-tools] codegraph-node({\"name\":\"runReviewEngine\"}) → 1457 chars", "[progress] still running reviewing pull request · 45s elapsed", "[review-tools] round 5/7 · 7 call(s): codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node", "[review-tools] codegraph-node({\"name\":\"buildSetupHandler\"}) → 1933 chars", "[review-tools] codegraph-node({\"name\":\"resolveFailureNote\"}) → 1348 chars", "[review-tools] codegraph-node({\"file\":\"src/services/review.test.ts\",\"symbolsOnly\":true}) → 2331 chars", "[review-tools] codegraph-node({\"name\":\"withRateLimitJob\"}) → 602 chars", "[review-tools] codegraph-node({\"file\":\"src/services/slack_notify.test.ts\"}) → 2218 chars", "[review-tools] codegraph-node({\"name\":\"finishCheck\"}) → 1608 chars", "[review-tools] codegraph-node({\"name\":\"reconcileReview\"}) → 2060 chars", "[progress] still running reviewing pull request · 60s elapsed", "[review-tools] round 6/7 · 7 call(s): codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node, codegraph-node", "[review-tools] codegraph-node({\"name\":\"resolveCarryOutcomes\"}) → 6163 chars", "[review-tools] codegraph-node({\"file\":\"src/server/api/settings.test.ts\",\"symbolsOnly\":true}) → 786 chars", "[review-tools] codegraph-node({\"file\":\"src/server/api/slack.ts\"}) → 1329 chars", "[review-tools] codegraph-node({\"name\":\"saved\"}) → 699 chars", "[review-tools] codegraph-node({\"name\":\"reviewBody\"}) → 1391 chars", "[review-tools] codegraph-node({\"file\":\"src/services/review.test.ts\"}) → 33459 chars", "[review-tools] codegraph-node({\"name\":\"appReviewEvent\"}) → 1030 chars", "[progress] still running reviewing pull request · 75s elapsed", "[review-tools] round 7/7 · 8 call(s): codegraph-callers, codegraph-callees, codegraph-impact, codegraph-callers, codegraph-callees, codegraph-impact, codegraph-node, read-mermaid-syntaxes", "[review-tools] read-mermaid-syntaxes({\"tools\": [\"sequenceDiagram\"]}) → 882 chars", "[review-tools] codegraph-callees({\"symbol\": \"runReviewJobCore\", \"limit\": 80}) → 3207 chars", "[review-tools] codegraph-impact({\"symbol\": \"runReviewJobCore\", \"depth\": 3}) → 392 chars", "[review-tools] codegraph-impact({\"symbol\": \"notifyReviewPosted\", \"depth\": 3}) → 486 chars", "[review-tools] codegraph-callers({\"symbol\": \"notifyReviewPosted\"}) → 145 chars", "[review-tools] codegraph-callees({\"symbol\": \"notifyReviewPosted\"}) → 256 chars", "[review-tools] codegraph-node({\"file\": \"src/util/redact.test.ts\"}) → 3103 chars", "[review-tools] codegraph-callers({\"symbol\": \"resolveCarryOutcomes\"}) → 266 chars", "[review-tools] round budget (7) exhausted with the model still requesting tools", "[progress] still running reviewing pull request · 90s elapsed", "[progress] still running reviewing pull request · 105s elapsed", "[progress] still running reviewing pull request · 120s elapsed", "", "co-maintainer review · groophylifefor/co-maintainer · PR #54", "guide built 2026-11-07 · codegraph used", "", "New (1)", "  • src/server/app.ts:221-223  [P1 · blocking] createApp()", "    This dispatch returns before requireSession, allowing unauthenticated", "    callers to send messages through the saved Slack webhook. The handler", "    also accepts a caller-supplied URL and passes it directly to fetch.", "    Move this route behind the session guard.", "", "Summary: 1 new · 0 open · 0 closed · 1 blocking", "", "Done in 2m 14s · 429,644 in, 6,413 out tokens · $0.4696"]}]</script>
   </section>
 
-  <!-- FAQ: the build reads these questions into FAQPage JSON-LD in the
-       seo block, so keep each answer in its <p class="faq-a">. -->
-  <section class="faq" id="faq">
-    <div class="w">
-      <div class="label">FAQ</div>
-      <h2>Questions people ask first.</h2>
-      <div class="faq-list">
-        <details>
-          <summary>What does a review cost?</summary>
-          <p class="faq-a">On our own repository, one review cost about $0.15 with a strong model and about $0.01 with a small one. Your pull requests will differ. Learning a repository the first time costs more, and co-maintainer can estimate that for free before you spend anything.</p>
-          <p class="faq-more">More: <a href="docs/cost.html">Cost</a> and <a href="docs/probe.html">Probe</a></p>
-        </details>
-        <details>
-          <summary>What does it learn from?</summary>
-          <p class="faq-a">It reads your code and your past pull request reviews, and writes down how your team reviews as plain text files you can read and edit. Comments your reviewers make again and again become rules. It updates these files as your repository changes.</p>
-          <p class="faq-more">More: <a href="docs/init.html">Init</a> and <a href="docs/sync.html">Sync</a></p>
-        </details>
-        <details>
-          <summary>Is co-maintainer free?</summary>
-          <p class="faq-a">Yes. It is open source under the MIT license and there is no fee. You pay your AI provider for what your reviews use.</p>
-          <p class="faq-more">More: <a href="docs/providers.html">AI providers</a></p>
-        </details>
-        <details>
-          <summary>Does my code leave my machine?</summary>
-          <p class="faq-a">Only to the AI provider you choose, when it learns your repository and when it reviews. co-maintainer itself collects nothing.</p>
-          <p class="faq-more">More: <a href="privacy.html">Data and privacy</a></p>
-        </details>
-        <details>
-          <summary>Does it work with GitLab, Bitbucket or Azure DevOps?</summary>
-          <p class="faq-a">Not yet. It works with GitHub only.</p>
-        </details>
-        <details>
-          <summary>Can I choose which PRs get reviewed?</summary>
-          <p class="faq-a">Yes. For each repository you can review every pull request, only those from people you trust, or none until a maintainer asks for a review on the pull request.</p>
-          <p class="faq-more">More: <a href="docs/review-policy.html">Review policy</a></p>
-        </details>
-        <details>
-          <summary>How is it different from CodeRabbit?</summary>
-          <p class="faq-a">co-maintainer is open source, runs on your own AI key, and learns from your past reviews. CodeRabbit is a hosted product that supports more platforms and does more beyond review.</p>
-          <p class="faq-more">More: <a href="vs/coderabbit.html">co-maintainer vs CodeRabbit</a>, <a href="why-should-i-choose-it.html">Why choose co-maintainer</a></p>
-        </details>
+  <section class="w pg-sec" id="editions">
+    <h2 class="pg-h2">Free for everyone. Enterprise for companies.</h2>
+    <div class="pg-plans">
+      <div class="pg-plan">
+        <h3>FOSS</h3>
+        <p>The whole product under the MIT license, with no seat or time limit. You pay your AI provider for what your reviews use.</p>
+        <ul class="pg-checks">
+          <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-check"/></svg>Learns from your past pull request reviews</li>
+          <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-check"/></svg>Reviews pull requests on GitHub, and changes in your clone</li>
+          <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-check"/></svg>A cost estimate before any model call</li>
+          <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-check"/></svg>A dashboard on your server</li>
+        </ul>
+        <div class="pg-acts"><a class="line" href="docs/getting-started.html">Read the install guide</a></div>
+      </div>
+      <div class="pg-plan">
+        <h3>Enterprise</h3>
+        <p>Everything in FOSS, plus the controls a company asks for. It is in development.</p>
+        <ul class="pg-checks">
+          <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-check"/></svg>Single <span class="nw">sign-on</span> through your identity provider</li>
+          <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-check"/></svg>Roles, and approvals for changes</li>
+          <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-check"/></svg>An audit log nobody can edit</li>
+          <li><svg class="ic" width="16" height="16" aria-hidden="true"><use href="#l-check"/></svg><span class="nw">Long-term</span> support releases and direct support</li>
+        </ul>
+        <div class="pg-acts"><a class="line" href="enterprise.html">See Enterprise</a></div>
       </div>
     </div>
   </section>
-
-  <section class="last">
-    <div class="w">
-      <div class="bird" data-bird="look" data-fill="#fff" data-bg="#0969da"></div>
-      <div>
-        <h2>Start with <code style="font:inherit">probe</code>.</h2>
-        <div class="cmd"><span>co-maintainer probe owner/repo</span><button type="button" data-umami-event="copy-probe">copy</button></div>
+  <section class="w">
+    <div class="cta" data-theme="dark">
+      <svg class="mk" aria-hidden="true"><use href="#mark"/></svg>
+      <h2>Teach it once.<br><span>It reviews like you.</span></h2>
+      <div class="acts">
+        <span class="cmd"><span><span class="p">$ </span>npm install -g <span class="nw">co-maintainer</span></span><button class="copy" type="button" aria-label="Copy command"><svg class="ci-idle" width="15" height="15"><use href="#i-copy"/></svg><svg class="ci-done" width="15" height="15"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></span>
+        <a class="solid lg" href="docs/getting-started.html">Read the install guide<svg width="15" height="15"><use href="#i-arrow"/></svg></a>
+        <span class="meta">Free and MIT licensed · runs on your server</span>
       </div>
     </div>
   </section>
 </main>
 
-<footer>
-  <div class="w">
-    <svg class="bird ink" width="22" height="22"><use href="#mark"/></svg>
-    <span>Made by <a href="https://muratkirazkaya.com" target="_blank" rel="noopener">Murat Kirazkaya</a></span>
-    <nav><a href="vs/coderabbit.html">vs CodeRabbit</a><a href="privacy.html">Privacy</a><a href="trust.html">Trust</a><a href="https://github.com/GroophyLifefor/co-maintainer/blob/main/LICENSE">MIT License</a></nav>
+<footer class="w">
+  <div class="fcols">
+    <div class="fbrand"><a class="brand" href="#top"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a><p>Open source code review that learns your team.</p></div>
+    <div><h2>Product</h2><a href="#features">Features</a><a href="enterprise.html">Enterprise</a><a href="pricing.html">Pricing</a><a href="mailto:cos@co-maintainer.com">Talk to us</a><a href="changelog.html">Changelog</a></div>
+    <div><h2>Docs</h2><a href="docs/getting-started.html">Getting started</a><a href="https://docs.co-maintainer.com/docs/review-policy.html">Review policy</a><a href="https://docs.co-maintainer.com/docs/cost.html">Cost estimate</a><a href="https://docs.co-maintainer.com/docs/serve.html"><span class="nw">Self-hosting</span></a></div>
+    <div><h2>Trust</h2><a href="trust.html">Trust center</a><a href="privacy.html">Privacy</a><a href="security.html">Security</a><a href="status.html">Status</a></div>
+    <div><h2>Community</h2><a href="https://github.com/GroophyLifefor/co-maintainer">GitHub</a><a href="https://github.com/GroophyLifefor/co-maintainer/issues">Report an issue</a><a href="https://buttondown.com/murat">Newsletter</a></div>
   </div>
+  <div class="fbase"><span>© 2026 <span class="nw">co-maintainer</span></span><a href="mailto:cos@co-maintainer.com">cos@<span class="nw">co-maintainer</span>.com</a></div>
 </footer>
-<script>
-  // The bird in parts, so the eye, head and beak can move. A head circle
-  // with a background-coloured eye looks the same as the logo's hole. The
-  // beak is two halves that meet on the logo's triangle when closed.
-  const PARTS = `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="all">
-    <path class="c" d="M78 28 A37 37 0 1 0 78 72"/>
-    <path class="run" pathLength="100" d="M78 28 A37 37 0 1 0 78 72"/>
-    <g class="face">
-      <circle class="head" cx="50" cy="50" r="15"/>
-      <path class="bu" d="M60 43 L90 50 L60 50 Z"/>
-      <path class="bl" d="M60 50 L90 50 L60 57 Z"/>
-      <circle class="eye" cx="52" cy="46" r="3.5"/>
-    </g></g></svg>`;
 
-  document.querySelectorAll("[data-bird]").forEach((el) => {
-    el.classList.add("mb", ...el.dataset.bird.split(" ").filter(Boolean));
-    if (el.dataset.fill) el.style.setProperty("--b-fill", el.dataset.fill);
-    if (el.dataset.bg) el.style.setProperty("--b-bg", el.dataset.bg);
-    let extra = "";
-    if (el.classList.contains("sleeps")) extra = '<span class="z">z</span><span class="z">z</span><span class="z">z</span>';
-    if (el.classList.contains("startled")) extra = '<span class="bang">!</span>';
-    el.innerHTML = PARTS + extra;
-  });
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" aria-hidden="true">
+  <div class="sh"><span>Details</span><button class="x" type="button" id="close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
+  <div class="sbody" id="sbody"></div>
+</div>
 
-  // Talks: the beak moves for a moment, on load or when it scrolls into view.
-  const talk = (el, ms) => {
-    el.classList.add("talking");
-    setTimeout(() => el.classList.remove("talking"), ms);
-  };
-  document.querySelectorAll('[data-talk="load"]').forEach((el) => setTimeout(() => talk(el, 2200), 500));
-  const seen = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      talk(entry.target, 2600);
-      seen.unobserve(entry.target);
-    }
-  }, { threshold: 0.6 });
-  document.querySelectorAll('[data-talk="view"]').forEach((el) => seen.observe(el));
-
-  // Hero scene: the bird drops onto the target line, pecks it, the line
-  // lights up and the comment opens under it while the bird talks.
-  (function () {
-    const scene = document.getElementById("scene");
-    const walker = document.getElementById("walker");
-    const target = document.getElementById("target");
-    const comment = document.getElementById("comment");
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timers = [];
-    const spot = () => {
-      const s = scene.getBoundingClientRect();
-      const t = target.getBoundingClientRect();
-      const w = walker.getBoundingClientRect().width;
-      return { x: t.right - s.left - w - 10, y: t.top - s.top + t.height / 2 - w * 0.5 };
-    };
-    function land(animate) {
-      const p = spot();
-      walker.style.transition = animate ? "" : "none";
-      walker.style.transform = `translate(${p.x}px, ${p.y}px)`;
-    }
-    function play() {
-      timers.splice(0).forEach(clearTimeout);
-      const hits = scene.querySelectorAll("[data-hit]");
-      hits.forEach((row) => row.classList.remove("hit"));
-      comment.classList.remove("open");
-      walker.classList.remove("pecking", "talking", "in");
-      if (still) {
-        land(false);
-        walker.classList.add("in");
-        hits.forEach((row) => row.classList.add("hit"));
-        comment.classList.add("open");
-        return;
-      }
-      const p = spot();
-      walker.style.transition = "none";
-      walker.style.transform = `translate(${p.x}px, ${p.y - 70}px)`;
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        walker.classList.add("in");
-        land(true);
-      }));
-      timers.push(setTimeout(() => walker.classList.add("pecking"), 1100));
-      timers.push(setTimeout(() => hits.forEach((row) => row.classList.add("hit")), 1500));
-      timers.push(setTimeout(() => {
-        walker.classList.remove("pecking");
-        comment.classList.add("open");
-        walker.classList.add("talking");
-      }, 1950));
-      timers.push(setTimeout(() => walker.classList.remove("talking"), 4200));
-    }
-    // Plays once each time the page is shown. No replay on click.
-    // pageshow, not load: a refresh or back that the browser serves from its
-    // page cache fires no load event, and the scene would stay on its last
-    // frame.
-    window.addEventListener("pageshow", () => setTimeout(play, 300));
-    let r;
-    window.addEventListener("resize", () => { clearTimeout(r); r = setTimeout(() => land(false), 150); });
-  })();
-
-  // How to start: switch terminal tabs (arrow keys too). Each tab types its
-  // command, then prints its output. Replay types the open tab again.
-  (function () {
-    const tabs = [...document.querySelectorAll('.tty-tabs [role="tab"]')];
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let run = 0;
-    let seen = false;
-    const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    const prompt = '<span class="ps">$</span> ';
-    // Progress lines dim, section headings (a bare word on its own line) bold.
-    // A co-maintainer command inside the output gets its own block, with the
-    // subcommand and each flag coloured, so it reads as something to run.
-    const command = (text) => text.split(" ").map((w, i) => {
-      if (i === 0) return `<b>${esc(w)}</b>`;
-      if (i === 1) return `<span class="sub">${esc(w)}</span>`;
-      if (w.startsWith("--")) {
-        const [k, v] = w.split("=");
-        return `<span class="tok"><span class="flag">${esc(k)}</span>${v === undefined ? "" : `=<span class="val">${esc(v)}</span>`}</span>`;
-      }
-      return esc(w);
-    }).join(" ");
-    const paint = (line) => {
-      if (/output rejected|dropping/.test(line)) return `<span class="warn">${esc(line)}</span>`;
-      if (line.startsWith("[")) return `<span class="dim">${esc(line)}</span>`;
-      if (/^[a-z]+$/.test(line) || /^(init estimate|run one)$/.test(line) || /^(Done in |No actionable findings|co-maintainer review · |New \(|Summary: )/.test(line)) return `<b>${esc(line)}</b>`;
-      // Probe: a heading with a note after it, the option marks, and the
-      // lines that ask for something.
-      const h = line.match(/^(review estimate|commit watch)(.*)$/);
-      if (h) return `<b>${esc(h[1])}</b><span class="dim">${esc(h[2])}</span>`;
-      const mark = line.match(/^(\s*)(● recommended|◆ faster)(.*)$/);
-      if (mark) return esc(mark[1]) + `<span class="${mark[2].startsWith("●") ? "ok" : "alt"}">${esc(mark[2])}</span>${esc(mark[3])}`;
-      if (/to see the cost estimate|hourly limit decides|are close/.test(line)) return `<span class="warn">${esc(line)}</span>`;
-      // A finding line: location plain, severity tag in red.
-      const f = line.match(/^(\s*• \S+\s+)(\[P\d · [a-z-]+\])(.*)$/);
-      if (f) return esc(f[1]) + `<span class="sev-tag">${esc(f[2])}</span><b>${esc(f[3])}</b>`;
-      const at = line.indexOf("co-maintainer ");
-      if (at !== -1 && /^\s*(or run (it|the recommended one) now: )?co-maintainer /.test(line)) {
-        return esc(line.slice(0, at)) + `<span class="cmdline">${command(line.slice(at))}</span>`;
-      }
-      return esc(line);
-    };
-    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-    async function type(pane) {
-      const me = ++run;
-      const cmd = pane.dataset.cmd || "";
-      const out = pane.dataset.out || "";
-      if (!cmd || still) {
-        const body = out ? out.split("\n").map(paint).join("\n") + "\n" : "";
-        pane.innerHTML = cmd ? prompt + esc(cmd) + "\n" + body + prompt + '<span class="cur"></span>' : prompt + '<span class="cur"></span>';
-        return;
-      }
-      pane.innerHTML = prompt + '<span class="typed"></span><span class="cur"></span>';
-      const typed = pane.querySelector(".typed");
-      await wait(350);
-      // A short command types at a human pace, a long one speeds up so it
-      // still takes about three seconds.
-      const scale = Math.min(1, 3200 / (cmd.length * 60));
-      for (const ch of cmd) {
-        if (me !== run) return;
-        typed.textContent += ch;
-        await wait((38 + Math.random() * 45) * scale);
-      }
-      await wait(420);
-      if (me !== run) return;
-      pane.querySelector(".cur").remove();
-      pane.insertAdjacentHTML("beforeend", "\n");
-      const lines = out.split("\n");
-      // GitHub fetches land --gh-concurrent at a time and AI job starts
-      // --ai-concurrent at a time, the way the real run printed them.
-      const flag = (name) => Number((cmd.match(new RegExp(`--${name}=(\\d+)`)) || [])[1]) || 1;
-      const gh = flag("gh-concurrent");
-      const ai = flag("ai-concurrent");
-      // Review tool calls land one round at a time, as many as the round
-      // header announced.
-      let calls = 1;
-      const group = (l) =>
-        /^\[review-tools\] (codegraph|read)-/.test(l) ? ["tool", calls]
-        : /PR detail sampling|codebase (cache|file) \d|\] PR \d+\/\d+/.test(l) ? ["gh", gh]
-        : /^\[ai\] start /.test(l) ? ["ai", ai]
-        : /^\[ai\] cache hit /.test(l) ? ["hit", 12]
-        : null;
-      // How long each kind of line holds the screen, compressed from the
-      // real run so the whole thing plays in seconds, not minutes.
-      const pause = (l, n) =>
-        n > 1 ? 240
-        : /still running/.test(l) ? 420
-        : /output rejected|dropping/.test(l) ? 300
-        : /^\[ai\] done /.test(l) ? 110
-        : /^\[time\]|round \d+\/\d+/.test(l) ? 140
-        : l.startsWith("[") ? 28
-        : l ? 90 : 160;
-      for (let i = 0; i < lines.length; ) {
-        if (me !== run) return;
-        const round = lines[i].match(/round \d+\/\d+ · (\d+) call/);
-        if (round) calls = Number(round[1]);
-        const g = group(lines[i]);
-        let n = 1;
-        if (g) {
-          while (n < g[1] && i + n < lines.length && (group(lines[i + n]) || [])[0] === g[0]) n++;
-        }
-        pane.insertAdjacentHTML("beforeend", lines.slice(i, i + n).map((l) => paint(l) + "\n").join(""));
-        pane.scrollTop = pane.scrollHeight;
-        await wait(pause(lines[i], n));
-        i += n;
-      }
-      if (me !== run) return;
-      pane.insertAdjacentHTML("beforeend", prompt + '<span class="cur"></span>');
-      pane.scrollTop = pane.scrollHeight;
-    }
-
-    const current = () => document.getElementById(tabs.find((t) => t.getAttribute("aria-selected") === "true").getAttribute("aria-controls"));
-    const show = (tab) => {
-      for (const t of tabs) {
-        const on = t === tab;
-        t.setAttribute("aria-selected", String(on));
-        t.tabIndex = on ? 0 : -1;
-        document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
-      }
-      if (seen) type(current());
-    };
-    document.getElementById("tty-replay").addEventListener("click", () => type(current()));
-    // Start typing the first time the terminal is on screen.
-    new IntersectionObserver((entries, obs) => {
-      if (!entries[0].isIntersecting) return;
-      seen = true;
-      obs.disconnect();
-      type(current());
-    }, { threshold: 0.4 }).observe(document.querySelector(".tty"));
-    // Until then, every pane shows its prompt.
-    document.querySelectorAll(".tty-pane").forEach((p) => { p.innerHTML = prompt + '<span class="cur"></span>'; });
-    tabs.forEach((tab, i) => {
-      tab.addEventListener("click", () => show(tab));
-      tab.addEventListener("keydown", (e) => {
-        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-        const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-        show(next);
-        next.focus();
-      });
-    });
-    show(tabs[0]);
-  })();
-
-  // For agents: put the carrier's start and end over the two nodes, then
-  // start the shared 6s loop once the section is on screen.
-  (function () {
-    const section = document.querySelector(".agents");
-    const relay = document.getElementById("relay");
-    const carrier = document.getElementById("carrier");
-    const place = () => {
-      const w = carrier.offsetWidth;
-      // The packet is wider than the bird. Keep its edges 12px inside the box
-      // at both ends, even when that moves the bird off a node's centre.
-      const half = carrier.querySelector(".r-packet").offsetWidth / 2;
-      const min = half - w / 2 + 12;
-      const max = relay.clientWidth - 12 - half - w / 2;
-      const mid = (el) => Math.min(max, Math.max(min, el.offsetLeft + el.offsetWidth / 2 - w / 2));
-      relay.style.setProperty("--from", mid(relay.querySelector(".r-cli")) + "px");
-      relay.style.setProperty("--to", mid(relay.querySelector(".r-agent")) + "px");
-    };
-    place();
-    window.addEventListener("resize", place);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    new IntersectionObserver((entries, obs) => {
-      if (!entries[0].isIntersecting) return;
-      obs.disconnect();
-      section.classList.add("go");
-    }, { threshold: 0.35 }).observe(section);
-  })();
-
-  // Live stats: two public APIs that need no keys refresh the numbers.
-  (function () {
-    const compact = (value) => {
-      const n = Number(value);
-      if (!Number.isFinite(n) || n < 0) return null;
-      return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
-    };
-    const set = (key, value) => {
-      const strong = document.querySelector(`[data-stat="${key}"]`);
-      const text = compact(value);
-      if (!strong || text === null) return;
-      strong.textContent = text;
-      strong.title = Number(value).toLocaleString("en-US");
-    };
-    fetch("https://api.github.com/repos/GroophyLifefor/co-maintainer")
-      .then((r) => r.json()).then((d) => set("stars", d.stargazers_count)).catch(() => {});
-    fetch("https://api.npmjs.org/downloads/point/last-month/co-maintainer")
-      .then((r) => r.json()).then((d) => set("downloads", d.downloads)).catch(() => {});
-  })();
-
-  // Sticky header: draw its bottom rule once the page has scrolled.
-  const topBar = document.querySelector(".top");
-  const markScrolled = () => topBar.classList.toggle("scrolled", scrollY > 4);
-  window.addEventListener("scroll", markScrolled, { passive: true });
-  markScrolled();
-
-  // Copy buttons: copy the command next to them, say "copied" for 2s. A
-  // browser that refuses the clipboard API gets the older copy command, and
-  // when that fails too the command is selected, so Ctrl+C or Cmd+C copies it.
-  function copyWithCommand(text) {
-    const area = document.createElement("textarea");
-    area.textContent = text;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    let ok = false;
-    try { ok = document.execCommand("copy"); } catch { ok = false; }
-    area.remove();
-    return ok;
-  }
-  function selectCommand(span) {
-    const range = document.createRange();
-    range.selectNodeContents(span);
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-  }
-  const copyKey = /Mac|iPhone|iPad/.test(navigator.platform) ? "Cmd+C" : "Ctrl+C";
-  document.querySelectorAll(".cmd button").forEach((btn) => {
-    let timer;
-    btn.addEventListener("click", async () => {
-      const span = btn.parentElement.querySelector("span");
-      const text = span.textContent.trim();
-      let copied = false;
-      try {
-        await navigator.clipboard.writeText(text);
-        copied = true;
-      } catch {
-        copied = copyWithCommand(text);
-      }
-      if (copied) {
-        btn.textContent = "copied";
-      } else {
-        selectCommand(span);
-        btn.textContent = `press ${copyKey}`;
-      }
-      clearTimeout(timer);
-      timer = setTimeout(() => { btn.textContent = "copy"; }, copied ? 2000 : 4000);
-    });
-  });
-
-  // Dashboard screenshot: click to see it full size, click again or Esc to close.
-  (function () {
-    const img = document.querySelector(".shot img");
-    if (!img) return;
-    const box = document.createElement("div");
-    box.className = "zoom";
-    box.hidden = true;
-    box.innerHTML = `<img src="${img.getAttribute("src")}" alt="${img.alt}">`;
-    document.body.appendChild(box);
-    const close = () => { box.hidden = true; document.body.style.overflow = ""; };
-    img.addEventListener("click", () => { box.hidden = false; document.body.style.overflow = "hidden"; });
-    box.addEventListener("click", close);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) close(); });
-  })();
-
-  // Follows you: the eye slides toward the pointer and the head turns after
-  // it, never past 18 degrees, where the beak tip would touch the ring.
-  const lookers = [...document.querySelectorAll(".mb.look")];
-  window.addEventListener("pointermove", (e) => {
-    for (const el of lookers) {
-      const r = el.getBoundingClientRect();
-      const dx = e.clientX - (r.left + r.width / 2);
-      const dy = e.clientY - (r.top + r.height / 2);
-      const len = Math.hypot(dx, dy) || 1;
-      const reach = Math.min(1, len / 160);
-      el.querySelector(".eye").style.transform = `translate(${(dx / len) * 6 * reach}px, ${(dy / len) * 6 * reach}px)`;
-      const angle = Math.max(-18, Math.min(18, Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI));
-      el.querySelector(".face").style.transform = `rotate(${angle * reach}deg)`;
-    }
-  });
-</script>
+<script src="assets/landing.js"></script>
+<!-- Same Umami website as before the redesign: privacy.html says the site uses it. data-domains keeps local previews out of the stats. -->
+<script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
+<script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
 </body>
 </html>
