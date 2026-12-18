@@ -25,18 +25,20 @@ for (const f of files) {
   if (path.basename(f) === "tokens.css") continue; // the one file where the color values are written
   const text = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const rel = path.relative(ROOT, f);
+  const isCss = f.endsWith(".css");
   const isScriptData = /application\/json/.test(text);
   for (const m of text.matchAll(
     /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/g,
   )) {
     const before = text.slice(Math.max(0, m.index - 40), m.index);
+    // A style sheet has no links or PR numbers, so #123 there is a color. Elsewhere it may be a link or a PR number.
     if (
-      /href="$|&#$|#\d+$/.test(before) ||
-      /^#\d+$/.test(m[0]) ||
-      (isScriptData && /^#\d{2,}$/.test(m[0]))
+      !isCss &&
+      (/href="$|&#$|#\d+$/.test(before) ||
+        /^#\d+$/.test(m[0]) ||
+        (isScriptData && /^#\d{2,}$/.test(m[0])))
     )
-      continue; // links, PR numbers
-    if (/^#(?:[0-9]{2,4})$/.test(m[0])) continue;
+      continue;
     problems.push(
       `${rel}: raw color ${m[0]} near "${before.slice(-30).replace(/\s+/g, " ")}"`,
     );

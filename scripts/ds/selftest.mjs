@@ -31,8 +31,14 @@ const page = (css) => {
   if (!css || html.includes(css)) return html;
   throw new Error("site/ds.html has no </head> to put the test rule in");
 };
+// Every folder made here, so the cleanup at the end also covers a setup that failed halfway.
+const made = [];
+process.on("exit", () => {
+  for (const d of made) rmSync(d, { recursive: true, force: true });
+});
 function makeSite(css) {
   const dir = mkdtempSync(join(tmpdir(), "ds-self-"));
+  made.push(dir);
   for (const f of ["tokens.css", "fonts.css"])
     cpSync(join(site, f), join(dir, f));
   writeFileSync(join(dir, "ds.html"), page(css));
@@ -42,6 +48,7 @@ const good = makeSite("");
 const bar = makeSite(`.page p { ${BAR}; }`);
 const raw = makeSite(".page p { color: #ff0000; }");
 const empty = mkdtempSync(join(tmpdir(), "ds-empty-"));
+made.push(empty);
 const cases = [
   ["check-mocks.mjs", good, 0, "a clean page passes"],
   ["check-ds.mjs", good, 0, "a clean page passes the design system audit"],
@@ -71,8 +78,6 @@ for (const [audit, root, want, why] of cases) {
   );
   if (got !== want) wrong.push(`${audit}: ${why}\n${r.stdout}${r.stderr}`);
 }
-for (const d of [good, bar, raw, empty])
-  rmSync(d, { recursive: true, force: true });
 if (wrong.length) {
   console.log(`\n${wrong.join("\n")}`);
   process.exitCode = 1;

@@ -134,6 +134,7 @@ export async function launch({ tag = "audit" } = {}) {
   }
   if (!port) {
     chrome.kill();
+    fs.rmSync(dir, { recursive: true, force: true });
     throw new Error(`Chrome did not start (no DevToolsActivePort in ${dir})`);
   }
   const base = `http://127.0.0.1:${port}`;
