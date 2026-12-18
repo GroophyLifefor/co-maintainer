@@ -230,3 +230,10 @@ test("a link with a query keeps its ampersand once, and a month 13 is skipped wi
     /0\.7\.9/,
   );
 });
+
+test("a release name that is not a version never reaches an id attribute", () => {
+  const html = changelogHtml(
+    '## [x" onfocus="y] - 2026-01-01\n### Added\n- **A.** b',
+  );
+  assert.doesNotMatch(html, /onfocus/);
+});

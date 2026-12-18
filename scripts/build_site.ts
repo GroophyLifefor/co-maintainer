@@ -180,7 +180,11 @@ export function changelogHtml(
   }
   const shown = releases
     .filter((r) => r.groups.some((g) => g.items.length))
-    .filter((r) => r.name === "Unreleased" || realDate(r.date))
+    .filter(
+      (r) =>
+        r.name === "Unreleased" ||
+        (/^\d+\.\d+\.\d+$/.test(r.name) && realDate(r.date)),
+    )
     .filter(
       (r, i, all) =>
         r.name === "Unreleased" ||
