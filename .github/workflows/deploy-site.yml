@@ -1,14 +1,34 @@
 name: Deploy site
 
-# Landing page and docs live in docs/. A push to main that touches them is
-# copied to the web server with rsync over SSH. The key on the server can only
-# write into the site directory, so a leaked secret cannot run commands.
+# co-maintainer.com is built into site-dist/ from site/ and the blog and
+# comparison pages of docs/ (scripts/build_site.ts). A push to main that
+# touches them is copied to the web server with rsync over SSH. The key on the
+# server can only write into the site directory, so a leaked secret cannot run
+# commands. The documentation itself is published from docs/ by GitHub Pages
+# on docs.co-maintainer.com and is not deployed here.
+#
+# Rolling back: run this workflow by hand (workflow_dispatch) on main after
+# reverting the change, or `git revert` the merge commit and push. To ship the
+# site as it was before the split, restore the previous version of this file
+# (`git checkout <commit before the split> -- .github/workflows/deploy-site.yml`)
+# and run it: that version copies docs/ as it is.
 on:
   push:
     branches:
       - main
     paths:
-      - "docs/**"
+      - "site/**"
+      - "docs/blog/**"
+      - "docs/vs/**"
+      # Files the build copies from docs/ as they are, and the landing page
+      # whose seo block the build takes from docs/index.html.
+      - "docs/index.html"
+      - "docs/llms.txt"
+      - "docs/llms-full.txt"
+      - "docs/robots.txt"
+      - "docs/assets/blog.css"
+      - "docs/0a49654d722e4acc8597b194fad0e7e6.txt"
+      - "scripts/build_site.ts"
       - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
 
@@ -27,12 +47,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # IndexNow compares this push with the commit before it.
+          # The sitemap dates come from git log.
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+
+      # build_docs.ts, which build_site.ts and indexnow.ts import, needs the npm packages.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the site
+        run: node scripts/build_site.ts
 
       - name: Check deploy secrets
         env:
@@ -47,19 +74,23 @@ jobs:
             fi
           done
 
-      - name: Copy docs to the server
+      - name: Copy the site to the server
         env:
           KEY: ${{ secrets.LANDING_DEPLOY_KEY }}
           HOST: ${{ secrets.LANDING_DEPLOY_HOST }}
           KNOWN: ${{ secrets.LANDING_KNOWN_HOSTS }}
         run: |
+          set -o pipefail
           install -d -m 700 ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
-          rsync -rlt --delete --itemize-changes \
+          # --checksum: a build writes every file fresh, so the time says nothing.
+          # ds.html is a design audit page, the visitor never sees it.
+          rsync -rlt --checksum --delete --itemize-changes \
+            --exclude=/ds.html \
             -e "ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes" \
-            docs/ "landing@${HOST}:/"
+            site-dist/ "landing@${HOST}:/" | tee "$RUNNER_TEMP/rsync.log"
 
       - name: Check the live site answers
         env:
@@ -69,13 +100,11 @@ jobs:
             --output /dev/null --write-out '%{http_code} %{url_effective}\n' \
             "${URL}/index.html"
 
-      # build_docs.ts, which indexnow.ts imports, needs the npm packages.
-      - name: Install dependencies
-        run: npm ci
-
       # Waits until the public address serves the changed pages, then reports
-      # them. A manual run has no commit before it and reports every page.
+      # them. A manual run has no copy log and reports every page.
       - name: Tell IndexNow what changed
         env:
-          BEFORE_SHA: ${{ github.event.before }}
-        run: node scripts/indexnow.ts
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = push ]; then export RSYNC_LOG="$RUNNER_TEMP/rsync.log"; fi
+          node scripts/indexnow.ts

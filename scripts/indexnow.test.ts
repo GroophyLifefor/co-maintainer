@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { INDEXNOW_KEY, SITE_ORIGIN } from "./build_docs.ts";
+import { buildSite } from "./build_site.ts";
 import {
   changedUrls,
+  sentFiles,
   sitemapUrls,
   sourceFile,
   submit,
@@ -15,25 +20,45 @@ const answering =
   async () =>
     new Response(body, { status });
 
-test("every sitemap address has a committed file behind it", () => {
-  const sitemap = new URL("../docs/sitemap.xml", import.meta.url);
-  const urls = sitemapUrls(readFileSync(sitemap, "utf8"));
-  assert.ok(urls.length > 0);
-  for (const url of urls) {
-    assert.ok(existsSync(new URL(`../${sourceFile(url)}`, import.meta.url)));
+test("every sitemap address has a built file behind it", () => {
+  const out = mkdtempSync(join(tmpdir(), "indexnow-"));
+  try {
+    buildSite(pathToFileURL(`${out}/`));
+    const urls = sitemapUrls(readFileSync(join(out, "sitemap.xml"), "utf8"));
+    assert.ok(urls.length > 0);
+    for (const url of urls) {
+      const file = sourceFile(url).replace(/^site-dist\//, "");
+      assert.ok(existsSync(join(out, file)), file);
+    }
+    const key = readFileSync(join(out, `${INDEXNOW_KEY}.txt`), "utf8");
+    assert.equal(key.trim(), INDEXNOW_KEY);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
   }
 });
 
-test("the key file in the site holds the key", () => {
-  const file = new URL(`../docs/${INDEXNOW_KEY}.txt`, import.meta.url);
-  assert.equal(readFileSync(file, "utf8").trim(), INDEXNOW_KEY);
+test("the files an rsync run sent are read from its itemized output", () => {
+  const log = [
+    ">f.st...... index.html",
+    ">f+++++++++ blog/new.html",
+    ".d..t...... blog/",
+    "*deleting   docs/old.html",
+    "cd+++++++++ vs/",
+  ].join("\n");
+  assert.deepEqual(
+    [...sentFiles(log)],
+    ["site-dist/index.html", "site-dist/blog/new.html"],
+  );
 });
 
 test("only the addresses of changed files are reported, once each", () => {
   const home = `${SITE_ORIGIN}/`;
   const blog = `${SITE_ORIGIN}/blog/`;
   const trust = `${SITE_ORIGIN}/trust.html`;
-  const changed = new Set(["docs/index.html", "docs/blog/index.html"]);
+  const changed = new Set([
+    "site-dist/index.html",
+    "site-dist/blog/index.html",
+  ]);
   assert.deepEqual(changedUrls([home, blog, trust, home], changed), [
     home,
     blog,

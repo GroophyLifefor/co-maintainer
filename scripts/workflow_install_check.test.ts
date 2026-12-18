@@ -24,7 +24,7 @@ test("deploy-site as it was before 0.7.50, without the install step, is caught",
   const before = text.replace(installStep, "");
   const [found] = missingInstalls(before, root);
   assert.equal(found?.job, "deploy");
-  assert.equal(found?.file, "scripts/indexnow.ts");
+  assert.equal(found?.file, "scripts/build_site.ts");
   assert.ok(found?.packages.includes("marked"));
 });
 

@@ -8,6 +8,10 @@
     "src/server/pages/client.ts",
     "src/server/pages/styles.ts",
     "src/server/pages/icons.ts",
-    "site/tokens.css"
+    "site/tokens.css",
+    "site/index.html",
+    "site/privacy.html",
+    "site/trust.html",
+    "site/why-should-i-choose-it.html"
   ]
 }
