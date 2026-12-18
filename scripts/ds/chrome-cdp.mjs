@@ -14,6 +14,18 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 
+/** What the site still serves in its old design: the pages and folders at the top of the root that the audits
+ *  leave alone until the redesign replaces them. Take a name off this list when its page is redesigned. */
+export const LEGACY = new Set([
+  "index.html",
+  "privacy.html",
+  "trust.html",
+  "why-should-i-choose-it.html",
+  "vs",
+  "blog",
+  "assets",
+]);
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const argv = process.argv.slice(2);
@@ -50,7 +62,8 @@ export function pages(root = ROOT) {
       if (
         e.name.startsWith(".") ||
         e.name === "node_modules" ||
-        e.name === "fonts"
+        e.name === "fonts" ||
+        (d === root && LEGACY.has(e.name))
       )
         continue;
       const p = path.join(d, e.name);
@@ -76,8 +89,16 @@ export function sourceFiles(root = ROOT) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) {
-        if (!/^(fonts|node_modules|\.)/.test(e.name)) walk(p);
-      } else if (/\.(css|html|js)$/.test(e.name) && e.name !== "fonts.css")
+        if (
+          !/^(fonts|node_modules|\.)/.test(e.name) &&
+          !(d === root && LEGACY.has(e.name))
+        )
+          walk(p);
+      } else if (
+        /\.(css|html|js)$/.test(e.name) &&
+        e.name !== "fonts.css" &&
+        !(d === root && LEGACY.has(e.name))
+      )
         files.push(p);
     }
   };

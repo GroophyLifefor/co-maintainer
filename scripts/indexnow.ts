@@ -2,31 +2,31 @@
  *
  *   BEFORE_SHA=<commit> node scripts/indexnow.ts
  *
- * `deploy-site.yml` runs this after the site is copied. The addresses come
- * from `docs/sitemap.xml`, before and after the push, so a removed page is
- * reported too. Without `BEFORE_SHA` every address in the sitemap is sent.
- * Nothing is sent until the public site serves what was committed. */
-import { spawnSync } from "node:child_process";
+ * `deploy-site.yml` builds the site into site-dist/ and copies it with rsync.
+ * The addresses come from site-dist/sitemap.xml. With `RSYNC_LOG` (the
+ * itemized output of that rsync) only the pages the copy changed are sent,
+ * without it every address in the sitemap. A page that left the site is not
+ * sent: its old address answers with a redirect, not a 404.
+ * Nothing is sent until the public site serves what was built. */
 import { existsSync, readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { INDEXNOW_KEY, SITE_ORIGIN } from "./build_docs.ts";
 
 const ENDPOINT = "https://api.indexnow.org/indexnow";
-const DOCS_DIR = "docs/";
+const SITE_DIR = "site-dist/";
 const LIVE_ATTEMPTS = 30;
 const LIVE_RETRY_MS = 10_000;
-const NO_COMMIT = /^0*$/;
 
 export function sitemapUrls(xml: string): string[] {
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 }
 
-/** The committed file behind a public address, from the repository root. */
+/** The built file behind a public address, from the repository root. */
 export function sourceFile(url: string): string {
   const path = url.slice(`${SITE_ORIGIN}/`.length);
   const isFolder = path === "" || path.endsWith("/");
-  return `${DOCS_DIR}${path}${isFolder ? "index.html" : ""}`;
+  return `${SITE_DIR}${path}${isFolder ? "index.html" : ""}`;
 }
 
 export function changedUrls(
@@ -76,23 +76,25 @@ export async function submit(
   return response.status;
 }
 
-function git(args: string[]): string {
-  const result = spawnSync("git", args, { encoding: "utf8" });
-  if (result.status !== 0) throw new Error(`git ${args[0]}: ${result.stderr}`);
-  return result.stdout;
+/** The files an `rsync --itemize-changes` run sent, as paths under site-dist/. */
+export function sentFiles(log: string): Set<string> {
+  const sent = new Set<string>();
+  for (const line of log.split("\n")) {
+    const match = line.match(/^>f\S* (.+)$/);
+    if (match) sent.add(`${SITE_DIR}${match[1]}`);
+  }
+  return sent;
 }
 
-function urlsToReport(before: string): string[] {
-  const sitemap = `${DOCS_DIR}sitemap.xml`;
-  const current = sitemapUrls(readFileSync(sitemap, "utf8"));
-  if (NO_COMMIT.test(before)) return current;
-  const previous = sitemapUrls(git(["show", `${before}:${sitemap}`]));
-  const diff = git(["diff", "--name-only", before, "HEAD", "--", DOCS_DIR]);
-  return changedUrls([...current, ...previous], new Set(diff.split("\n")));
+function urlsToReport(rsyncLog: string): string[] {
+  const current = sitemapUrls(readFileSync(`${SITE_DIR}sitemap.xml`, "utf8"));
+  if (rsyncLog === "") return current;
+  return changedUrls(current, sentFiles(rsyncLog));
 }
 
 async function main(): Promise<void> {
-  const urls = urlsToReport(process.env.BEFORE_SHA ?? "");
+  const logFile = process.env.RSYNC_LOG ?? "";
+  const urls = urlsToReport(logFile ? readFileSync(logFile, "utf8") : "");
   if (urls.length === 0) {
     console.log("IndexNow: no page changed, nothing sent");
     return;
