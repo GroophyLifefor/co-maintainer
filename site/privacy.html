@@ -97,6 +97,7 @@
     .head { padding-top: 40px; }
     td:first-child { white-space: normal; }
   }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <!-- Same Umami website and events as the live co-maintainer.com. data-domains keeps local previews out of the stats. -->
 <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="co-maintainer.com"></script>
@@ -184,7 +185,7 @@
   </section>
 
   <section class="part">
-    <h2>Deleting data</h2>
+    <h2 id="deleting-data">Deleting data</h2>
     <div class="table del"><table>
       <thead><tr><th>To</th><th>Run</th></tr></thead>
       <tbody>
