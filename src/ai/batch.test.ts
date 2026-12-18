@@ -188,13 +188,8 @@ test("an unusable cache record from an earlier version is dropped and retried", 
     // Second run validates. It must not accept the cached bad record. It drops
     // it and re-asks the provider, which now answers with valid text.
     const good = new FlakyProvider(0);
-    const second = new AiBatch(
-      good,
-      repo,
-      1,
-      "mock:v2",
-      (_request, response) =>
-        response.text.startsWith("result:") ? null : "not JSON",
+    const second = new AiBatch(good, repo, 1, "mock:v2", (_request, response) =>
+      response.text.startsWith("result:") ? null : "not JSON",
     );
     const results = await second.run([{ ...REQUEST }]);
     if (good.calls !== 1) {

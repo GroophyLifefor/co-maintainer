@@ -72,7 +72,7 @@ reviewer flags in that round tends to be sharper.
      fetched).
 6. What survives is written as one gold row:
    `{ repo, pr, path, from_line, to_line, side, quote, why, round_base_commit,
-round_commit, ref_before }`.
+   round_commit, ref_before }`.
    `quote` is the reviewer's own words. `why` explains, in the curator's words,
    what the actual defect is and why the comment is right, this is what a judge
    model is shown when deciding whether a differently-anchored finding is the
