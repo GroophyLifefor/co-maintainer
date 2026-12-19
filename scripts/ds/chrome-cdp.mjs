@@ -45,7 +45,7 @@ export const ROOT = REMOTE
   ? rootArg.replace(/\/+$/, "")
   : path.resolve(rootArg);
 export const SITE_DIR = path.resolve(
-  new URL("../../site/", import.meta.url).pathname,
+  new URL("../../design/", import.meta.url).pathname,
 );
 
 /** The URL of one page of the target. `p` is a path under the root, with an optional query or hash. */
