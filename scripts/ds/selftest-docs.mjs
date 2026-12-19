@@ -50,6 +50,7 @@ const ent = '[data-edition="enterprise"]';
 const GOOD = [GS, ENT];
 
 /** The broken pages: [rule, what is broken, page, edits to the page, edits to assets/ files, files to add]. */
+// punctuation: code, the page edits are JavaScript and CSS text
 const BAD = [
   [
     "page-static",

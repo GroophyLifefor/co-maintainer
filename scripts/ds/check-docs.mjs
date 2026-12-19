@@ -1,5 +1,5 @@
 // Docs audit: the rules for the documentation pages (Docs and Enterprise Docs), measured in Chrome. The rules are the
-// same on both kinds of page; the Enterprise rules apply to a page whose navbar says Enterprise Docs.
+// same on both kinds of page. The Enterprise rules apply to a page whose navbar says Enterprise Docs.
 //
 //   node scripts/ds/check-docs.mjs --root=<folder of docs pages>        every .html page under the folder
 //   node scripts/ds/check-docs.mjs --root=http://127.0.0.1:4400 /a.html  the given paths of a running server
@@ -7,7 +7,7 @@
 //   node scripts/ds/check-docs.mjs --list                                the rules, one per line (selftest.mjs reads it)
 //
 // Every problem line starts with the rule it breaks: `[nav-height] docs/enterprise.html: ...`. Zero pages is red.
-// Each rule has a broken fixture in selftest.mjs that must turn it red; a rule without one turns the selftest red.
+// Each rule has a broken fixture in selftest.mjs that must turn it red, and a rule without one turns the selftest red.
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -21,7 +21,7 @@ import {
   sleep,
 } from "./chrome-cdp.mjs";
 
-// Measured in the page. `H` is put in front of every expression: a few helpers, and `px` for a computed length.
+// Measured in the page. `H` is put in front of every expression: a few helpers for finding and measuring elements.
 const H = `
 const q = (s, r = document) => r.querySelector(s);
 const qa = (s, r = document) => [...r.querySelectorAll(s)];
@@ -39,6 +39,7 @@ const transparent = (c) =>
   /^(transparent|rgba\([^)]*,\s*0\))$/.test(c) || /\/\s*0\)$/.test(c);
 
 /** One page open in Chrome, and the few things a rule does to it. */
+// punctuation: code, the text is JavaScript that runs inside the page in Chrome
 async function open(cdp, url) {
   const { send, onMessage } = cdp;
   const requests = [];
@@ -129,7 +130,7 @@ const WIDTHS_EDGE = [
   [543, 16],
   [375, 16],
 ];
-// From 900px the title and the left menu's first name start the content; below it the menu button does (24px above
+// From 900px the title and the left menu's first name start the content, and below it the menu button does (24px above
 // it from 768px as well: the mock has no 32px there, and the rule names no width for that band).
 const WIDTHS_TOP = [
   [1280, 32],
@@ -147,6 +148,7 @@ const WIDTHS_TITLE_GAP = [
 ];
 
 /** A window in which the left menu has to scroll: its own content is twice as tall as its box. */
+// punctuation: code, the text is JavaScript that runs inside the page in Chrome
 async function shortWindow(t) {
   await t.view(1280, 1600);
   const r =
@@ -158,6 +160,7 @@ async function shortWindow(t) {
 }
 
 /** Every rule: an id, the rule in a sentence, and `run(t)`, which returns the problems (a list of strings). */
+// punctuation: code, the text is JavaScript that runs inside the page in Chrome
 export const RULES = [
   {
     id: "page-static",
@@ -519,7 +522,7 @@ export const RULES = [
   },
   {
     id: "diagram",
-    text: "a diagram is Mermaid, drawn on the page; no picture stands in for one",
+    text: "a diagram is Mermaid, drawn on the page, and no picture stands in for one",
     async run(t) {
       const r = await t.ev(`
         return {
@@ -527,7 +530,7 @@ export const RULES = [
           figures: qa('main figure').map((f) => ({ drawn: !!f.querySelector('.mermaid svg .node'), error: !!f.querySelector('.error-icon, .error-text') })),
         };`);
       const out = r.images.map(
-        (s) => `an image in the content (${s}); a diagram is a Mermaid block`,
+        (s) => `an image in the content (${s}), a diagram is a Mermaid block`,
       );
       r.figures.forEach((f, i) => {
         if (!f.drawn || f.error)

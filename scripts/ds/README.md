@@ -35,7 +35,7 @@ and an empty folder must all turn them red.
   scrolls on its own with its bar only on hover and a fade toward what it can still scroll to, section names 13/20 600,
   24px between sections, Mermaid diagrams in token colors and font, no request to another site, Mermaid and fonts from
   `assets/`, and for Enterprise Docs `data-edition="enterprise"`, 4px corners, no shadow, a 20% line on opened layers.
-  `node scripts/ds/check-docs.mjs --root=<folder of docs pages>`; `--list` prints the rules. Every problem line starts
+  `node scripts/ds/check-docs.mjs --root=<folder of docs pages>` runs it, `--list` prints the rules, and every problem line starts
   with its rule, `[nav-height] docs/enterprise.html: ...`. It is not in `run_all.mjs` yet: the live docs do not pass it.
 - `selftest-docs.mjs` (`npm run ds:selftest:docs`, a CI step in the `design` job): the two mock pages in
   `fixtures/docs/` must be green, each of the 35 broken pages built from them must be red on the rule it breaks, an
