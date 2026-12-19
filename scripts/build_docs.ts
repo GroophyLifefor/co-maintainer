@@ -373,21 +373,22 @@ async function ensureMermaidBundle(
   console.log("wrote assets/mermaid.min.js");
 }
 
-/** Where the site's design files live. The docs take their tokens, shared
- * styles and fonts from here, so the two sites cannot drift apart. */
-const SITE_DIR = new URL("../site/", import.meta.url);
+/** Where the shared design files live. The docs take their tokens, shared
+ * styles and fonts from here, as the dashboard does, so they cannot drift apart.
+ * The site itself lives in the private co-maintainer-website repository. */
+const SITE_DIR = new URL("../design/", import.meta.url);
 
-/** The files the docs copy from `site/` into `docs/assets/`, as they are:
+/** The files the docs copy from `design/` into `docs/assets/`, as they are:
  * the tokens (its first line holds the sha256 of its source), the shared
  * styles, and the fonts with their licenses. */
 const SITE_FILES: ReadonlyArray<{ from: string; to: string }> = [
   { from: "tokens.css", to: "tokens.css" },
   { from: "fonts.css", to: "fonts.css" },
-  { from: "assets/landing.css", to: "landing.css" },
-  { from: "assets/pages.css", to: "pages.css" },
+  { from: "landing.css", to: "landing.css" },
+  { from: "pages.css", to: "pages.css" },
 ];
 
-/** Copies the design files from `site/` into the docs' own `assets/`. The
+/** Copies the design files from `design/` into the docs' own `assets/`. The
  * docs are served from their own domain, so a stylesheet cannot be linked
  * across. Fonts are copied by name pattern: every file fonts.css names. */
 export async function copySiteAssets(assetsDir: URL): Promise<string[]> {
@@ -1065,7 +1066,7 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   await mkdir(pagesDir, { recursive: true });
   await ensureMermaidBundle(assetsDir, downloadAssets);
   for (const file of await copySiteAssets(assetsDir)) {
-    log(`copied assets/${file} from site/`);
+    log(`copied assets/${file} from design/`);
   }
   await writeFile(new URL("logo.png", assetsDir), logo);
   await writeFile(new URL(".nojekyll", out), new Uint8Array());

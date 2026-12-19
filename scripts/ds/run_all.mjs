@@ -21,7 +21,7 @@ const args = process.argv.slice(2);
 const red = [];
 for (const audit of AUDITS) {
   console.log(`\n== ${audit}`);
-  // check-tokens reads site/tokens.css, not the root, so it takes no arguments here.
+  // check-tokens reads design/tokens.css, not the root, so it takes no arguments here.
   const given = audit === "check-tokens.mjs" ? [] : args;
   const r = spawnSync(process.execPath, [here(audit), ...given], {
     stdio: "inherit",
