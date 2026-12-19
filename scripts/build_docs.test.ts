@@ -929,7 +929,7 @@ test("inline code that is a number or a sentence is not mono, and a long value m
   }
 });
 
-test("the docs copy their tokens, shared styles and fonts from site/, unchanged", async () => {
+test("the docs copy their tokens, shared styles and fonts from design/, unchanged", async () => {
   const dir = await makeTempDir({ prefix: "cm-docs-assets-" });
   try {
     const assets = new URL(`file://${dir.replaceAll("\\", "/")}/`);
@@ -937,12 +937,12 @@ test("the docs copy their tokens, shared styles and fonts from site/, unchanged"
     for (const [from, to] of [
       ["tokens.css", "tokens.css"],
       ["fonts.css", "fonts.css"],
-      ["assets/landing.css", "landing.css"],
-      ["assets/pages.css", "pages.css"],
+      ["landing.css", "landing.css"],
+      ["pages.css", "pages.css"],
     ]) {
-      const source = await readTextFile(join(projectRoot, "site", from));
+      const source = await readTextFile(join(projectRoot, "design", from));
       if ((await readTextFile(join(dir, to))) !== source) {
-        throw new Error(`${to} is not a copy of site/${from}`);
+        throw new Error(`${to} is not a copy of design/${from}`);
       }
     }
     if (!existsSync(join(dir, "fonts", "geist-latin-400-normal.woff2"))) {
@@ -957,18 +957,18 @@ test("the docs copy their tokens, shared styles and fonts from site/, unchanged"
   }
 });
 
-test("the committed docs assets are the site's files, so a token change needs a docs build", async () => {
+test("the committed docs assets are the design files, so a token change needs a docs build", async () => {
   for (const [from, to] of [
     ["tokens.css", "tokens.css"],
     ["fonts.css", "fonts.css"],
-    ["assets/landing.css", "landing.css"],
-    ["assets/pages.css", "pages.css"],
+    ["landing.css", "landing.css"],
+    ["pages.css", "pages.css"],
   ]) {
-    const source = await readTextFile(join(projectRoot, "site", from));
+    const source = await readTextFile(join(projectRoot, "design", from));
     const copy = await readTextFile(join(docsRoot, "assets", to));
     if (copy !== source) {
       throw new Error(
-        `docs/assets/${to} differs from site/${from}. Run npm run docs:build.`,
+        `docs/assets/${to} differs from design/${from}. Run npm run docs:build.`,
       );
     }
   }

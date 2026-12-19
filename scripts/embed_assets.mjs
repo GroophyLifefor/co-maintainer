@@ -3,15 +3,15 @@
  * Node cannot import arbitrary extensions as text, so assets are embedded at
  * authoring time instead. Run after
  * editing `src/server/pages/styles.css`, `client.js`, the SVGs under
- * `src/server/pages/icons/`, `site/tokens.css` or the fonts under `site/fonts/`:
+ * `src/server/pages/icons/`, `design/tokens.css` or the fonts under `design/fonts/`:
  *   node scripts/embed_assets.mjs
  *
- * The served stylesheet is three files in one: `site/tokens.css` (the design
- * system tokens, the only copy), `site/fonts.css` with the fonts under
- * `site/fonts/`, and `styles.css`. The dashboard has no token or font of its
+ * The served stylesheet is three files in one: `design/tokens.css` (the design
+ * system tokens, the only copy), `design/fonts.css` with the fonts under
+ * `design/fonts/`, and `styles.css`. The dashboard has no token or font of its
  * own, `scripts/ds/check-tokens.mjs` keeps the token copy honest.
  *
- * Fonts: `site/fonts.css` refers to each `.woff2` as `url("fonts/<name>")`. The
+ * Fonts: `design/fonts.css` refers to each `.woff2` as `url("fonts/<name>")`. The
  * build swaps that for a base64 data URI so the served stylesheet carries the
  * font inline and makes no extra request.
  *
@@ -26,9 +26,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = dirname(fileURLToPath(import.meta.url)) + "/..";
 
 /** Replaces `url("fonts/<name>.woff2")` with a base64 data URI for every font
- * file `site/fonts.css` uses. */
+ * file `design/fonts.css` uses. */
 function inlineFonts(css) {
-  const fontsDir = join(ROOT, "site/fonts");
+  const fontsDir = join(ROOT, "design/fonts");
   const files = readdirSync(fontsDir).filter((name) => name.endsWith(".woff2"));
   if (files.length === 0) throw new Error(`no .woff2 files in ${fontsDir}`);
   let out = css;
@@ -41,15 +41,17 @@ function inlineFonts(css) {
     out = out.split(needle).join(`url("data:font/woff2;base64,${data}")`);
   }
   if (/url\("fonts\//.test(out)) {
-    throw new Error("site/fonts.css names a font that is not in site/fonts/");
+    throw new Error(
+      "design/fonts.css names a font that is not in design/fonts/",
+    );
   }
   return out;
 }
 
-/** `site/tokens.css` and `site/fonts.css` in front of the dashboard rules. */
+/** `design/tokens.css` and `design/fonts.css` in front of the dashboard rules. */
 function withDesignSystem(css) {
-  const tokens = readFileSync(join(ROOT, "site/tokens.css"), "utf8");
-  const fonts = readFileSync(join(ROOT, "site/fonts.css"), "utf8");
+  const tokens = readFileSync(join(ROOT, "design/tokens.css"), "utf8");
+  const fonts = readFileSync(join(ROOT, "design/fonts.css"), "utf8");
   return `${tokens}\n${inlineFonts(fonts)}\n${css}`;
 }
 
