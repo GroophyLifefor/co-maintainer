@@ -29,3 +29,14 @@ and an empty folder must all turn them red.
 - `check-dead.mjs`: clicks every control and lists those that do nothing.
 - `shot375.mjs`: a phone screenshot of one page: `node scripts/ds/shot375.mjs <url> <out.png> <height>`.
 - `chrome-cdp.mjs`: the shared helper (page finder, headless Chrome, `finish()`), not run on its own.
+- `check-docs.mjs`: the docs rules (Docs and Enterprise Docs pages), measured in Chrome: the page does not scroll and only
+  the content area does, the navbar, left menu and On this page stay put, the navbar holds only Docs, Enterprise Docs and
+  the Ctrl K search at 56px, edges 24px (16px below 544px), no footer, top space 32px (24px on a phone), the left menu
+  scrolls on its own with its bar only on hover and a fade toward what it can still scroll to, section names 13/20 600,
+  24px between sections, Mermaid diagrams in token colors and font, no request to another site, Mermaid and fonts from
+  `assets/`, and for Enterprise Docs `data-edition="enterprise"`, 4px corners, no shadow, a 20% line on opened layers.
+  `node scripts/ds/check-docs.mjs --root=<folder of docs pages>`; `--list` prints the rules. Every problem line starts
+  with its rule, `[nav-height] docs/enterprise.html: ...`. It is not in `run_all.mjs` yet: the live docs do not pass it.
+- `selftest-docs.mjs` (`npm run ds:selftest:docs`, a CI step in the `design` job): the two mock pages in
+  `fixtures/docs/` must be green, each of the 35 broken pages built from them must be red on the rule it breaks, an
+  empty folder must be red, and a rule without a broken page turns it red.
