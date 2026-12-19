@@ -207,7 +207,7 @@ test("GET / without a session redirects to login", async () => {
     const login = await (
       await app.fetch(new Request("http://localhost/login"))
     ).text();
-    if (!login.includes('class="brand" src="/logo.png"')) {
+    if (!login.includes('href="#bmark"')) {
       throw new Error("login missed the logo");
     }
   });
@@ -978,7 +978,7 @@ test("mutating pages ship a skeleton and a failure path", async () => {
         throw new Error(`${path} missed the toast host or the inlined helper`);
       }
       if (
-        !html.includes('src="/logo.png"') ||
+        !html.includes('href="#bmark"') ||
         !html.includes('rel="icon" href="/logo.png"')
       ) {
         throw new Error(`${path} missed the logo`);
@@ -1505,7 +1505,7 @@ test("the component gallery is served only in debug mode, behind sign-in", async
       "Light theme",
       "Dark theme",
       '<div class="app">',
-      '<div class="dark">',
+      '<div data-theme="dark"',
       'id="l-f1"',
       'id="d-f1"',
       'href="#i-copy"',
@@ -1528,11 +1528,13 @@ test("the stylesheet ships the design tokens, the embedded font and dark theme",
   // punctuation: code, a data URI puts a semicolon before base64
   for (const needle of [
     "@font-face",
-    'font-family: "Outfit"',
+    'font-family: "Geist"',
+    'font-family: "Geist Mono"',
+    'font-family: "Bricolage Grotesque"',
     "data:font/woff2;base64,",
-    "--em-bg",
-    ".dark .app",
-    "scrollbar-gutter: stable",
+    "--surface-2",
+    "--em-bg: var(--ok-soft)",
+    ':root[data-theme="dark"]',
     "svg.ic",
   ]) {
     if (!css.includes(needle)) throw new Error(`styles missed ${needle}`);

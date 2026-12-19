@@ -81,14 +81,15 @@ async function withApp(fn: (get: Get) => Promise<void>): Promise<void> {
 
 function side(html: string): string {
   return (
-    html.match(/<aside\b[^>]*class="side"[^>]*>([\s\S]*?)<\/aside>/)?.[1] ?? ""
+    html.match(/<aside\b[^>]*class="side ds"[^>]*>([\s\S]*?)<\/aside>/)?.[1] ??
+    ""
   );
 }
 
 function navItem(nav: string, href: string): string {
   return (
     nav.match(
-      new RegExp(`<a class="item[^"]*" href="${href}">([\\s\\S]*?)</a>`),
+      new RegExp(`<a class="item" href="${href}"[^>]*>([\\s\\S]*?)</a>`),
     )?.[1] ?? ""
   );
 }
@@ -97,7 +98,7 @@ test("the sidebar has a Search button with its Ctrl K hint", async () => {
   await withApp(async (get) => {
     const nav = side(await (await get("/usage")).text());
     if (
-      !/<button type="button" class="search"[^>]*data-palette[^>]*>[\s\S]*?Search[\s\S]*?<kbd>Ctrl K<\/kbd><\/button>/.test(
+      !/<button type="button" class="side-search"[^>]*data-palette[^>]*>[\s\S]*?Search[\s\S]*?<kbd>Ctrl K<\/kbd><\/button>/.test(
         nav,
       )
     ) {
@@ -120,11 +121,11 @@ test("the sidebar shows the version", async () => {
 test("the sidebar badges show repo count, open failures and setup progress", async () => {
   await withApp(async (get) => {
     const nav = side(await (await get("/usage")).text());
-    if (!/<span class="r tnum">2<\/span>/.test(navItem(nav, "/"))) {
+    if (!/<span class="count">2<\/span>/.test(navItem(nav, "/"))) {
       throw new Error("Repositories badge is not 2");
     }
     if (
-      !/<a class="r fail-count" href="\/activity\?status=failed&amp;from=\d{4}-\d{2}-\d{2}"[^>]*>1 open failure<\/a>/.test(
+      !/<a class="fail-link" href="\/activity\?status=failed&amp;from=\d{4}-\d{2}-\d{2}"[^>]*>1 open failure<\/a>/.test(
         nav,
       )
     ) {
@@ -132,7 +133,7 @@ test("the sidebar badges show repo count, open failures and setup progress", asy
         "Activity badge is not 1 open failure, linked to the list",
       );
     }
-    if (!/<span class="r tnum">1\/4<\/span>/.test(navItem(nav, "/setup"))) {
+    if (!/<span class="count">1\/4<\/span>/.test(navItem(nav, "/setup"))) {
       throw new Error("Setup badge is not 1/4");
     }
   });
@@ -143,7 +144,7 @@ test("every page carries the palette dialog, hidden until opened", async () => {
     for (const path of ["/", "/usage", "/setup"]) {
       const html = await (await get(path)).text();
       if (
-        !/<div class="pal" id="pal" role="dialog" aria-modal="true" aria-label="Search" hidden>/.test(
+        !/<div class="pal-scrim ds" id="pal" hidden><div class="pal" role="dialog" aria-modal="true" aria-label="Search">/.test(
           html,
         )
       ) {

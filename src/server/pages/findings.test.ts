@@ -179,7 +179,10 @@ test("the list across repositories has a repository filter and a menu item", asy
     const all = await get("/findings");
     assert.equal(all.status, 200);
     assert.deepEqual(ids(all.html).sort(), ["gadget-1", "high-2", "low-1"]);
-    assert.match(all.html, /<a class="item on" href="\/findings">/);
+    assert.match(
+      all.html,
+      /<a class="item" href="\/findings" aria-current="page">/,
+    );
     assert.match(
       all.html,
       /<option value="acme\/gadgets">acme\/gadgets<\/option>/,

@@ -61,7 +61,7 @@ test("the badge, the home list, the overview and the failed list agree", async (
     seed();
     const home = (await get("/")).html;
     const badge = home.match(
-      /<a class="r fail-count" href="([^"]+)"[^>]*>(\d+) open failures?<\/a>/,
+      /<a class="fail-link" href="([^"]+)"[^>]*>(\d+) open failures?<\/a>/,
     );
     assert.ok(badge, "no open failures badge");
     assert.equal(Number(badge[2]), 4, "the badge count");

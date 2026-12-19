@@ -11,7 +11,8 @@ node scripts/ds/check-ds.mjs --root=http://127.0.0.1:4400 / /repos
 
 `--root` (or `SITE_ROOT`) is a folder, or the address of a running server. A folder is searched for every `.html`
 page. For an address, the pages are the paths given as arguments (the panel started with sample data, for example).
-Chrome is `google-chrome`, or the program in `CHROME_BIN`.
+Chrome is `google-chrome`, or the program in `CHROME_BIN`. A signed-in panel is audited with the session cookie in
+`AUDIT_COOKIE=cm=<token>` (the `cm` cookie the sign-in answers with).
 
 Every audit ends with `<name>: <n> pages checked`. Zero pages is red, because an audit that looked at nothing proves
 nothing. `node scripts/ds/selftest.mjs` shows the audits can fail: a page with an edge bar, a page with a raw color

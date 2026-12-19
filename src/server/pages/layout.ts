@@ -226,10 +226,19 @@ export function skSlot(kind: "table" | "block" = "block"): string {
   return `<div class="sk-slot" hidden><div class="sk"></div><div class="sk"></div></div>`;
 }
 
-/** Runs in `<head>` before first paint: a remembered dark theme is applied to
- * `<html>` before the stylesheet can flash the light background. Kept inline
+/** Runs in `<head>` before first paint: a remembered choice is put on
+ * `<html data-theme>` before the stylesheet can flash the other theme. With no
+ * choice the tokens follow the system (`prefers-color-scheme`). Kept inline
  * and synchronous on purpose. */
-const THEME_BOOTSTRAP = `try{if(localStorage.getItem("theme")==="dark"){document.documentElement.classList.add("dark")}}catch(e){}`;
+const THEME_BOOTSTRAP = `try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
+
+/** The brand mark of the design system, the same drawing as the site's.
+ * Referenced as \`#bmark\`, a hidden sprite next to the icon sprite. */
+const BRAND_SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="bmark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol></defs></svg>`;
+
+function logoHtml(): string {
+  return `<a class="logo" href="/"><svg aria-hidden="true"><use href="#bmark"></use></svg><span>co-maintainer</span></a>`;
+}
 
 function ico(name: string): string {
   return `<svg class="ic" aria-hidden="true"><use href="#i-${escapeHtml(
@@ -354,34 +363,36 @@ function readNavCounts(): NavCounts | undefined {
 function navBadge(href: string, counts: NavCounts | undefined): string {
   if (!counts) return "";
   if (href === "/" && counts.repos > 0) {
-    return `<span class="r tnum">${counts.repos}</span>`;
+    return `<span class="count">${counts.repos}</span>`;
   }
   if (href === "/setup")
-    return `<span class="r tnum">${text(counts.setup)}</span>`;
+    return `<span class="count">${text(counts.setup)}</span>`;
   return "";
 }
 
-/** The settings search above the Settings menu. The list it searches rides
- * along as JSON, so typing needs no request. `client.js` wires it. */
 /** "Check for new versions": asks first, because the check reads from
  * github.com, then shows the changelog sections newer than this version. */
-const WHATS_NEW_DIALOG = `<dialog class="wn" id="wn" aria-labelledby="wn-title">
-  <div class="wn-hd"><h2 id="wn-title">Check for new versions</h2><button type="button" class="wn-x" data-wn-close aria-label="Close">×</button></div>
-  <div class="wn-bd" data-wn-body>
+const WHATS_NEW_DIALOG = `<dialog class="dlg ds" id="wn" aria-labelledby="wn-title">
+  <div class="dlg-head"><h2 id="wn-title">Check for new versions</h2><button type="button" class="icon-btn" data-wn-close aria-label="Close">${ico("x")}</button></div>
+  <div class="dlg-body" data-wn-body>
     <p>This asks github.com for the latest co-maintainer release and its CHANGELOG.md. Nothing about this server or its repositories is sent.</p>
   </div>
-  <div class="wn-ft" data-wn-actions><button type="button" class="btn out" data-wn-close>Cancel</button><button type="button" class="btn pri" data-wn-check autofocus>Check now</button></div>
+  <div class="dlg-foot" data-wn-actions><button type="button" class="btn" data-wn-close>Cancel</button><button type="button" class="btn pri" data-wn-check autofocus>Check now</button></div>
 </dialog>`;
 
+/** The settings search above the Settings menu. The list it searches rides
+ * along as JSON, so typing needs no request. `client.js` wires it. */
 const SETTINGS_SEARCH = `<div class="set-search"><input class="inp" type="search" data-settings-search placeholder="Search settings" aria-label="Search settings" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="set-results"><div class="set-results" id="set-results" role="listbox" aria-label="Settings" hidden></div><script type="application/json" id="settings-index">${JSON.stringify(
   SETTINGS_INDEX,
 ).replace(/</g, "\\u003c")}</script></div>`;
 
 function navHtml(active: string | undefined): string {
   const counts = readNavCounts();
-  return `<nav class="nav">${NAV_GROUPS.map(
+  return `<nav class="side-scroll" aria-label="Dashboard"><button type="button" class="side-search" data-palette aria-keyshortcuts="Control+K Meta+K">${ico(
+    "search",
+  )}<span>Search…</span><kbd>Ctrl K</kbd></button>${NAV_GROUPS.map(
     (group) =>
-      `<div class="grp"><p>${group.label}</p>${
+      `<div class="grp"><p class="grp-label">${group.label}</p>${
         group.label === "Settings" ? SETTINGS_SEARCH : ""
       }${group.items
         .filter((item) => {
@@ -389,13 +400,16 @@ function navHtml(active: string | undefined): string {
           return !item.module || !open || open.includes(item.module);
         })
         .map((item) => {
-          const link = `<a class="item${item.href === active ? " on" : ""}" href="${
-            item.href
-          }">${ico(item.icon)}${item.label}${navBadge(item.href, counts)}</a>`;
+          const link = `<a class="item" href="${item.href}"${
+            item.href === active ? ` aria-current="page"` : ""
+          }>${ico(item.icon)}<span class="lbl">${item.label}</span>${navBadge(
+            item.href,
+            counts,
+          )}</a>`;
           // The failed count is a link of its own to the failed list. A link
           // cannot sit inside another, so it sits beside the menu item.
           if (item.href === "/activity" && counts && counts.failed > 0) {
-            return `<div class="item-pair">${link}<a class="r fail-count" href="${escapeHtml(counts.failedHref)}" title="Failures of the last 30 days nobody dismissed and no later review resolved">${plural(counts.failed, "open failure")}</a></div>`;
+            return `<div class="item-pair">${link}<a class="fail-link" href="${escapeHtml(counts.failedHref)}" title="Failures of the last 30 days nobody dismissed and no later review resolved">${plural(counts.failed, "open failure")}</a></div>`;
           }
           return link;
         })
@@ -408,26 +422,26 @@ function navHtml(active: string | undefined): string {
 function updateNoteHtml(): string {
   const notice = readNavCounts()?.update;
   if (!notice?.latest) return "";
-  return `<div class="update-note" role="status"><a href="/settings/server#updates">${text(
-    `co-maintainer ${notice.latest} is out. This instance runs ${notice.running}.`,
-  )}</a>${
+  return `<div class="update-note" role="status"><span>${text(
+    `co-maintainer ${notice.latest} is out. This server runs ${notice.running}.`,
+  )}</span><a href="/settings/server#updates">See the update</a>${
     notice.notesUrl
-      ? ` <a class="notes" href="${escapeHtml(notice.notesUrl)}" target="_blank" rel="noopener">Release notes</a>`
+      ? `<a class="notes" href="${escapeHtml(notice.notesUrl)}" target="_blank" rel="noopener">Release notes</a>`
       : ""
   }</div>`;
 }
 
 /** The Ctrl K palette, hidden until `client.js` opens it. Results are filled
  * from `/api/search`. */
-const PALETTE = `<div class="pal-ov" id="pal-ov" hidden></div>
-<div class="pal" id="pal" role="dialog" aria-modal="true" aria-label="Search" hidden>
-  <div class="in">${ico("search")}<input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" autocomplete="off" placeholder="Search pages, repositories, pull requests" aria-label="Search pages, repositories, pull requests"><kbd>Esc</kbd></div>
-  <div class="list" id="pal-list" role="listbox" aria-label="Results"></div>
-</div>`;
+const PALETTE = `<div class="pal-scrim ds" id="pal" hidden><div class="pal" role="dialog" aria-modal="true" aria-label="Search">
+  <div class="pal-in">${ico("search")}<input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" autocomplete="off" placeholder="Search pages, repositories, pull requests" aria-label="Search pages, repositories, pull requests"><kbd>Esc</kbd></div>
+  <div class="pal-list" id="pal-list" role="listbox" aria-label="Results"></div>
+</div></div>`;
 
-/** The shared shell: left menu, sidefoot user/theme/sign out, mobile topbar and
- * overlay. `active` is the href of the nav item to mark. Pages under Reviews
- * pass `/`. */
+/** The shared shell: top bar with the logo, left menu with the search, the
+ * Settings group and the account menu (updates, theme, sign out), and the
+ * page. `active` is the href of the nav item to mark. Pages under Reviews pass
+ * `/`. */
 export function layout(opts: {
   title: string;
   username: string;
@@ -441,61 +455,68 @@ export function layout(opts: {
 <title>${text(
     opts.title,
   )}</title><link rel="stylesheet" href="/styles.css"><link rel="icon" href="/logo.png" type="image/png"><script>${THEME_BOOTSTRAP}</script><script>${client}</script></head><body>
-${sprite}
+${sprite}${BRAND_SPRITE}
+<a class="skip" href="#main">Skip to content</a>
 <div class="app">
-  <aside class="side" id="side">
-    <a class="logo" href="/"><img class="mark" src="/logo.png" alt=""><span class="name"><span class="n">co-maintainer</span><span class="s">Dashboard</span></span></a>
-    <button type="button" class="search" data-palette aria-keyshortcuts="Control+K Meta+K">${ico(
-      "search",
-    )}<span>Search…</span><kbd>Ctrl K</kbd></button>
+<header class="nav ds">
+  <button type="button" class="icon-btn nav-menu" id="menu" aria-label="Open menu" aria-controls="side" aria-expanded="false">${ico(
+    "menu",
+  )}</button>
+  ${logoHtml()}
+</header>
+<div class="shell">
+  <aside class="side ds" id="side" aria-label="Main menu">
     ${navHtml(opts.active)}
-    ${updateNoteHtml()}
-    <div class="sidefoot">
-      <div class="me"><span class="av">${text(
+    <div class="side-foot">
+      ${updateNoteHtml()}
+      <button type="button" class="acct" aria-haspopup="menu" aria-expanded="false" aria-controls="acct-menu"><span class="av" aria-hidden="true">${text(
         initials,
-      )}</span><span class="who"><span class="u">${text(
+      )}</span><span class="who"><b>${text(
         username,
-      )}</span><span class="s">v${text(VERSION)}</span></span></div>
-      <button type="button" class="ghost" data-whats-new>${ico(
-        "refresh-cw",
-      )}<span>Check for new versions</span></button>
-      <a class="ghost" href="https://github.com/GroophyLifefor/co-maintainer" target="_blank" rel="noopener">${ico(
-        "github",
-      )}<span>Star Co-Maintainer</span></a>
-      <button type="button" class="ghost" id="theme">${ico(
-        "moon",
-      )}<span>Dark mode</span></button>
-      <form method="post" action="/logout"><button type="submit" class="ghost">${ico(
-        "log-out",
-      )}Sign out</button></form>
+      )}</b><span>v${text(VERSION)}</span></span>${ico(
+        "chevrons-up-down",
+      )}</button>
+      <div class="menu" id="acct-menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-whats-new>${ico(
+          "refresh-cw",
+        )}Check for new versions</button>
+        <a role="menuitem" href="https://github.com/GroophyLifefor/co-maintainer" target="_blank" rel="noopener">${ico(
+          "star",
+        )}Star on GitHub</a>
+        <button type="button" role="menuitem" id="theme" data-theme-toggle aria-pressed="false">${ico(
+          "moon",
+        )}Dark mode<span class="on-state">Off</span></button>
+        <div class="sep" role="separator"></div>
+        <form method="post" action="/logout"><button type="submit" role="menuitem">${ico(
+          "log-out",
+        )}Sign out</button></form>
+      </div>
     </div>
   </aside>
-  <div class="overlay" id="overlay"></div>
-  <main>
-    <div class="topbar"><button type="button" class="btn out sm" id="menu" aria-label="Menu">${ico(
-      "menu",
-    )}</button>co-maintainer</div>
+  <div class="scrim" id="overlay"></div>
+  <main class="main" id="main">
     ${licenseBannerHtml()}
     ${opts.body}
   </main>
-  ${WHATS_NEW_DIALOG}
+</div>
+${WHATS_NEW_DIALOG}
 </div>
 ${PALETTE}
-<div id="toasts"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 </body></html>`;
 }
 
-/** The sign-in page: a centered focus card with the same theme behavior but no
- * application shell. */
+/** The sign-in pages: a centered focus card, the logo above it, the same
+ * theme behavior but no application shell. `body` is what goes in the box. */
 export function layoutFocus(opts: { title: string; body: string }): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${text(
     opts.title,
   )}</title><link rel="stylesheet" href="/styles.css"><link rel="icon" href="/logo.png" type="image/png"><script>${THEME_BOOTSTRAP}</script><script>${client}</script></head><body>
-${sprite}
-<div class="focus"><main><div class="wrap">${opts.body}</div></main></div>
-<div id="toasts"></div>
+${sprite}${BRAND_SPRITE}
+<main class="focus-page ds" id="main" data-app><div class="focus-box">${logoHtml()}${opts.body}</div></main>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 </body></html>`;
 }
 
@@ -504,12 +525,9 @@ export function notFoundFocus(): Response {
   return html(
     layoutFocus({
       title: "Page not found · co-maintainer",
-      body: `<img class="brand" src="/logo.png" alt="co-maintainer">
-  <div class="pagehead"><div><h1>Page not found</h1>
-    <p class="lead">This address does not exist.</p></div></div>
-  <div class="card"><div class="bd">
-    <a class="btn primary" href="/">Back to the dashboard</a>
-  </div></div>`,
+      body: `<div class="card"><div><h1>Page not found</h1>
+    <p class="muted">This address does not exist.</p></div>
+    <a class="btn pri" href="/">Back to the dashboard</a></div>`,
     }),
     404,
   );
