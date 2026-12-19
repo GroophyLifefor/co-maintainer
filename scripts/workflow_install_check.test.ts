@@ -16,25 +16,13 @@ test("no workflow runs a node script before it installs the packages the script 
   }
 });
 
-test("deploy-site as it was before 0.7.50, without the install step, is caught", () => {
-  const installStep =
-    /      # build_docs\.ts[^\n]*\n      - name: Install dependencies\n        run: npm ci\n\n/;
-  const text = read("deploy-site.yml");
-  assert.match(text, installStep);
-  const before = text.replace(installStep, "");
-  const [found] = missingInstalls(before, root);
-  assert.equal(found?.job, "deploy");
-  assert.equal(found?.file, "scripts/build_site.ts");
-  assert.ok(found?.packages.includes("marked"));
-});
-
 test("a comment that mentions npm ci does not count as the install", () => {
   const text = [
     "jobs:",
     "  deploy:",
     "    steps:",
     "      # run npm ci first",
-    "      - run: node scripts/indexnow.ts",
+    "      - run: node scripts/build_docs.ts",
   ].join("\n");
   assert.equal(missingInstalls(text, root).length, 1);
 });
@@ -44,7 +32,7 @@ test("an inline comment that mentions npm ci does not count as the install", () 
     "jobs:",
     "  deploy:",
     "    steps:",
-    "      - run: node scripts/indexnow.ts # npm ci is missing",
+    "      - run: node scripts/build_docs.ts # npm ci is missing",
   ].join("\n");
   assert.equal(missingInstalls(text, root).length, 1);
 });

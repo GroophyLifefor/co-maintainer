@@ -9,6 +9,7 @@ import {
   pageUrl,
   allPageList,
   sourceFiles,
+  sideBarProblems,
   finish,
   launch,
   sleep,
@@ -18,11 +19,9 @@ const files = sourceFiles();
 
 // 1. tokens and bans
 const problems = [];
-const SIDE_BAR = new RegExp(
-  ["inset", "\\s+-?\\d+(?:\\.\\d+)?px", "\\s+0", "\\s+0"].join(""),
-);
 for (const f of files) {
   if (path.basename(f) === "tokens.css") continue; // the one file where the color values are written
+  if (f.endsWith(".min.js")) continue; // a third-party bundle (Mermaid) is not ours to read for colors
   const text = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const rel = path.relative(ROOT, f);
   const isCss = f.endsWith(".css");
@@ -52,10 +51,15 @@ for (const f of files) {
   for (const m of text.matchAll(/font-family\s*:\s*([^;}"]+)/g))
     if (!/var\(--font-(text|display|code)\)|inherit/.test(m[1]))
       problems.push(`${rel}: font-family ${m[1]}`);
-  if (/border-(left|right)\s*:/.test(text))
-    problems.push(`${rel}: a left or right border`);
-  if (SIDE_BAR.test(text)) problems.push(`${rel}: an inset edge bar`);
   if (/JetBrains/.test(text)) problems.push(`${rel}: JetBrains Mono`);
+}
+
+// The bans on a left or right edge bar apply to every page, the LEGACY ones too.
+for (const f of sourceFiles(ROOT, { withLegacy: true })) {
+  if (path.basename(f) === "tokens.css") continue;
+  problems.push(
+    ...sideBarProblems(fs.readFileSync(f, "utf8"), path.relative(ROOT, f)),
+  );
 }
 
 // 2. links

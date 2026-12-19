@@ -22,7 +22,7 @@
 <meta name="twitter:title" content="co-maintainer · open source AI code review for your repo">
 <meta name="twitter:description" content="An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.">
 <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"co-maintainer","description":"An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.","url":"https://co-maintainer.com/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows","softwareVersion":"0.7.55","dateModified":"2026-12-19","license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/GroophyLifefor/co-maintainer","downloadUrl":"https://www.npmjs.com/package/co-maintainer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"co-maintainer","description":"An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.","url":"https://co-maintainer.com/","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows","softwareVersion":"0.7.56","dateModified":"2026-12-19","license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/GroophyLifefor/co-maintainer","downloadUrl":"https://www.npmjs.com/package/co-maintainer","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does a review cost?","acceptedAnswer":{"@type":"Answer","text":"On our own repository, one review cost about $0.15 with a strong model and about $0.01 with a small one. Your pull requests will differ. Learning a repository the first time costs more, and co-maintainer can estimate that for free before you spend anything."}},{"@type":"Question","name":"What does it learn from?","acceptedAnswer":{"@type":"Answer","text":"It reads your code and your past pull request reviews, and writes down how your team reviews as plain text files you can read and edit. Comments your reviewers make again and again become rules. It updates these files as your repository changes."}},{"@type":"Question","name":"Is co-maintainer free?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is open source under the MIT license and there is no fee. You pay your AI provider for what your reviews use."}},{"@type":"Question","name":"Does my code leave my machine?","acceptedAnswer":{"@type":"Answer","text":"Only to the AI provider you choose, when it learns your repository and when it reviews. co-maintainer itself collects nothing."}},{"@type":"Question","name":"Does it work with GitLab, Bitbucket or Azure DevOps?","acceptedAnswer":{"@type":"Answer","text":"Not yet. It works with GitHub only."}},{"@type":"Question","name":"Can I choose which PRs get reviewed?","acceptedAnswer":{"@type":"Answer","text":"Yes. For each repository you can review every pull request, only those from people you trust, or none until a maintainer asks for a review on the pull request."}},{"@type":"Question","name":"How is it different from CodeRabbit?","acceptedAnswer":{"@type":"Answer","text":"co-maintainer is open source, runs on your own AI key, and learns from your past reviews. CodeRabbit is a hosted product that supports more platforms and does more beyond review."}}]}</script>
 <!-- seo:end -->
 <link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -126,7 +126,7 @@
   .d-row .t { overflow: hidden; text-overflow: ellipsis; padding-right: 12px; }
   .d-row.add { background: #e6ffec; }
   .d-row.add .n { background: #ccffd8; }
-  .d-row.hit { background: #fff3c4; box-shadow: inset 4px 0 0 var(--blue); }
+  .d-row.hit { background: #fff3c4; outline: 2px solid var(--blue); outline-offset: -2px; }
   .d-comment { max-height: 0; overflow: hidden; padding: 0 14px 0 22px; transition: max-height .7s cubic-bezier(.3, 0, .2, 1), padding .7s cubic-bezier(.3, 0, .2, 1); }
   /* right padding leaves the bird room, so it never sits on the bubble */
   .d-comment.open { max-height: 560px; padding: 18px 104px 20px 22px; }
@@ -159,7 +159,7 @@
   .tty-pane .sev-tag { color: #ff7b72; font-weight: 600; }
   .tty-pane b { color: #fff; font-weight: 600; }
   /* a block of its own, wrapping only between words, never inside a flag */
-  .tty-pane .cmdline { display: block; margin: 4px 0 4px 2ch; padding: 8px 12px; background: rgba(255,255,255,.07); box-shadow: inset 3px 0 0 #56d364; color: var(--paper); overflow-wrap: normal; }
+  .tty-pane .cmdline { display: block; margin: 4px 0 4px 2ch; padding: 8px 12px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px #56d364; color: var(--paper); overflow-wrap: normal; }
   .tty-pane .cmdline .tok { white-space: nowrap; }
   .tty-pane .cmdline .sub { color: #56d364; }
   .tty-pane .cmdline .flag { color: #79c0ff; }
@@ -203,7 +203,7 @@
   .p-for { margin: 0 0 18px; color: var(--ink-2); font-size: 16px; }
   .plan ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
   .plan li { padding: 10px 0 10px 26px; border-bottom: 1px solid var(--rule); position: relative; font-size: 16px; }
-  .plan li::before { content: ""; position: absolute; left: 2px; top: 17px; width: 12px; height: 6px; border-left: 2px solid var(--blue); border-bottom: 2px solid var(--blue); transform: rotate(-45deg); }
+  .plan li::before { content: ""; position: absolute; left: 2px; top: 14px; width: 12px; height: 12px; background: var(--blue); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 6.5 4.5 10 11 2.5' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 6.5 4.5 10 11 2.5' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat; }
   .plan li code { white-space: nowrap; }
   .earn { margin-top: 32px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; border: 2px dashed var(--ink); padding: 16px 20px; }
   .earn p { margin: 0; font-size: 17px; }

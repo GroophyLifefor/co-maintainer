@@ -885,7 +885,7 @@ try {
             : "repo-settings";
       for (const theme of ["light", "dark"] as const) {
         await page.evaluate((dark) => {
-          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
         }, theme === "dark");
         await sleep(120);
         const data = (await page.evaluate(() => {
@@ -1052,8 +1052,8 @@ try {
           });
         }
       }
-      await page.evaluate(() =>
-        document.documentElement.classList.remove("dark"),
+      await page.evaluate(
+        () => (document.documentElement.dataset.theme = "light"),
       );
     };
     // One listener for the whole run, plus a per-navigation set of failed
@@ -1113,7 +1113,7 @@ try {
       }
       if (path === "/settings") {
         const boxes = await page
-          .locator('input[type="checkbox"]')
+          .locator('input[type="checkbox"]:not([role="switch"])')
           .evaluateAll((inputs) =>
             inputs.map((input) => {
               const box = input.getBoundingClientRect();
@@ -1132,6 +1132,25 @@ try {
           );
         if (boxes.length === 0) {
           issues.push({ path, kind: "text", text: "no checkbox found" });
+        }
+        // A switch is a checkbox drawn 32px by 20px, so it is not held to the
+        // checkbox size above, it is held to its own.
+        const switches = await page
+          .locator('input.switch[role="switch"]')
+          .evaluateAll((inputs) =>
+            inputs.map((input) => {
+              const box = input.getBoundingClientRect();
+              return { id: input.id, width: box.width, height: box.height };
+            }),
+          );
+        for (const item of switches) {
+          if (Math.round(item.width) !== 32 || Math.round(item.height) !== 20) {
+            issues.push({
+              path,
+              kind: "text",
+              text: `switch #${item.id} is ${Math.round(item.width)}x${Math.round(item.height)}px, want 32x20`,
+            });
+          }
         }
         for (const box of boxes) {
           if (box.width >= 32 || !box.sameLine || !box.textOnBoxLine) {
@@ -1559,10 +1578,9 @@ try {
       issues.push({ path: "/__ui", kind: "text", text: spriteProblem });
     }
     const theme = await page.evaluate(() => {
-      const light = document.querySelector(".app");
-      const dark = document.querySelector(".dark .app");
+      const dark = document.querySelector("[data-theme=dark]");
       return {
-        light: light ? getComputedStyle(light).backgroundColor : "",
+        light: getComputedStyle(document.body).backgroundColor,
         dark: dark ? getComputedStyle(dark).backgroundColor : "",
       };
     });
@@ -1651,14 +1669,16 @@ try {
         path: join(process.env.SMOKE_SHOTS, "ui-light.png"),
         fullPage: true,
       });
-      await page.evaluate(() => document.documentElement.classList.add("dark"));
+      await page.evaluate(
+        () => (document.documentElement.dataset.theme = "dark"),
+      );
       await sleep(150);
       await page.screenshot({
         path: join(process.env.SMOKE_SHOTS, "ui-dark.png"),
         fullPage: true,
       });
-      await page.evaluate(() =>
-        document.documentElement.classList.remove("dark"),
+      await page.evaluate(
+        () => (document.documentElement.dataset.theme = "light"),
       );
     }
     console.log("component gallery renders");
@@ -2356,11 +2376,13 @@ try {
         return out;
       });
     const lightContrast = await contrast();
-    await page.evaluate(() => document.documentElement.classList.add("dark"));
+    await page.evaluate(
+      () => (document.documentElement.dataset.theme = "dark"),
+    );
     await sleep(150);
     const darkContrast = await contrast();
-    await page.evaluate(() =>
-      document.documentElement.classList.remove("dark"),
+    await page.evaluate(
+      () => (document.documentElement.dataset.theme = "light"),
     );
     for (const [theme, values] of [
       ["light", lightContrast],
@@ -2623,7 +2645,8 @@ try {
           ? Array.from(side.querySelectorAll("a"))
               .filter(
                 (a) =>
-                  a.classList.contains("item") && a.classList.contains("on"),
+                  a.classList.contains("item") &&
+                  a.getAttribute("aria-current") === "page",
               )
               .map((a) => a.getAttribute("href"))
           : [];
@@ -2670,13 +2693,15 @@ try {
     if ((await page.locator("#theme").count()) !== 1) {
       issues.push({ path: "/", kind: "text", text: "no #theme toggle" });
     } else {
-      const before = await page.evaluate(() =>
-        document.documentElement.classList.contains("dark"),
+      // The theme switch lives in the account menu.
+      await page.click(".acct");
+      const before = await page.evaluate(
+        () => document.documentElement.dataset.theme === "dark",
       );
       await page.click("#theme");
       await sleep(150);
-      const after = await page.evaluate(() =>
-        document.documentElement.classList.contains("dark"),
+      const after = await page.evaluate(
+        () => document.documentElement.dataset.theme === "dark",
       );
       if (before === after) {
         issues.push({
@@ -2686,8 +2711,8 @@ try {
         });
       }
       await page.reload({ waitUntil: "load" });
-      const persisted = await page.evaluate(() =>
-        document.documentElement.classList.contains("dark"),
+      const persisted = await page.evaluate(
+        () => document.documentElement.dataset.theme === "dark",
       );
       if (persisted !== after) {
         issues.push({
@@ -2713,7 +2738,7 @@ try {
         });
       }
       await page.evaluate(() => {
-        document.documentElement.classList.remove("dark");
+        delete document.documentElement.dataset.theme;
         try {
           localStorage.removeItem("theme");
         } catch {
@@ -2810,7 +2835,8 @@ try {
         });
       }
       if ((await page.locator("#overlay").count()) === 1) {
-        await page.click("#overlay");
+        // the menu covers most of the width, the scrim is the strip beside it
+        await page.click("#overlay", { position: { x: 360, y: 400 } });
         await sleep(200);
         if (await drawerOpen()) {
           issues.push({

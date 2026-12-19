@@ -3,12 +3,17 @@
  * Node cannot import arbitrary extensions as text, so assets are embedded at
  * authoring time instead. Run after
  * editing `src/server/pages/styles.css`, `client.js`, the SVGs under
- * `src/server/pages/icons/`, or the fonts under `src/server/pages/fonts/`:
+ * `src/server/pages/icons/`, `design/tokens.css` or the fonts under `design/fonts/`:
  *   node scripts/embed_assets.mjs
  *
- * Fonts: `styles.css` refers to each `.woff2` by file name (for example
- * `url("outfit-latin.woff2")`). The build swaps that for a base64 data URI so
- * the served stylesheet carries the font inline and makes no extra request.
+ * The served stylesheet is three files in one: `design/tokens.css` (the design
+ * system tokens, the only copy), `design/fonts.css` with the fonts under
+ * `design/fonts/`, and `styles.css`. The dashboard has no token or font of its
+ * own, `scripts/ds/check-tokens.mjs` keeps the token copy honest.
+ *
+ * Fonts: `design/fonts.css` refers to each `.woff2` as `url("fonts/<name>")`. The
+ * build swaps that for a base64 data URI so the served stylesheet carries the
+ * font inline and makes no extra request.
  *
  * Icons: every `.svg` in `icons/` becomes one `<symbol id="i-<name>">` inside
  * a single hidden `<svg>` sprite. `ui.ts` renders an icon as
@@ -20,22 +25,34 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(fileURLToPath(import.meta.url)) + "/..";
 
-/** Replaces `url("<name>.woff2")` with a base64 data URI for every font file. */
+/** Replaces `url("fonts/<name>.woff2")` with a base64 data URI for every font
+ * file `design/fonts.css` uses. */
 function inlineFonts(css) {
-  const fontsDir = join(ROOT, "src/server/pages/fonts");
+  const fontsDir = join(ROOT, "design/fonts");
   const files = readdirSync(fontsDir).filter((name) => name.endsWith(".woff2"));
   if (files.length === 0) throw new Error(`no .woff2 files in ${fontsDir}`);
   let out = css;
   for (const name of files) {
     const data = readFileSync(join(fontsDir, name)).toString("base64");
-    const needle = `url("${name}")`;
-    if (!out.includes(needle)) {
-      throw new Error(`styles.css does not reference ${needle}`);
-    }
+    const needle = `url("fonts/${name}")`;
+    // a font file no rule uses (a weight the site does not load) is not embedded
+    if (!out.includes(needle)) continue;
     // punctuation: code, a data URI puts a semicolon before base64
     out = out.split(needle).join(`url("data:font/woff2;base64,${data}")`);
   }
+  if (/url\("fonts\//.test(out)) {
+    throw new Error(
+      "design/fonts.css names a font that is not in design/fonts/",
+    );
+  }
   return out;
+}
+
+/** `design/tokens.css` and `design/fonts.css` in front of the dashboard rules. */
+function withDesignSystem(css) {
+  const tokens = readFileSync(join(ROOT, "design/tokens.css"), "utf8");
+  const fonts = readFileSync(join(ROOT, "design/fonts.css"), "utf8");
+  return `${tokens}\n${inlineFonts(fonts)}\n${css}`;
 }
 
 const TARGETS = [
@@ -43,7 +60,7 @@ const TARGETS = [
     source: "src/server/pages/styles.css",
     module: "src/server/pages/styles.ts",
     name: "styles",
-    transform: inlineFonts,
+    transform: withDesignSystem,
   },
   {
     source: "src/server/pages/client.js",

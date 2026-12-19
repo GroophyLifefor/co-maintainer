@@ -1,7 +1,7 @@
 # Design system audits
 
-These audits keep the site pages on the design system. `npm run site:build` copies `site/` to `site-dist/`, and
-`npm run ds:audit` runs every audit against it. CI does both in the `design` job. A red audit is a red job.
+These audits keep pages on the design system. The co-maintainer.com site and its build live in the private
+co-maintainer-website repository. Here CI runs the docs audit's self test in the `design` job. A red audit is a red job.
 
 ```
 node scripts/ds/run_all.mjs --root=site-dist          # every audit
@@ -11,7 +11,8 @@ node scripts/ds/check-ds.mjs --root=http://127.0.0.1:4400 / /repos
 
 `--root` (or `SITE_ROOT`) is a folder, or the address of a running server. A folder is searched for every `.html`
 page. For an address, the pages are the paths given as arguments (the panel started with sample data, for example).
-Chrome is `google-chrome`, or the program in `CHROME_BIN`.
+Chrome is `google-chrome`, or the program in `CHROME_BIN`. A signed-in panel is audited with the session cookie in
+`AUDIT_COOKIE=cm=<token>` (the `cm` cookie the sign-in answers with).
 
 Every audit ends with `<name>: <n> pages checked`. Zero pages is red, because an audit that looked at nothing proves
 nothing. `node scripts/ds/selftest.mjs` shows the audits can fail: a page with an edge bar, a page with a raw color
@@ -26,7 +27,7 @@ and an empty folder must all turn them red.
 - `check-spacing.mjs`: block spacing, scattered controls and torn button groups.
 - `check-icons.mjs`: an icon sitting lower than its text.
 - `check-wrap.mjs`: text that wraps where it should not.
-- `check-dead.mjs`: clicks every control and lists those that do nothing.
+- `check-dead.mjs`: clicks every control and lists those that do nothing. A link to `foss/`, `demo/` or `/demo/`, which are not published, is red.
 - `shot375.mjs`: a phone screenshot of one page: `node scripts/ds/shot375.mjs <url> <out.png> <height>`.
 - `chrome-cdp.mjs`: the shared helper (page finder, headless Chrome, `finish()`), not run on its own.
 - `check-docs.mjs`: the docs rules (Docs and Enterprise Docs pages), measured in Chrome: the page does not scroll and only
@@ -36,7 +37,10 @@ and an empty folder must all turn them red.
   24px between sections, every diagram (`figure.dc-mermaid`) drawn Mermaid in token colors and font, no request to another site, Mermaid and fonts from
   `assets/`, and for Enterprise Docs `data-edition="enterprise"`, 4px corners, no shadow, a 20% line on opened layers.
   `node scripts/ds/check-docs.mjs --root=<folder of docs pages>` runs it, `--list` prints the rules, and every problem line starts
-  with its rule, `[nav-height] docs/enterprise.html: ...`. It is not in `run_all.mjs` yet: the live docs do not pass it.
+  with its rule, `[nav-height] docs/enterprise.html: ...`. A page that only redirects (`<meta http-equiv="refresh">`) is not a page and is not checked.
+- `run_docs.mjs` (`npm run ds:docs`, the `docs-design` job in CI): `check-docs.mjs` and every audit of `run_all.mjs` on the built docs, with
+  `--root=docs --only=docs/`: the pages under `docs/docs/` and the style sheets and scripts they load. Every audit prints 27 pages
+  (check-tokens reads `site/tokens.css`, one file). With `--only`, an audit leaves the old pages and styles beside the docs alone.
 - `selftest-docs.mjs` (`npm run ds:selftest:docs`, a CI step in the `design` job): the two mock pages in
   `fixtures/docs/` must be green, each of the 35 broken pages built from them must be red on the rule it breaks, an
   empty folder must be red, and a rule without a broken page turns it red.

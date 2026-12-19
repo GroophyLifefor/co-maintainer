@@ -6,7 +6,7 @@ import {
   readRegistrations,
 } from "../../extensions/registry.ts";
 import { html, layout, skSlot, text } from "./layout.ts";
-import { SAVE_STATE } from "./ui.ts";
+import { SAVE_STATE, pageHead } from "./ui.ts";
 import { UPDATES_SCRIPT, updatesCard } from "./updates.ts";
 import { updateNotice } from "../../services/update_check.ts";
 import type { UserConfig } from "../../config.ts";
@@ -502,51 +502,48 @@ function remoteCard(config: UserConfig): string {
 }
 
 function signInCards(config: UserConfig): string {
-  return `<div class="card" id="access" data-async>
+  const secretHint = config.githubOAuthClientSecret
+    ? "Leave blank to keep the saved secret."
+    : "From the GitHub App.";
+  return `<div class="ds"><div class="cards">
+    <section class="card" id="access" data-async>
       ${skSlot()}
-      <div class="hd"><h2>Sign-in</h2></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 16px">A <code>--disable-auth</code>/<code>--enable-auth</code> flag on <code>serve</code> overrides these for that run.</p>
-        <div class="field wide"><label><input type="checkbox" id="password-auth"${
+      <div class="card-head"><div><h2>Sign-in methods</h2><p>Turn on one or both. The <code>--disable-auth</code> and <code>--enable-auth</code> flags of <code>co-maintainer serve</code> win for that run.</p></div></div>
+      <div class="card-body"><div class="fields">
+        <div class="toggle-row wide"><input type="checkbox" role="switch" class="switch" id="password-auth"${
           config.passwordAuthDisabled ? "" : " checked"
-        }> Password sign-in</label>
-          <div class="hint">The first start prints a generated password to the console. Change it in the Password card below.</div></div>
-        <div class="field wide"><label><input type="checkbox" id="github-auth"${
+        }><div class="txt"><label for="password-auth">Password sign-in</label><span>The first start printed a generated password to the server console. Change it in the Password card below.</span></div></div>
+        <div class="toggle-row wide"><input type="checkbox" role="switch" class="switch" id="github-auth"${
           config.githubAuthEnabled ? " checked" : ""
-        }> GitHub sign-in</label></div>
-        <div class="two" style="max-width:none">
-          <div class="field"><label>OAuth client ID</label>
-            <input id="oauth-client-id" value="${text(config.githubOAuthClientId ?? "")}"></div>
-          <div class="field"><label>OAuth client secret</label>
-            <input id="oauth-client-secret" type="password" placeholder="${
-              config.githubOAuthClientSecret
-                ? "Leave blank to keep the current secret"
-                : ""
-            }"></div>
-        </div>
-        <div class="field wide"><label>Allowed GitHub username</label>
-          <input id="oauth-allowed-user" value="${text(config.githubOAuthAllowedUser ?? "")}">
-          <div class="hint">Only this GitHub account can sign in through OAuth.</div></div>
-      </div>
-      <div class="ft"><button class="primary" id="save-access">Save</button></div>
-    </div>
-    <div class="card" id="password" data-async>
+        }><div class="txt"><label for="github-auth">GitHub sign-in</label><span>One GitHub account signs in through OAuth, without the password.</span></div></div>
+        <div class="field"><label for="oauth-client-id">OAuth client ID</label>
+          <input class="inp mono" id="oauth-client-id" value="${text(config.githubOAuthClientId ?? "")}" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label for="oauth-client-secret">OAuth client secret</label>
+          <input class="inp" id="oauth-client-secret" type="password" autocomplete="off" aria-describedby="oauth-client-secret-h" placeholder="${
+            config.githubOAuthClientSecret
+              ? "Leave blank to keep the saved secret"
+              : ""
+          }"><p class="hint" id="oauth-client-secret-h">${secretHint}</p></div>
+        <div class="field"><label for="oauth-allowed-user">Allowed GitHub username</label>
+          <input class="inp" id="oauth-allowed-user" value="${text(config.githubOAuthAllowedUser ?? "")}" autocomplete="off" spellcheck="false" aria-describedby="oauth-allowed-user-h"><p class="hint" id="oauth-allowed-user-h">Only this account can sign in through GitHub.</p></div>
+        <p class="hint body wide">Locked out? Run <code>co-maintainer login-link</code> on the server. It prints a link that signs in once, within 5 minutes.</p>
+      </div></div>
+      <div class="card-foot"><span></span><button class="btn pri" id="save-access">Save</button></div>
+    </section>
+    <section class="card" id="password" data-async>
       ${skSlot()}
-      <div class="hd"><h2>Password</h2></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 16px">Changing it signs out every other browser session.</p>
-        <div class="field wide"><label>Current password</label>
-          <input id="pw-current" type="password" autocomplete="current-password"></div>
-        <div class="two" style="max-width:none">
-          <div class="field"><label>New password</label>
-            <input id="pw-new" type="password" autocomplete="new-password">
-            <div class="hint">8 to 200 characters.</div></div>
-          <div class="field"><label>Repeat new password</label>
-            <input id="pw-repeat" type="password" autocomplete="new-password"></div>
-        </div>
-      </div>
-      <div class="ft"><button class="primary" id="save-password">Change password</button></div>
-    </div>`;
+      <div class="card-head"><div><h2>Password</h2><p>Changing it signs out every other browser.</p></div></div>
+      <div class="card-body"><div class="fields one">
+        <div class="field"><label for="pw-current">Current password</label>
+          <input class="inp" id="pw-current" type="password" autocomplete="current-password" spellcheck="false"></div>
+        <div class="field"><label for="pw-new">New password</label>
+          <input class="inp" id="pw-new" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="pw-new-h"><p class="hint" id="pw-new-h">8 to 200 characters.</p></div>
+        <div class="field"><label for="pw-repeat">Repeat the new password</label>
+          <input class="inp" id="pw-repeat" type="password" autocomplete="new-password" spellcheck="false"></div>
+      </div></div>
+      <div class="card-foot"><span></span><button class="btn pri" id="save-password">Change password</button></div>
+    </section>
+  </div></div>`;
 }
 
 function dangerCard(): string {
@@ -1018,6 +1015,13 @@ export function renderSettingsPage(
   );
 }
 
+const DEFAULT_LEAD = "Used by every repository unless it overrides them.";
+
+/** What a settings page says under its title when it is not the default. */
+const SECTION_LEAD: Partial<Record<SettingsSection, string>> = {
+  "sign-in": "The password and the GitHub account that open this dashboard.",
+};
+
 function settingsPage(
   username: string,
   config: UserConfig,
@@ -1060,9 +1064,14 @@ function settingsPage(
       username,
       active,
       body: `<div class="wrap">
-  <div class="pagehead"><div><h1>${text(heading)}</h1>
-    <p class="lead">Used by every repository unless it overrides them.</p></div>
-    <div class="actions">${SAVE_STATE}</div></div>
+  ${pageHead({
+    title: heading,
+    lead: combined
+      ? DEFAULT_LEAD
+      : (SECTION_LEAD[sections[0]!] ?? DEFAULT_LEAD),
+    crumbs: ["Settings", heading],
+    actions: SAVE_STATE,
+  })}
   ${cards}
   ${about}
 </div>

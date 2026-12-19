@@ -1,116 +1,108 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GitHub App · co-maintainer docs</title>
-  <meta name="description" content="Automatic pull request reviews, webhooks, and the dashboard repositories all run through one GitHub App. The dashboard can create it for you, so the...">
-  <link rel="canonical" href="https://co-maintainer.com/docs/github-app.html">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="co-maintainer">
-  <meta property="og:title" content="GitHub App · co-maintainer docs">
-  <meta property="og:description" content="Automatic pull request reviews, webhooks, and the dashboard repositories all run through one GitHub App. The dashboard can create it for you, so the...">
-  <meta property="og:url" content="https://co-maintainer.com/docs/github-app.html">
-  <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="GitHub App · co-maintainer docs">
-  <meta name="twitter:description" content="Automatic pull request reviews, webhooks, and the dashboard repositories all run through one GitHub App. The dashboard can create it for you, so the...">
-  <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"GitHub App","description":"Automatic pull request reviews, webhooks, and the dashboard repositories all run through one GitHub App. The dashboard can create it for you, so the...","url":"https://co-maintainer.com/docs/github-app.html","mainEntityOfPage":"https://co-maintainer.com/docs/github-app.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
-  <link rel="stylesheet" href="../assets/site.css">
-  <link rel="icon" href="../assets/logo.png">
-  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
-  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub App · co-maintainer docs</title>
+<meta name="description" content="Automatic pull request reviews, webhooks, and the dashboard repositories all run through one GitHub App. The dashboard can create it for you, so the...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/github-app.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="GitHub App · co-maintainer docs">
+<meta property="og:description" content="Automatic pull request reviews, webhooks, and the dashboard repositories all run through one GitHub App. The dashboard can create it for you, so the...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/github-app.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GitHub App · co-maintainer docs">
+<meta name="twitter:description" content="Automatic pull request reviews, webhooks, and the dashboard repositories all run through one GitHub App. The dashboard can create it for you, so the...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"GitHub App","description":"Automatic pull request reviews, webhooks, and the dashboard repositories all run through one GitHub App. The dashboard can create it for you, so the...","url":"https://docs.co-maintainer.com/docs/github-app.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/github-app.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
 </head>
-<body class="layout-doc">
-  <header class="site-header">
-    <div class="site-header-inner">
-      <a class="brand site-brand" href="../index.html"><img src="../assets/logo.png" alt="" width="32" height="32">co-maintainer</a>
-      <nav class="topnav" aria-label="Site">
-        <a class="toplink on" href="getting-started.html">Documentation</a>
-        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
-        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
-      </nav>
-      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html" aria-current="page">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
     </div>
-  </header>
-  <div class="layout-body">
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-scroll">
-        <div class="search">
-          <label class="search-label" for="doc-search">Search docs</label>
-          <input id="doc-search" type="search" class="search-input"
-            placeholder="Search docs" autocomplete="off" spellcheck="false"
-            aria-controls="search-results" aria-expanded="false">
-          <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Getting started</p>
-          <ul class="nav-list">
-          <li><a href="getting-started.html">Quickstart</a></li>
-          <li><a href="probe.html">Probe</a></li>
-          <li><a href="init.html">Init</a></li>
-          <li><a href="sync.html">Sync</a></li>
-          <li><a href="view.html">View guides</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Review</p>
-          <ul class="nav-list">
-          <li><a href="review.html">Review</a></li>
-          <li><a href="local-review.html">Local review</a></li>
-          <li><a href="remote-review.html">Remote review</a></li>
-          <li><a href="ci.html">CI</a></li>
-          <li><a href="review-policy.html">Review policy</a></li>
-          <li><a href="local-pr-review.html">PR review</a></li>
-          <li><a href="commit-watch-review.html">Commit watch review</a></li>
-          <li><a href="extensions.html">Extensions</a></li>
-          <li><a href="companions.html">Companions</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Self-hosted</p>
-          <ul class="nav-list">
-          <li><a href="serve.html">Serve</a></li>
-          <li><a href="dashboard.html">Dashboard</a></li>
-          <li><a href="github-app.html" class="active">GitHub App</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Cloud</p>
-          <ul class="nav-list">
-          <li><a href="cloud.html">Cloud</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Reference</p>
-          <ul class="nav-list">
-          <li><a href="commands.html">Commands</a></li>
-          <li><a href="configuration.html">Configuration</a></li>
-          <li><a href="providers.html">AI providers</a></li>
-          <li><a href="authentication.html">Authentication</a></li>
-          <li><a href="caching.html">Caching</a></li>
-          <li><a href="codegraph.html">Codegraph</a></li>
-          <li><a href="cost.html">Cost</a></li>
-          <li><a href="load-test.html">Load test</a></li>
-          <li><a href="troubleshooting.html">Troubleshooting</a></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
-    <div class="content-column">
-      <main class="doc-main">
-        <article class="markdown prose"><h1>GitHub App</h1>
-<p>Automatic pull request reviews, webhooks, and the dashboard repositories all run
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">GitHub App</h1>
+<p class="pg-lede">Automatic pull request reviews, webhooks, and the dashboard repositories all run
 through one GitHub App. The dashboard can create it for you, so the private key,
 webhook secret, and OAuth credentials are written straight into <code>config.json</code>
 instead of being copied between two screens.</p>
-<p><a href="serve.html"><code>serve</code></a> runs the App. The App is <strong>not</strong> the same as CLI <code>gh</code> auth,
+</div>
+    <section class="pg-sec tight"><p class="pg-text"><a class="pg-a" href="serve.html"><code>serve</code></a> runs the App. The App is <strong>not</strong> the same as CLI <code>gh</code> auth,
 which is only for reading a repository locally. See
-<a href="authentication.html">Authentication</a> for the full picture.</p>
-<h2 id="create-it-from-the-dashboard">Create it from the dashboard</h2>
-<ol>
-<li>Start <a href="serve.html"><code>serve</code></a> and open the dashboard.</li>
+<a class="pg-a" href="authentication.html">Authentication</a> for the full picture.</p></section>
+    <section class="pg-sec tight" aria-labelledby="create-it-from-the-dashboard"><h2 class="pg-h3" id="create-it-from-the-dashboard">Create it from the dashboard</h2>
+<ol class="dc-list">
+<li>Start <a class="pg-a" href="serve.html"><code>serve</code></a> and open the dashboard.</li>
 <li>Set a public webhook address under <strong>Settings</strong>, <strong>GitHub</strong>.</li>
 <li>In the GitHub App card, keep or edit the suggested name and press
 <strong>Create GitHub App</strong>.</li>
@@ -118,93 +110,48 @@ which is only for reading a repository locally. See
 <li>GitHub redirects back, and <code>serve</code> writes the App ID, private key, webhook
 secret, and OAuth client ID and secret into <code>config.json</code>.</li>
 </ol>
-<p>The suggested name is <code>co-maintainer-&lt;host&gt;</code>, shortened to fit GitHub&#39;s 34
+<p class="pg-text">The suggested name is <code>co-maintainer-&lt;host&gt;</code>, shortened to fit GitHub&#39;s 34
 character cap. App names are globally unique, so GitHub rejects a duplicate and
 the field stays editable. The button is refused, with the reason, until the
 webhook address looks reachable from GitHub. See
-<a href="dashboard.html#webhook-reachability">Dashboard: Webhook reachability</a>.</p>
-<p>The creation is secured with a single-use server-side state that expires after
-ten minutes, so the callback cannot be replayed.</p>
-<h2 id="install-it-on-repositories">Install it on repositories</h2>
-<p>Creating the App does not install it. In GitHub, install the App on the
+<a class="pg-a" href="dashboard.html#webhook-reachability">Dashboard: Webhook reachability</a>.</p>
+<p class="pg-text">The creation is secured with a single-use server-side state that expires after
+ten minutes, so the callback cannot be replayed.</p></section>
+    <section class="pg-sec tight" aria-labelledby="install-it-on-repositories"><h2 class="pg-h3" id="install-it-on-repositories">Install it on repositories</h2>
+<p class="pg-text">Creating the App does not install it. In GitHub, install the App on the
 organization or account that owns your repositories, and choose which
 repositories it can reach. The dashboard&#39;s <strong>Add repository</strong> list shows only
-repositories the App can already see.</p>
-<h2 id="permissions">Permissions</h2>
-<p>The manifest requests exactly the permissions the code uses, not a superset.</p>
+repositories the App can already see.</p></section>
+    <section class="pg-sec tight" aria-labelledby="permissions"><h2 class="pg-h3" id="permissions">Permissions</h2>
+<p class="pg-text">The manifest requests exactly the permissions the code uses, not a superset.</p>
 <!-- permissions:app:start -->
-<table>
-<thead>
-<tr>
-<th>Permission</th>
-<th>Access</th>
-<th>Why</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Contents</td>
-<td>Read</td>
-<td>Read files and PR_REVIEW_GUIDE.md, read the file tree, read commit history, compare two commits, read releases in the probe</td>
-</tr>
-<tr>
-<td>Issues</td>
-<td>Read and write</td>
-<td>Read the conversation on a pull request, post a conversation comment, open an issue for a P0 or P1 commit watch finding, see whether a commit watch issue was closed, close a commit watch issue once its finding is fixed, create the co-maintainer and cm-P0 / cm-P1 labels, acknowledge a review request on the pull request, edit the failure note left on a pull request, acknowledge a review request in a comment</td>
-</tr>
-<tr>
-<td>Pull requests</td>
-<td>Read and write</td>
-<td>List pull requests, read a pull request, read the files a pull request changes, read earlier reviews, read review comment threads, post a review, reply in a review comment thread</td>
-</tr>
-<tr>
-<td>Checks</td>
-<td>Read and write</td>
-<td>Create the review check run, update the review check run</td>
-</tr>
-<tr>
-<td>Metadata</td>
-<td>Read</td>
-<td>Read the repository and its default branch, check a commenter has write access before acting on a comment</td>
-</tr>
-</tbody></table>
+<div class="pg-tbl"><table aria-label="Permissions"><thead><tr><th scope="col">Permission</th><th scope="col">Access</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Permission">Contents</td><td data-k="Access">Read</td><td data-k="Why">Read files and PR_REVIEW_GUIDE.md, read the file tree, read commit history, compare two commits, read releases in the probe</td></tr>
+<tr><td data-k="Permission">Issues</td><td data-k="Access">Read and write</td><td data-k="Why">Read the conversation on a pull request, post a conversation comment, open an issue for a P0 or P1 commit watch finding, see whether a commit watch issue was closed, close a commit watch issue once its finding is fixed, create the co-maintainer and cm-P0 / cm-P1 labels, acknowledge a review request on the pull request, edit the failure note left on a pull request, acknowledge a review request in a comment</td></tr>
+<tr><td data-k="Permission">Pull requests</td><td data-k="Access">Read and write</td><td data-k="Why">List pull requests, read a pull request, read the files a pull request changes, read earlier reviews, read review comment threads, post a review, reply in a review comment thread</td></tr>
+<tr><td data-k="Permission">Checks</td><td data-k="Access">Read and write</td><td data-k="Why">Create the review check run, update the review check run</td></tr>
+<tr><td data-k="Permission">Metadata</td><td data-k="Access">Read</td><td data-k="Why">Read the repository and its default branch, check a commenter has write access before acting on a comment</td></tr>
+</tbody></table></div>
 <!-- permissions:app:end -->
 
-<p>Metadata is required by every GitHub App. The review check run is created
+<p class="pg-text">Metadata is required by every GitHub App. The review check run is created
 through the App, never with a personal access token.</p>
-<p>No <code>administration</code>, no <code>actions</code>, and no <code>packages</code> access is requested.</p>
-<h2 id="events">Events</h2>
-<table>
-<thead>
-<tr>
-<th>Event</th>
-<th>Why it is subscribed</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>pull_request</code></td>
-<td>Open, synchronize, and close decide whether a review runs</td>
-</tr>
-<tr>
-<td><code>pull_request_review</code></td>
-<td>Tracks review state for the auto-review rules</td>
-</tr>
-<tr>
-<td><code>pull_request_review_comment</code></td>
-<td>Delivers a reply in an existing review comment thread</td>
-</tr>
-<tr>
-<td><code>issue_comment</code></td>
-<td>Delivers a reply in a pull request conversation, and a comment on a <a href="commit-watch-review.html">commit watch</a> issue</td>
-</tr>
-</tbody></table>
-<p><code>push</code> is <strong>not</strong> subscribed by default. Tick it under <strong>Subscribe to events</strong>
-in the App&#39;s settings to turn on <a href="commit-watch-review.html">commit watch</a> through
+<p class="pg-text">No <code>administration</code>, no <code>actions</code>, and no <code>packages</code> access is requested.</p></section>
+    <section class="pg-sec tight" aria-labelledby="events"><h2 class="pg-h3" id="events">Events</h2>
+<div class="pg-tbl"><table aria-label="Events"><thead><tr><th scope="col">Event</th><th scope="col">Why it is subscribed</th></tr></thead><tbody>
+<tr><td data-k="Event"><code>pull_request</code></td><td data-k="Why it is subscribed">Open, synchronize, and close decide whether a review runs</td></tr>
+<tr><td data-k="Event"><code>pull_request_review</code></td><td data-k="Why it is subscribed">Tracks review state for the auto-review rules</td></tr>
+<tr><td data-k="Event"><code>pull_request_review_comment</code></td><td data-k="Why it is subscribed">Delivers a reply in an existing review comment thread</td></tr>
+<tr><td data-k="Event"><code>issue_comment</code></td><td data-k="Why it is subscribed">Delivers a reply in a pull request conversation, and a comment on a <a class="pg-a" href="commit-watch-review.html">commit watch</a> issue</td></tr>
+</tbody></table></div>
+<p class="pg-text"><code>push</code> is <strong>not</strong> subscribed by default. Tick it under <strong>Subscribe to events</strong>
+in the App&#39;s settings to turn on <a class="pg-a" href="commit-watch-review.html">commit watch</a> through
 the App. That applies to every repository the App is installed on, and the App
 reviews pushes to each repository&#39;s default branch only.</p>
-<p><code>installation</code> and <code>installation_repositories</code> are handled too, but they are
+<p class="pg-text"><code>installation</code> and <code>installation_repositories</code> are handled too, but they are
 <strong>not</strong> in the subscription list: GitHub delivers both to every App without a
 subscription, which is why the webhook handler accepts them.</p>
-<p>A repository removed from the App&#39;s installation on GitHub stops being
+<p class="pg-text">A repository removed from the App&#39;s installation on GitHub stops being
 reviewed. When it is added back, or the App is uninstalled and installed again,
 it stays off: removing a repository usually means stopping its reviews and
 their cost, so it never comes back on without a word. The dashboard&#39;s
@@ -212,23 +159,23 @@ their cost, so it never comes back on without a word. The dashboard&#39;s
 a <strong>Resume reviews</strong> button. Resume turns reviews on again with the knowledge it
 had, so no init runs, and opens its Knowledge page with what changed since and
 the usual Sync. A repository you removed from the dashboard yourself gets no
-such notice. The return and the resume are both in the audit log.</p>
-<h2 id="diagrams-in-app-reviews">Diagrams in App reviews</h2>
-<p>An App review has no command line, so it reads the diagram settings saved for the
-repository: <code>co-maintainer set --repo=owner/repo --diagram-runtime=...</code>. With
+such notice. The return and the resume are both in the audit log.</p></section>
+    <section class="pg-sec tight" aria-labelledby="diagrams-in-app-reviews"><h2 class="pg-h3" id="diagrams-in-app-reviews">Diagrams in App reviews</h2>
+<p class="pg-text">An App review has no command line, so it reads the diagram settings saved for the
+repository: <code class="copy-val">co-maintainer set --repo=<wbr>owner/<wbr>repo --diagram-runtime=<wbr>...</code>. With
 <code>plantuml-server</code> the diagram source of a private repository is in a URL that
 readers&#39; browsers send to that server, see
-<a href="review.html#with-plantuml-server-the-diagram-source-leaves-your-machine">Diagrams</a>.
-See <a href="configuration.html#diagram-settings">Configuration</a> for the settings and for
-what happens to a bad stored value.</p>
-<h2 id="extensions-in-app-reviews">Extensions in App reviews</h2>
-<p>An App review runs the <a href="extensions.html">extensions</a> registered on this <code>serve</code>
+<a class="pg-a" href="review.html#with-plantuml-server-the-diagram-source-leaves-your-machine">Diagrams</a>.
+See <a class="pg-a" href="configuration.html#diagram-settings">Configuration</a> for the settings and for
+what happens to a bad stored value.</p></section>
+    <section class="pg-sec tight" aria-labelledby="extensions-in-app-reviews"><h2 class="pg-h3" id="extensions-in-app-reviews">Extensions in App reviews</h2>
+<p class="pg-text">An App review runs the <a class="pg-a" href="extensions.html">extensions</a> registered on this <code>serve</code>
 host, and the review body shows their results.</p>
-<ul>
+<ul class="dc-list">
 <li>A finding on a diff line is posted inline, headed
 <code>[P1 · blocking] · extension: NAME</code>. A finding off the diff goes in the summary
 list. At most 50 extension comments go inline and 50 findings are listed, then
-<code>- and N more, see the dashboard</code>. A title is cut at 200 characters in the list
+<q>- and N more, see the dashboard</q>. A title is cut at 200 characters in the list
 and a body at 4,000 characters inline.</li>
 <li>An <code>#### Extensions</code> section comes before Metadata, with each extension&#39;s
 Markdown in a <code>&lt;details&gt;</code> block. Metadata gains <code>- Extensions: [..]</code>,
@@ -244,89 +191,60 @@ review is never cut.</li>
 <li><code>serve</code> removes the extension run folders of jobs that are not running when it
 starts, and only folders co-maintainer made.</li>
 </ul>
-<p><code>CM_EXTENSIONS_DISABLED=1</code> on the host turns all of this off.</p>
-<h2 id="companions-in-app-reviews">Companions in App reviews</h2>
-<p>A review can read the pull requests of other repositories that belong to the
+<p class="pg-text"><code>CM_EXTENSIONS_DISABLED=1</code> on the host turns all of this off.</p></section>
+    <section class="pg-sec tight" aria-labelledby="companions-in-app-reviews"><h2 class="pg-h3" id="companions-in-app-reviews">Companions in App reviews</h2>
+<p class="pg-text">A review can read the pull requests of other repositories that belong to the
 same change, such as the docs or an editor extension, as context. List them
-with <code>co-maintainer set --repo=owner/app --companions=owner/docs,owner/vscode-ext</code>,
+with <code class="copy-val">co-maintainer set --repo=<wbr>owner/<wbr>app --companions=<wbr>owner/<wbr>docs,owner/<wbr>vscode-ext</code>,
 and link a pull request with a <code>Companion: owner/docs#112</code> line in its body. A
 listed repository without a line is matched by the same head branch name.</p>
-<p>The App must be installed on each companion repository. A companion no
+<p class="pg-text">The App must be installed on each companion repository. A companion no
 installation can read gives the warning <code>companion_unreachable</code> in the job log,
 and the review goes on without it. See
-<a href="companions.html#companion-pull-requests">Companion pull requests</a>.</p>
-<h2 id="manual-setup">Manual setup</h2>
-<p>If you would rather create the App by hand, use the same values:</p>
-<pre class="shell-block"><code><span class="sh-cli">co-maintainer</span> <span class="sh-cmd">set</span> <span class="sh-flag">--github-app-id=...</span> <span class="sh-flag">--github-app-private-key-path=./app.pem</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">set</span> <span class="sh-flag">--github-webhook-secret=...</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">set</span> <span class="sh-flag">--github-oauth-client-id=...</span> <span class="sh-flag">--github-oauth-client-secret=...</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">set</span> <span class="sh-flag">--github-oauth-allowed-user=your-github-login</span>
-</code></pre>
-<p>Set the webhook URL to <code>https://&lt;your-host&gt;/github/webhook</code> and subscribe to the
-four events above. <a href="configuration.html#co-maintainer-set">Configuration</a> lists every flag and the
+<a class="pg-a" href="companions.html#companion-pull-requests">Companion pull requests</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="manual-setup"><h2 class="pg-h3" id="manual-setup">Manual setup</h2>
+<p class="pg-text">If you would rather create the App by hand, use the same values:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--github-app-id=...</span> <span class="sh-flag">--github-app-private-key-path=./app.pem</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--github-webhook-secret=...</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--github-oauth-client-id=...</span> <span class="sh-flag">--github-oauth-client-secret=...</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--github-oauth-allowed-user=your-github-login</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">Set the webhook URL to <code>https://&lt;your-host&gt;/github/webhook</code> and subscribe to the
+four events above. <a class="pg-a" href="configuration.html#co-maintainer-set">Configuration</a> lists every flag and the
 three ways to supply the private key. OAuth is optional and only gates the
-dashboard sign-in. See <a href="serve.html#sign-in-to-the-dashboard"><code>serve</code>: Sign in</a>.</p>
-<h2 id="rotating-and-moving-the-key">Rotating and moving the key</h2>
-<p><code>--github-app-private-key-file</code> copies the key into <code>config.json</code>, so it keeps
+dashboard sign-in. See <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code>: Sign in</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="rotating-and-moving-the-key"><h2 class="pg-h3" id="rotating-and-moving-the-key">Rotating and moving the key</h2>
+<p class="pg-text"><code>--github-app-private-key-file</code> copies the key into <code>config.json</code>, so it keeps
 working if the file moves. <code>--github-app-private-key-path</code> stores only the path,
 so the secret never enters <code>config.json</code> and <code>serve</code> reads it at startup. If that
 file is missing, <code>serve</code> warns and continues. See
-<a href="configuration.html#app-private-key-inline-file-contents-or-path">Configuration: App private key</a>.</p>
-<p>If a new key is generated in GitHub, save it and run the <code>set</code> command again, or
+<a class="pg-a" href="configuration.html#app-private-key-inline-file-contents-or-path">Configuration: App private key</a>.</p>
+<p class="pg-text">If a new key is generated in GitHub, save it and run the <code>set</code> command again, or
 paste it into Settings. Credentials are read on every request, so the change
-applies without a restart.</p>
-<h2 id="troubleshooting">Troubleshooting</h2>
-<table>
-<thead>
-<tr>
-<th>Symptom</th>
-<th>Fix</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><strong>Create GitHub App</strong> is refused</td>
-<td>Set a public webhook address first</td>
-</tr>
-<tr>
-<td>App created but no review arrives</td>
-<td>Install the App on the repository, turn on auto-review in repo <strong>Settings</strong>, and confirm the webhook delivered</td>
-</tr>
-<tr>
-<td>Settings save returns <code>422</code></td>
-<td>The key or token is missing a scope GitHub requires</td>
-</tr>
-<tr>
-<td>Webhook works but no review is posted</td>
-<td>Check the Activity job log, then the AI key and models under <strong>Settings</strong></td>
-</tr>
-<tr>
-<td>A failed review blocks the merge</td>
-<td>The owner can comment <code>/co-maintainer skip-this-commit</code> on the pull request, see <a href="review-policy.html#skipping-a-failed-review">Skipping a failed review</a></td>
-</tr>
-<tr>
-<td>The server is down and its review blocks the merge</td>
-<td>Dismiss the App&#39;s review on GitHub, see <a href="review-policy.html#when-the-server-is-down">When the server is down</a></td>
-</tr>
-<tr>
-<td>A private repository is reviewed from the diff alone</td>
-<td>The review clones with the App&#39;s installation token. Check that the App is installed on the repository with <strong>Contents: Read</strong></td>
-</tr>
-</tbody></table>
-<p>Webhook reachability problems are shown on each repository&#39;s <strong>Overview</strong> tab.
-See <a href="dashboard.html#webhook-reachability">Dashboard: Webhook reachability</a>.</p>
-</article>
-        <footer class="doc-footer">
-          <a href="https://github.com/GroophyLifefor/co-maintainer/edit/main/docs/md/github-app.md" data-umami-event="click-github">Edit this page</a> on GitHub
-          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
-        </footer>
-      </main>
-      <nav class="toc" aria-label="On this page">
-      <p class="toc-title">On this page</p>
-      <ul><li><a href="#create-it-from-the-dashboard">Create it from the dashboard</a></li><li><a href="#install-it-on-repositories">Install it on repositories</a></li><li><a href="#permissions">Permissions</a></li><li><a href="#events">Events</a></li><li><a href="#diagrams-in-app-reviews">Diagrams in App reviews</a></li><li><a href="#extensions-in-app-reviews">Extensions in App reviews</a></li><li><a href="#companions-in-app-reviews">Companions in App reviews</a></li><li><a href="#manual-setup">Manual setup</a></li><li><a href="#rotating-and-moving-the-key">Rotating and moving the key</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+applies without a restart.</p></section>
+    <section class="pg-sec tight" aria-labelledby="troubleshooting"><h2 class="pg-h3" id="troubleshooting">Troubleshooting</h2>
+<div class="pg-tbl"><table aria-label="Troubleshooting"><thead><tr><th scope="col">Symptom</th><th scope="col">Fix</th></tr></thead><tbody>
+<tr><td data-k="Symptom"><strong>Create GitHub App</strong> is refused</td><td data-k="Fix">Set a public webhook address first</td></tr>
+<tr><td data-k="Symptom">App created but no review arrives</td><td data-k="Fix">Install the App on the repository, turn on auto-review in repo <strong>Settings</strong>, and confirm the webhook delivered</td></tr>
+<tr><td data-k="Symptom">Settings save returns 422</td><td data-k="Fix">The key or token is missing a scope GitHub requires</td></tr>
+<tr><td data-k="Symptom">Webhook works but no review is posted</td><td data-k="Fix">Check the Activity job log, then the AI key and models under <strong>Settings</strong></td></tr>
+<tr><td data-k="Symptom">A failed review blocks the merge</td><td data-k="Fix">The owner can comment <code>/co-maintainer skip-this-commit</code> on the pull request, see <a class="pg-a" href="review-policy.html#skipping-a-failed-review">Skipping a failed review</a></td></tr>
+<tr><td data-k="Symptom">The server is down and its review blocks the merge</td><td data-k="Fix">Dismiss the App&#39;s review on GitHub, see <a class="pg-a" href="review-policy.html#when-the-server-is-down">When the server is down</a></td></tr>
+<tr><td data-k="Symptom">A private repository is reviewed from the diff alone</td><td data-k="Fix">The review clones with the App&#39;s installation token. Check that the App is installed on the repository with <strong>Contents: Read</strong></td></tr>
+</tbody></table></div>
+<p class="pg-text">Webhook reachability problems are shown on each repository&#39;s <strong>Overview</strong> tab.
+See <a class="pg-a" href="dashboard.html#webhook-reachability">Dashboard: Webhook reachability</a>.</p></section>
     </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#create-it-from-the-dashboard">Create it from the dashboard</a></li><li><a href="#install-it-on-repositories">Install it on repositories</a></li><li><a href="#permissions">Permissions</a></li><li><a href="#events">Events</a></li><li><a href="#diagrams-in-app-reviews">Diagrams in App reviews</a></li><li><a href="#extensions-in-app-reviews">Extensions in App reviews</a></li><li><a href="#companions-in-app-reviews">Companions in App reviews</a></li><li><a href="#manual-setup">Manual setup</a></li><li><a href="#rotating-and-moving-the-key">Rotating and moving the key</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
   </div>
-  <script src="../assets/docs.js"></script>
-  <script src="../assets/mermaid.min.js"></script>
-  <script src="../assets/mermaid-init.js"></script>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
 </body>
 </html>
