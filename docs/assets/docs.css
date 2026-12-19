@@ -20,11 +20,11 @@ html{scroll-padding-top:var(--sp-16)}
 .dc-grp a:hover{color:var(--text);background:var(--hover)}
 .dc-grp a[aria-current="page"]{color:var(--text);background:var(--accent-soft);font-weight:500}
 
-/* code blocks: commands wrap at spaces, nothing scrolls sideways; Copy sits in the corner */
+/* code blocks: commands wrap at spaces, nothing scrolls sideways, Copy sits in the corner */
 .dc-code{position:relative;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
 .dc-code pre{margin:0;padding:var(--sp-4) var(--sp-12) var(--sp-4) var(--sp-4);white-space:pre-wrap;overflow-wrap:anywhere;font:400 var(--fs-small)/var(--lh-small) var(--font-code);color:var(--text)}
 .dc-code code{font:inherit}
-/* one command = one block; a wrapped command hangs under its first word */
+/* one command = one block, a wrapped command hangs under its first word */
 .dc-code .dc-ln{display:block;padding-left:var(--sp-4);text-indent:calc(-1 * var(--sp-4))}
 .dc-code .copy{position:absolute;top:var(--sp-2);right:var(--sp-2)}
 .dc-code .copy:hover{background:var(--hover)}
@@ -69,11 +69,11 @@ html{scroll-padding-top:var(--sp-16)}
 .dc-steps li>svg{transform:rotate(90deg)}
 }
 
-/* Murat, 18 Dec: no top padding above the docs layout; the sidebar, the page and the "On this page" list start right under the nav */
+/* Murat, 18 Dec: no top padding above the docs layout, the sidebar, the page and the "On this page" list start right under the nav */
 .dc .pg-top{padding-top:0}
 .dc .dc-side,.dc .pg-toc{margin-top:0}
 
-/* Murat, 18 Dec: a docs page does not scroll as a page. The nav and the docs sections stay put; the content and its
+/* Murat, 18 Dec: a docs page does not scroll as a page. The nav and the docs sections stay put, the content and its
    "On this page" list scroll together in one area (its scrollbar at the right edge), with no padding above it.
    "On this page" sticks to the top of that area. The sections list scrolls on its own only if taller than the window. */
 body.dc-app{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
@@ -98,7 +98,7 @@ body.dc-app .dc-scroll{padding-top:var(--sp-8);scroll-padding-top:var(--sp-8)}
 body.dc-app .dc .pg-toc{top:0}
 @media (min-width:900px){body.dc-app .dc-side{padding-top:var(--sp-8)}}
 @media (max-width:767px){body.dc-app .dc-scroll{padding-top:var(--sp-6);scroll-padding-top:var(--sp-6)}}
-/* Murat, 18 Dec: the docs sections column has no top padding; its search sits at the top and stays there while the
+/* Murat, 18 Dec: the docs sections column has no top padding, its search sits at the top and stays there while the
    list scrolls under it. Field: 32px, 12px sides, 14px value (Text field). */
 body.dc-app .dc-side{padding-top:0}
 .dc-search{position:sticky;top:0;z-index:1;display:grid;gap:var(--sp-2);background:var(--bg)}
@@ -111,7 +111,7 @@ body.dc-app .dc-side{padding-top:0}
 .dc-sbox kbd{flex:none;margin-left:auto}
 .dc-none{margin:0;padding:0 var(--sp-3);font:400 var(--fs-small)/var(--lh-small) var(--font-text);color:var(--text-3)}
 .dc-grp[hidden],.dc-grp li[hidden]{display:none}
-/* the sections column scrolls only up and down; the search field's ring sits inside its box so the column never shifts sideways */
+/* the sections column scrolls only up and down, the search field's ring sits inside its box so the column never shifts sideways */
 body.dc-app .dc-side{overflow-x:hidden}
 .dc-sbox:focus-within{outline-offset:-2px}
 /* the search field fits the 200px column: its input shrinks instead of keeping the browser's 20-character width */
@@ -119,8 +119,8 @@ body.dc-app .dc-side{overflow-x:hidden}
 .dc-sbox input{width:0}
 .dc-sbox kbd{font:500 var(--fs-caption)/var(--lh-caption) var(--font-text);padding:0 var(--sp-1);color:var(--text-3)}
 
-/* Murat, 18 Dec: the docs search sits in the nav, before GitHub; it finds docs pages by name and lists them under
-   the field. Field: 32px, 12px sides, 14px value (Text field); the shortcut uses the site's key style in the text font. */
+/* Murat, 18 Dec: the docs search sits in the nav, before GitHub, it finds docs pages by name and lists them under
+   the field. Field: 32px, 12px sides, 14px value (Text field), the shortcut uses the site's key style in the text font. */
 .nsearch{position:relative}
 .nsbox{display:flex;align-items:center;gap:var(--sp-2);width:200px;height:32px;padding:0 var(--sp-3);border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--surface);color:var(--text-3);cursor:text}
 .nsbox:focus-within{outline:2px solid var(--accent);outline-offset:2px}
@@ -139,12 +139,12 @@ body.dc-app .dc-side{overflow-x:hidden}
 /* the nav fits 1280px with the search: the search is 152px, and below 1440px GitHub shows as its icon only */
 .nsbox{width:152px}
 @media (max-width:1439px){.nsearch~.ghost .gh-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
-/* the docs nav holds only Docs and Enterprise Docs, and the search; the search gets its full width back */
+/* the docs nav holds only Docs and Enterprise Docs, and the search, the search gets its full width back */
 .nsbox{width:200px}
 
 /* Murat, 18 Dec: Enterprise Docs uses the Enterprise edition of the design system (data-edition="enterprise" on the
    page): 4px corners (--r-xs), no shadows, a 20% line on floating layers, the Layout page's navbar (56px, a 1px line
-   below, 24px page edge); the width is the same as the other docs page (max-width of .w) and the product page title (26/32, description 13/20 4px below). */
+   below, 24px page edge), the width is the same as the other docs page (max-width of .w) and the product page title (26/32, description 13/20 4px below). */
 [data-edition="enterprise"] header.nav{border-bottom-color:var(--line)}
 [data-edition="enterprise"] .nav .w{height:55px;padding-inline:var(--sp-6)}
 [data-edition="enterprise"] main.w{padding-inline:var(--sp-6)}
@@ -164,11 +164,11 @@ body.dc-app .nav .w{height:55px;padding-inline:var(--sp-6)}
 body.dc-app main.w{padding-inline:var(--sp-6)}
 @media (max-width:543px){body.dc-app .nav .w,body.dc-app main.w{padding-inline:var(--sp-4)}}
 /* Murat, 18 Dec: a section name in the docs list reads as a heading: 13/20 600 in --text, darker and heavier than its
-   links (13/20 400 --text-2); 4px above its first link, 24px between sections. No caps. */
+   links (13/20 400 --text-2), 4px above its first link, 24px between sections. No caps. */
 .dc-side-h{padding:0 var(--sp-3) var(--sp-1);font:600 var(--fs-small)/var(--lh-small) var(--font-text);color:var(--text)}
 @media (min-width:900px){.dc-side .dc-side-list,.dc-side.open .dc-side-list{gap:var(--sp-6)}}
 
-/* Murat, 18 Dec: docs search is a Ctrl K menu. The box in the nav is a button that opens it; the menu sits over a
+/* Murat, 18 Dec: docs search is a Ctrl K menu. The box in the nav is a button that opens it, the menu sits over a
    40% ink scrim, lists the sections of this page and the docs pages, and filters as you type. */
 button.nsbox{font:400 var(--fs-body)/var(--lh-body) var(--font-text);text-align:left;cursor:pointer;transition:background var(--fast) var(--ease)}
 button.nsbox:hover{background:var(--hover)}
@@ -193,7 +193,7 @@ button.nsbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 [data-edition="enterprise"] .cmdk,[data-edition="enterprise"] .cmdk-list a{border-radius:var(--r-xs)}
 [data-edition="enterprise"] .cmdk{box-shadow:none;border-color:color-mix(in srgb,var(--text) 20%,transparent)}
 @media (prefers-reduced-motion:reduce){button.nsbox{transition:none}}
-/* Murat, 18 Dec: no ring on the Ctrl K menu's field; the open menu is itself the focus, a blue line around its field adds nothing */
+/* Murat, 18 Dec: no ring on the Ctrl K menu's field, the open menu is itself the focus, a blue line around its field adds nothing */
 .cmdk-in:focus-within{outline:none}
 /* Murat, 18 Dec: the overview is the old page's Mermaid flowchart, rendered (assets/docs-mermaid.js) with token
    colors and fonts, on a surface card like the code blocks' neighbours */
@@ -210,11 +210,11 @@ body.dc-app .dc-side{padding-top:var(--sp-6)}
 /* the sections column's scrollbar starts where its first heading starts: the top space is a margin outside the
    scrolling box, not padding inside it */
 @media (min-width:900px){body.dc-app .dc-side{padding-top:0;margin-top:var(--sp-8)}}
-/* Murat, 18 Dec: the sections list shows its scrollbar only while the pointer is over it (or the keyboard is in it);
+/* Murat, 18 Dec: the sections list shows its scrollbar only while the pointer is over it (or the keyboard is in it),
    the bar keeps its space, so nothing shifts when it appears */
 body.dc-app .dc-side{scrollbar-color:transparent transparent}
 body.dc-app .dc-side:hover,body.dc-app .dc-side:focus-within{scrollbar-color:var(--line-2) transparent}
-/* Murat, 18 Dec: a fade at the bottom of the sections list says it scrolls; it goes away once the list is at its end */
+/* Murat, 18 Dec: a fade at the bottom of the sections list says it scrolls, it goes away once the list is at its end */
 @media (min-width:900px){
 body.dc-app .dc-side::after{content:"";display:block;position:sticky;bottom:0;height:var(--sp-12);margin-top:calc(-1 * var(--sp-12));background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none;transition:opacity var(--fast) var(--ease)}
 body.dc-app .dc-side.end::after{opacity:0}
@@ -256,7 +256,7 @@ body.dc-app .dc-side::after{z-index:1}
 .dc-mermaid .nodeLabel,.dc-mermaid .nodeLabel p,.dc-mermaid .edgeLabel p{color:var(--text)!important;line-height:var(--lh-small)!important}
 .dc-mermaid .edgeLabel,.dc-mermaid .edgeLabel p,.dc-mermaid .edgeLabel rect{background-color:var(--surface)!important;fill:var(--surface)!important}
 .dc-mermaid .cluster rect{fill:var(--surface)!important;stroke:var(--line-2)!important}
-/* a copyable value longer than a phone's line wraps after a slash, an equals sign or a bar; a flag in a code block moves to the next line whole */
+/* a copyable value longer than a phone's line wraps after a slash, an equals sign or a bar, a flag in a code block moves to the next line whole */
 .dc :not(pre)>code.copy-val{white-space:normal;overflow-wrap:anywhere}
 .dc-code .sh-flag{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-indent:0}
 .dc-mermaid .labelBkg{background-color:var(--surface)!important}
