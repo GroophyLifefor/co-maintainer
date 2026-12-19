@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.56] - 2026-12-19
+
+### Changed
+
+- **npm releases are published without a stored token.** Both publish workflows now use npm trusted publishing (GitHub OIDC), so an expired token can no longer stop a release from reaching npm.
+
 ## [0.7.55] - 2026-12-19
 
 This is the first npm release after 0.7.49 and carries the changes listed under 0.7.50 and 0.7.53 below.
