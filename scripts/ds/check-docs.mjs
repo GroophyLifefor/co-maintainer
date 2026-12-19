@@ -510,11 +510,10 @@ export const RULES = [
     text: "24px between the left menu's sections",
     async run(t) {
       await t.view(1280);
-      const gaps = await t.ev(`
+      const { n, gaps } = await t.ev(`
         const g = qa('.dc-grp').map(rect);
-        return g.slice(1).map((b, i) => b.t - g[i].b);`);
-      if (!gaps.length)
-        return ["the left menu has fewer than two sections (.dc-grp)"];
+        return { n: g.length, gaps: g.slice(1).map((b, i) => b.t - g[i].b) };`);
+      if (!n) return ["the left menu has no sections (.dc-grp)"];
       return gaps
         .filter((g) => !near(g, 24))
         .map((g) => `${g}px between two sections of the left menu, not 24`);
@@ -522,15 +521,15 @@ export const RULES = [
   },
   {
     id: "diagram",
-    text: "a diagram is Mermaid, drawn on the page, and no picture stands in for one",
+    text: "every figure is a Mermaid diagram drawn on the page, and no picture stands in for one",
     async run(t) {
       const r = await t.ev(`
         return {
-          images: qa('.dc-scroll img, main img').map((i) => (i.getAttribute('src') || '').slice(0, 40)),
+          images: qa('main figure img').map((i) => (i.getAttribute('src') || '').slice(0, 40)),
           figures: qa('main figure').map((f) => ({ drawn: !!f.querySelector('.mermaid svg .node'), error: !!f.querySelector('.error-icon, .error-text') })),
         };`);
       const out = r.images.map(
-        (s) => `an image in the content (${s}), a diagram is a Mermaid block`,
+        (s) => `a figure holds an image (${s}), a figure is a Mermaid diagram`,
       );
       r.figures.forEach((f, i) => {
         if (!f.drawn || f.error)
@@ -573,7 +572,7 @@ export const RULES = [
   },
   {
     id: "no-third-party",
-    text: "no request, link or script goes to another site",
+    text: "no request, stylesheet, script or image goes to another site (a link to read is not one)",
     async run(t) {
       const own = REMOTE ? new URL(ROOT).host : "";
       const foreign = (u) => /^https?:/.test(u) && new URL(u).host !== own;

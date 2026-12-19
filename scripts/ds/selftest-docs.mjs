@@ -25,7 +25,14 @@ const ENT = "enterprise";
 
 const made = [];
 process.on("exit", () => {
-  for (const d of made) rmSync(d, { recursive: true, force: true });
+  // each folder on its own, so one that cannot be removed does not leave the rest behind
+  for (const d of made) {
+    try {
+      rmSync(d, { recursive: true, force: true });
+    } catch {
+      /* a folder still in use */
+    }
+  }
 });
 const tmp = (tag) => {
   const d = mkdtempSync(join(tmpdir(), `docs-self-${tag}-`));
