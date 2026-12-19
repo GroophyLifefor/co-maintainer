@@ -56,6 +56,7 @@
     "ds:audit": "node scripts/ds/run_all.mjs --root=site-dist",
     "ds:selftest": "node scripts/ds/selftest.mjs",
     "ds:selftest:docs": "node scripts/ds/selftest-docs.mjs",
+    "ds:docs": "node scripts/ds/run_docs.mjs",
     "dev": "node --watch main.ts",
     "probe": "node main.ts probe",
     "init": "node main.ts init",

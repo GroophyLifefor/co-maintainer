@@ -1,399 +1,265 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Remote review · co-maintainer docs</title>
-  <meta name="description" content="Same local git diff as local review, but review guides come from the server. The team runs init / sync once on serve. Developers clone, set host and...">
-  <link rel="canonical" href="https://co-maintainer.com/docs/remote-review.html">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="co-maintainer">
-  <meta property="og:title" content="Remote review · co-maintainer docs">
-  <meta property="og:description" content="Same local git diff as local review, but review guides come from the server. The team runs init / sync once on serve. Developers clone, set host and...">
-  <meta property="og:url" content="https://co-maintainer.com/docs/remote-review.html">
-  <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Remote review · co-maintainer docs">
-  <meta name="twitter:description" content="Same local git diff as local review, but review guides come from the server. The team runs init / sync once on serve. Developers clone, set host and...">
-  <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Remote review","description":"Same local git diff as local review, but review guides come from the server. The team runs init / sync once on serve. Developers clone, set host and...","url":"https://co-maintainer.com/docs/remote-review.html","mainEntityOfPage":"https://co-maintainer.com/docs/remote-review.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
-  <link rel="stylesheet" href="../assets/site.css">
-  <link rel="icon" href="../assets/logo.png">
-  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
-  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote review · co-maintainer docs</title>
+<meta name="description" content="Same local git diff as local review, but review guides come from the server. The team runs init / sync once on serve. Developers clone, set host and...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/remote-review.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Remote review · co-maintainer docs">
+<meta property="og:description" content="Same local git diff as local review, but review guides come from the server. The team runs init / sync once on serve. Developers clone, set host and...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/remote-review.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Remote review · co-maintainer docs">
+<meta name="twitter:description" content="Same local git diff as local review, but review guides come from the server. The team runs init / sync once on serve. Developers clone, set host and...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Remote review","description":"Same local git diff as local review, but review guides come from the server. The team runs init / sync once on serve. Developers clone, set host and...","url":"https://docs.co-maintainer.com/docs/remote-review.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/remote-review.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
 </head>
-<body class="layout-doc">
-  <header class="site-header">
-    <div class="site-header-inner">
-      <a class="brand site-brand" href="../index.html"><img src="../assets/logo.png" alt="" width="32" height="32">co-maintainer</a>
-      <nav class="topnav" aria-label="Site">
-        <a class="toplink on" href="getting-started.html">Documentation</a>
-        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
-        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
-      </nav>
-      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html" aria-current="page">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
     </div>
-  </header>
-  <div class="layout-body">
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-scroll">
-        <div class="search">
-          <label class="search-label" for="doc-search">Search docs</label>
-          <input id="doc-search" type="search" class="search-input"
-            placeholder="Search docs" autocomplete="off" spellcheck="false"
-            aria-controls="search-results" aria-expanded="false">
-          <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Getting started</p>
-          <ul class="nav-list">
-          <li><a href="getting-started.html">Quickstart</a></li>
-          <li><a href="probe.html">Probe</a></li>
-          <li><a href="init.html">Init</a></li>
-          <li><a href="sync.html">Sync</a></li>
-          <li><a href="view.html">View guides</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Review</p>
-          <ul class="nav-list">
-          <li><a href="review.html">Review</a></li>
-          <li><a href="local-review.html">Local review</a></li>
-          <li><a href="remote-review.html" class="active">Remote review</a></li>
-          <li><a href="ci.html">CI</a></li>
-          <li><a href="review-policy.html">Review policy</a></li>
-          <li><a href="local-pr-review.html">PR review</a></li>
-          <li><a href="commit-watch-review.html">Commit watch review</a></li>
-          <li><a href="extensions.html">Extensions</a></li>
-          <li><a href="companions.html">Companions</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Self-hosted</p>
-          <ul class="nav-list">
-          <li><a href="serve.html">Serve</a></li>
-          <li><a href="dashboard.html">Dashboard</a></li>
-          <li><a href="github-app.html">GitHub App</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Cloud</p>
-          <ul class="nav-list">
-          <li><a href="cloud.html">Cloud</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Reference</p>
-          <ul class="nav-list">
-          <li><a href="commands.html">Commands</a></li>
-          <li><a href="configuration.html">Configuration</a></li>
-          <li><a href="providers.html">AI providers</a></li>
-          <li><a href="authentication.html">Authentication</a></li>
-          <li><a href="caching.html">Caching</a></li>
-          <li><a href="codegraph.html">Codegraph</a></li>
-          <li><a href="cost.html">Cost</a></li>
-          <li><a href="load-test.html">Load test</a></li>
-          <li><a href="troubleshooting.html">Troubleshooting</a></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
-    <div class="content-column">
-      <main class="doc-main">
-        <article class="markdown prose"><h1>Remote review</h1>
-<p>Same <strong>local git diff</strong> as <a href="local-review.html">local review</a>, but <strong>review guides
-come from the server</strong>. The team runs <a href="init.html"><code>init</code></a> / <a href="sync.html"><code>sync</code></a>
-once on <a href="serve.html"><code>serve</code></a>. Developers clone, set host and token, and run
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Remote review</h1>
+<p class="pg-lede">Same <strong>local git diff</strong> as <a class="pg-a" href="local-review.html">local review</a>, but <strong>review guides
+come from the server</strong>. The team runs <a class="pg-a" href="init.html"><code>init</code></a> / <a class="pg-a" href="sync.html"><code>sync</code></a>
+once on <a class="pg-a" href="serve.html"><code>serve</code></a>. Developers clone, set host and token, and run
 <code>review --remote</code> without maintaining their own guide cache.</p>
-<p>The model runs on the server as part of that path. Codegraph tools (when enabled)
-and <a href="review.html#searching-docs-and-configuration"><code>search-non-code</code></a> still run on
+</div>
+    <section class="pg-sec tight"><p class="pg-text">The model runs on the server as part of that path. Codegraph tools (when enabled)
+and <a class="pg-a" href="review.html#searching-docs-and-configuration"><code>search-non-code</code></a> still run on
 the laptop and return results through the tool bridge. A server older than
 0.7.10 ignores the search tool. Your own MCP servers can join as
-<a href="#your-own-mcp-servers-as-client-tools">client tools</a> when the server allows it.</p>
-<p>Overview: <a href="review.html"><code>review</code></a>. Requires <a href="serve.html"><code>serve</code></a> and the
-<a href="dashboard.html">dashboard</a>.</p>
-<h2 id="before-you-run">Before you run</h2>
-<table>
-<thead>
-<tr>
-<th>Check</th>
-<th>Why</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Server running <code>co-maintainer serve</code></td>
-<td>Hosts remote review API and shared repo context</td>
-</tr>
-<tr>
-<td>Repo added on the dashboard with <strong>init</strong> / <strong>sync</strong></td>
-<td>Guides live on the server for everyone</td>
-</tr>
-<tr>
-<td><strong>Settings → Remote review</strong> token (<code>cmr_…</code>)</td>
-<td>Bearer auth for the CLI</td>
-</tr>
-<tr>
-<td><code>co-maintainer set --remote-host=... --remote-token=...</code> on the laptop</td>
-<td>CLI knows where to connect (or pass <code>--remote-host=</code> / <code>--remote-token=</code> for one run)</td>
-</tr>
-<tr>
-<td>Git clone with the same diff you would use for local review</td>
-<td>Command is still <code>review --remote</code> with no PR number</td>
-</tr>
-</tbody></table>
-<p>You do <strong>not</strong> need a local <code>init</code> / <code>sync</code> for that repo if the server
+<a class="pg-a" href="#your-own-mcp-servers-as-client-tools">client tools</a> when the server allows it.</p>
+<p class="pg-text">Overview: <a class="pg-a" href="review.html"><code>review</code></a>. Requires <a class="pg-a" href="serve.html"><code>serve</code></a> and the
+<a class="pg-a" href="dashboard.html">dashboard</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="before-you-run"><h2 class="pg-h3" id="before-you-run">Before you run</h2>
+<div class="pg-tbl"><table aria-label="Before you run"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Check">Server running <code>co-maintainer serve</code></td><td data-k="Why">Hosts remote review API and shared repo context</td></tr>
+<tr><td data-k="Check">Repo added on the dashboard with <strong>init</strong> / <strong>sync</strong></td><td data-k="Why">Guides live on the server for everyone</td></tr>
+<tr><td data-k="Check"><strong>Settings <svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span> Remote review</strong> token (<code>cmr_…</code>)</td><td data-k="Why">Bearer auth for the CLI</td></tr>
+<tr><td data-k="Check"><code class="copy-val">co-maintainer set --remote-host=<wbr>... --remote-token=<wbr>...</code> on the laptop</td><td data-k="Why">CLI knows where to connect (or pass <code>--remote-host=</code> / <code>--remote-token=</code> for one run)</td></tr>
+<tr><td data-k="Check">Git clone with the same diff you would use for local review</td><td data-k="Why">Command is still <code>review --remote</code> with no PR number</td></tr>
+</tbody></table></div>
+<p class="pg-text">You do <strong>not</strong> need a local <code>init</code> / <code>sync</code> for that repo if the server
 already has it.</p>
-<p>PR review (<code>owner/repo</code> + number) <strong>cannot</strong> use <code>--remote</code>.</p>
-<h2 id="usage">Usage</h2>
-<pre class="shell-block"><code><span class="sh-cli">co-maintainer</span> <span class="sh-cmd">set</span> <span class="sh-flag">--remote-host=https://your-server</span> <span class="sh-flag">--remote-token=cmr_...</span>
-cd your/clone
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span> <span class="sh-flag">--json</span> <span class="sh-flag">--disable-codegraph</span>
-<span class="sh-comment"># One-off, without saving host and token to the config:</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span> <span class="sh-flag">--remote-host=https://your-server</span> <span class="sh-flag">--remote-token=cmr_...</span>
-<span class="sh-comment"># Or by environment, which keeps the token off the command line:</span>
-<span class="sh-arg">CM_REMOTE_HOST=https://your-server</span> <span class="sh-arg">CM_REMOTE_TOKEN=cmr_...</span> <span class="sh-arg">co-maintainer</span> <span class="sh-arg">review</span> <span class="sh-flag">--remote</span>
-</code></pre>
-<p>To run it on every pull request from a workflow, see <a href="ci.html">CI</a>.</p>
-<h2 id="parameters">Parameters</h2>
-<p>Same as <a href="local-review.html">local review</a> for diff and output flags:</p>
-<table>
-<thead>
-<tr>
-<th>Flag</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>--json</code></td>
-<td>JSON on stdout</td>
-</tr>
-<tr>
-<td><code>--disable-codegraph</code></td>
-<td>Skip local codegraph</td>
-</tr>
-<tr>
-<td><code>--allow-tool-install</code></td>
-<td>Allow codegraph install without a prompt</td>
-</tr>
-<tr>
-<td><code>--fresh</code></td>
-<td>No carry-over from a prior remote run</td>
-</tr>
-<tr>
-<td><code>--intent-file=PATH</code></td>
-<td>What the change is for, from a file or <code>-</code> for standard input. Context only, see <a href="#the-intent-file">The intent file</a>. Not with <code>--range</code></td>
-</tr>
-<tr>
-<td><code>--exclude=GLOB</code></td>
-<td>Leave files whose path matches out of the submission, so they never leave the machine, see <a href="local-review.html"><code>--exclude</code></a>. Repeat it for each glob</td>
-</tr>
-<tr>
-<td><code>--with=PATH[@BRANCH]</code></td>
-<td>Send another checkout&#39;s changes as context, up to 5, see <a href="companions.html#remote-review">Companions</a>. Not with <code>--range</code></td>
-</tr>
-<tr>
-<td><code>--to-branch=&lt;name&gt;</code></td>
-<td>Diff base branch</td>
-</tr>
-<tr>
-<td><code>--branch=&lt;name&gt;</code></td>
-<td>Branch when HEAD is detached</td>
-</tr>
-<tr>
-<td><code>--repo=owner/repo</code></td>
-<td>Override remote detection</td>
-</tr>
-<tr>
-<td><code>--remote-host=&lt;url&gt;</code></td>
-<td>Override the configured host for this run (needs <code>--remote</code>)</td>
-</tr>
-<tr>
-<td><code>--remote-token=&lt;token&gt;</code></td>
-<td>Override the configured token for this run (needs <code>--remote</code>)</td>
-</tr>
-<tr>
-<td><code>--remote-byok</code></td>
-<td>Send your own AI key with this review, see <a href="#your-own-ai-key">your own key</a></td>
-</tr>
-<tr>
-<td><code>--no-remote-byok</code></td>
-<td>Do not send it, even when <code>remote-byok-default</code> is on</td>
-</tr>
-<tr>
-<td><code>--include-extension-markdowns</code></td>
-<td>With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td>
-</tr>
-<tr>
-<td><code>--output=github</code></td>
-<td>Print GitHub annotations and write the job summary, see <a href="ci.html">CI</a>. Cannot be used with <code>--json</code></td>
-</tr>
-<tr>
-<td><code>--debug</code></td>
-<td>Verbose stderr</td>
-</tr>
-<tr>
-<td><code>--log-time</code></td>
-<td>Phase timings</td>
-</tr>
-</tbody></table>
-<p>The codegraph question, and the conditions under which co-maintainer skips it,
-are the same as <a href="local-review.html#codegraph">local review</a>.</p>
-<p>Not supported with <code>--remote</code>: <code>--sync-before-review</code> (run
-<a href="sync.html"><code>sync</code></a> on the server instead), and <code>--diagram-runtime</code>,
+<p class="pg-text">PR review (<code>owner/repo</code> + number) <strong>cannot</strong> use <code>--remote</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="usage"><h2 class="pg-h3" id="usage">Usage</h2>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--remote-host=https://your-server</span> <span class="sh-flag">--remote-token=cmr_...</span>
+</span><span class="dc-ln">cd your/clone
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span> <span class="sh-flag">--json</span> <span class="sh-flag">--disable-codegraph</span>
+</span><span class="dc-ln"><span class="sh-comment"># One-off, without saving host and token to the config:</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span> <span class="sh-flag">--remote-host=https://your-server</span> <span class="sh-flag">--remote-token=cmr_...</span>
+</span><span class="dc-ln"><span class="sh-comment"># Or by environment, which keeps the token off the command line:</span>
+</span><span class="dc-ln">CM_REMOTE_HOST=https://your-server CM_REMOTE_TOKEN=cmr_... co-maintainer review <span class="sh-flag">--remote</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">To run it on every pull request from a workflow, see <a class="pg-a" href="ci.html">CI</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="parameters"><h2 class="pg-h3" id="parameters">Parameters</h2>
+<p class="pg-text">Same as <a class="pg-a" href="local-review.html">local review</a> for diff and output flags:</p>
+<div class="pg-tbl"><table aria-label="Parameters"><thead><tr><th scope="col">Flag</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">JSON on stdout</td></tr>
+<tr><td data-k="Flag"><code>--disable-codegraph</code></td><td data-k="Meaning">Skip local codegraph</td></tr>
+<tr><td data-k="Flag"><code>--allow-tool-install</code></td><td data-k="Meaning">Allow codegraph install without a prompt</td></tr>
+<tr><td data-k="Flag"><code>--fresh</code></td><td data-k="Meaning">No carry-over from a prior remote run</td></tr>
+<tr><td data-k="Flag"><code>--intent-file=PATH</code></td><td data-k="Meaning">What the change is for, from a file or - for standard input. Context only, see <a class="pg-a" href="#the-intent-file">The intent file</a>. Not with <code>--range</code></td></tr>
+<tr><td data-k="Flag"><code>--exclude=GLOB</code></td><td data-k="Meaning">Leave files whose path matches out of the submission, so they never leave the machine, see <a class="pg-a" href="local-review.html"><code>--exclude</code></a>. Repeat it for each glob</td></tr>
+<tr><td data-k="Flag"><code>--with=PATH[@BRANCH]</code></td><td data-k="Meaning">Send another checkout&#39;s changes as context, up to 5, see <a class="pg-a" href="companions.html#remote-review">Companions</a>. Not with <code>--range</code></td></tr>
+<tr><td data-k="Flag"><code>--to-branch=&lt;name&gt;</code></td><td data-k="Meaning">Diff base branch</td></tr>
+<tr><td data-k="Flag"><code>--branch=&lt;name&gt;</code></td><td data-k="Meaning">Branch when HEAD is detached</td></tr>
+<tr><td data-k="Flag"><code>--repo=owner/repo</code></td><td data-k="Meaning">Override remote detection</td></tr>
+<tr><td data-k="Flag"><code>--remote-host=&lt;url&gt;</code></td><td data-k="Meaning">Override the configured host for this run (needs <code>--remote</code>)</td></tr>
+<tr><td data-k="Flag"><code>--remote-token=&lt;token&gt;</code></td><td data-k="Meaning">Override the configured token for this run (needs <code>--remote</code>)</td></tr>
+<tr><td data-k="Flag"><code>--remote-byok</code></td><td data-k="Meaning">Send your own AI key with this review, see <a class="pg-a" href="#your-own-ai-key">your own key</a></td></tr>
+<tr><td data-k="Flag"><code>--no-remote-byok</code></td><td data-k="Meaning">Do not send it, even when <code>remote-byok-default</code> is on</td></tr>
+<tr><td data-k="Flag"><code>--include-extension-markdowns</code></td><td data-k="Meaning">With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td></tr>
+<tr><td data-k="Flag"><code>--output=github</code></td><td data-k="Meaning">Print GitHub annotations and write the job summary, see <a class="pg-a" href="ci.html">CI</a>. Cannot be used with <code>--json</code></td></tr>
+<tr><td data-k="Flag"><code>--debug</code></td><td data-k="Meaning">Verbose stderr</td></tr>
+<tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Meaning">Phase timings</td></tr>
+</tbody></table></div>
+<p class="pg-text">The codegraph question, and the conditions under which co-maintainer skips it,
+are the same as <a class="pg-a" href="local-review.html#codegraph">local review</a>.</p>
+<p class="pg-text">Not supported with <code>--remote</code>: <code>--sync-before-review</code> (run
+<a class="pg-a" href="sync.html"><code>sync</code></a> on the server instead), and <code>--diagram-runtime</code>,
 <code>--plantuml-server</code> and <code>--plantuml-output-format</code>. Each is refused with exit
 code 2, because the server reviews with the diagram settings saved for the
-repository, see <a href="configuration.html#diagram-settings">Configuration</a>.</p>
-<p>The server reviews with its own provider, models and key, so <code>--ai</code>,
+repository, see <a class="pg-a" href="configuration.html#diagram-settings">Configuration</a>.</p>
+<p class="pg-text">The server reviews with its own provider, models and key, so <code>--ai</code>,
 <code>--token</code>, <code>--ai-key</code>, <code>--low-model</code>, <code>--high-model</code>, <code>--auth</code>, <code>--github-pat</code>
 and <code>--improve-matrix</code> are refused the same way, and so is any flag a remote
 review does not know, a typo included. <code>--debug</code> and <code>--log-time</code> print one
 stderr line per call to the server, with its status and time.</p>
-<p>The repository&#39;s exclude pattern applies to a remote review and a push review
+<p class="pg-text">The repository&#39;s exclude pattern applies to a remote review and a push review
 the same as to a pull request review: the matching files are left out and the
-prompt says so.</p>
-<h2 id="token-scope">Token scope</h2>
-<p>A remote token is not tied to one repository: any token can review, and read
+prompt says so.</p></section>
+    <section class="pg-sec tight" aria-labelledby="token-scope"><h2 class="pg-h3" id="token-scope">Token scope</h2>
+<p class="pg-text">A remote token is not tied to one repository: any token can review, and read
 the guides of, every active repository on the server. Hand a token only to
-people you trust with all of them, and revoke a leaked one from <strong>Settings →
-Remote review tokens</strong>.</p>
-<h2 id="reading-the-servers-guides">Reading the server&#39;s guides</h2>
-<p>The same token that authorizes a review also reads the guides the server holds,
+people you trust with all of them, and revoke a leaked one from <strong>Settings <svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span>
+Remote review tokens</strong>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="reading-the-servers-guides"><h2 class="pg-h3" id="reading-the-servers-guides">Reading the server&#39;s guides</h2>
+<p class="pg-text">The same token that authorizes a review also reads the guides the server holds,
 so you can inspect what your review will be judged against without downloading
 anything:</p>
-<pre class="shell-block"><code><span class="sh-cli">co-maintainer</span> <span class="sh-cmd">view</span> <span class="sh-arg">owner/repo</span> <span class="sh-flag">--remote</span>            <span class="sh-comment"># every guide, with headers</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">view</span> <span class="sh-arg">owner/repo</span> <span class="sh-arg">review-guide</span> <span class="sh-flag">--remote</span>   <span class="sh-comment"># one guide, raw</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">view</span> <span class="sh-arg">owner/repo</span> <span class="sh-flag">--list</span> <span class="sh-flag">--remote</span>     <span class="sh-comment"># file, size, build date</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">view</span> <span class="sh-arg">owner/repo</span> <span class="sh-flag">--sources</span> <span class="sh-flag">--remote</span>  <span class="sh-comment"># the instruction rules and their source lines</span>
-</code></pre>
-<p>The output is the same format as a local <code>co-maintainer view</code>, with the same
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo <span class="sh-flag">--remote</span>            <span class="sh-comment"># every guide, with headers</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo review-guide <span class="sh-flag">--remote</span>   <span class="sh-comment"># one guide, raw</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo <span class="sh-flag">--list</span> <span class="sh-flag">--remote</span>     <span class="sh-comment"># file, size, build date</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo <span class="sh-flag">--sources</span> <span class="sh-flag">--remote</span>  <span class="sh-comment"># the instruction rules and their source lines</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">The output is the same format as a local <code>co-maintainer view</code>, with the same
 <code>--list</code>, single-guide and header behavior. Only the source differs. <code>--path</code>
 is local-only and is refused with <code>--remote</code>, because the directory belongs to
 the machine you are on. A rejected token prints the same Settings hint
-<code>review --remote</code> prints.</p>
-<h2 id="your-own-ai-key">Your own AI key</h2>
-<p>By default the server&#39;s provider and key pay for a remote review. A server can
+<code>review --remote</code> prints.</p></section>
+    <section class="pg-sec tight" aria-labelledby="your-own-ai-key"><h2 class="pg-h3" id="your-own-ai-key">Your own AI key</h2>
+<p class="pg-text">By default the server&#39;s provider and key pay for a remote review. A server can
 also let you bring your own key (BYOK), so the review is billed to you and not to
 the server. The server still chooses the provider and the models, only the key is
-yours. See <a href="providers.html">AI providers</a>.</p>
-<h3 id="from-the-command-line">From the command line</h3>
-<pre class="shell-block"><code><span class="sh-cli">co-maintainer</span> <span class="sh-cmd">config</span> <span class="sh-arg">set</span> <span class="sh-arg">remote-byok</span> <span class="sh-arg">YOUR_KEY</span>          <span class="sh-comment"># save the key once</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span> <span class="sh-flag">--remote-byok</span>            <span class="sh-comment"># send it with this review</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">config</span> <span class="sh-arg">set</span> <span class="sh-arg">remote-byok-default</span> <span class="sh-arg">on</span>        <span class="sh-comment"># send it every time</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span> <span class="sh-flag">--no-remote-byok</span>         <span class="sh-comment"># but not this time</span>
-<span class="sh-arg">CM_REMOTE_BYOK=YOUR_KEY</span> <span class="sh-arg">co-maintainer</span> <span class="sh-arg">review</span> <span class="sh-flag">--remote</span> <span class="sh-flag">--remote-byok</span>
-</code></pre>
-<p><code>--remote-byok</code> only works with <code>--remote</code>. The key comes from <code>CM_REMOTE_BYOK</code>
+yours. See <a class="pg-a" href="providers.html">AI providers</a>.</p>
+<h3 class="dc-h3" id="from-the-command-line">From the command line</h3>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">config</span> set remote-byok YOUR_KEY          <span class="sh-comment"># save the key once</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span> <span class="sh-flag">--remote-byok</span>            <span class="sh-comment"># send it with this review</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">config</span> set remote-byok-default on        <span class="sh-comment"># send it every time</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span> <span class="sh-flag">--no-remote-byok</span>         <span class="sh-comment"># but not this time</span>
+</span><span class="dc-ln">CM_REMOTE_BYOK=YOUR_KEY co-maintainer review <span class="sh-flag">--remote</span> <span class="sh-flag">--remote-byok</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text"><code>--remote-byok</code> only works with <code>--remote</code>. The key comes from <code>CM_REMOTE_BYOK</code>
 first, then from the <code>remote-byok</code> config value. With <code>remote-byok-default on</code> the
 flag is not needed, and <code>--no-remote-byok</code> turns it off for one run. Before it
-sends anything, the CLI prints <code>Using your own key with the server&#39;s provider:</code>
+sends anything, the CLI prints <q>Using your own key with the server&#39;s provider:</q>
 followed by the provider&#39;s name.</p>
-<p>The CLI never falls back to the server&#39;s key when you asked for your own. Each of
+<p class="pg-text">The CLI never falls back to the server&#39;s key when you asked for your own. Each of
 these stops the run with exit code 2 before the diff is sent:</p>
-<table>
-<thead>
-<tr>
-<th>Message</th>
-<th>Why</th>
-<th>What to do</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>No BYOK key is set.</code></td>
-<td><code>--remote-byok</code> with no key anywhere</td>
-<td><code>co-maintainer config set remote-byok &lt;key&gt;</code>, or set <code>CM_REMOTE_BYOK</code></td>
-</tr>
-<tr>
-<td><code>This server (version X) does not support your own key.</code></td>
-<td>The server predates the feature and would ignore the key, so the CLI refuses to rely on it</td>
-<td>Upgrade the server, or run without <code>--remote-byok</code></td>
-</tr>
-<tr>
-<td><code>This server does not accept your own key.</code></td>
-<td>The server&#39;s policy is <code>off</code></td>
-<td>Run without <code>--remote-byok</code></td>
-</tr>
-<tr>
-<td><code>This server requires your own key.</code></td>
-<td>The server&#39;s policy is <code>require</code> and the run did not send one</td>
-<td><code>co-maintainer review --remote --remote-byok</code></td>
-</tr>
-</tbody></table>
-<p>If the host starts with <code>http://</code> and is not <code>localhost</code>, <code>127.0.0.1</code> or <code>::1</code>,
+<div class="pg-tbl"><table aria-label="Your own AI key"><thead><tr><th scope="col">Message</th><th scope="col">Why</th><th scope="col">What to do</th></tr></thead><tbody>
+<tr><td data-k="Message"><q>No BYOK key is set.</q></td><td data-k="Why"><code>--remote-byok</code> with no key anywhere</td><td data-k="What to do"><code class="copy-val">co-maintainer config set remote-byok &lt;key&gt;</code>, or set <code>CM_REMOTE_BYOK</code></td></tr>
+<tr><td data-k="Message"><q>This server (version X) does not support your own key.</q></td><td data-k="Why">The server predates the feature and would ignore the key, so the CLI refuses to rely on it</td><td data-k="What to do">Upgrade the server, or run without <code>--remote-byok</code></td></tr>
+<tr><td data-k="Message"><q>This server does not accept your own key.</q></td><td data-k="Why">The server&#39;s policy is <code>off</code></td><td data-k="What to do">Run without <code>--remote-byok</code></td></tr>
+<tr><td data-k="Message"><q>This server requires your own key.</q></td><td data-k="Why">The server&#39;s policy is <code>require</code> and the run did not send one</td><td data-k="What to do"><code class="copy-val">co-maintainer review --remote --remote-byok</code></td></tr>
+</tbody></table></div>
+<p class="pg-text">If the host starts with <code>http://</code> and is not <code>localhost</code>, 127.0.0.1 or <code>::1</code>,
 the CLI warns on stderr that anyone on the network path can read the key, then
 carries on. Use <code>https://</code>. Both stderr lines are
 left out with <code>--json</code>.</p>
-<h3 id="on-the-server">On the server</h3>
-<p>The policy is a server setting, <code>off</code>, <code>allow</code> or <code>require</code>:</p>
-<table>
-<thead>
-<tr>
-<th>Policy</th>
-<th>A review without a key</th>
-<th>A review with a key</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>off</code> (the default)</td>
-<td>Uses the server&#39;s key</td>
-<td>Refused with 403: <code>This server does not accept your own key.</code></td>
-</tr>
-<tr>
-<td><code>allow</code></td>
-<td>Uses the server&#39;s key</td>
-<td>Uses your key</td>
-</tr>
-<tr>
-<td><code>require</code></td>
-<td>Refused with 403: <code>This server requires your own key. Run with --remote-byok.</code></td>
-<td>Uses your key</td>
-</tr>
-</tbody></table>
-<p>Set it under <strong>Settings</strong>, <strong>Remote review</strong>, <strong>Client key policy (BYOK)</strong>, with
-<code>co-maintainer set --remote-byok-policy=allow</code>, or with the <code>CM_REMOTE_BYOK_POLICY</code>
+<h3 class="dc-h3" id="on-the-server">On the server</h3>
+<p class="pg-text">The policy is a server setting, <code>off</code>, <code>allow</code> or <code>require</code>:</p>
+<div class="pg-tbl"><table aria-label="Your own AI key"><thead><tr><th scope="col">Policy</th><th scope="col">A review without a key</th><th scope="col">A review with a key</th></tr></thead><tbody>
+<tr><td data-k="Policy"><code>off</code> (the default)</td><td data-k="A review without a key">Uses the server&#39;s key</td><td data-k="A review with a key">Refused with 403: <q>This server does not accept your own key.</q></td></tr>
+<tr><td data-k="Policy"><code>allow</code></td><td data-k="A review without a key">Uses the server&#39;s key</td><td data-k="A review with a key">Uses your key</td></tr>
+<tr><td data-k="Policy"><code>require</code></td><td data-k="A review without a key">Refused with 403: <code class="copy-val">This server requires your own key. Run with --remote-byok.</code></td><td data-k="A review with a key">Uses your key</td></tr>
+</tbody></table></div>
+<p class="pg-text">Set it under <strong>Settings</strong>, <strong>Remote review</strong>, <strong>Client key policy (BYOK)</strong>, with
+<code class="copy-val">co-maintainer set --remote-byok-policy=<wbr>allow</code>, or with the <code>CM_REMOTE_BYOK_POLICY</code>
 environment variable. The variable wins over the saved value, so a hosted server
 keeps its policy. The handshake tells the CLI which policy is in force and which
 provider the server uses. It never includes a key or a model.</p>
-<h3 id="what-happens-to-the-key">What happens to the key</h3>
-<ul>
+<h3 class="dc-h3" id="what-happens-to-the-key">What happens to the key</h3>
+<ul class="dc-list">
 <li>It is kept in the server&#39;s memory for that one review. It is removed when the
 review finishes, is canceled, or is replaced by a newer submit.</li>
 <li>It is never written to <code>app.db</code>, to the cache, to the config, or to a log or a
 job log. A test searches the raw database file and every log for a known key
 after a full review.</li>
 <li>If the server restarts while your review is waiting, the key is gone with it.
-The review ends with <code>Your key was not kept across a server restart. Submit the review again.</code> and the server&#39;s own key is never used instead.</li>
+The review ends with <q>Your key was not kept across a server restart. Submit the review again.</q> and the server&#39;s own key is never used instead.</li>
 <li>If the provider refuses the key, the error says so and names your key:
-<code>The AI provider rejected your own key.</code> Other provider failures are reported
+<q>The AI provider rejected your own key.</q> Other provider failures are reported
 as what they are.</li>
 </ul>
-<h3 id="cost">Cost</h3>
-<p>A review sent with a key is recorded as billed to the key&#39;s owner. The dashboard
+<h3 class="dc-h3" id="cost">Cost</h3>
+<p class="pg-text">A review sent with a key is recorded as billed to the key&#39;s owner. The dashboard
 keeps it out of the server&#39;s own spend. A total reads <code>$1.23 + $0.40 BYOK</code>, the
 server&#39;s cost first and what clients paid with their own keys after the plus
-sign. See <a href="cost.html">Cost</a>.</p>
-<h2 id="extensions">Extensions</h2>
-<p>A remote review runs the <a href="extensions.html">extensions</a> registered on <code>serve</code>, as
+sign. See <a class="pg-a" href="cost.html">Cost</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="extensions"><h2 class="pg-h3" id="extensions">Extensions</h2>
+<p class="pg-text">A remote review runs the <a class="pg-a" href="extensions.html">extensions</a> registered on <code>serve</code>, as
 review type <code>remote</code>, and the registrations on your own machine do not run. The
 extension has no working directory with your checkout, because the checkout is
-on your machine. Its findings, verdict and cost come back in the result.</p>
-<h2 id="mcp-servers">MCP servers</h2>
-<p>A remote review offers the model the tools of the
-<a href="review.html#mcp-servers">MCP servers</a> the server has for the repository, set on
-the <code>serve</code> host with <code>co-maintainer set --repo=owner/repo --mcp-config=...</code>.
+on your machine. Its findings, verdict and cost come back in the result.</p></section>
+    <section class="pg-sec tight" aria-labelledby="mcp-servers"><h2 class="pg-h3" id="mcp-servers">MCP servers</h2>
+<p class="pg-text">A remote review offers the model the tools of the
+<a class="pg-a" href="review.html#mcp-servers">MCP servers</a> the server has for the repository, set on
+the <code>serve</code> host with <code class="copy-val">co-maintainer set --repo=<wbr>owner/<wbr>repo --mcp-config=<wbr>...</code>.
 They run on the server, as its extensions do. Their results stay on the server:
 the copied-passage check runs there before the result comes back, and the
 <code>mcp_*</code> and <code>private_text_removed</code> warnings come back with it.</p>
-<h3 id="your-own-mcp-servers-as-client-tools">Your own MCP servers as client tools</h3>
-<p>The MCP servers in your own <code>config.json</code> for the repository can take part too,
+<h3 class="dc-h3" id="your-own-mcp-servers-as-client-tools">Your own MCP servers as client tools</h3>
+<p class="pg-text">The MCP servers in your own <code>config.json</code> for the repository can take part too,
 when the server allows it. Your CLI starts them, declares their tools to the
 server, and runs each call the server&#39;s model makes, on your machine.</p>
-<ul>
+<ul class="dc-list">
 <li><strong>The server decides.</strong> The policy is <code>remoteClientToolsPolicy</code>, <code>off</code> by
 default or <code>on</code>. Set it on the <code>serve</code> host with
-<code>co-maintainer set --remote-client-tools-policy=on</code>, or with the
+<code class="copy-val">co-maintainer set --remote-client-tools-policy=<wbr>on</code>, or with the
 <code>CM_REMOTE_CLIENT_TOOLS_POLICY</code> environment variable, which wins over the
-saved value, as the <a href="#on-the-server">BYOK policy</a> does.</li>
+saved value, as the <a class="pg-a" href="#on-the-server">BYOK policy</a> does.</li>
 <li><strong>The handshake says it.</strong> A server from 0.7.12 lists <code>client-tools</code> among its
 features and sends its policy. With <code>on</code>, the CLI starts your servers and the
 submit&#39;s <code>capabilities.tools</code> carries each tool&#39;s name, description and
@@ -413,23 +279,23 @@ starts with a letter and is not a name of the server&#39;s own tools
 <code>mcp-*</code>). Each declaration it leaves out gives a <code>client_tools_refused</code>
 warning that names it.</li>
 <li><strong>Results.</strong> Every result goes through the server&#39;s
-<a href="review.html#tool-limits">tool limits</a> like any other tool&#39;s, behind the line
+<a class="pg-a" href="review.html#tool-limits">tool limits</a> like any other tool&#39;s, behind the line
 that says it is data from outside the repository. The server takes at most
 40,000 characters of one result from the CLI. Every result is private: the
 prompt says so, and the server runs the copied-passage check on them before
 the result comes back.</li>
 <li><code>CM_MCP_DISABLED=1</code> on your machine starts none of your servers.</li>
-</ul>
-<h2 id="the-intent-file">The intent file</h2>
-<p><code>review --remote --intent-file=PATH</code> sends the text with the review. What it is
-and how the result records it is on <a href="review.html#intent">Review</a>. On a server the
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="the-intent-file"><h2 class="pg-h3" id="the-intent-file">The intent file</h2>
+<p class="pg-text"><code>review --remote --intent-file=PATH</code> sends the text with the review. What it is
+and how the result records it is on <a class="pg-a" href="review.html#intent">Review</a>. On a server the
 text comes from a client, so it is treated as untrusted.</p>
-<ul>
+<ul class="dc-list">
 <li><strong>The cap.</strong> The client checks the repository&#39;s <code>reviewSystemPromptMaxChars</code>
 from its own config (8000 by default) before it sends. The server applies its
 own cap to the trimmed text again. A longer text is refused with 400,
-<code>revision.description: must be at most N characters (got M)</code>, and the client
-says <code>--intent-file was refused by the server:</code> followed by that. A description
+<q>revision.description: must be at most N characters (got M)</q>, and the client
+says <code class="copy-val">--intent-file was refused by the server:</code> followed by that. A description
 over 200,000 characters is refused with <code>revision.description: too long</code>.</li>
 <li><strong>A refused submit changes nothing.</strong> The branch&#39;s running review and its
 carry-over stay as they were.</li>
@@ -444,49 +310,30 @@ result. The client sets <code>subject.intent</code> itself, so a server cannot c
 The characters U+2028 and U+2029 reach the prompt as a newline escape.</li>
 <li><strong>Push reviews</strong> (<code>--range</code>) take no intent, and the server ignores a
 description sent with one.</li>
-</ul>
-<h2 id="companions">Companions</h2>
-<p><code>review --remote --with=PATH[@BRANCH]</code> builds each companion&#39;s diff on your
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="companions"><h2 class="pg-h3" id="companions">Companions</h2>
+<p class="pg-text"><code>review --remote --with=PATH[@BRANCH]</code> builds each companion&#39;s diff on your
 machine and sends it with the review. A server that lists <code>companions</code> among
 its features reads them, takes at most 500,000 characters of their patches in
 total, and asks your machine to search a companion. An older server gets none,
 and the run warns <code>companions_unsupported</code>. See
-<a href="companions.html#remote-review">Companions</a>.</p>
-<h2 id="errors-from-the-server">Errors from the server</h2>
-<p>When the server refuses the handshake, the code tells the cases apart. Each of
+<a class="pg-a" href="companions.html#remote-review">Companions</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="errors-from-the-server"><h2 class="pg-h3" id="errors-from-the-server">Errors from the server</h2>
+<p class="pg-text">When the server refuses the handshake, the code tells the cases apart. Each of
 these exits with code 2 and writes no job.</p>
-<table>
-<thead>
-<tr>
-<th>Code</th>
-<th>Text</th>
-<th>Hint</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>not_initialized</code></td>
-<td><code>Review guides are missing for owner/repo on &lt;host&gt;.</code></td>
-<td><code>Run co-maintainer init owner/repo on the server at &lt;host&gt;.</code></td>
-</tr>
-<tr>
-<td><code>repo_unavailable</code></td>
-<td><code>The server at &lt;host&gt; does not have owner/repo available for review.</code></td>
-<td><code>Check the owner/repo name, or add the repository on that server first.</code></td>
-</tr>
-<tr>
-<td><code>remote_handshake_failed</code></td>
-<td>The server&#39;s own text, with control characters removed</td>
-<td></td>
-</tr>
-</tbody></table>
-<p><code>repo_unavailable</code> is the same answer for a repository the server does not know
+<div class="pg-tbl"><table aria-label="Errors from the server"><thead><tr><th scope="col">Code</th><th scope="col">Text</th><th scope="col">Hint</th></tr></thead><tbody>
+<tr><td data-k="Code"><code>not_initialized</code></td><td data-k="Text"><code class="copy-val">Review guides are missing for owner/<wbr>repo on &lt;host&gt;.</code></td><td data-k="Hint"><code class="copy-val">Run co-maintainer init owner/<wbr>repo on the server at &lt;host&gt;.</code></td></tr>
+<tr><td data-k="Code"><code>repo_unavailable</code></td><td data-k="Text"><code class="copy-val">The server at &lt;host&gt; does not have owner/<wbr>repo available for review.</code></td><td data-k="Hint"><code class="copy-val">Check the owner/<wbr>repo name, or add the repository on that server first.</code></td></tr>
+<tr><td data-k="Code"><code>remote_handshake_failed</code></td><td data-k="Text">The server&#39;s own text, with control characters removed</td><td data-k="Hint"></td></tr>
+</tbody></table></div>
+<p class="pg-text"><code>repo_unavailable</code> is the same answer for a repository the server does not know
 and one that is switched off. <code>remote_handshake_failed</code> stays for every other
 refusal, and for a refusal that carries no error code. <code>review --remote --range</code>
 gets <code>not_initialized</code> from the server&#39;s refusal of the push, with the same
 hint. Everything else about the two codes is on
-<a href="review.html#a-repository-without-guides">Review</a>.</p>
-<h2 id="limits">Limits</h2>
-<ul>
+<a class="pg-a" href="review.html#a-repository-without-guides">Review</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="limits"><h2 class="pg-h3" id="limits">Limits</h2>
+<ul class="dc-list">
 <li>Submit body size is capped (handshake <code>limits.maxBodyBytes</code>).</li>
 <li>Concurrent remote reviews per token and job queue limits in dashboard Settings.</li>
 <li>If sync stops longer than <code>remoteSyncTimeoutSeconds</code>, the server cancels the job.
@@ -494,29 +341,28 @@ While the CLI runs the server&#39;s tool calls it keeps sending a sync with no
 results, at the poll interval and at least three times per timeout, so a slow
 tool batch is not taken for a client that went away.</li>
 <li>The server plans a large diff, and a file it dropped is sent again in your next
-<code>review --remote</code>. See <a href="review.html#large-diffs">Large diffs</a>.</li>
-</ul>
-<h2 id="security">Security</h2>
-<ul>
+<code>review --remote</code>. See <a class="pg-a" href="review.html#large-diffs">Large diffs</a>.</li>
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="security"><h2 class="pg-h3" id="security">Security</h2>
+<ul class="dc-list">
 <li>Tokens are hashed at rest. Treat <code>cmr_…</code> like a password.</li>
 <li>A key you send travels with the request. Use an <code>https://</code> host, and see
-<a href="#what-happens-to-the-key">What happens to the key</a>.</li>
+<a class="pg-a" href="#what-happens-to-the-key">What happens to the key</a>.</li>
 <li>Deactivating or deleting a token cancels in-flight remote reviews for that token.</li>
 <li>Only your <strong>diff</strong> leaves the machine. The CLI shows a one-time notice per host.</li>
-</ul>
-</article>
-        <footer class="doc-footer">
-          <a href="https://github.com/GroophyLifefor/co-maintainer/edit/main/docs/md/remote-review.md" data-umami-event="click-github">Edit this page</a> on GitHub
-          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
-        </footer>
-      </main>
-      <nav class="toc" aria-label="On this page">
-      <p class="toc-title">On this page</p>
-      <ul><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#token-scope">Token scope</a></li><li><a href="#reading-the-servers-guides">Reading the server&#39;s guides</a></li><li><a href="#your-own-ai-key">Your own AI key</a></li><li><a href="#extensions">Extensions</a></li><li><a href="#mcp-servers">MCP servers</a></li><li><a href="#the-intent-file">The intent file</a></li><li><a href="#companions">Companions</a></li><li><a href="#errors-from-the-server">Errors from the server</a></li><li><a href="#limits">Limits</a></li><li><a href="#security">Security</a></li></ul></nav>
+</ul></section>
     </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#token-scope">Token scope</a></li><li><a href="#reading-the-servers-guides">Reading the server&#39;s guides</a></li><li><a href="#your-own-ai-key">Your own AI key</a></li><li><a href="#extensions">Extensions</a></li><li><a href="#mcp-servers">MCP servers</a></li><li><a href="#the-intent-file">The intent file</a></li><li><a href="#companions">Companions</a></li><li><a href="#errors-from-the-server">Errors from the server</a></li><li><a href="#limits">Limits</a></li><li><a href="#security">Security</a></li></ul></nav>
   </div>
-  <script src="../assets/docs.js"></script>
-  <script src="../assets/mermaid.min.js"></script>
-  <script src="../assets/mermaid-init.js"></script>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
 </body>
 </html>

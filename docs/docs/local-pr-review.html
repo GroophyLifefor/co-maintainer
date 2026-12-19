@@ -1,226 +1,154 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PR review · co-maintainer docs</title>
-  <meta name="description" content="Review an open GitHub pull request by number. The CLI uses gh to read the PR and runs the AI on your machine with your AI provider.">
-  <link rel="canonical" href="https://co-maintainer.com/docs/local-pr-review.html">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="co-maintainer">
-  <meta property="og:title" content="PR review · co-maintainer docs">
-  <meta property="og:description" content="Review an open GitHub pull request by number. The CLI uses gh to read the PR and runs the AI on your machine with your AI provider.">
-  <meta property="og:url" content="https://co-maintainer.com/docs/local-pr-review.html">
-  <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="PR review · co-maintainer docs">
-  <meta name="twitter:description" content="Review an open GitHub pull request by number. The CLI uses gh to read the PR and runs the AI on your machine with your AI provider.">
-  <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"PR review","description":"Review an open GitHub pull request by number. The CLI uses gh to read the PR and runs the AI on your machine with your AI provider.","url":"https://co-maintainer.com/docs/local-pr-review.html","mainEntityOfPage":"https://co-maintainer.com/docs/local-pr-review.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
-  <link rel="stylesheet" href="../assets/site.css">
-  <link rel="icon" href="../assets/logo.png">
-  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
-  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR review · co-maintainer docs</title>
+<meta name="description" content="Review an open GitHub pull request by number. The CLI uses gh to read the PR and runs the AI on your machine with your AI provider.">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/local-pr-review.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="PR review · co-maintainer docs">
+<meta property="og:description" content="Review an open GitHub pull request by number. The CLI uses gh to read the PR and runs the AI on your machine with your AI provider.">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/local-pr-review.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PR review · co-maintainer docs">
+<meta name="twitter:description" content="Review an open GitHub pull request by number. The CLI uses gh to read the PR and runs the AI on your machine with your AI provider.">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"PR review","description":"Review an open GitHub pull request by number. The CLI uses gh to read the PR and runs the AI on your machine with your AI provider.","url":"https://docs.co-maintainer.com/docs/local-pr-review.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/local-pr-review.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
 </head>
-<body class="layout-doc">
-  <header class="site-header">
-    <div class="site-header-inner">
-      <a class="brand site-brand" href="../index.html"><img src="../assets/logo.png" alt="" width="32" height="32">co-maintainer</a>
-      <nav class="topnav" aria-label="Site">
-        <a class="toplink on" href="getting-started.html">Documentation</a>
-        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
-        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
-      </nav>
-      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html" aria-current="page">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
     </div>
-  </header>
-  <div class="layout-body">
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-scroll">
-        <div class="search">
-          <label class="search-label" for="doc-search">Search docs</label>
-          <input id="doc-search" type="search" class="search-input"
-            placeholder="Search docs" autocomplete="off" spellcheck="false"
-            aria-controls="search-results" aria-expanded="false">
-          <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Getting started</p>
-          <ul class="nav-list">
-          <li><a href="getting-started.html">Quickstart</a></li>
-          <li><a href="probe.html">Probe</a></li>
-          <li><a href="init.html">Init</a></li>
-          <li><a href="sync.html">Sync</a></li>
-          <li><a href="view.html">View guides</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Review</p>
-          <ul class="nav-list">
-          <li><a href="review.html">Review</a></li>
-          <li><a href="local-review.html">Local review</a></li>
-          <li><a href="remote-review.html">Remote review</a></li>
-          <li><a href="ci.html">CI</a></li>
-          <li><a href="review-policy.html">Review policy</a></li>
-          <li><a href="local-pr-review.html" class="active">PR review</a></li>
-          <li><a href="commit-watch-review.html">Commit watch review</a></li>
-          <li><a href="extensions.html">Extensions</a></li>
-          <li><a href="companions.html">Companions</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Self-hosted</p>
-          <ul class="nav-list">
-          <li><a href="serve.html">Serve</a></li>
-          <li><a href="dashboard.html">Dashboard</a></li>
-          <li><a href="github-app.html">GitHub App</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Cloud</p>
-          <ul class="nav-list">
-          <li><a href="cloud.html">Cloud</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Reference</p>
-          <ul class="nav-list">
-          <li><a href="commands.html">Commands</a></li>
-          <li><a href="configuration.html">Configuration</a></li>
-          <li><a href="providers.html">AI providers</a></li>
-          <li><a href="authentication.html">Authentication</a></li>
-          <li><a href="caching.html">Caching</a></li>
-          <li><a href="codegraph.html">Codegraph</a></li>
-          <li><a href="cost.html">Cost</a></li>
-          <li><a href="load-test.html">Load test</a></li>
-          <li><a href="troubleshooting.html">Troubleshooting</a></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
-    <div class="content-column">
-      <main class="doc-main">
-        <article class="markdown prose"><h1>PR review</h1>
-<p>Review an <strong>open GitHub pull request</strong> by number. The CLI uses <strong><code>gh</code></strong> to read
-the PR and runs the AI <strong>on your machine</strong> with your <a href="providers.html">AI provider</a>.</p>
-<p>Overview: <a href="review.html"><code>review</code></a>. This is not the same as
-<a href="remote-review.html">remote review</a> (<code>--remote</code> is rejected when a PR number is
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">PR review</h1>
+<p class="pg-lede">Review an <strong>open GitHub pull request</strong> by number. The CLI uses <strong><code>gh</code></strong> to read
+the PR and runs the AI <strong>on your machine</strong> with your <a class="pg-a" href="providers.html">AI provider</a>.</p>
+</div>
+    <section class="pg-sec tight"><p class="pg-text">Overview: <a class="pg-a" href="review.html"><code>review</code></a>. This is not the same as
+<a class="pg-a" href="remote-review.html">remote review</a> (<code>--remote</code> is rejected when a PR number is
 present).</p>
-<p>Pushing straight to <code>main</code> without PRs: see
-<a href="commit-watch-review.html">commit watch review</a>.</p>
-<h2 id="before-you-run">Before you run</h2>
-<table>
-<thead>
-<tr>
-<th>Check</th>
-<th>Why</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><a href="init.html"><code>init</code></a> / <a href="sync.html"><code>sync</code></a> for <code>owner/repo</code></td>
-<td>Guides on disk for that repo</td>
-</tr>
-<tr>
-<td><code>gh auth login</code></td>
-<td>PR review supports <strong><code>--auth=gh</code> only</strong></td>
-</tr>
-<tr>
-<td>Read access to the PR</td>
-<td>Private repos need a logged-in <code>gh</code> user</td>
-</tr>
-</tbody></table>
-<h2 id="usage">Usage</h2>
-<pre class="shell-block"><code><span class="sh-cli">co-maintainer</span> <span class="sh-cmd">review</span> <span class="sh-arg">owner/repo</span> <span class="sh-arg">123</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">review</span> <span class="sh-arg">owner/repo</span> <span class="sh-arg">123</span> <span class="sh-flag">--json</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">review</span> <span class="sh-arg">owner/repo</span> <span class="sh-arg">123</span> <span class="sh-flag">--fresh</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">review</span> <span class="sh-arg">owner/repo</span> <span class="sh-arg">123</span> <span class="sh-flag">--disable-codegraph</span> <span class="sh-flag">--debug</span>
-</code></pre>
-<h2 id="parameters">Parameters</h2>
-<table>
-<thead>
-<tr>
-<th>Flag</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>owner/repo</code></td>
-<td>Repository (required positional)</td>
-</tr>
-<tr>
-<td><code>123</code></td>
-<td>Pull request number (required positional)</td>
-</tr>
-<tr>
-<td><code>--json</code></td>
-<td>One JSON document on stdout</td>
-</tr>
-<tr>
-<td><code>--fresh</code></td>
-<td>Ignore the stored run of this pull request and start over</td>
-</tr>
-<tr>
-<td><code>--disable-codegraph</code></td>
-<td>Skip codegraph tools (default is on for CLI)</td>
-</tr>
-<tr>
-<td><code>--allow-tool-install</code></td>
-<td>Install pinned codegraph without a prompt</td>
-</tr>
-<tr>
-<td><code>--improve-matrix=N</code></td>
-<td>Scales review depth (see CLI help)</td>
-</tr>
-<tr>
-<td><code>--intent-file=PATH</code></td>
-<td>What the change is for, from a file or <code>-</code> for standard input. Context only, read into the <code>PULL REQUEST</code> block, see <a href="review.html#intent">Intent</a></td>
-</tr>
-<tr>
-<td><code>--exclude=GLOB</code></td>
-<td>Leave files whose path matches out of the diff the model reads, see <a href="local-review.html"><code>--exclude</code></a>. Repeat it for each glob</td>
-</tr>
-<tr>
-<td><code>--with=PATH[@BRANCH]</code></td>
-<td>Read a local checkout&#39;s changes as context, up to 5. The repository&#39;s <code>companions</code> setting adds <a href="companions.html#companion-pull-requests">companion pull requests</a>, and <code>--with</code> wins for a repository given both ways</td>
-</tr>
-<tr>
-<td><code>--diagram-runtime</code>, <code>--plantuml-server</code>, <code>--plantuml-output-format</code></td>
-<td>The diagram language of the review, see <a href="review.html#diagrams">Diagrams</a></td>
-</tr>
-<tr>
-<td><code>--include-extension-markdowns</code></td>
-<td>With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td>
-</tr>
-<tr>
-<td><code>--debug</code></td>
-<td>Verbose logs on stderr</td>
-</tr>
-<tr>
-<td><code>--log-time</code></td>
-<td>Print timing per phase</td>
-</tr>
-</tbody></table>
-<p>Registered <a href="extensions.html">extensions</a> run in a PR review too, and their findings
+<p class="pg-text">Pushing straight to <code>main</code> without PRs: see
+<a class="pg-a" href="commit-watch-review.html">commit watch review</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="before-you-run"><h2 class="pg-h3" id="before-you-run">Before you run</h2>
+<div class="pg-tbl"><table aria-label="Before you run"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Check"><a class="pg-a" href="init.html"><code>init</code></a> / <a class="pg-a" href="sync.html"><code>sync</code></a> for <code>owner/repo</code></td><td data-k="Why">Guides on disk for that repo</td></tr>
+<tr><td data-k="Check"><code>gh auth login</code></td><td data-k="Why">PR review supports <strong><code>--auth=gh</code> only</strong></td></tr>
+<tr><td data-k="Check">Read access to the PR</td><td data-k="Why">Private repos need a logged-in <code>gh</code> user</td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="usage"><h2 class="pg-h3" id="usage">Usage</h2>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> owner/repo 123
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> owner/repo 123 <span class="sh-flag">--json</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> owner/repo 123 <span class="sh-flag">--fresh</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> owner/repo 123 <span class="sh-flag">--disable-codegraph</span> <span class="sh-flag">--debug</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
+    <section class="pg-sec tight" aria-labelledby="parameters"><h2 class="pg-h3" id="parameters">Parameters</h2>
+<div class="pg-tbl"><table aria-label="Parameters"><thead><tr><th scope="col">Flag</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>owner/repo</code></td><td data-k="Meaning">Repository (required positional)</td></tr>
+<tr><td data-k="Flag">123</td><td data-k="Meaning">Pull request number (required positional)</td></tr>
+<tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">One JSON document on stdout</td></tr>
+<tr><td data-k="Flag"><code>--fresh</code></td><td data-k="Meaning">Ignore the stored run of this pull request and start over</td></tr>
+<tr><td data-k="Flag"><code>--disable-codegraph</code></td><td data-k="Meaning">Skip codegraph tools (default is on for CLI)</td></tr>
+<tr><td data-k="Flag"><code>--allow-tool-install</code></td><td data-k="Meaning">Install pinned codegraph without a prompt</td></tr>
+<tr><td data-k="Flag"><code>--improve-matrix=N</code></td><td data-k="Meaning">Scales review depth (see CLI help)</td></tr>
+<tr><td data-k="Flag"><code>--intent-file=PATH</code></td><td data-k="Meaning">What the change is for, from a file or - for standard input. Context only, read into the <code>PULL REQUEST</code> block, see <a class="pg-a" href="review.html#intent">Intent</a></td></tr>
+<tr><td data-k="Flag"><code>--exclude=GLOB</code></td><td data-k="Meaning">Leave files whose path matches out of the diff the model reads, see <a class="pg-a" href="local-review.html"><code>--exclude</code></a>. Repeat it for each glob</td></tr>
+<tr><td data-k="Flag"><code>--with=PATH[@BRANCH]</code></td><td data-k="Meaning">Read a local checkout&#39;s changes as context, up to 5. The repository&#39;s <code>companions</code> setting adds <a class="pg-a" href="companions.html#companion-pull-requests">companion pull requests</a>, and <code>--with</code> wins for a repository given both ways</td></tr>
+<tr><td data-k="Flag"><code>--diagram-runtime</code>, <code>--plantuml-server</code>, <code>--plantuml-output-format</code></td><td data-k="Meaning">The diagram language of the review, see <a class="pg-a" href="review.html#diagrams">Diagrams</a></td></tr>
+<tr><td data-k="Flag"><code>--include-extension-markdowns</code></td><td data-k="Meaning">With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td></tr>
+<tr><td data-k="Flag"><code>--debug</code></td><td data-k="Meaning">Verbose logs on stderr</td></tr>
+<tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Meaning">Print timing per phase</td></tr>
+</tbody></table></div>
+<p class="pg-text">Registered <a class="pg-a" href="extensions.html">extensions</a> run in a PR review too, and their findings
 join the result. The extension makes its own checkout if it needs one.</p>
-<p><strong>Not supported for PR review:</strong> <code>--remote</code>, <code>--to-branch</code>, <code>--branch</code>,
+<p class="pg-text"><strong>Not supported for PR review:</strong> <code>--remote</code>, <code>--to-branch</code>, <code>--branch</code>,
 <code>--repo=</code>, <code>--sync-before-review</code>. Use
-<a href="local-review.html">local review</a> for working-tree changes or
-<a href="remote-review.html">remote review</a> for a local diff against shared server context.</p>
-<p>PR review indexes the checked-out repository with codegraph when it is already
+<a class="pg-a" href="local-review.html">local review</a> for working-tree changes or
+<a class="pg-a" href="remote-review.html">remote review</a> for a local diff against shared server context.</p>
+<p class="pg-text">PR review indexes the checked-out repository with codegraph when it is already
 installed, and installs the pinned version when you pass <code>--allow-tool-install</code>.
 It never prompts: a PR review runs unattended. The question and its rules are in
-<a href="local-review.html#codegraph">local review</a>, and <a href="codegraph.html">Codegraph</a> lists
+<a class="pg-a" href="local-review.html#codegraph">local review</a>, and <a class="pg-a" href="codegraph.html">Codegraph</a> lists
 the install table and the version-resolution order.</p>
-<p>Auth and models follow <a href="configuration.html"><code>configuration</code></a> and <code>co-maintainer set</code> like other commands. PR review reads GitHub through <code>gh</code>: a saved
+<p class="pg-text">Auth and models follow <a class="pg-a" href="configuration.html"><code>configuration</code></a> and <code>co-maintainer set</code> like other commands. PR review reads GitHub through <code>gh</code>: a saved
 <code>auth=pat</code> is left out and the review goes on with <code>gh</code>, and <code>--auth=pat</code> on
-the command line is refused.</p>
-<h2 id="carry-over">Carry-over</h2>
-<p>A PR review remembers its findings between runs. Each run is stored in the
-<a href="caching.html">cache</a>, keyed by repository and pull request number. The next run
+the command line is refused.</p></section>
+    <section class="pg-sec tight" aria-labelledby="carry-over"><h2 class="pg-h3" id="carry-over">Carry-over</h2>
+<p class="pg-text">A PR review remembers its findings between runs. Each run is stored in the
+<a class="pg-a" href="caching.html">cache</a>, keyed by repository and pull request number. The next run
 shows what the author fixed as <code>closed</code>, what is left as <code>open</code>, and only real
-new findings as <code>new</code>. This is the same carry-over <a href="local-review.html#carry-over">local review</a>
+new findings as <code>new</code>. This is the same carry-over <a class="pg-a" href="local-review.html#carry-over">local review</a>
 uses, and it shows in the terminal output, in <code>--json</code> and with <code>--output=github</code>.</p>
-<ul>
+<ul class="dc-list">
 <li><strong>Starts fresh</strong> with <code>--fresh</code>, when the guide was rebuilt after the last run,
 and when the pull request head does not contain the last reviewed head. That is
 a force-push, or a case where GitHub cannot compare the two. Starting fresh
@@ -235,27 +163,26 @@ also when the model reports nothing new.</li>
 saved, the review runs without carry-over and the output carries a
 <code>carry_over_unavailable</code> warning.</li>
 <li><strong><code>clear owner/repo --include-cache</code></strong> removes the stored runs, see
-<a href="caching.html#clearing">Caching</a>.</li>
+<a class="pg-a" href="caching.html#clearing">Caching</a>.</li>
 </ul>
-<p>A file the model did not receive because the diff was too large is sent again in
-the next run, see <a href="review.html#large-diffs">Large diffs</a>.</p>
-<p>In <code>--json</code>, <code>summary.open</code> and <code>summary.closed</code> count the findings, each
+<p class="pg-text">A file the model did not receive because the diff was too large is sent again in
+the next run, see <a class="pg-a" href="review.html#large-diffs">Large diffs</a>.</p>
+<p class="pg-text">In <code>--json</code>, <code>summary.open</code> and <code>summary.closed</code> count the findings, each
 <code>findings[].state</code> is <code>new</code>, <code>open</code> or <code>closed</code>, and <code>warnings</code> holds
-<code>carry_over_unavailable</code> and the <a href="review.html#where-the-result-says-it">large diff</a>
-warnings.</p>
-</article>
-        <footer class="doc-footer">
-          <a href="https://github.com/GroophyLifefor/co-maintainer/edit/main/docs/md/local-pr-review.md" data-umami-event="click-github">Edit this page</a> on GitHub
-          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
-        </footer>
-      </main>
-      <nav class="toc" aria-label="On this page">
-      <p class="toc-title">On this page</p>
-      <ul><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#carry-over">Carry-over</a></li></ul></nav>
+<code>carry_over_unavailable</code> and the <a class="pg-a" href="review.html#where-the-result-says-it">large diff</a>
+warnings.</p></section>
     </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#carry-over">Carry-over</a></li></ul></nav>
   </div>
-  <script src="../assets/docs.js"></script>
-  <script src="../assets/mermaid.min.js"></script>
-  <script src="../assets/mermaid-init.js"></script>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
 </body>
 </html>

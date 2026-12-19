@@ -263,7 +263,7 @@ export const RULES = [
   },
   {
     id: "nav-links",
-    text: "the navbar holds only Docs, Enterprise Docs and the search (no GitHub, no Get started)",
+    text: "the navbar holds only Docs, Enterprise Docs (once its page exists) and the search (no GitHub, no Get started)",
     async run(t) {
       const r = await t.ev(`
         const h = q('header');
@@ -275,9 +275,9 @@ export const RULES = [
           banned: qa('a, button', h).filter((e) => /github|get started/i.test(e.textContent + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('href') || ''))).map(label),
         };`);
       const out = [];
-      if (r.menu.join("|") !== "Docs|Enterprise Docs")
+      if (!["Docs", "Docs|Enterprise Docs"].includes(r.menu.join("|")))
         out.push(
-          `the navbar menu is "${r.menu.join(", ")}", it must be Docs, Enterprise Docs`,
+          `the navbar menu is "${r.menu.join(", ")}", it must be Docs, or Docs and Enterprise Docs`,
         );
       for (const e of r.extra)
         out.push(`the navbar has another control: "${e}"`);
@@ -580,7 +580,8 @@ export const RULES = [
         .filter((r) => foreign(r.url))
         .map((r) => `a ${r.type} request to ${r.url}`);
       const els = await t.ev(
-        `return qa('link[href], script[src], img[src], source[src], iframe[src], video[src]').map((e) => e.href || e.src || '').filter(Boolean);`,
+        `// a canonical or alternate link names an address, it loads nothing: only the links that fetch a file count
+        return qa('link[rel~="stylesheet"], link[rel~="icon"], link[rel~="preload"], link[rel~="modulepreload"], script[src], img[src], source[src], iframe[src], video[src]').map((e) => e.href || e.src || '').filter(Boolean);`,
       );
       for (const u of els)
         if (foreign(u) && !out.some((o) => o.endsWith(u)))
@@ -693,6 +694,10 @@ if (process.argv.includes("--list")) {
   process.exit(0);
 }
 
+/** A page that only sends the visitor elsewhere (`<meta http-equiv="refresh">`) is not a docs page: it has no navbar. */
+const isRedirect = (file) =>
+  /<meta[^>]+http-equiv="refresh"/i.test(fs.readFileSync(file, "utf8"));
+
 /** The docs pages: every .html under a folder (not assets/, fonts/), or the paths given for a running server. */
 function pageList() {
   if (REMOTE) return extraArgs;
@@ -704,7 +709,8 @@ function pageList() {
       if (/^(\.|node_modules$|assets$|fonts$)/.test(e.name)) continue;
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".html")) out.push(path.relative(ROOT, p));
+      else if (e.name.endsWith(".html") && !isRedirect(p))
+        out.push(path.relative(ROOT, p));
     }
   };
   walk(ROOT);

@@ -1,113 +1,104 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dashboard · co-maintainer docs</title>
-  <meta name="description" content="Web UI started by serve. Use it to finish setup, add repositories, run init / sync, tune auto-review, watch jobs, and manage remote review tokens....">
-  <link rel="canonical" href="https://co-maintainer.com/docs/dashboard.html">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="co-maintainer">
-  <meta property="og:title" content="Dashboard · co-maintainer docs">
-  <meta property="og:description" content="Web UI started by serve. Use it to finish setup, add repositories, run init / sync, tune auto-review, watch jobs, and manage remote review tokens....">
-  <meta property="og:url" content="https://co-maintainer.com/docs/dashboard.html">
-  <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Dashboard · co-maintainer docs">
-  <meta name="twitter:description" content="Web UI started by serve. Use it to finish setup, add repositories, run init / sync, tune auto-review, watch jobs, and manage remote review tokens....">
-  <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Dashboard","description":"Web UI started by serve. Use it to finish setup, add repositories, run init / sync, tune auto-review, watch jobs, and manage remote review tokens....","url":"https://co-maintainer.com/docs/dashboard.html","mainEntityOfPage":"https://co-maintainer.com/docs/dashboard.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
-  <link rel="stylesheet" href="../assets/site.css">
-  <link rel="icon" href="../assets/logo.png">
-  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
-  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · co-maintainer docs</title>
+<meta name="description" content="Web UI started by serve. Use it to finish setup, add repositories, run init / sync, tune auto-review, watch jobs, and manage remote review tokens....">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/dashboard.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Dashboard · co-maintainer docs">
+<meta property="og:description" content="Web UI started by serve. Use it to finish setup, add repositories, run init / sync, tune auto-review, watch jobs, and manage remote review tokens....">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/dashboard.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dashboard · co-maintainer docs">
+<meta name="twitter:description" content="Web UI started by serve. Use it to finish setup, add repositories, run init / sync, tune auto-review, watch jobs, and manage remote review tokens....">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Dashboard","description":"Web UI started by serve. Use it to finish setup, add repositories, run init / sync, tune auto-review, watch jobs, and manage remote review tokens....","url":"https://docs.co-maintainer.com/docs/dashboard.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/dashboard.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
 </head>
-<body class="layout-doc">
-  <header class="site-header">
-    <div class="site-header-inner">
-      <a class="brand site-brand" href="../index.html"><img src="../assets/logo.png" alt="" width="32" height="32">co-maintainer</a>
-      <nav class="topnav" aria-label="Site">
-        <a class="toplink on" href="getting-started.html">Documentation</a>
-        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
-        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
-      </nav>
-      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html" aria-current="page">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
     </div>
-  </header>
-  <div class="layout-body">
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-scroll">
-        <div class="search">
-          <label class="search-label" for="doc-search">Search docs</label>
-          <input id="doc-search" type="search" class="search-input"
-            placeholder="Search docs" autocomplete="off" spellcheck="false"
-            aria-controls="search-results" aria-expanded="false">
-          <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Getting started</p>
-          <ul class="nav-list">
-          <li><a href="getting-started.html">Quickstart</a></li>
-          <li><a href="probe.html">Probe</a></li>
-          <li><a href="init.html">Init</a></li>
-          <li><a href="sync.html">Sync</a></li>
-          <li><a href="view.html">View guides</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Review</p>
-          <ul class="nav-list">
-          <li><a href="review.html">Review</a></li>
-          <li><a href="local-review.html">Local review</a></li>
-          <li><a href="remote-review.html">Remote review</a></li>
-          <li><a href="ci.html">CI</a></li>
-          <li><a href="review-policy.html">Review policy</a></li>
-          <li><a href="local-pr-review.html">PR review</a></li>
-          <li><a href="commit-watch-review.html">Commit watch review</a></li>
-          <li><a href="extensions.html">Extensions</a></li>
-          <li><a href="companions.html">Companions</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Self-hosted</p>
-          <ul class="nav-list">
-          <li><a href="serve.html">Serve</a></li>
-          <li><a href="dashboard.html" class="active">Dashboard</a></li>
-          <li><a href="github-app.html">GitHub App</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Cloud</p>
-          <ul class="nav-list">
-          <li><a href="cloud.html">Cloud</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Reference</p>
-          <ul class="nav-list">
-          <li><a href="commands.html">Commands</a></li>
-          <li><a href="configuration.html">Configuration</a></li>
-          <li><a href="providers.html">AI providers</a></li>
-          <li><a href="authentication.html">Authentication</a></li>
-          <li><a href="caching.html">Caching</a></li>
-          <li><a href="codegraph.html">Codegraph</a></li>
-          <li><a href="cost.html">Cost</a></li>
-          <li><a href="load-test.html">Load test</a></li>
-          <li><a href="troubleshooting.html">Troubleshooting</a></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
-    <div class="content-column">
-      <main class="doc-main">
-        <article class="markdown prose"><h1>Dashboard</h1>
-<p>Web UI started by <a href="serve.html"><code>serve</code></a>. Use it to finish setup, add repositories,
-run <a href="init.html"><code>init</code></a> / <a href="sync.html"><code>sync</code></a>, tune auto-review, watch jobs, and
-manage <a href="remote-review.html">remote review</a> tokens. Webhooks and the job worker run
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Dashboard</h1>
+<p class="pg-lede">Web UI started by <a class="pg-a" href="serve.html"><code>serve</code></a>. Use it to finish setup, add repositories,
+run <a class="pg-a" href="init.html"><code>init</code></a> / <a class="pg-a" href="sync.html"><code>sync</code></a>, tune auto-review, watch jobs, and
+manage <a class="pg-a" href="remote-review.html">remote review</a> tokens. Webhooks and the job worker run
 in the same process as the UI.</p>
-<h2 id="what-it-is-for">What it is for</h2>
-<figure class="mermaid-figure">
-<div class="mermaid-viewport"><div class="mermaid">flowchart TD
+</div>
+    <section class="pg-sec tight" aria-labelledby="what-it-is-for"><h2 class="pg-h3" id="what-it-is-for">What it is for</h2>
+<figure class="dc-mermaid" aria-label="Diagram: What it is for"><div class="mermaid">flowchart TD
   login[Sign in] --> setup["Get started (/setup)"]
   setup --> add[/repos/new/]
   add --> init[Init job on Activity]
@@ -115,444 +106,238 @@ in the same process as the UI.</p>
   ready --> auto[Repo settings: auto-review]
   ready --> pr[Pull requests: manual review]
   ready --> tok[Settings: remote tokens]
-  tok --> remote[Developers: review --remote]</div></div>
-</figure>
-
-
-
-<table>
-<thead>
-<tr>
-<th>Goal</th>
-<th>Where to go</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>First-time server setup</td>
-<td><strong>Get started</strong> on home or <code>/setup</code>, then <strong>Settings</strong></td>
-</tr>
-<tr>
-<td>Onboard a repo</td>
-<td><strong>Add repository</strong>, wait on <strong>Activity</strong></td>
-</tr>
-<tr>
-<td>Refresh guides after <code>main</code> moves</td>
-<td>Repo <strong>Overview</strong> or <strong>Settings</strong> (Sync), or a cron schedule in repo <strong>Settings</strong> (<a href="sync.html#scheduled-sync">Scheduled sync</a>)</td>
-</tr>
-<tr>
-<td>Team laptops without local init</td>
-<td><strong>Settings</strong> remote tokens, repo <strong>Remote</strong> tab</td>
-</tr>
-<tr>
-<td>Debug a failed job</td>
-<td>The open failures count beside <strong>Activity</strong>, then the job page</td>
-</tr>
-<tr>
-<td>Find every finding of a kind</td>
-<td><strong>Findings</strong> in the left menu, or a repository&#39;s <strong>Findings</strong> tab</td>
-</tr>
-<tr>
-<td>See who changed what</td>
-<td><strong>Settings</strong>, <strong>Audit log</strong></td>
-</tr>
-</tbody></table>
-<h2 id="before-you-open">Before you open</h2>
-<table>
-<thead>
-<tr>
-<th>Check</th>
-<th>Why</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><a href="serve.html"><code>serve</code></a> is running</td>
-<td>Dashboard is not a separate install</td>
-</tr>
-<tr>
-<td>Dashboard URL from startup log</td>
-<td>Default <code>http://localhost:&lt;port&gt;/</code></td>
-</tr>
-<tr>
-<td>Password or GitHub sign-in</td>
-<td>See <a href="#sign-in">Sign in</a> and <a href="serve.html#sign-in-to-the-dashboard"><code>serve</code>: Sign in</a></td>
-</tr>
-<tr>
-<td>Browser on a host that can reach the server</td>
-<td>Same network or VPN as production</td>
-</tr>
-<tr>
-<td>A webhook URL GitHub can reach</td>
-<td>The repo <strong>Overview</strong> warns when it cannot</td>
-</tr>
-</tbody></table>
-<p><code>/dashboard</code> redirects to <code>/</code>.</p>
-<h2 id="webhook-reachability">Webhook reachability</h2>
-<p>A fresh <code>serve</code> defaults to <code>http://localhost:&lt;port&gt;/github/webhook</code>, which
+  tok --> remote[Developers: review --remote]</div></figure>
+<div class="pg-tbl"><table aria-label="What it is for"><thead><tr><th scope="col">Goal</th><th scope="col">Where to go</th></tr></thead><tbody>
+<tr><td data-k="Goal">First-time server setup</td><td data-k="Where to go"><strong>Get started</strong> on home or <code>/setup</code>, then <strong>Settings</strong></td></tr>
+<tr><td data-k="Goal">Onboard a repo</td><td data-k="Where to go"><strong>Add repository</strong>, wait on <strong>Activity</strong></td></tr>
+<tr><td data-k="Goal">Refresh guides after <code>main</code> moves</td><td data-k="Where to go">Repo <strong>Overview</strong> or <strong>Settings</strong> (Sync), or a cron schedule in repo <strong>Settings</strong> (<a class="pg-a" href="sync.html#scheduled-sync">Scheduled sync</a>)</td></tr>
+<tr><td data-k="Goal">Team laptops without local init</td><td data-k="Where to go"><strong>Settings</strong> remote tokens, repo <strong>Remote</strong> tab</td></tr>
+<tr><td data-k="Goal">Debug a failed job</td><td data-k="Where to go">The open failures count beside <strong>Activity</strong>, then the job page</td></tr>
+<tr><td data-k="Goal">Find every finding of a kind</td><td data-k="Where to go"><strong>Findings</strong> in the left menu, or a repository&#39;s <strong>Findings</strong> tab</td></tr>
+<tr><td data-k="Goal">See who changed what</td><td data-k="Where to go"><strong>Settings</strong>, <strong>Audit log</strong></td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="before-you-open"><h2 class="pg-h3" id="before-you-open">Before you open</h2>
+<div class="pg-tbl"><table aria-label="Before you open"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Check"><a class="pg-a" href="serve.html"><code>serve</code></a> is running</td><td data-k="Why">Dashboard is not a separate install</td></tr>
+<tr><td data-k="Check">Dashboard URL from startup log</td><td data-k="Why">Default <code>http://localhost:&lt;port&gt;/</code></td></tr>
+<tr><td data-k="Check">Password or GitHub sign-in</td><td data-k="Why">See <a class="pg-a" href="#sign-in">Sign in</a> and <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code>: Sign in</a></td></tr>
+<tr><td data-k="Check">Browser on a host that can reach the server</td><td data-k="Why">Same network or VPN as production</td></tr>
+<tr><td data-k="Check">A webhook URL GitHub can reach</td><td data-k="Why">The repo <strong>Overview</strong> warns when it cannot</td></tr>
+</tbody></table></div>
+<p class="pg-text"><code>/dashboard</code> redirects to <code>/</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="webhook-reachability"><h2 class="pg-h3" id="webhook-reachability">Webhook reachability</h2>
+<p class="pg-text">A fresh <code>serve</code> defaults to <code class="copy-val">http:/<wbr>/<wbr>localhost:&lt;port&gt;/<wbr>github/<wbr>webhook</code>, which
 GitHub cannot route to, so automatic reviews silently never arrive. Every repo
 <strong>Overview</strong> states this: a bad-address notice when the configured webhook URL
-host is loopback, <code>0.0.0.0</code>, or a private range, and a &quot;No webhook delivery
+host is loopback, 0.0.0.0, or a private range, and a &quot;No webhook delivery
 yet&quot; notice when nothing has been received. Both name the current URL and link
 to <strong>Settings</strong>.</p>
-<p>Once a delivery has arrived, the page shows <strong>Last webhook delivery</strong> instead.
+<p class="pg-text">Once a delivery has arrived, the page shows <strong>Last webhook delivery</strong> instead.
 The check only inspects the host. A single-label internal name and any public
-host pass, and <code>serve</code> and <code>set</code> still accept every URL they did before.</p>
-<h2 id="adding-a-repository">Adding a repository</h2>
-<p><strong>Add repository</strong> runs the same read-only probe the CLI runs, server side,
+host pass, and <code>serve</code> and <code>set</code> still accept every URL they did before.</p></section>
+    <section class="pg-sec tight" aria-labelledby="adding-a-repository"><h2 class="pg-h3" id="adding-a-repository">Adding a repository</h2>
+<p class="pg-text"><strong>Add repository</strong> runs the same read-only probe the CLI runs, server side,
 then shows the recommended <code>init</code> command with its time, GitHub calls and
 cost, a faster option when the run would take more than 30 minutes, and what
 one pull request review costs. The numbers are the ones the CLI prints.
 Nothing is written until <strong>Add and start init</strong> is
 pressed, and that confirmation stores the plan&#39;s flags, limits and sources for
 the repo before the init job is queued, so the run matches what was approved.</p>
-<p>The estimate says whether it used this repository&#39;s recorded jobs or typical
+<p class="pg-text">The estimate says whether it used this repository&#39;s recorded jobs or typical
 job sizes measured on a sample repository, and whether it priced dollars from OpenRouter. See
-<a href="probe.html"><code>probe</code></a> for how the recommendation is derived.</p>
-<p>The same step asks who gets a review. It lists the <a href="review-policy.html">review policy</a>
+<a class="pg-a" href="probe.html"><code>probe</code></a> for how the recommendation is derived.</p>
+<p class="pg-text">The same step asks who gets a review. It lists the <a class="pg-a" href="review-policy.html">review policy</a>
 templates with a sentence each. The server default is selected and you decide.
-Leaving it on the server default keeps the repository following it.</p>
-<h2 id="sign-in">Sign in</h2>
-<p>Open <code>http://&lt;host&gt;:&lt;port&gt;/</code>.</p>
-<ul>
+Leaving it on the server default keeps the repository following it.</p></section>
+    <section class="pg-sec tight" aria-labelledby="sign-in"><h2 class="pg-h3" id="sign-in">Sign in</h2>
+<p class="pg-text">Open <code>http://&lt;host&gt;:&lt;port&gt;/</code>.</p>
+<ul class="dc-list">
 <li><strong>Password</strong>: printed once on the first <code>serve</code> start, or set with <code>--password=...</code>. Change it in <strong>Settings</strong>.</li>
 <li><strong>GitHub</strong> (optional): <strong>Continue with GitHub</strong> for the one allowed user.
-OAuth setup lives on <a href="serve.html#sign-in-to-the-dashboard"><code>serve</code></a>.</li>
+OAuth setup lives on <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code></a>.</li>
 </ul>
-<p>Sessions use an <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie (<code>Secure</code> on HTTPS).</p>
-<h2 id="get-started-setup">Get started (<code>/setup</code>)</h2>
-<p><code>/setup</code> is a step by step wizard. The progress across the top names every
+<p class="pg-text">Sessions use an <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie (<code>Secure</code> on HTTPS).</p></section>
+    <section class="pg-sec tight" aria-labelledby="get-started-setup"><h2 class="pg-h3" id="get-started-setup">Get started (<code>/setup</code>)</h2>
+<p class="pg-text"><code>/setup</code> is a step by step wizard. The progress across the top names every
 step and marks the done ones, and each step is its own URL (<code>/setup?step=ai</code>),
 so <strong>Back</strong> and <strong>Next</strong> are plain links.</p>
-<table>
-<thead>
-<tr>
-<th>Step</th>
-<th>Done when</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Models and API key</td>
-<td>A provider and key are saved</td>
-</tr>
-<tr>
-<td>GitHub access</td>
-<td><code>gh</code> or a personal access token is set</td>
-</tr>
-<tr>
-<td>GitHub App and webhook</td>
-<td>The App is saved and GitHub has delivered a webhook (see <a href="#webhook-reachability">Webhook reachability</a>)</td>
-</tr>
-<tr>
-<td>First repository</td>
-<td>A repository has its guides</td>
-</tr>
-<tr>
-<td>How reviews look (optional)</td>
-<td>The blocking rule is saved</td>
-</tr>
-</tbody></table>
-<p>Without a step in the URL the wizard opens on the first step that is not done.
+<div class="pg-tbl"><table aria-label="Get started (/setup)"><thead><tr><th scope="col">Step</th><th scope="col">Done when</th></tr></thead><tbody>
+<tr><td data-k="Step">Models and API key</td><td data-k="Done when">A provider and key are saved</td></tr>
+<tr><td data-k="Step">GitHub access</td><td data-k="Done when"><code>gh</code> or a personal access token is set</td></tr>
+<tr><td data-k="Step">GitHub App and webhook</td><td data-k="Done when">The App is saved and GitHub has delivered a webhook (see <a class="pg-a" href="#webhook-reachability">Webhook reachability</a>)</td></tr>
+<tr><td data-k="Step">First repository</td><td data-k="Done when">A repository has its guides</td></tr>
+<tr><td data-k="Step">How reviews look (optional)</td><td data-k="Done when">The blocking rule is saved</td></tr>
+</tbody></table></div>
+<p class="pg-text">Without a step in the URL the wizard opens on the first step that is not done.
 A done step says <strong>Done</strong> and <strong>Next</strong>, a step that is not done offers its fix
 and <strong>Skip for now</strong>. The last step shows a review comment with two sample
 findings next to the options, and the preview follows them as you change them:</p>
-<ul>
+<ul class="dc-list">
 <li><strong>Blocking rule</strong>: the model decides, or by severity (P0 and P1 block). It is
 the server default, saved with <strong>Save blocking rule</strong>. A repository&#39;s own rule
 still wins.</li>
 <li><strong>Diagram language</strong>: Mermaid, PlantUML or a PlantUML server image.</li>
 <li><strong>References in the comment</strong>: shown or left out.</li>
 </ul>
-<p>Diagram language and references are set per repository, in its <strong>Repository
+<p class="pg-text">Diagram language and references are set per repository, in its <strong>Repository
 settings</strong> under <strong>Review tools and limits</strong> or with <code>set --repo</code>, so the
 wizard only previews them.</p>
-<p>The home page shows a <strong>Setup is not finished</strong> banner with the count of the
+<p class="pg-text">The home page shows a <strong>Setup is not finished</strong> banner with the count of the
 four required steps until they are done, and the menu shows the same count
-(<code>2/4</code>). The optional step is not counted.</p>
-<h2 id="routes">Routes</h2>
-<p>The left menu holds <strong>Repositories</strong>, <strong>Activity</strong>, <strong>Findings</strong>, <strong>Usage</strong>,
+(<code>2/4</code>). The optional step is not counted.</p></section>
+    <section class="pg-sec tight" aria-labelledby="routes"><h2 class="pg-h3" id="routes">Routes</h2>
+<p class="pg-text">The left menu holds <strong>Repositories</strong>, <strong>Activity</strong>, <strong>Findings</strong>, <strong>Usage</strong>,
 <strong>Setup</strong> and the <strong>Settings</strong> pages, with <strong>Audit log</strong> among them.</p>
-<table>
-<thead>
-<tr>
-<th>Path</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>/</code></td>
-<td>Repository list with reviews, open failures and cost of the last 30 days, the setup banner until setup is done, <strong>Add repository</strong></td>
-</tr>
-<tr>
-<td><code>/setup</code></td>
-<td>The setup wizard</td>
-</tr>
-<tr>
-<td><code>/repos/new</code></td>
-<td>Pick an App-installed repo, <strong>Preview</strong> the plan, then confirm to start <strong>init</strong></td>
-</tr>
-<tr>
-<td><code>/repos/:owner/:repo</code></td>
-<td>Overview: 30-day stats, findings by severity, recent pull requests, drift <strong>Update now</strong>, a short commit watch status line, webhook reachability and last delivery</td>
-</tr>
-<tr>
-<td><code>/repos/:owner/:repo/pulls</code></td>
-<td>Open pull requests with a <strong>Review</strong> button each, paged review history, manual <strong>Review</strong> by number when webhooks fail. A click on a row opens that pull request</td>
-</tr>
-<tr>
-<td><code>/repos/:owner/:repo/pulls/:n</code></td>
-<td>One pull request: title, rounds, findings with their state, references, job logs and each round&#39;s <a href="extensions.html">extension</a> results</td>
-</tr>
-<tr>
-<td><code>/repos/:owner/:repo/findings</code></td>
-<td>The <a href="#findings">Findings list</a> of this repository</td>
-</tr>
-<tr>
-<td><code>/repos/:owner/:repo/remote</code></td>
-<td>Remote CLI reviews for this repo (last 30 days)</td>
-</tr>
-<tr>
-<td><code>/repos/:owner/:repo/knowledge</code></td>
-<td>Generated guides (including <strong>Repository instructions</strong> when the repository has an <code>INSTRUCTIONS.md</code>), <strong>Sync</strong>, <strong>Clear</strong></td>
-</tr>
-<tr>
-<td><code>/repos/:owner/:repo/settings</code></td>
-<td><strong>Who gets a review</strong> (the <a href="review-policy.html">review policy</a>), review scope, codegraph, analysis limits, schedule, remove repo</td>
-</tr>
-<tr>
-<td><code>/repos/:owner/:repo/pushes</code></td>
-<td><a href="commit-watch-review.html">Commit watch</a> setup and push reviews: range, App or CI, status, findings by severity, issues opened, cost</td>
-</tr>
-<tr>
-<td><code>/findings</code></td>
-<td>The <a href="#findings">Findings list</a> across every repository</td>
-</tr>
-<tr>
-<td><code>/activity</code></td>
-<td>Every job, one row per review, with <a href="#activity">filters</a>, the failed list and <strong>Pull requests we skipped</strong></td>
-</tr>
-<tr>
-<td><code>/activity/:id</code></td>
-<td>One job: its log, a <a href="#job-page">warning banner</a> when it finished with a problem, links to the pull request page and the posted review</td>
-</tr>
-<tr>
-<td><code>/usage</code></td>
-<td><a href="#usage">Usage</a> for 7, 30 or 90 days, by repository and author, with <strong>Export CSV</strong>. <code>/analytics</code> redirects here</td>
-</tr>
-<tr>
-<td><code>/settings/...</code></td>
-<td>One page per settings section, see <a href="#settings-global">Settings</a></td>
-</tr>
-<tr>
-<td><code>/settings/audit</code></td>
-<td>The <a href="#audit-log">Audit log</a></td>
-</tr>
-</tbody></table>
-<p>Every repository tab starts with the same breadcrumb, then the title, then the
+<div class="pg-tbl"><table aria-label="Routes"><thead><tr><th scope="col">Path</th><th scope="col">Purpose</th></tr></thead><tbody>
+<tr><td data-k="Path"><code>/</code></td><td data-k="Purpose">Repository list with reviews, open failures and cost of the last 30 days, the setup banner until setup is done, <strong>Add repository</strong></td></tr>
+<tr><td data-k="Path"><code>/setup</code></td><td data-k="Purpose">The setup wizard</td></tr>
+<tr><td data-k="Path"><code>/repos/new</code></td><td data-k="Purpose">Pick an App-installed repo, <strong>Preview</strong> the plan, then confirm to start <strong>init</strong></td></tr>
+<tr><td data-k="Path"><code>/repos/:owner/:repo</code></td><td data-k="Purpose">Overview: 30-day stats, findings by severity, recent pull requests, drift <strong>Update now</strong>, a short commit watch status line, webhook reachability and last delivery</td></tr>
+<tr><td data-k="Path"><code>/repos/:owner/:repo/pulls</code></td><td data-k="Purpose">Open pull requests with a <strong>Review</strong> button each, paged review history, manual <strong>Review</strong> by number when webhooks fail. A click on a row opens that pull request</td></tr>
+<tr><td data-k="Path"><code>/repos/:owner/:repo/pulls/:n</code></td><td data-k="Purpose">One pull request: title, rounds, findings with their state, references, job logs and each round&#39;s <a class="pg-a" href="extensions.html">extension</a> results</td></tr>
+<tr><td data-k="Path"><code>/repos/:owner/:repo/findings</code></td><td data-k="Purpose">The <a class="pg-a" href="#findings">Findings list</a> of this repository</td></tr>
+<tr><td data-k="Path"><code>/repos/:owner/:repo/remote</code></td><td data-k="Purpose">Remote CLI reviews for this repo (last 30 days)</td></tr>
+<tr><td data-k="Path"><code>/repos/:owner/:repo/knowledge</code></td><td data-k="Purpose">Generated guides (including <strong>Repository instructions</strong> when the repository has an <code>INSTRUCTIONS.md</code>), <strong>Sync</strong>, <strong>Clear</strong></td></tr>
+<tr><td data-k="Path"><code>/repos/:owner/:repo/settings</code></td><td data-k="Purpose"><strong>Who gets a review</strong> (the <a class="pg-a" href="review-policy.html">review policy</a>), review scope, codegraph, analysis limits, schedule, remove repo</td></tr>
+<tr><td data-k="Path"><code>/repos/:owner/:repo/pushes</code></td><td data-k="Purpose"><a class="pg-a" href="commit-watch-review.html">Commit watch</a> setup and push reviews: range, App or CI, status, findings by severity, issues opened, cost</td></tr>
+<tr><td data-k="Path"><code>/findings</code></td><td data-k="Purpose">The <a class="pg-a" href="#findings">Findings list</a> across every repository</td></tr>
+<tr><td data-k="Path"><code>/activity</code></td><td data-k="Purpose">Every job, one row per review, with <a class="pg-a" href="#activity">filters</a>, the failed list and <strong>Pull requests we skipped</strong></td></tr>
+<tr><td data-k="Path"><code>/activity/:id</code></td><td data-k="Purpose">One job: its log, a <a class="pg-a" href="#job-page">warning banner</a> when it finished with a problem, links to the pull request page and the posted review</td></tr>
+<tr><td data-k="Path"><code>/usage</code></td><td data-k="Purpose"><a class="pg-a" href="#usage">Usage</a> for 7, 30 or 90 days, by repository and author, with <strong>Export CSV</strong>. <code>/analytics</code> redirects here</td></tr>
+<tr><td data-k="Path"><code>/settings/...</code></td><td data-k="Purpose">One page per settings section, see <a class="pg-a" href="#settings-global">Settings</a></td></tr>
+<tr><td data-k="Path"><code>/settings/audit</code></td><td data-k="Purpose">The <a class="pg-a" href="#audit-log">Audit log</a></td></tr>
+</tbody></table></div>
+<p class="pg-text">Every repository tab starts with the same breadcrumb, then the title, then the
 tabs: <strong>Overview</strong>, <strong>Pull requests</strong>, <strong>Findings</strong>, <strong>Knowledge</strong>, <strong>Remote
 reviews</strong>, <strong>Pushes</strong>, <strong>Repository settings</strong>. The commit watch setup lives on
 <strong>Pushes</strong>, and the overview keeps one status line that links there.</p>
-<p>A review stores the pull request title and author, so lists show
-<code>#136 Rename format to formatDuration</code> without asking GitHub. A pull request
-reviewed before 0.7.15 shows its number until its next review or first visit.</p>
-<h2 id="every-count-opens-its-list">Every count opens its list</h2>
-<p>No count of findings, failures or reviews is plain text. The <strong>Result</strong> column
+<p class="pg-text">A review stores the pull request title and author, so lists show
+<q>#136 Rename format to formatDuration</q> without asking GitHub. A pull request
+reviewed before 0.7.15 shows its number until its next review or first visit.</p></section>
+    <section class="pg-sec tight" aria-labelledby="every-count-opens-its-list"><h2 class="pg-h3" id="every-count-opens-its-list">Every count opens its list</h2>
+<p class="pg-text">No count of findings, failures or reviews is plain text. The <strong>Result</strong> column
 on <strong>Activity</strong> opens the pull request page at that round. The overview
 <strong>Findings</strong> card opens the repository&#39;s findings list, and each severity opens
 it filtered to that severity. The recent pull requests&#39; severity badges, the job
-page <strong>Found</strong> card, and the Usage cards and severity rows do the same.</p>
-<h2 id="findings">Findings</h2>
-<p><strong>Findings</strong> in the left menu lists every finding of every review, one row per
+page <strong>Found</strong> card, and the Usage cards and severity rows do the same.</p></section>
+    <section class="pg-sec tight" aria-labelledby="findings"><h2 class="pg-h3" id="findings">Findings</h2>
+<p class="pg-text"><strong>Findings</strong> in the left menu lists every finding of every review, one row per
 finding, with a repository filter. A source filter narrows it to pull request
 reviews, pushes, remote reviews, CLI reviews, or the findings
-<a href="extensions.html">extensions</a> added. A finding with no pull request opens the
+<a class="pg-a" href="extensions.html">extensions</a> added. A finding with no pull request opens the
 review that found it. <strong>Close</strong> closes a finding as accepted risk or will not
 fix and asks why, <strong>Reopen</strong> opens a closed or withdrawn one again, see
-<a href="review-policy.html#closing-a-finding">Closing a finding</a>. Each repository has the same list
+<a class="pg-a" href="review-policy.html#closing-a-finding">Closing a finding</a>. Each repository has the same list
 on its <strong>Findings</strong> tab. A finding carried from round to round is one row, with
 the state it has now.</p>
-<table>
-<thead>
-<tr>
-<th>Column</th>
-<th>What it shows</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Severity</td>
-<td>P0 to P3</td>
-</tr>
-<tr>
-<td>Blocking</td>
-<td>Whether it blocks under the repository&#39;s blocking rule</td>
-</tr>
-<tr>
-<td>State</td>
-<td>Open or Closed</td>
-</tr>
-<tr>
-<td>Finding</td>
-<td>The title, the file and line, and the pull request with its title and round</td>
-</tr>
-<tr>
-<td>When</td>
-<td>When that round ran</td>
-</tr>
-</tbody></table>
-<p>Filters live in the URL, so a filtered list is a link: severity, state (open by
+<div class="pg-tbl"><table aria-label="Findings"><thead><tr><th scope="col">Column</th><th scope="col">What it shows</th></tr></thead><tbody>
+<tr><td data-k="Column">Severity</td><td data-k="What it shows">P0 to P3</td></tr>
+<tr><td data-k="Column">Blocking</td><td data-k="What it shows">Whether it blocks under the repository&#39;s blocking rule</td></tr>
+<tr><td data-k="Column">State</td><td data-k="What it shows">Open or Closed</td></tr>
+<tr><td data-k="Column">Finding</td><td data-k="What it shows">The title, the file and line, and the pull request with its title and round</td></tr>
+<tr><td data-k="Column">When</td><td data-k="What it shows">When that round ran</td></tr>
+</tbody></table></div>
+<p class="pg-text">Filters live in the URL, so a filtered list is a link: severity, state (open by
 default), pull request, file text, author, and a search over the title and body.
 Each value shows as a chip you can take off. A row opens the pull request page
-at that finding.</p>
-<h2 id="pull-request-page">Pull request page</h2>
-<p>The title shows the pull request title. Each round has an anchor (<code>#round-4</code>)
+at that finding.</p></section>
+    <section class="pg-sec tight" aria-labelledby="pull-request-page"><h2 class="pg-h3" id="pull-request-page">Pull request page</h2>
+<p class="pg-text">The title shows the pull request title. Each round has an anchor (<code>#round-4</code>)
 and each finding one too, which the counts elsewhere link to. The findings header
 says how many are open and closed, and every finding carries its state badge.
 <code>file:line</code> opens the line on GitHub at the round&#39;s commit, and a finding that was
 posted links its GitHub review thread. <strong>References (N)</strong> counts the references it
-lists. Each row of the <strong>Reviews</strong> table opens that round&#39;s job log.</p>
-<h2 id="activity">Activity</h2>
-<p>Activity shows one row per review: the pull request, the result, the cost, the
+lists. Each row of the <strong>Reviews</strong> table opens that round&#39;s job log.</p></section>
+    <section class="pg-sec tight" aria-labelledby="activity"><h2 class="pg-h3" id="activity">Activity</h2>
+<p class="pg-text">Activity shows one row per review: the pull request, the result, the cost, the
 time and the status. Every row opens its log. Other jobs, such as init, sync,
 skip and reply, keep one row each. A review, init or sync run from the CLI is a
 row too, once it is over, with its cost. The CLI writes it next to a running
 <code>serve</code>, so it shows up without a restart. Job kinds, skip reasons and cancel reasons
 read as sentences, for example &quot;Skipped: nothing new since the last review&quot;.</p>
-<p>Filters live in the URL as chips: status (running, done, failed, canceled,
+<p class="pg-text">Filters live in the URL as chips: status (running, done, failed, canceled,
 skipped), kind, repository, pull request, a day range and a search box. The list
 is paged.</p>
-<p>The open page polls a small change stamp every 5 seconds and fetches the list
+<p class="pg-text">The open page polls a small change stamp every 5 seconds and fetches the list
 only when something changed. It waits while rows are selected or a field of the
 list is in use, so a refresh never drops your work.</p>
-<p><strong>Pull requests we skipped</strong> has column headings, says why a row has no
+<p class="pg-text"><strong>Pull requests we skipped</strong> has column headings, says why a row has no
 repository, merges repeats within the same minute into one row with a count, and
 hides the bot&#39;s own comments behind <strong>Show own comments</strong>.</p>
-<h3 id="failures">Failures</h3>
-<p>The red count beside <strong>Activity</strong> in the menu, for example <code>5 open failures</code>,
+<h3 class="dc-h3" id="failures">Failures</h3>
+<p class="pg-text">The red count beside <strong>Activity</strong> in the menu, for example <code>5 open failures</code>,
 counts failures of the last 30 days that nobody dismissed and no later review
 resolved. The home list and the repository overview show the same count for each
 repository. Each of them opens the failed list for the same window, so the count
 is the number of rows it opens.</p>
-<p>Each failed row shows its reason with <strong>Retry</strong> and <strong>Dismiss</strong>. <strong>Dismiss</strong>
+<p class="pg-text">Each failed row shows its reason with <strong>Retry</strong> and <strong>Dismiss</strong>. <strong>Dismiss</strong>
 marks the failure as seen and keeps it in the history. <strong>Dismiss all</strong> does it
 for every failure the list shows. A later successful review of the same pull
 request resolves its earlier failures by itself. The failed list leaves out
 dismissed and resolved failures and links to them in one click.</p>
-<h3 id="bulk-select">Bulk select</h3>
-<p>Rows have checkboxes, and the header box selects every row on the page. The bar
+<h3 class="dc-h3" id="bulk-select">Bulk select</h3>
+<p class="pg-text">Rows have checkboxes, and the header box selects every row on the page. The bar
 above the list offers <strong>Retry</strong> and <strong>Dismiss</strong> for the selection, each enabled
 only when a selected row allows it.</p>
-<h3 id="keyboard-shortcuts">Keyboard shortcuts</h3>
-<p>Activity, Findings and the Pull requests tab share these keys. A small bar at the
+<h3 class="dc-h3" id="keyboard-shortcuts">Keyboard shortcuts</h3>
+<p class="pg-text">Activity, Findings and the Pull requests tab share these keys. A small bar at the
 bottom of the list names them, and they never fire while you type in a field.</p>
-<table>
-<thead>
-<tr>
-<th>Key</th>
-<th>Action</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>j</code> / <code>k</code></td>
-<td>Move down and up</td>
-</tr>
-<tr>
-<td><code>Enter</code></td>
-<td>Open the row</td>
-</tr>
-<tr>
-<td><code>x</code></td>
-<td>Select the row (Activity)</td>
-</tr>
-<tr>
-<td><code>/</code></td>
-<td>Focus the search box</td>
-</tr>
-<tr>
-<td><code>?</code></td>
-<td>Show the shortcuts panel</td>
-</tr>
-</tbody></table>
-<h2 id="job-page">Job page</h2>
-<p>A job that finished but logged a warning or an error gets a banner at the top
+<div class="pg-tbl"><table aria-label="Activity"><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody>
+<tr><td data-k="Key"><code>j</code> / <code>k</code></td><td data-k="Action">Move down and up</td></tr>
+<tr><td data-k="Key"><code>Enter</code></td><td data-k="Action">Open the row</td></tr>
+<tr><td data-k="Key"><code>x</code></td><td data-k="Action">Select the row (Activity)</td></tr>
+<tr><td data-k="Key"><code>/</code></td><td data-k="Action">Focus the search box</td></tr>
+<tr><td data-k="Key"><code>?</code></td><td data-k="Action">Show the shortcuts panel</td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="job-page"><h2 class="pg-h3" id="job-page">Job page</h2>
+<p class="pg-text">A job that finished but logged a warning or an error gets a banner at the top
 that says what went wrong and how to fix it, for example a check run update that
 failed with 404 because the GitHub App lacks <strong>Checks: Read and write</strong>. Its
 Activity row gets a warning mark too. A review job links the pull request page
 and the GitHub review it posted. The log&#39;s <strong>Clear</strong> button shows only while the
-job runs.</p>
-<h2 id="usage">Usage</h2>
-<p>Usage covers 7, 30 or 90 days. A repository filter and an author filter sit next
+job runs.</p></section>
+    <section class="pg-sec tight" aria-labelledby="usage"><h2 class="pg-h3" id="usage">Usage</h2>
+<p class="pg-text">Usage covers 7, 30 or 90 days. A repository filter and an author filter sit next
 to the range, and the range links keep them. The author is the GitHub login that
 opened the pull request, so CLI reviews and init or sync runs, which have none,
 drop out when an author is chosen.</p>
-<p>Every figure is the whole bill: <strong>Spent</strong>, each repository, each day and each
+<p class="pg-text">Every figure is the whole bill: <strong>Spent</strong>, each repository, each day and each
 model include knowledge builds, replies and watch comments next to the
 reviews. <strong>By kind</strong> lists them on their own rows, and keeps stopped reviews,
 push reviews, remote reviews and CLI reviews apart from the posted pull request
 reviews. A repository removed from the dashboard stays on Usage, marked
 removed. <strong>Worth a look</strong> shows the same open failures the menu badge counts,
 and dismissing one there dismisses it everywhere.</p>
-<p><strong>Export CSV</strong> downloads what the page counts, one row per review and one per
+<p class="pg-text"><strong>Export CSV</strong> downloads what the page counts, one row per review and one per
 knowledge build, reply or watch comment:</p>
-<pre><code class="language-text">time,repository,pull_request,author,model,tokens_in,tokens_out,cost_usd,billed_to,findings,status,kind,branch,extensions_cost_usd
-</code></pre>
-<p><code>kind</code> is <code>pr</code>, <code>push</code>, <code>remote</code>, <code>local</code>, <code>cli_pr</code>, <code>knowledge</code>, <code>reply</code> or
+<div class="dc-code"><pre><code>time,repository,pull_request,author,model,tokens_in,tokens_out,cost_usd,billed_to,findings,status,kind,branch,extensions_cost_usd</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text"><code>kind</code> is <code>pr</code>, <code>push</code>, <code>remote</code>, <code>local</code>, <code>cli_pr</code>, <code>knowledge</code>, <code>reply</code> or
 <code>watch</code>. <code>extensions_cost_usd</code> is the part of <code>cost_usd</code> the review&#39;s
 extensions spent.</p>
-<p>An unknown cost is an empty cell, never a zero. The failed attempts on the
-<strong>Reviews</strong> card open every failed review of the range, dismissed ones too.</p>
-<h2 id="settings-global">Settings (global)</h2>
-<p>Each section is its own page in the left menu:</p>
-<table>
-<thead>
-<tr>
-<th>Page</th>
-<th>What you configure</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>AI models</td>
-<td>Provider (OpenRouter, OpenAI, Anthropic, OpenCode Zen or OpenCode Go, see <a href="providers.html">AI providers</a>), token, high model (reviews and synthesis), low model (history extraction). No model is pre-filled</td>
-</tr>
-<tr>
-<td>GitHub</td>
-<td><code>gh</code> or PAT for init/sync and server-side Git reads, the GitHub App (<strong>Create GitHub App</strong>) and the webhook URL</td>
-</tr>
-<tr>
-<td>Review defaults</td>
-<td>Limits for new repositories, the <a href="review-policy.html">review policy</a> template they start with, and the blocking rule every repository uses unless it has its own</td>
-</tr>
-<tr>
-<td>Remote access</td>
-<td><code>cmr_…</code> tokens (secret shown once, with copy) and the <strong>Client key policy (BYOK)</strong>, see <a href="remote-review.html#your-own-ai-key">your own key</a></td>
-</tr>
-<tr>
-<td>Server</td>
-<td>Version, port and data folder, <a href="#updates">Updates</a>, the job queue and remote limits</td>
-</tr>
-<tr>
-<td>Sign-in</td>
-<td>Password vs GitHub sign-in toggles, and the password. A change applies to the next request, without a restart, and signs out the sessions opened before it. A <code>serve</code> flag (<code>--disable-auth</code>, <code>--enable-auth</code>) still wins</td>
-</tr>
-<tr>
-<td>Extensions</td>
-<td>Register, enable, disable and remove <a href="extensions.html">extensions</a></td>
-</tr>
-<tr>
-<td>Audit log</td>
-<td>Who did what, see <a href="#audit-log">Audit log</a></td>
-</tr>
-<tr>
-<td>Danger zone</td>
-<td><strong>Clear all knowledge</strong></td>
-</tr>
-</tbody></table>
-<p>Saving PAT, App key, or OAuth values is validated against GitHub first. Bad
+<p class="pg-text">An unknown cost is an empty cell, never a zero. The failed attempts on the
+<strong>Reviews</strong> card open every failed review of the range, dismissed ones too.</p></section>
+    <section class="pg-sec tight" aria-labelledby="settings-global"><h2 class="pg-h3" id="settings-global">Settings (global)</h2>
+<p class="pg-text">Each section is its own page in the left menu:</p>
+<div class="pg-tbl"><table aria-label="Settings (global)"><thead><tr><th scope="col">Page</th><th scope="col">What you configure</th></tr></thead><tbody>
+<tr><td data-k="Page">AI models</td><td data-k="What you configure">Provider (OpenRouter, OpenAI, Anthropic, OpenCode Zen or OpenCode Go, see <a class="pg-a" href="providers.html">AI providers</a>), token, high model (reviews and synthesis), low model (history extraction). No model is pre-filled</td></tr>
+<tr><td data-k="Page">GitHub</td><td data-k="What you configure"><code>gh</code> or PAT for init/sync and server-side Git reads, the GitHub App (<strong>Create GitHub App</strong>) and the webhook URL</td></tr>
+<tr><td data-k="Page">Review defaults</td><td data-k="What you configure">Limits for new repositories, the <a class="pg-a" href="review-policy.html">review policy</a> template they start with, and the blocking rule every repository uses unless it has its own</td></tr>
+<tr><td data-k="Page">Remote access</td><td data-k="What you configure"><code>cmr_…</code> tokens (secret shown once, with copy) and the <strong>Client key policy (BYOK)</strong>, see <a class="pg-a" href="remote-review.html#your-own-ai-key">your own key</a></td></tr>
+<tr><td data-k="Page">Server</td><td data-k="What you configure">Version, port and data folder, <a class="pg-a" href="#updates">Updates</a>, the job queue and remote limits</td></tr>
+<tr><td data-k="Page">Sign-in</td><td data-k="What you configure">Password vs GitHub sign-in toggles, and the password. A change applies to the next request, without a restart, and signs out the sessions opened before it. A <code>serve</code> flag (<code>--disable-auth</code>, <code>--enable-auth</code>) still wins</td></tr>
+<tr><td data-k="Page">Extensions</td><td data-k="What you configure">Register, enable, disable and remove <a class="pg-a" href="extensions.html">extensions</a></td></tr>
+<tr><td data-k="Page">Audit log</td><td data-k="What you configure">Who did what, see <a class="pg-a" href="#audit-log">Audit log</a></td></tr>
+<tr><td data-k="Page">Danger zone</td><td data-k="What you configure"><strong>Clear all knowledge</strong></td></tr>
+</tbody></table></div>
+<p class="pg-text">Saving PAT, App key, or OAuth values is validated against GitHub first. Bad
 scopes return <strong>422</strong> and nothing is stored. A key or model is checked with
 the provider the same way <code>set</code> checks it, and a rejected one is not stored.</p>
-<p>Emptying a model, App ID or OAuth field clears it, and a saved key or secret
+<p class="pg-text">Emptying a model, App ID or OAuth field clears it, and a saved key or secret
 has a <strong>Remove</strong> button. A cleared value is kept in <code>config.json</code> under
 <code>clearedSettings</code>, out of sight: no page shows it and no run uses it.</p>
-<p>A field that an environment variable or a <code>serve</code> flag sets is shown locked,
+<p class="pg-text">A field that an environment variable or a <code>serve</code> flag sets is shown locked,
 with the name that sets it, because saving it here would change nothing.</p>
-<p>Every field shows its CLI flag under it, so what the dashboard does can be
+<p class="pg-text">Every field shows its CLI flag under it, so what the dashboard does can be
 scripted with <code>set</code> and <code>set --repo</code>. <strong>Repository settings</strong> carries the
 repository&#39;s own provider and models (<strong>AI for this repository</strong>) and the
 review settings <code>set --repo</code> writes (<strong>Review tools and limits</strong>). The other
@@ -560,15 +345,15 @@ way round, <code>set --repo</code> writes the switches the dashboard keeps:
 <code>--auto-review</code>, <code>--review-scope</code>, <code>--skip-drafts</code>, <code>--skip-bots</code>,
 <code>--codegraph</code>, <code>--watch-open-issues</code>, <code>--watch-push-mode</code>, <code>--review-policy</code>
 and <code>--remake-cron</code>, also while <code>serve</code> is running.</p>
-<p>A <strong>Search settings</strong> box above the Settings menu finds a setting by its name or
+<p class="pg-text">A <strong>Search settings</strong> box above the Settings menu finds a setting by its name or
 description as you type. Arrow keys move, <code>Enter</code> opens, and the page scrolls to
 the field, focuses it and marks it for a moment.</p>
-<p>Settings pages and <strong>Repository settings</strong> show their save state at the top:
+<p class="pg-text">Settings pages and <strong>Repository settings</strong> show their save state at the top:
 <strong>Unsaved changes</strong> once a field changed, <strong>Saving</strong> while a save runs, <strong>All
-changes saved</strong> when nothing is left, and <strong>Not saved</strong> when a save failed.</p>
-<h2 id="audit-log">Audit log</h2>
-<p><strong>Settings</strong>, <strong>Audit log</strong> lists who did what and when:</p>
-<ul>
+changes saved</strong> when nothing is left, and <strong>Not saved</strong> when a save failed.</p></section>
+    <section class="pg-sec tight" aria-labelledby="audit-log"><h2 class="pg-h3" id="audit-log">Audit log</h2>
+<p class="pg-text"><strong>Settings</strong>, <strong>Audit log</strong> lists who did what and when:</p>
+<ul class="dc-list">
 <li>settings and repository settings changes, with each changed setting and its old
 and new value</li>
 <li>remote tokens created, turned on or off, and deleted</li>
@@ -578,107 +363,105 @@ and new value</li>
 <li>failures dismissed</li>
 <li>updates started</li>
 </ul>
-<p>A secret never shows a value, old or new, only that it changed. A GitHub sign-in
+<p class="pg-text">A secret never shows a value, old or new, only that it changed. A GitHub sign-in
 names the GitHub login, so the log names the person. The list filters by kind and
-person and is paged.</p>
-<h2 id="updates">Updates</h2>
-<p><strong>Check for new versions</strong> at the bottom of the sidebar checks by hand, on any
+person and is paged.</p></section>
+    <section class="pg-sec tight" aria-labelledby="updates"><h2 class="pg-h3" id="updates">Updates</h2>
+<p class="pg-text"><strong>Check for new versions</strong> at the bottom of the sidebar checks by hand, on any
 server. It first says that it asks github.com, and only after <strong>Check now</strong> does
 it read the latest release and <code>CHANGELOG.md</code>. The dialog then lists each newer
 version with one short line per change, and a link to the full changelog.
 Nothing about the server is sent. <strong>Star Co-Maintainer</strong> below it opens
 the repository on GitHub.</p>
-<p>The automatic newer version check runs only when the host sets <code>CM_UPDATE_URL</code>.
+<p class="pg-text">The automatic newer version check runs only when the host sets <code>CM_UPDATE_URL</code>.
 Without it the server never calls out on its own, and <strong>Settings</strong>, <strong>Server</strong>, <strong>Updates</strong> shows the
 lines that update a self-hosted Docker server:</p>
-<pre class="shell-block"><code>docker pull ghcr.io/groophylifefor/co-maintainer:latest
-docker stop co-maintainer
-docker rm co-maintainer
-<span class="sh-arg">docker</span> <span class="sh-arg">run</span> <span class="sh-arg">-d</span> <span class="sh-flag">--name</span> <span class="sh-arg">co-maintainer</span> <span class="sh-arg">-p</span> <span class="sh-arg">5000:5000</span> <span class="sh-arg">\</span>
-  -v co-maintainer-data:/data \
-  ghcr.io/groophylifefor/co-maintainer:latest
-</code></pre>
-<p>Start the container with the options you started it with, on the same volume.</p>
-<p>With <code>CM_UPDATE_URL</code> set, the server reads the latest stable release from GitHub
+<div class="dc-code"><pre><code><span class="dc-ln">docker pull ghcr.io/groophylifefor/co-maintainer:latest
+</span><span class="dc-ln">docker stop co-maintainer
+</span><span class="dc-ln">docker rm co-maintainer
+</span><span class="dc-ln">docker run -d <span class="sh-flag">--name</span> co-maintainer -p 5000:5000 \
+</span><span class="dc-ln">  -v co-maintainer-data:/data \
+</span><span class="dc-ln">  ghcr.io/groophylifefor/co-maintainer:latest</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">Start the container with the options you started it with, on the same volume.</p>
+<p class="pg-text">With <code>CM_UPDATE_URL</code> set, the server reads the latest stable release from GitHub
 at most once a day and keeps the answer beside <code>app.db</code>. When a newer one is out,
 the sidebar and the <strong>Updates</strong> card say &quot;co-maintainer 0.7.15 is out. This
 instance runs 0.7.14.&quot; with a link to its release notes. <strong>Update to 0.7.15</strong>
-POSTs <code>{&quot;version&quot;:&quot;0.7.15&quot;,&quot;current&quot;:&quot;0.7.14&quot;}</code> to <code>CM_UPDATE_URL</code>, the host
+POSTs <code class="copy-val">{&quot;version&quot;:&quot;0.7.15&quot;,&quot;current&quot;:&quot;0.7.14&quot;}</code> to <code>CM_UPDATE_URL</code>, the host
 restarts the instance on that image, and the card shows the update until the new
 version answers, then reloads. The button only offers the latest release newer
 than the running one, never an older version. Each update started is written to
-the <a href="#audit-log">Audit log</a>. See <a href="cloud.html#versions-and-updates">Cloud: Versions and updates</a>.</p>
-<h2 id="who-gets-a-review">Who gets a review</h2>
-<p>Each repository has a <strong>Who gets a review</strong> card under its <strong>Settings</strong>. It is
-where the <a href="review-policy.html">review policy</a> lives. The summary under <strong>In short</strong>
+the <a class="pg-a" href="#audit-log">Audit log</a>. See <a class="pg-a" href="cloud.html#versions-and-updates">Cloud: Versions and updates</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="who-gets-a-review"><h2 class="pg-h3" id="who-gets-a-review">Who gets a review</h2>
+<p class="pg-text">Each repository has a <strong>Who gets a review</strong> card under its <strong>Settings</strong>. It is
+where the <a class="pg-a" href="review-policy.html">review policy</a> lives. The summary under <strong>In short</strong>
 says in plain sentences what the current choice does, and it updates as you edit
 the rules. <strong>Save</strong> stays off while the policy is not valid and the message says
 what to fix. A repository on <strong>Simple switches</strong> shows the three switches it had
 before. One on a policy shows <strong>How reviews run</strong>, which holds only the review
 scope and codegraph.</p>
-<p>On <strong>Activity</strong>, <strong>Pull requests we skipped</strong> names the rule that decided, and a
-pull request that is waiting for a request has a <strong>Review now</strong> button.</p>
-<h2 id="custom-review-instructions">Custom review instructions</h2>
-<p>Each repository also has a <strong>Custom review instructions</strong> card under its
+<p class="pg-text">On <strong>Activity</strong>, <strong>Pull requests we skipped</strong> names the rule that decided, and a
+pull request that is waiting for a request has a <strong>Review now</strong> button.</p></section>
+    <section class="pg-sec tight" aria-labelledby="custom-review-instructions"><h2 class="pg-h3" id="custom-review-instructions">Custom review instructions</h2>
+<p class="pg-text">Each repository also has a <strong>Custom review instructions</strong> card under its
 <strong>Settings</strong>. The text is added to the reviewer&#39;s built-in instructions for
 every review of that repository, as a <code>CUSTOM REVIEW INSTRUCTIONS</code> section.
 Leave it blank for none. <strong>Maximum characters</strong> caps the text, defaults to 8000,
-and <code>0</code> or <code>-1</code> means no limit. The command line form and the per-run flags are
-on <a href="review.html#repository-review-instructions">Review</a>.</p>
-<h2 id="extension-results">Extension results</h2>
-<p>Each round on the pull request page lists the <a href="extensions.html">extensions</a> that
+and 0 or -1 means no limit. The command line form and the per-run flags are
+on <a class="pg-a" href="review.html#repository-review-instructions">Review</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="extension-results"><h2 class="pg-h3" id="extension-results">Extension results</h2>
+<p class="pg-text">Each round on the pull request page lists the <a class="pg-a" href="extensions.html">extensions</a> that
 ran in it. For each one the page shows the outcome, the reason when it failed or
 skipped, media links, metrics, its findings with their state (<code>new</code>, <code>still open</code>
 or <code>closed</code>), its Markdown, and the captured output of a failure. The round&#39;s
-cost column notes <code>incl. $X extensions</code> when an extension reported a cost.</p>
-<h2 id="clearing-knowledge">Clearing knowledge</h2>
-<p><strong>Knowledge</strong> carries a <strong>Clear knowledge</strong> card: it deletes that repository&#39;s
+cost column notes <code>incl. $X extensions</code> when an extension reported a cost.</p></section>
+    <section class="pg-sec tight" aria-labelledby="clearing-knowledge"><h2 class="pg-h3" id="clearing-knowledge">Clearing knowledge</h2>
+<p class="pg-text"><strong>Knowledge</strong> carries a <strong>Clear knowledge</strong> card: it deletes that repository&#39;s
 guides and saved settings, and a checkbox also drops the cached evidence
 (pull request listings, cost estimates, clones and worktrees). The spend
 history on Usage stays. The next <strong>Sync</strong> builds
-the knowledge from scratch. See <a href="caching.html#clearing">Caching: Clearing</a>.</p>
-<p><strong>Settings</strong>, <strong>Danger zone</strong> has <strong>Clear all knowledge</strong>, which does the same for every
+the knowledge from scratch. See <a class="pg-a" href="caching.html#clearing">Caching: Clearing</a>.</p>
+<p class="pg-text"><strong>Settings</strong>, <strong>Danger zone</strong> has <strong>Clear all knowledge</strong>, which does the same for every
 repository on the server. Repository records, review history and tokens stay.
 Both actions ask about work in flight first: queued jobs are canceled, a
 running review can be stopped, and a running sync is waited out because it
-cannot be interrupted. Nothing is deleted until that question is answered.</p>
-<h2 id="ui-behavior">UI behavior</h2>
-<ul>
+cannot be interrupted. Nothing is deleted until that question is answered.</p></section>
+    <section class="pg-sec tight" aria-labelledby="ui-behavior"><h2 class="pg-h3" id="ui-behavior">UI behavior</h2>
+<ul class="dc-list">
 <li>Failed API calls show a toast and <strong>Retry</strong>.</li>
 <li>Toggles roll back if save fails.</li>
-<li><a href="serve.html#parameters"><code>serve --inject-500</code></a> (or <code>CM_INJECT_500=1</code>) forces mutating
+<li><a class="pg-a" href="serve.html#parameters"><code>serve --inject-500</code></a> (or <code>CM_INJECT_500=1</code>) forces mutating
 <code>/api/*</code> calls except login to fail, for testing error UI.</li>
-</ul>
-<h2 id="linux">Linux</h2>
-<p>Linux (WSL included) is the recommended platform for <a href="serve.html"><code>serve</code></a> and the
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="linux"><h2 class="pg-h3" id="linux">Linux</h2>
+<p class="pg-text">Linux (WSL included) is the recommended platform for <a class="pg-a" href="serve.html"><code>serve</code></a> and the
 dashboard:</p>
-<ul>
+<ul class="dc-list">
 <li>SQLite FFI, advisory locks, and POSIX signals behave more predictably.</li>
 <li>Windows is supported but treated as unstable.</li>
 <li><code>serve</code> logs a one-line warning when not on Linux.</li>
-</ul>
-<h2 id="updating">Updating</h2>
-<p>See <a href="#updates">Updates</a> for the notice and the button. Forward-only <code>app.db</code> migrations. Do not downgrade the CLI after a newer version
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="updating"><h2 class="pg-h3" id="updating">Updating</h2>
+<p class="pg-text">See <a class="pg-a" href="#updates">Updates</a> for the notice and the button. Forward-only <code>app.db</code> migrations. Do not downgrade the CLI after a newer version
 has run.</p>
-<ol>
+<ol class="dc-list">
 <li>Stop <code>serve</code>.</li>
 <li><code>npm install -g co-maintainer@latest</code></li>
 <li>Start <code>serve</code> again with the same data directory.</li>
 </ol>
-<p>Restart after upgrading. Details also on <a href="serve.html#updating"><code>serve</code>: Updating</a>.</p>
-</article>
-        <footer class="doc-footer">
-          <a href="https://github.com/GroophyLifefor/co-maintainer/edit/main/docs/md/dashboard.md" data-umami-event="click-github">Edit this page</a> on GitHub
-          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
-        </footer>
-      </main>
-      <nav class="toc" aria-label="On this page">
-      <p class="toc-title">On this page</p>
-      <ul><li><a href="#what-it-is-for">What it is for</a></li><li><a href="#before-you-open">Before you open</a></li><li><a href="#webhook-reachability">Webhook reachability</a></li><li><a href="#adding-a-repository">Adding a repository</a></li><li><a href="#sign-in">Sign in</a></li><li><a href="#get-started-setup">Get started (/setup)</a></li><li><a href="#routes">Routes</a></li><li><a href="#every-count-opens-its-list">Every count opens its list</a></li><li><a href="#findings">Findings</a></li><li><a href="#pull-request-page">Pull request page</a></li><li><a href="#activity">Activity</a></li><li><a href="#job-page">Job page</a></li><li><a href="#usage">Usage</a></li><li><a href="#settings-global">Settings (global)</a></li><li><a href="#audit-log">Audit log</a></li><li><a href="#updates">Updates</a></li><li><a href="#who-gets-a-review">Who gets a review</a></li><li><a href="#custom-review-instructions">Custom review instructions</a></li><li><a href="#extension-results">Extension results</a></li><li><a href="#clearing-knowledge">Clearing knowledge</a></li><li><a href="#ui-behavior">UI behavior</a></li><li><a href="#linux">Linux</a></li><li><a href="#updating">Updating</a></li></ul></nav>
+<p class="pg-text">Restart after upgrading. Details also on <a class="pg-a" href="serve.html#updating"><code>serve</code>: Updating</a>.</p></section>
     </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#what-it-is-for">What it is for</a></li><li><a href="#before-you-open">Before you open</a></li><li><a href="#webhook-reachability">Webhook reachability</a></li><li><a href="#adding-a-repository">Adding a repository</a></li><li><a href="#sign-in">Sign in</a></li><li><a href="#get-started-setup">Get started (/setup)</a></li><li><a href="#routes">Routes</a></li><li><a href="#every-count-opens-its-list">Every count opens its list</a></li><li><a href="#findings">Findings</a></li><li><a href="#pull-request-page">Pull request page</a></li><li><a href="#activity">Activity</a></li><li><a href="#job-page">Job page</a></li><li><a href="#usage">Usage</a></li><li><a href="#settings-global">Settings (global)</a></li><li><a href="#audit-log">Audit log</a></li><li><a href="#updates">Updates</a></li><li><a href="#who-gets-a-review">Who gets a review</a></li><li><a href="#custom-review-instructions">Custom review instructions</a></li><li><a href="#extension-results">Extension results</a></li><li><a href="#clearing-knowledge">Clearing knowledge</a></li><li><a href="#ui-behavior">UI behavior</a></li><li><a href="#linux">Linux</a></li><li><a href="#updating">Updating</a></li></ul></nav>
   </div>
-  <script src="../assets/docs.js"></script>
-  <script src="../assets/mermaid.min.js"></script>
-  <script src="../assets/mermaid-init.js"></script>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
 </body>
 </html>

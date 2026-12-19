@@ -1,276 +1,162 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>init: build guides from PR history · co-maintainer docs</title>
-  <meta name="description" content="First-time knowledge build for a GitHub repository. init fetches sources from GitHub, runs AI synthesis, and writes review guides under your co-maintainer...">
-  <link rel="canonical" href="https://co-maintainer.com/docs/init.html">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="co-maintainer">
-  <meta property="og:title" content="init: build guides from PR history · co-maintainer docs">
-  <meta property="og:description" content="First-time knowledge build for a GitHub repository. init fetches sources from GitHub, runs AI synthesis, and writes review guides under your co-maintainer...">
-  <meta property="og:url" content="https://co-maintainer.com/docs/init.html">
-  <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="init: build guides from PR history · co-maintainer docs">
-  <meta name="twitter:description" content="First-time knowledge build for a GitHub repository. init fetches sources from GitHub, runs AI synthesis, and writes review guides under your co-maintainer...">
-  <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"init: build guides from PR history","description":"First-time knowledge build for a GitHub repository. init fetches sources from GitHub, runs AI synthesis, and writes review guides under your co-maintainer...","url":"https://co-maintainer.com/docs/init.html","mainEntityOfPage":"https://co-maintainer.com/docs/init.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
-  <link rel="stylesheet" href="../assets/site.css">
-  <link rel="icon" href="../assets/logo.png">
-  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
-  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>init: build guides from PR history · co-maintainer docs</title>
+<meta name="description" content="First-time knowledge build for a GitHub repository. init fetches sources from GitHub, runs AI synthesis, and writes review guides under your co-maintainer...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/init.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="init: build guides from PR history · co-maintainer docs">
+<meta property="og:description" content="First-time knowledge build for a GitHub repository. init fetches sources from GitHub, runs AI synthesis, and writes review guides under your co-maintainer...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/init.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="init: build guides from PR history · co-maintainer docs">
+<meta name="twitter:description" content="First-time knowledge build for a GitHub repository. init fetches sources from GitHub, runs AI synthesis, and writes review guides under your co-maintainer...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"init: build guides from PR history","description":"First-time knowledge build for a GitHub repository. init fetches sources from GitHub, runs AI synthesis, and writes review guides under your co-maintainer...","url":"https://docs.co-maintainer.com/docs/init.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/init.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
 </head>
-<body class="layout-doc">
-  <header class="site-header">
-    <div class="site-header-inner">
-      <a class="brand site-brand" href="../index.html"><img src="../assets/logo.png" alt="" width="32" height="32">co-maintainer</a>
-      <nav class="topnav" aria-label="Site">
-        <a class="toplink on" href="getting-started.html">Documentation</a>
-        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
-        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
-      </nav>
-      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html" aria-current="page">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
     </div>
-  </header>
-  <div class="layout-body">
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-scroll">
-        <div class="search">
-          <label class="search-label" for="doc-search">Search docs</label>
-          <input id="doc-search" type="search" class="search-input"
-            placeholder="Search docs" autocomplete="off" spellcheck="false"
-            aria-controls="search-results" aria-expanded="false">
-          <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Getting started</p>
-          <ul class="nav-list">
-          <li><a href="getting-started.html">Quickstart</a></li>
-          <li><a href="probe.html">Probe</a></li>
-          <li><a href="init.html" class="active">Init</a></li>
-          <li><a href="sync.html">Sync</a></li>
-          <li><a href="view.html">View guides</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Review</p>
-          <ul class="nav-list">
-          <li><a href="review.html">Review</a></li>
-          <li><a href="local-review.html">Local review</a></li>
-          <li><a href="remote-review.html">Remote review</a></li>
-          <li><a href="ci.html">CI</a></li>
-          <li><a href="review-policy.html">Review policy</a></li>
-          <li><a href="local-pr-review.html">PR review</a></li>
-          <li><a href="commit-watch-review.html">Commit watch review</a></li>
-          <li><a href="extensions.html">Extensions</a></li>
-          <li><a href="companions.html">Companions</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Self-hosted</p>
-          <ul class="nav-list">
-          <li><a href="serve.html">Serve</a></li>
-          <li><a href="dashboard.html">Dashboard</a></li>
-          <li><a href="github-app.html">GitHub App</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Cloud</p>
-          <ul class="nav-list">
-          <li><a href="cloud.html">Cloud</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Reference</p>
-          <ul class="nav-list">
-          <li><a href="commands.html">Commands</a></li>
-          <li><a href="configuration.html">Configuration</a></li>
-          <li><a href="providers.html">AI providers</a></li>
-          <li><a href="authentication.html">Authentication</a></li>
-          <li><a href="caching.html">Caching</a></li>
-          <li><a href="codegraph.html">Codegraph</a></li>
-          <li><a href="cost.html">Cost</a></li>
-          <li><a href="load-test.html">Load test</a></li>
-          <li><a href="troubleshooting.html">Troubleshooting</a></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
-    <div class="content-column">
-      <main class="doc-main">
-        <article class="markdown prose"><h1><code>init</code></h1>
-<p>First-time knowledge build for a GitHub repository. <code>init</code> fetches sources from
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1"><code>init</code></h1>
+<p class="pg-lede">First-time knowledge build for a GitHub repository. <code>init</code> fetches sources from
 GitHub, runs AI synthesis, and writes review guides under your co-maintainer
 config directory (not inside the git clone). Expect minutes of runtime and
 non-trivial API cost on large repos.</p>
-<h2 id="before-you-run">Before you run</h2>
-<table>
-<thead>
-<tr>
-<th>Check</th>
-<th>Why</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><a href="getting-started.html#install">Install</a> <code>co-maintainer</code></td>
-<td><code>init</code> is a CLI command</td>
-</tr>
-<tr>
-<td><a href="probe.html"><code>probe</code></a> on the same <code>owner/repo</code> (recommended)</td>
-<td>Gives a ready-made <code>init</code> line with limits and <code>--include-*</code> flags</td>
-</tr>
-<tr>
-<td><a href="authentication.html">GitHub auth</a></td>
-<td>Reads the repo through <code>gh</code> or a PAT</td>
-</tr>
-<tr>
-<td><a href="providers.html">AI provider</a></td>
-<td>A key and both models via <code>co-maintainer set</code> or flags. There is no default model</td>
-</tr>
-</tbody></table>
-<p>Run <a href="probe.html"><code>probe</code></a> first when you are unsure which <code>--max-*</code> limits to use.</p>
-<h2 id="usage">Usage</h2>
-<pre class="shell-block"><code><span class="sh-cli">co-maintainer</span> <span class="sh-cmd">set</span> <span class="sh-flag">--auth=gh</span> <span class="sh-flag">--ai=openrouter</span> <span class="sh-flag">--token=YOUR_KEY</span> <span class="sh-arg">\</span>
-  <span class="sh-flag">--low-model=openai/gpt-oss-120b</span> <span class="sh-flag">--high-model=openai/gpt-5.6-luna</span>
-
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">probe</span> <span class="sh-arg">owner/repo</span>
-<span class="sh-comment"># copy the recommended init line from probe output, for example:</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">init</span> <span class="sh-arg">owner/repo</span> <span class="sh-flag">--include-codebase</span> <span class="sh-flag">--include-pull-requests</span> <span class="sh-arg">\</span>
-  <span class="sh-flag">--max-pr-months=12</span> <span class="sh-flag">--max-commits=500</span>
-</code></pre>
-<p>If AI settings are missing, the CLI prompts for provider, API key, and models.
-Values from <code>set</code>, <code>--env=PATH</code>, or flags are not asked again.</p>
-<h2 id="parameters">Parameters</h2>
-<table>
-<thead>
-<tr>
-<th>Flag</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>owner/repo</code></td>
-<td>Repository to analyze (required)</td>
-</tr>
-<tr>
-<td><code>--auth=gh</code></td>
-<td>GitHub CLI (default, or from <code>set</code> / config)</td>
-</tr>
-<tr>
-<td><code>--auth=pat</code></td>
-<td>Personal access token (see <a href="authentication.html">Authentication</a>)</td>
-</tr>
-<tr>
-<td><code>--github-pat=...</code></td>
-<td>PAT when not in env or config</td>
-</tr>
-<tr>
-<td><code>--env=PATH</code></td>
-<td>Load env vars from a file</td>
-</tr>
-<tr>
-<td><code>--ai=openrouter</code></td>
-<td>AI provider (<code>openrouter</code>, <code>openai</code>, <code>anthropic</code>, <code>opencode-zen</code> or <code>opencode-go</code>). Required, see <a href="providers.html">AI providers</a></td>
-</tr>
-<tr>
-<td><code>--token=...</code></td>
-<td>Provider API key</td>
-</tr>
-<tr>
-<td><code>--low-model=...</code></td>
-<td>Model for extraction steps</td>
-</tr>
-<tr>
-<td><code>--high-model=...</code></td>
-<td>Model for synthesis steps</td>
-</tr>
-<tr>
-<td><code>--include-codebase</code></td>
-<td>Include default-branch tree and files</td>
-</tr>
-<tr>
-<td><code>--include-pull-requests</code></td>
-<td>Include PR metadata and discussions</td>
-</tr>
-<tr>
-<td><code>--include-pull-request-changes</code></td>
-<td>Include PR diffs</td>
-</tr>
-<tr>
-<td><code>--include-commit-history</code></td>
-<td>Include commit messages on the default branch</td>
-</tr>
-<tr>
-<td><code>--include-how-repo-works</code></td>
-<td>Include issues / workflow signals when available</td>
-</tr>
-<tr>
-<td><code>--agent-instructions=REGEX</code></td>
-<td>Files to read as agent instruction files for <code>INSTRUCTIONS.md</code>. Default <code>(^|/)AGENTS\.md$</code>. A blank value turns it off, see <a href="#agent-instruction-files">Agent instruction files</a></td>
-</tr>
-<tr>
-<td><code>--agent-instructions-max-chars=N</code></td>
-<td>Cap on <code>INSTRUCTIONS.md</code> in characters. Default <code>6000</code>, <code>0</code> or below for no limit</td>
-</tr>
-<tr>
-<td><code>--max-pr-months=N</code></td>
-<td>Limit how far back PR history goes</td>
-</tr>
-<tr>
-<td><code>--max-commits=N</code></td>
-<td>Limit commits scanned on the default branch</td>
-</tr>
-<tr>
-<td><code>--max-pull-request-change-lines=N</code></td>
-<td>Skip oversized PR diffs</td>
-</tr>
-<tr>
-<td><code>--max-comment=N</code></td>
-<td>Cap discussion comments kept per pull request</td>
-</tr>
-<tr>
-<td><code>--only-request-changed-pr</code></td>
-<td>Keep only pull requests with at least one <code>CHANGES_REQUESTED</code> review</td>
-</tr>
-<tr>
-<td><code>--pr-state=open,closed,merged</code></td>
-<td>Keep a comma-separated subset of <code>open</code>, <code>closed</code>, and <code>merged</code></td>
-</tr>
-<tr>
-<td><code>--gh-concurrent=N</code></td>
-<td>Parallel GitHub fetches (default <code>1</code>)</td>
-</tr>
-<tr>
-<td><code>--ai-concurrent=N</code></td>
-<td>Parallel AI jobs (default <code>3</code>)</td>
-</tr>
-<tr>
-<td><code>--json</code></td>
-<td>One JSON document on stdout, no prompts (see <a href="#json-output">JSON output</a>)</td>
-</tr>
-<tr>
-<td><code>--debug</code></td>
-<td>Verbose logs on stderr</td>
-</tr>
-<tr>
-<td><code>--log-time</code></td>
-<td>Print timing per phase</td>
-</tr>
-</tbody></table>
-<p><strong>Include flags:</strong> If you pass <strong>any</strong> <code>--include-*</code> on the command line, only
+</div>
+    <section class="pg-sec tight" aria-labelledby="before-you-run"><h2 class="pg-h3" id="before-you-run">Before you run</h2>
+<div class="pg-tbl"><table aria-label="Before you run"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Check"><a class="pg-a" href="getting-started.html#install">Install</a> <code>co-maintainer</code></td><td data-k="Why"><code>init</code> is a CLI command</td></tr>
+<tr><td data-k="Check"><a class="pg-a" href="probe.html"><code>probe</code></a> on the same <code>owner/repo</code> (recommended)</td><td data-k="Why">Gives a ready-made <code>init</code> line with limits and <code>--include-*</code> flags</td></tr>
+<tr><td data-k="Check"><a class="pg-a" href="authentication.html">GitHub auth</a></td><td data-k="Why">Reads the repo through <code>gh</code> or a PAT</td></tr>
+<tr><td data-k="Check"><a class="pg-a" href="providers.html">AI provider</a></td><td data-k="Why">A key and both models via <code>co-maintainer set</code> or flags. There is no default model</td></tr>
+</tbody></table></div>
+<p class="pg-text">Run <a class="pg-a" href="probe.html"><code>probe</code></a> first when you are unsure which <code>--max-*</code> limits to use.</p></section>
+    <section class="pg-sec tight" aria-labelledby="usage"><h2 class="pg-h3" id="usage">Usage</h2>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--auth=gh</span> <span class="sh-flag">--ai=openrouter</span> <span class="sh-flag">--token=YOUR_KEY</span> \
+</span><span class="dc-ln">  <span class="sh-flag">--low-model=openai/gpt-oss-120b</span> <span class="sh-flag">--high-model=openai/gpt-5.6-luna</span>
+</span><span class="dc-ln">
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">probe</span> owner/repo
+</span><span class="dc-ln"><span class="sh-comment"># copy the recommended init line from probe output, for example:</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">init</span> owner/repo <span class="sh-flag">--include-codebase</span> <span class="sh-flag">--include-pull-requests</span> \
+</span><span class="dc-ln">  <span class="sh-flag">--max-pr-months=12</span> <span class="sh-flag">--max-commits=500</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">If AI settings are missing, the CLI prompts for provider, API key, and models.
+Values from <code>set</code>, <code>--env=PATH</code>, or flags are not asked again.</p></section>
+    <section class="pg-sec tight" aria-labelledby="parameters"><h2 class="pg-h3" id="parameters">Parameters</h2>
+<div class="pg-tbl"><table aria-label="Parameters"><thead><tr><th scope="col">Flag</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>owner/repo</code></td><td data-k="Meaning">Repository to analyze (required)</td></tr>
+<tr><td data-k="Flag"><code>--auth=gh</code></td><td data-k="Meaning">GitHub CLI (default, or from <code>set</code> / config)</td></tr>
+<tr><td data-k="Flag"><code>--auth=pat</code></td><td data-k="Meaning">Personal access token (see <a class="pg-a" href="authentication.html">Authentication</a>)</td></tr>
+<tr><td data-k="Flag"><code>--github-pat=...</code></td><td data-k="Meaning">PAT when not in env or config</td></tr>
+<tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Meaning">Load env vars from a file</td></tr>
+<tr><td data-k="Flag"><code>--ai=openrouter</code></td><td data-k="Meaning">AI provider (<code>openrouter</code>, <code>openai</code>, <code>anthropic</code>, <code>opencode-zen</code> or <code>opencode-go</code>). Required, see <a class="pg-a" href="providers.html">AI providers</a></td></tr>
+<tr><td data-k="Flag"><code>--token=...</code></td><td data-k="Meaning">Provider API key</td></tr>
+<tr><td data-k="Flag"><code>--low-model=...</code></td><td data-k="Meaning">Model for extraction steps</td></tr>
+<tr><td data-k="Flag"><code>--high-model=...</code></td><td data-k="Meaning">Model for synthesis steps</td></tr>
+<tr><td data-k="Flag"><code>--include-codebase</code></td><td data-k="Meaning">Include default-branch tree and files</td></tr>
+<tr><td data-k="Flag"><code>--include-pull-requests</code></td><td data-k="Meaning">Include PR metadata and discussions</td></tr>
+<tr><td data-k="Flag"><code>--include-pull-request-changes</code></td><td data-k="Meaning">Include PR diffs</td></tr>
+<tr><td data-k="Flag"><code>--include-commit-history</code></td><td data-k="Meaning">Include commit messages on the default branch</td></tr>
+<tr><td data-k="Flag"><code>--include-how-repo-works</code></td><td data-k="Meaning">Include issues / workflow signals when available</td></tr>
+<tr><td data-k="Flag"><code>--agent-instructions=REGEX</code></td><td data-k="Meaning">Files to read as agent instruction files for <code>INSTRUCTIONS.md</code>. Default <code>(^|/)AGENTS\.md$</code>. A blank value turns it off, see <a class="pg-a" href="#agent-instruction-files">Agent instruction files</a></td></tr>
+<tr><td data-k="Flag"><code>--agent-instructions-max-chars=N</code></td><td data-k="Meaning">Cap on <code>INSTRUCTIONS.md</code> in characters. Default 6000, 0 or below for no limit</td></tr>
+<tr><td data-k="Flag"><code>--max-pr-months=N</code></td><td data-k="Meaning">Limit how far back PR history goes</td></tr>
+<tr><td data-k="Flag"><code>--max-commits=N</code></td><td data-k="Meaning">Limit commits scanned on the default branch</td></tr>
+<tr><td data-k="Flag"><code>--max-pull-request-change-lines=N</code></td><td data-k="Meaning">Skip oversized PR diffs</td></tr>
+<tr><td data-k="Flag"><code>--max-comment=N</code></td><td data-k="Meaning">Cap discussion comments kept per pull request</td></tr>
+<tr><td data-k="Flag"><code>--only-request-changed-pr</code></td><td data-k="Meaning">Keep only pull requests with at least one <code>CHANGES_REQUESTED</code> review</td></tr>
+<tr><td data-k="Flag"><code>--pr-state=open,closed,merged</code></td><td data-k="Meaning">Keep a comma-separated subset of <code>open</code>, <code>closed</code>, and <code>merged</code></td></tr>
+<tr><td data-k="Flag"><code>--gh-concurrent=N</code></td><td data-k="Meaning">Parallel GitHub fetches (default 1)</td></tr>
+<tr><td data-k="Flag"><code>--ai-concurrent=N</code></td><td data-k="Meaning">Parallel AI jobs (default 3)</td></tr>
+<tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">One JSON document on stdout, no prompts (see <a class="pg-a" href="#json-output">JSON output</a>)</td></tr>
+<tr><td data-k="Flag"><code>--debug</code></td><td data-k="Meaning">Verbose logs on stderr</td></tr>
+<tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Meaning">Print timing per phase</td></tr>
+</tbody></table></div>
+<p class="pg-text"><strong>Include flags:</strong> If you pass <strong>any</strong> <code>--include-*</code> on the command line, only
 the flags you list are enabled. With no <code>--include-*</code> flags, all sources default
 to on (unless a prior <code>init</code> stored different choices in config for this repo).</p>
-<p><strong>Pull request filters:</strong> <code>--only-request-changed-pr</code> applies inside the
+<p class="pg-text"><strong>Pull request filters:</strong> <code>--only-request-changed-pr</code> applies inside the
 <code>--max-pr-months</code> window. A dismissed review does not count. Dropped pull
 requests skip comment and diff downloads. The run logs
-<code>only request-changed pr · kept N · dropped N</code>. Off by default.
+<code class="copy-val">only request-changed pr · kept N · dropped N</code>. Off by default.
 <code>--pr-state</code> takes <code>open</code>, <code>closed</code>, and <code>merged</code>, separated by commas.
 <code>closed</code> means closed and not merged. Omit it to keep every state. The listing
 cache is stored per state set, so a different set is not filled from the
 previous listing.</p>
-<p><strong>How pull requests are read:</strong> one GraphQL count first, so the progress line
+<p class="pg-text"><strong>How pull requests are read:</strong> one GraphQL count first, so the progress line
 shows <code>fetched 8,800 / 14,333</code>. Then GraphQL pages of 20 pull requests, each
 with its line counts, comments, review comments and reviews, and
 <code>--pr-state=merged</code> is filtered by GitHub. A pull request with more than fits
@@ -279,226 +165,180 @@ request. Codebase files come in GraphQL batches of 20. When a GraphQL call
 fails, that part is read with REST as before. A temporary GitHub error (a 5xx
 or a dropped connection) on a read is retried twice, and a pull request whose
 diff still fails is kept without it.</p>
-<p>Both are saved for the repo. A later <a href="sync.html"><code>sync</code></a> without the flag
+<p class="pg-text">Both are saved for the repo. A later <a class="pg-a" href="sync.html"><code>sync</code></a> without the flag
 keeps the saved choice. <code>--only-request-changed-pr</code> does not turn itself off.
 To collect every state again, pass <code>--pr-state=open,closed,merged</code>.</p>
-<p>Limits and include defaults can also come from <a href="configuration.html#per-repo-memory">per-repo config</a> after the first successful run.</p>
-<h2 id="what-it-writes">What it writes</h2>
-<p>Under <code>&lt;config dir&gt;/repos/owner/repo/</code> (see <a href="caching.html">Caching</a>):</p>
-<ul>
+<p class="pg-text">Limits and include defaults can also come from <a class="pg-a" href="configuration.html#per-repo-memory">per-repo config</a> after the first successful run.</p></section>
+    <section class="pg-sec tight" aria-labelledby="what-it-writes"><h2 class="pg-h3" id="what-it-writes">What it writes</h2>
+<p class="pg-text">Under <code>&lt;config dir&gt;/repos/owner/repo/</code> (see <a class="pg-a" href="caching.html">Caching</a>):</p>
+<ul class="dc-list">
 <li><code>SKILL.md</code> and <code>CODEBASE.md</code></li>
 <li><code>PR_REVIEW_GUIDE.md</code> and related review guides when PR sources were included.
 Each check line ends with an id such as <code>[R12]</code></li>
 <li><code>INSTRUCTIONS.md</code>, only when an agent instruction file matches
-(see <a href="#agent-instruction-files">Agent instruction files</a>)</li>
+(see <a class="pg-a" href="#agent-instruction-files">Agent instruction files</a>)</li>
 <li><code>RULES.json</code>, when the guides or <code>INSTRUCTIONS.md</code> have a rule. It records the
 pull requests behind each guide rule, with the date each merged, and the file
 lines behind each instruction rule. It is never sent to the model, and
-<a href="view.html#sources"><code>view --sources</code></a> prints it</li>
+<a class="pg-a" href="view.html#sources"><code>view --sources</code></a> prints it</li>
 </ul>
-<p>Every file is written by the AI provider. There is no offline or AI-free build,
-so <code>init</code> and <a href="sync.html"><code>sync</code></a> refuse to run when no provider is configured.</p>
-<p><code>SKILL.md</code> holds the contribution guidance and links to <code>CODEBASE.md</code> for the
+<p class="pg-text">Every file is written by the AI provider. There is no offline or AI-free build,
+so <code>init</code> and <a class="pg-a" href="sync.html"><code>sync</code></a> refuse to run when no provider is configured.</p>
+<p class="pg-text"><code>SKILL.md</code> holds the contribution guidance and links to <code>CODEBASE.md</code> for the
 codebase sections (layout, style, tests, development and debugging), so the same
 text is not repeated in both files and paid for twice in a review prompt.
 <code>CODEBASE.md</code> is where that text actually lives.</p>
-<p>Findings read out of a single pull request stay out of the guidance sections: a
+<p class="pg-text">Findings read out of a single pull request stay out of the guidance sections: a
 request under review describes that request, not how the repository works. Only
 the review guide, built from recurring review findings, learns from them.</p>
-<p>The guide is a method, not a list. Each pass states a general invariant a future
+<p class="pg-text">The guide is a method, not a list. Each pass states a general invariant a future
 change must satisfy, keeps the concrete case as an example under it, and ends
-with an exit check followed by its obligations, <code>when &lt;surface&gt; changes → what must also change</code>, so a reviewer who sees only a diff can apply the rule.
+with an exit check followed by its obligations, <code class="copy-val">when &lt;surface&gt; changes → what must also change</code>, so a reviewer who sees only a diff can apply the rule.
 <code>PR_REVIEW_GUIDE.md</code> is the short checklist and <code>PR_REVIEW_DETAILED_GUIDE.md</code>
 the full method.</p>
-<p>The review guides need at least three review findings, drawn from PR discussions
+<p class="pg-text">The review guides need at least three review findings, drawn from PR discussions
 and merged-PR feedback. A repository with fewer keeps only <code>SKILL.md</code> and
 <code>CODEBASE.md</code>. When that happens <code>init</code> says why on one line:</p>
-<pre><code>[write] PR_REVIEW_GUIDE.md skipped: found 1 review signals, needs at least 3
-</code></pre>
-<p>The count is what <code>init</code> saw, so adding PR sources or another review signal and
-running <a href="sync.html"><code>sync</code></a> can push a repository over the threshold. The
+<div class="dc-code"><pre><code>[write] PR_REVIEW_GUIDE.md skipped: found 1 review signals, needs at least 3</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">The count is what <code>init</code> saw, so adding PR sources or another review signal and
+running <a class="pg-a" href="sync.html"><code>sync</code></a> can push a repository over the threshold. The
 threshold itself does not change.</p>
-<p>Evidence and AI job results go into <code>cache.db</code> for faster <a href="sync.html"><code>sync</code></a>. A
+<p class="pg-text">Evidence and AI job results go into <code>cache.db</code> for faster <a class="pg-a" href="sync.html"><code>sync</code></a>. A
 provider call is retried three times, and if it still fails that one unit is
 dropped, or a response that never matches its shape is left out. A format or
 provider failure never fails the whole run: <code>SKILL.md</code> and <code>CODEBASE.md</code> are
 still written, and a guide the last run wrote is kept. Fetching and extraction
-are cached, so rerunning <a href="sync.html"><code>sync</code></a> continues without re-fetching. After
-<code>init</code> succeeds, run <a href="review.html"><code>review</code></a> on a PR or local changes.</p>
-<h2 id="agent-instruction-files">Agent instruction files</h2>
-<p>Many repositories keep rules for coding agents in files such as <code>AGENTS.md</code>.
+are cached, so rerunning <a class="pg-a" href="sync.html"><code>sync</code></a> continues without re-fetching. After
+<code>init</code> succeeds, run <a class="pg-a" href="review.html"><code>review</code></a> on a PR or local changes.</p></section>
+    <section class="pg-sec tight" aria-labelledby="agent-instruction-files"><h2 class="pg-h3" id="agent-instruction-files">Agent instruction files</h2>
+<p class="pg-text">Many repositories keep rules for coding agents in files such as <code>AGENTS.md</code>.
 Those files are written for an agent that writes code, not for a reviewer, and
-they are long. <code>init</code> and <a href="sync.html"><code>sync</code></a> read them and write one short file,
+they are long. <code>init</code> and <a class="pg-a" href="sync.html"><code>sync</code></a> read them and write one short file,
 <code>INSTRUCTIONS.md</code>, that every review reads with the other guides. A <code>sync</code> of a
 repository with no matching file sees no change: no new file, no new log line, no
 new <code>--json</code> field and no extra call. <code>init</code> prints one <code>skipped</code> line that says
-why, see <a href="#what-the-run-prints">What the run prints</a>.</p>
-<pre class="shell-block"><code><span class="sh-cli">co-maintainer</span> <span class="sh-cmd">init</span> <span class="sh-arg">owner/repo</span> <span class="sh-flag">--max-pr-months=12</span> <span class="sh-flag">--agent-instructions=&#39;(^|/)(AGENTS|CLAUDE)</span><span class="sh-arg">\.md$&#39;</span>
-</code></pre>
-<ul>
+why, see <a class="pg-a" href="#what-the-run-prints">What the run prints</a>.</p>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">init</span> owner/repo <span class="sh-flag">--max-pr-months=12</span> <span class="sh-flag">--agent-instructions=&#39;(^|/)(AGENTS|CLAUDE)</span>\.md$&#39;</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<ul class="dc-list">
 <li><strong>Which files.</strong> <code>--agent-instructions=REGEX</code> is a JavaScript regular
 expression matched against the full path of every file on the default branch.
 The default <code>(^|/)AGENTS\.md$</code> matches every <code>AGENTS.md</code> at any depth. A blank
 value, <code>--agent-instructions=</code>, turns the file off and removes an existing one.</li>
 <li><strong>How much.</strong> <code>--agent-instructions-max-chars=N</code> caps the whole file in
-characters. The default is 6000, and <code>0</code> or below means no limit. Rules are
+characters. The default is 6000, and 0 or below means no limit. Rules are
 kept in the model&#39;s order until the next one would cross the cap.</li>
 <li><strong>Saved.</strong> Both flags are saved for the repository, as <code>agentInstructions</code> and
 <code>agentInstructionsMaxChars</code> under <code>repos[&quot;owner/repo&quot;]</code>, and a later
-<a href="sync.html"><code>sync</code></a> without them keeps the saved values.</li>
+<a class="pg-a" href="sync.html"><code>sync</code></a> without them keeps the saved values.</li>
 <li><strong>Needs the codebase.</strong> It works only with <code>--include-codebase</code>. With it off,
-<code>init</code> prints <code>[write] INSTRUCTIONS.md skipped: --include-codebase is off</code>, and
+<code>init</code> prints <code class="copy-val">[write] INSTRUCTIONS.md skipped: --include-codebase is off</code>, and
 an existing file is removed. <code>--include-how-repo-works</code> alone does not build it.</li>
 </ul>
-<p>The files are read first and in full, outside the cap on codebase files. At most
+<p class="pg-text">The files are read first and in full, outside the cap on codebase files. At most
 50 files and 400,000 characters in total are read, root files first, then deeper
 ones, alphabetical within a depth. A file that would cross the character cap is
 left out, and a later smaller one can still fit. Each file left out is named,
 at most 20, then <code>, and N more</code>:</p>
-<pre><code>[fetch] instruction files left out: deep/x/AGENTS.md (over the 50-file cap), big/AGENTS.md (over the 400,000-character cap)
-</code></pre>
-<p>A file the caps left out is still read by the codebase step. Only the files
+<div class="dc-code"><pre><code>[fetch] instruction files left out: deep/x/AGENTS.md (over the 50-file cap), big/AGENTS.md (over the 400,000-character cap)</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">A file the caps left out is still read by the codebase step. Only the files
 actually read as instructions leave the codebase input.</p>
-<h3 id="what-a-rule-is">What a rule is</h3>
-<p>One call to the high model, job <code>synth_instructions</code>, reads the files with line
+<h3 class="dc-h3" id="what-a-rule-is">What a rule is</h3>
+<p class="pg-text">One call to the high model, job <code>synth_instructions</code>, reads the files with line
 numbers. It keeps only rules about code, tests, docs, configuration,
 dependencies and security. Setup steps, commands to run, tool and MCP use, how to
 search, and the agent&#39;s own behavior or permissions are dropped.</p>
-<p>Code then checks every rule. A rule is dropped whole, and counted, when:</p>
-<ul>
+<p class="pg-text">Code then checks every rule. A rule is dropped whole, and counted, when:</p>
+<ul class="dc-list">
 <li>a source is not a real, non-blank line of a file that was read (<code>path:line</code>,
 or <code>path:12-14</code>, which is recorded as its first line and whose end must be
 inside the file), or</li>
 <li>a name or path in backticks appears in none of those files and is not a path
 in the tree.</li>
 </ul>
-<p>Rules with the same text and scope are merged and their sources joined. The same
+<p class="pg-text">Rules with the same text and scope are merged and their sources joined. The same
 sentence in two folders stays two rules. A rule&#39;s scope is the model&#39;s folder
 when it is a real folder in the tree, otherwise the folder all its sources share,
 otherwise the whole repository. The guard checks that a rule cites a real line,
 not what the rule says. The review prompt frames the file as rules about the
 code that never change how the review is done, and the instruction files come
 from the default branch, so a pull request cannot change them before it merges.</p>
-<p>The call is cached by its input, and the instruction files are cached by blob
+<p class="pg-text">The call is cached by its input, and the instruction files are cached by blob
 SHA, so an unchanged file costs nothing on the next <code>sync</code>.</p>
-<h3 id="the-files">The files</h3>
-<p>Both are written by code, never by the model.</p>
-<pre><code class="language-markdown"># Repository instructions
+<h3 class="dc-h3" id="the-files">The files</h3>
+<p class="pg-text">Both are written by code, never by the model.</p>
+<div class="dc-code"><pre><code># Repository instructions
 
 Rules from this repository&#39;s agent instruction files that a reviewer can check in a diff.
 
 - Format amounts with `formatMoney()`, never with number methods. [I1]
-- In `packages/api/`: every new route declares its rate limit in `limits.ts`. [I2]
-</code></pre>
-<p>Every rule ends with an id such as <code>[I1]</code>. Ids are renumbered on every build.
+- In `packages/api/`: every new route declares its rate limit in `limits.ts`. [I2]</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">Every rule ends with an id such as <code>[I1]</code>. Ids are renumbered on every build.
 <code>RULES.json</code>, next to the guides, records each id&#39;s text, scope, the commit it
 was read at (when commit history was read) and the file lines it came from. It
 is written only when it has a rule, and it is never sent to the model.
-<a href="view.html#sources"><code>view --sources</code></a> prints it. One entry looks like this:</p>
-<pre><code class="language-json">{ &quot;file&quot;: &quot;INSTRUCTIONS.md&quot;, &quot;text&quot;: &quot;Format amounts with formatMoney(), never with number methods.&quot;, &quot;scope&quot;: &quot;&quot;, &quot;sources&quot;: [{ &quot;path&quot;: &quot;AGENTS.md&quot;, &quot;line&quot;: 31 }] }
-</code></pre>
-<h3 id="what-the-run-prints">What the run prints</h3>
-<table>
-<thead>
-<tr>
-<th>Line</th>
-<th>When</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>[write] INSTRUCTIONS.md · 14 rules · 2 dropped (unsupported source) · 0 over the cap</code></td>
-<td>The file was written. <code>N dropped (unknown name)</code> comes before the cap part when a backticked name was unknown</td>
-</tr>
-<tr>
-<td><code>[write] INSTRUCTIONS.md skipped: --agent-instructions is blank</code></td>
-<td>The pattern is blank. Other reasons are <code>--include-codebase is off</code> and <code>no file matches (^|/)AGENTS\.md$</code>, with the pattern in use. Printed by <code>init</code> always, and by <code>sync</code> only when it removed an existing file</td>
-</tr>
-<tr>
-<td><code>[write] INSTRUCTIONS.md skipped: the instruction files hold no rule a reviewer can check · N dropped · M over the cap</code></td>
-<td>No rule survived. The file and <code>RULES.json</code> are removed</td>
-</tr>
-<tr>
-<td><code>[write] INSTRUCTIONS.md not regenerated: the AI produced no usable rules, keeping any existing file</code></td>
-<td>The call failed or returned nothing usable</td>
-</tr>
-<tr>
-<td><code>[write] INSTRUCTIONS.md not regenerated: no matched instruction file could be read, keeping any existing file</code></td>
-<td>Files matched but every fetch failed</td>
-</tr>
-</tbody></table>
-<p>When only some of the files fail to read, the rules are built from the ones that
+<a class="pg-a" href="view.html#sources"><code>view --sources</code></a> prints it. One entry looks like this:</p>
+<div class="dc-code"><pre><code>{ &quot;file&quot;: &quot;INSTRUCTIONS.md&quot;, &quot;text&quot;: &quot;Format amounts with formatMoney(), never with number methods.&quot;, &quot;scope&quot;: &quot;&quot;, &quot;sources&quot;: [{ &quot;path&quot;: &quot;AGENTS.md&quot;, &quot;line&quot;: 31 }] }</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<h3 class="dc-h3" id="what-the-run-prints">What the run prints</h3>
+<div class="pg-tbl"><table aria-label="Agent instruction files"><thead><tr><th scope="col">Line</th><th scope="col">When</th></tr></thead><tbody>
+<tr><td data-k="Line"><q>[write] INSTRUCTIONS.md · 14 rules · 2 dropped (unsupported source) · 0 over the cap</q></td><td data-k="When">The file was written. <code>N dropped (unknown name)</code> comes before the cap part when a backticked name was unknown</td></tr>
+<tr><td data-k="Line"><code class="copy-val">[write] INSTRUCTIONS.md skipped: --agent-instructions is blank</code></td><td data-k="When">The pattern is blank. Other reasons are <code>--include-codebase is off</code> and <code>no file matches (^|/)AGENTS\.md$</code>, with the pattern in use. Printed by <code>init</code> always, and by <code>sync</code> only when it removed an existing file</td></tr>
+<tr><td data-k="Line"><q>[write] INSTRUCTIONS.md skipped: the instruction files hold no rule a reviewer can check · N dropped · M over the cap</q></td><td data-k="When">No rule survived. The file and <code>RULES.json</code> are removed</td></tr>
+<tr><td data-k="Line"><q>[write] INSTRUCTIONS.md not regenerated: the AI produced no usable rules, keeping any existing file</q></td><td data-k="When">The call failed or returned nothing usable</td></tr>
+<tr><td data-k="Line"><q>[write] INSTRUCTIONS.md not regenerated: no matched instruction file could be read, keeping any existing file</q></td><td data-k="When">Files matched but every fetch failed</td></tr>
+</tbody></table></div>
+<p class="pg-text">When only some of the files fail to read, the rules are built from the ones that
 were read, so a rule from a failed file drops out of that run.</p>
-<h3 id="flag-errors">Flag errors</h3>
-<p>All are usage errors with exit code 2.</p>
-<ul>
-<li><code>--agent-instructions is not a valid regular expression: &lt;the parse error&gt;</code></li>
-<li><code>--agent-instructions-max-chars must be an integer</code></li>
-<li>A saved pattern edited by hand that does not compile: <code>The saved agentInstructions pattern is not a valid regular expression: &lt;error&gt;</code> with the hint <code>Pass --agent-instructions=REGEX to sync to replace it.</code></li>
-</ul>
-<h2 id="what-it-reports">What it reports</h2>
-<p>The last line on stderr is the run&#39;s cost and time:</p>
-<pre><code>Done in 21.0s · 3,125 in, 1,308 out tokens · $0.0016
-</code></pre>
-<p>When the provider does not report a price the dollar field is <code>cost unknown</code>,
-and a cache-hit <a href="sync.html"><code>sync</code></a> that made no AI call still prints the line
+<h3 class="dc-h3" id="flag-errors">Flag errors</h3>
+<p class="pg-text">All are usage errors with exit code 2.</p>
+<ul class="dc-list">
+<li><code class="copy-val">--agent-instructions is not a valid regular expression: &lt;the parse error&gt;</code></li>
+<li><code class="copy-val">--agent-instructions-max-chars must be an integer</code></li>
+<li>A saved pattern edited by hand that does not compile: <code class="copy-val">The saved agentInstructions pattern is not a valid regular expression: &lt;error&gt;</code> with the hint <code class="copy-val">Pass --agent-instructions=<wbr>REGEX to sync to replace it.</code></li>
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="what-it-reports"><h2 class="pg-h3" id="what-it-reports">What it reports</h2>
+<p class="pg-text">The last line on stderr is the run&#39;s cost and time:</p>
+<div class="dc-code"><pre><code>Done in 21.0s · 3,125 in, 1,308 out tokens · $0.0016</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">When the provider does not report a price the dollar field is <code>cost unknown</code>,
+and a cache-hit <a class="pg-a" href="sync.html"><code>sync</code></a> that made no AI call still prints the line
 with <code>0 in, 0 out tokens</code>. stdout is unchanged, so piped output stays clean.
-<a href="review.html"><code>review</code></a> prints the same line.</p>
-<h2 id="json-output">JSON output</h2>
-<p>With <code>--json</code>, stdout is a single JSON object (<code>schemaVersion</code> <code>1</code>) and every
+<a class="pg-a" href="review.html"><code>review</code></a> prints the same line.</p></section>
+    <section class="pg-sec tight" aria-labelledby="json-output"><h2 class="pg-h3" id="json-output">JSON output</h2>
+<p class="pg-text">With <code>--json</code>, stdout is a single JSON object (<code>schemaVersion</code> 1) and every
 progress line goes to stderr. Fields: <code>command</code> (<code>init</code> or <code>sync</code>), <code>repo</code>,
 <code>skillPath</code>, <code>changed[]</code> (the sections this run rewrote, empty when the guide
 was already current), <code>facts</code>, <code>pullRequests</code>, <code>commits</code>, <code>reviewGuide</code>
 (<code>detailed</code>, <code>single</code>, <code>kept</code>, or <code>skipped</code>), <code>validation</code> (<code>errors[]</code> and
 <code>warnings[]</code>), <code>usage</code> (<code>tokensIn</code>, <code>tokensOut</code>, <code>costUsd</code>, <code>costNote</code>), and
 <code>durationMs</code>. <code>costUsd</code> is <code>null</code> when the provider did not report a price.</p>
-<p><code>reviewGuide</code> says what happened to the review guides in this run:</p>
-<table>
-<thead>
-<tr>
-<th>Value</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>detailed</code></td>
-<td>This run wrote <code>PR_REVIEW_GUIDE.md</code> and <code>PR_REVIEW_DETAILED_GUIDE.md</code></td>
-</tr>
-<tr>
-<td><code>single</code></td>
-<td>This run wrote <code>PR_REVIEW_GUIDE.md</code> only</td>
-</tr>
-<tr>
-<td><code>kept</code></td>
-<td>This run had 3 or more review signals but got no usable guide from the AI. The guide files the last run wrote are kept, and <code>SKILL.md</code> still links them</td>
-</tr>
-<tr>
-<td><code>skipped</code></td>
-<td>No guide was written and none is kept. With fewer than 3 review signals, the guide files are removed</td>
-</tr>
-</tbody></table>
-<p>Two more fields appear only when the instruction files did something, see
-<a href="#agent-instruction-files">Agent instruction files</a>. <code>instructions</code> is
-<code>{ &quot;status&quot;: &quot;written&quot; | &quot;kept&quot; | &quot;empty&quot; | &quot;skipped&quot;, &quot;rules&quot;: N }</code>, with
+<p class="pg-text"><code>reviewGuide</code> says what happened to the review guides in this run:</p>
+<div class="pg-tbl"><table aria-label="JSON output"><thead><tr><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td data-k="Value"><code>detailed</code></td><td data-k="Meaning">This run wrote <code>PR_REVIEW_GUIDE.md</code> and <code>PR_REVIEW_DETAILED_GUIDE.md</code></td></tr>
+<tr><td data-k="Value"><code>single</code></td><td data-k="Meaning">This run wrote <code>PR_REVIEW_GUIDE.md</code> only</td></tr>
+<tr><td data-k="Value"><code>kept</code></td><td data-k="Meaning">This run had 3 or more review signals but got no usable guide from the AI. The guide files the last run wrote are kept, and <code>SKILL.md</code> still links them</td></tr>
+<tr><td data-k="Value"><code>skipped</code></td><td data-k="Meaning">No guide was written and none is kept. With fewer than 3 review signals, the guide files are removed</td></tr>
+</tbody></table></div>
+<p class="pg-text">Two more fields appear only when the instruction files did something, see
+<a class="pg-a" href="#agent-instruction-files">Agent instruction files</a>. <code>instructions</code> is
+<code class="copy-val">{ &quot;status&quot;: &quot;written&quot; |<wbr> &quot;kept&quot; |<wbr> &quot;empty&quot; |<wbr> &quot;skipped&quot;, &quot;rules&quot;: N }</code>, with
 <code>reason</code> and <code>counts</code> (<code>unsupportedSource</code>, <code>unknownName</code>, <code>overCap</code>) when there
-is something to say. <code>ruleChanges</code> is described on <a href="sync.html#json-output"><code>sync</code></a>.</p>
-<p>Without a terminal, with or without <code>--json</code>, nothing prompts. A missing
+is something to say. <code>ruleChanges</code> is described on <a class="pg-a" href="sync.html#json-output"><code>sync</code></a>.</p>
+<p class="pg-text">Without a terminal, with or without <code>--json</code>, nothing prompts. A missing
 provider falls back to OpenRouter, the same default the prompt offers. A
 missing model or key exits with code 2. Errors with <code>--json</code> are JSON on stdout
 as well.</p>
-<p>For a walk through what <code>init</code> reads, the Markdown it writes, and how to try it before a full run, read <a href="../blog/ai-code-review-learns-from-past-pr-reviews.html">AI code review that learns from past PR reviews</a>.</p>
-</article>
-        <footer class="doc-footer">
-          <a href="https://github.com/GroophyLifefor/co-maintainer/edit/main/docs/md/init.md" data-umami-event="click-github">Edit this page</a> on GitHub
-          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
-        </footer>
-      </main>
-      <nav class="toc" aria-label="On this page">
-      <p class="toc-title">On this page</p>
-      <ul><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#what-it-writes">What it writes</a></li><li><a href="#agent-instruction-files">Agent instruction files</a></li><li><a href="#what-it-reports">What it reports</a></li><li><a href="#json-output">JSON output</a></li></ul></nav>
+<p class="pg-text">For a walk through what <code>init</code> reads, the Markdown it writes, and how to try it before a full run, read <a class="pg-a" href="../blog/ai-code-review-learns-from-past-pr-reviews.html">AI code review that learns from past PR reviews</a>.</p></section>
     </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#what-it-writes">What it writes</a></li><li><a href="#agent-instruction-files">Agent instruction files</a></li><li><a href="#what-it-reports">What it reports</a></li><li><a href="#json-output">JSON output</a></li></ul></nav>
   </div>
-  <script src="../assets/docs.js"></script>
-  <script src="../assets/mermaid.min.js"></script>
-  <script src="../assets/mermaid-init.js"></script>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
 </body>
 </html>
