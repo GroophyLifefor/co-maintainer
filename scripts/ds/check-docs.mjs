@@ -263,7 +263,7 @@ export const RULES = [
   },
   {
     id: "nav-links",
-    text: "the navbar holds only Docs, Enterprise Docs and the search (no GitHub, no Get started)",
+    text: "the navbar holds only Docs, Enterprise Docs (once its page exists) and the search (no GitHub, no Get started)",
     async run(t) {
       const r = await t.ev(`
         const h = q('header');
@@ -275,9 +275,9 @@ export const RULES = [
           banned: qa('a, button', h).filter((e) => /github|get started/i.test(e.textContent + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('href') || ''))).map(label),
         };`);
       const out = [];
-      if (r.menu.join("|") !== "Docs|Enterprise Docs")
+      if (!["Docs", "Docs|Enterprise Docs"].includes(r.menu.join("|")))
         out.push(
-          `the navbar menu is "${r.menu.join(", ")}", it must be Docs, Enterprise Docs`,
+          `the navbar menu is "${r.menu.join(", ")}", it must be Docs, or Docs and Enterprise Docs`,
         );
       for (const e of r.extra)
         out.push(`the navbar has another control: "${e}"`);

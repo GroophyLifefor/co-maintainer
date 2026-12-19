@@ -690,11 +690,8 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
   <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
 </svg>`;
 
-/** The Enterprise Docs page. It is built apart from this build, so a page of
- * the docs reaches it by its address. */
-const ENTERPRISE_DOCS_HREF = `${DOCS_ORIGIN}/docs/enterprise.html`;
-
-/** The navbar: the brand, Docs, Enterprise Docs, and the Ctrl K search. */
+/** The navbar: the brand, Docs, and the Ctrl K search. The Enterprise Docs link
+ * comes with the Enterprise Docs page, not before it. */
 function navBar(): string {
   return `<header class="nav" id="nav">
 <div class="w">
@@ -702,7 +699,6 @@ function navBar(): string {
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
-    <a href="${ENTERPRISE_DOCS_HREF}">Enterprise Docs</a>
   </nav>
   <div class="right">
     <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
