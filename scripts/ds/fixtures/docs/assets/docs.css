@@ -1,0 +1,229 @@
+/* ---- documentation pages (docs/): the docs sidebar, the reading column, "On this page", code blocks with Copy (tokens only) ---- */
+html{scroll-padding-top:var(--sp-16)}
+.dc{display:grid;grid-template-columns:minmax(0,1fr)}
+.dc .pg-col{min-width:0}
+.dc .pg-top{padding-top:var(--sp-6)}
+.dc h2[id]{scroll-margin-top:var(--sp-4)}
+.dc .pg-toc{display:none}
+
+/* the docs sections: a compact menu on a phone and a tablet, a column from 900px */
+.dc-side{padding-top:var(--sp-6)}
+.dc-side-btn{display:inline-flex;align-items:center;gap:var(--sp-2);height:32px;margin:0;padding:0 var(--sp-3);border:1px solid var(--line-2);border-radius:var(--r-md);background:transparent;color:var(--text);cursor:pointer;font:500 var(--fs-body)/var(--lh-body) var(--font-text);transition:background var(--fast) var(--ease)}
+.dc-side-btn:hover{background:var(--hover)}
+.dc-side-btn svg{color:var(--text-3);transition:transform var(--fast) var(--ease)}
+.dc-side-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dc-side-list{display:none}
+.dc-side.open .dc-side-list{display:grid;gap:var(--sp-2);max-height:60vh;overflow-y:auto;margin-top:var(--sp-2);padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.dc-grp ul{list-style:none;margin:0;padding:0;display:grid}
+.dc-side-h{margin:0;padding:var(--sp-2) var(--sp-3) var(--sp-1);font:500 var(--fs-caption)/var(--lh-caption) var(--font-text);color:var(--text-3)}
+.dc-grp a{display:block;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-sm);font:400 var(--fs-small)/var(--lh-small) var(--font-text);color:var(--text-2);transition:color var(--fast) var(--ease),background var(--fast) var(--ease)}
+.dc-grp a:hover{color:var(--text);background:var(--hover)}
+.dc-grp a[aria-current="page"]{color:var(--text);background:var(--accent-soft);font-weight:500}
+
+/* code blocks: commands wrap at spaces, nothing scrolls sideways; Copy sits in the corner */
+.dc-code{position:relative;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
+.dc-code pre{margin:0;padding:var(--sp-4) var(--sp-12) var(--sp-4) var(--sp-4);white-space:pre-wrap;overflow-wrap:anywhere;font:400 var(--fs-small)/var(--lh-small) var(--font-code);color:var(--text)}
+.dc-code code{font:inherit}
+/* one command = one block; a wrapped command hangs under its first word */
+.dc-code .dc-ln{display:block;padding-left:var(--sp-4);text-indent:calc(-1 * var(--sp-4))}
+.dc-code .copy{position:absolute;top:var(--sp-2);right:var(--sp-2)}
+.dc-code .copy:hover{background:var(--hover)}
+.dc-code .copied{top:var(--sp-1);right:calc(100% + var(--sp-1));background:var(--surface-2)}
+.sh-cmd{color:var(--accent-strong)}
+.sh-flag{color:var(--text-2);white-space:nowrap}
+
+/* the overview: the first-review path, then a separate, named path */
+.dc-flow{display:grid;gap:var(--sp-4);margin:0;padding:var(--sp-4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.dc-path{display:grid;gap:var(--sp-2)}
+.dc-path+.dc-path{padding-top:var(--sp-4);border-top:1px solid var(--line)}
+.dc-path-h{margin:0;font:500 var(--fs-caption)/var(--lh-caption) var(--font-text);color:var(--text-3)}
+.dc-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.dc-steps li{display:inline-flex;align-items:center;gap:var(--sp-2)}
+.dc-steps li>svg{flex:none;color:var(--text-3)}
+.dc-chip{padding:var(--sp-1) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg);color:var(--text);font:400 var(--fs-small)/var(--lh-small) var(--font-text)}
+.dc-chip code{font:400 var(--fs-small)/var(--lh-small) var(--font-code)}
+.dc-dim{color:var(--text-2)}
+.pg-tbl .pg-a{white-space:nowrap}
+.dc .pg-tbl th:nth-child(1){width:30%}
+.dc .pg-tbl th:nth-child(2){width:20%}
+.dc .pg-tbl th:nth-child(3){width:28%}
+.dc .pg-tbl th:nth-child(4){width:22%}
+.pg-tbl td b{font-weight:600;color:var(--text)}
+.dc-foot{margin-top:var(--sp-16);padding-top:var(--sp-6);border-top:1px solid var(--line)}
+
+@media (min-width:900px){
+.dc{grid-template-columns:200px minmax(0,1fr);column-gap:var(--sp-12)}
+.dc .pg-top{padding-top:var(--sp-16)}
+.dc-side{position:sticky;top:var(--sp-20);align-self:start;max-height:calc(100vh - var(--sp-24));overflow-y:auto;padding-top:0;margin-top:var(--sp-16);scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.dc-side-btn{display:none}
+.dc-side .dc-side-list,.dc-side.open .dc-side-list{display:grid;gap:var(--sp-3);max-height:none;margin:0;padding:0;border:0;background:none;overflow:visible}
+}
+@media (min-width:1200px){
+.dc{grid-template-columns:200px minmax(0,1fr) 192px}
+.dc .pg-toc{display:block}
+}
+@media (prefers-reduced-motion:reduce){.dc-side-btn,.dc-side-btn svg,.dc-grp a{transition:none}}
+/* on a phone the steps stand in a column, so no arrow is left at the end of a line */
+@media (max-width:640px){
+.dc-steps,.dc-steps li{flex-direction:column;align-items:flex-start}
+.dc-steps li>svg{transform:rotate(90deg)}
+}
+
+/* Murat, 18 Dec: no top padding above the docs layout; the sidebar, the page and the "On this page" list start right under the nav */
+.dc .pg-top{padding-top:0}
+.dc .dc-side,.dc .pg-toc{margin-top:0}
+
+/* Murat, 18 Dec: a docs page does not scroll as a page. The nav and the docs sections stay put; the content and its
+   "On this page" list scroll together in one area (its scrollbar at the right edge), with no padding above it.
+   "On this page" sticks to the top of that area. The sections list scrolls on its own only if taller than the window. */
+body.dc-app{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.dc-app>.nav{flex:none}
+body.dc-app>main{flex:1;min-height:0;width:100%;display:flex}
+body.dc-app .dc{flex:1;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+body.dc-app .dc-scroll{min-height:0;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;scroll-padding-top:var(--sp-4);padding-bottom:var(--sp-16);scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+body.dc-app .dc .pg-top{padding-top:0}
+body.dc-app .dc h2[id]{scroll-margin-top:0}
+body.dc-app .dc .pg-toc{position:sticky;top:0;align-self:start;margin-top:0;max-height:none}
+@media (min-width:900px){
+body.dc-app .dc{grid-template-rows:minmax(0,1fr)}
+body.dc-app .dc-side{position:static;top:auto;align-self:stretch;margin-top:0;max-height:none;min-height:0;overflow-y:auto}
+}
+@media (min-width:1200px){
+body.dc-app .dc{grid-template-columns:200px minmax(0,1fr)}
+body.dc-app .dc-scroll{grid-template-columns:minmax(0,1fr) 192px;column-gap:var(--sp-12)}
+}
+/* Murat, 18 Dec: the scrolling area gets the Layout page's top space: 32px (Spacing: --sp-8 "Page top"), 24px below
+   768px (content padding 24/16). The docs sections start on the same line, and "On this page" sticks at that line. */
+body.dc-app .dc-scroll{padding-top:var(--sp-8);scroll-padding-top:var(--sp-8)}
+body.dc-app .dc .pg-toc{top:0}
+@media (min-width:900px){body.dc-app .dc-side{padding-top:var(--sp-8)}}
+@media (max-width:767px){body.dc-app .dc-scroll{padding-top:var(--sp-6);scroll-padding-top:var(--sp-6)}}
+/* Murat, 18 Dec: the docs sections column has no top padding; its search sits at the top and stays there while the
+   list scrolls under it. Field: 32px, 12px sides, 14px value (Text field). */
+body.dc-app .dc-side{padding-top:0}
+.dc-search{position:sticky;top:0;z-index:1;display:grid;gap:var(--sp-2);background:var(--bg)}
+.dc-sbox{display:flex;align-items:center;gap:var(--sp-2);height:32px;padding:0 var(--sp-3);border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--surface);color:var(--text-3);cursor:text}
+.dc-sbox:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.dc-sbox svg{flex:none}
+.dc-sbox input{flex:1;min-width:0;height:100%;margin:0;padding:0;border:0;outline:0;background:transparent;color:var(--text);font:400 var(--fs-body)/var(--lh-body) var(--font-text)}
+.dc-sbox input::placeholder{color:var(--text-3)}
+.dc-sbox input::-webkit-search-cancel-button{display:none}
+.dc-sbox kbd{flex:none;margin-left:auto}
+.dc-none{margin:0;padding:0 var(--sp-3);font:400 var(--fs-small)/var(--lh-small) var(--font-text);color:var(--text-3)}
+.dc-grp[hidden],.dc-grp li[hidden]{display:none}
+/* the sections column scrolls only up and down; the search field's ring sits inside its box so the column never shifts sideways */
+body.dc-app .dc-side{overflow-x:hidden}
+.dc-sbox:focus-within{outline-offset:-2px}
+/* the search field fits the 200px column: its input shrinks instead of keeping the browser's 20-character width */
+.dc-search,.dc-sbox{min-width:0}
+.dc-sbox input{width:0}
+.dc-sbox kbd{font:500 var(--fs-caption)/var(--lh-caption) var(--font-text);padding:0 var(--sp-1);color:var(--text-3)}
+
+/* Murat, 18 Dec: the docs search sits in the nav, before GitHub; it finds docs pages by name and lists them under
+   the field. Field: 32px, 12px sides, 14px value (Text field); the shortcut uses the site's key style in the text font. */
+.nsearch{position:relative}
+.nsbox{display:flex;align-items:center;gap:var(--sp-2);width:200px;height:32px;padding:0 var(--sp-3);border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--surface);color:var(--text-3);cursor:text}
+.nsbox:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.nsbox svg{flex:none}
+.nsbox input{flex:1;width:0;min-width:0;height:100%;margin:0;padding:0;border:0;outline:0;background:transparent;color:var(--text);font:400 var(--fs-body)/var(--lh-body) var(--font-text)}
+.nsbox input::placeholder{color:var(--text-3)}
+.nsbox input::-webkit-search-cancel-button{display:none}
+.nsbox kbd{flex:none;margin:0;font:500 var(--fs-caption)/var(--lh-caption) var(--font-text)}
+.nsres{position:absolute;top:calc(100% + var(--sp-2));right:0;z-index:20;width:280px;display:grid;padding:var(--sp-1);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-2)}
+.nsres[hidden]{display:none}
+.nsres a{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);color:var(--text);font:400 var(--fs-small)/var(--lh-small) var(--font-text);transition:background var(--fast) var(--ease)}
+.nsres a b{font-weight:500}
+.nsres a span{color:var(--text-3);font-size:var(--fs-caption);line-height:var(--lh-caption)}
+.nsres a:hover,.nsres a.on{background:var(--hover)}
+.nsres p{margin:0;padding:var(--sp-2) var(--sp-3);color:var(--text-3);font:400 var(--fs-small)/var(--lh-small) var(--font-text)}
+/* the nav fits 1280px with the search: the search is 152px, and below 1440px GitHub shows as its icon only */
+.nsbox{width:152px}
+@media (max-width:1439px){.nsearch~.ghost .gh-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+/* the docs nav holds only Docs and Enterprise Docs, and the search; the search gets its full width back */
+.nsbox{width:200px}
+
+/* Murat, 18 Dec: Enterprise Docs uses the Enterprise edition of the design system (data-edition="enterprise" on the
+   page): 4px corners (--r-xs), no shadows, a 20% line on floating layers, the Layout page's navbar (56px, a 1px line
+   below, 24px page edge); the width is the same as the other docs page (max-width of .w) and the product page title (26/32, description 13/20 4px below). */
+[data-edition="enterprise"] header.nav{border-bottom-color:var(--line)}
+[data-edition="enterprise"] .nav .w{height:55px;padding-inline:var(--sp-6)}
+[data-edition="enterprise"] main.w{padding-inline:var(--sp-6)}
+[data-edition="enterprise"] .menu a,[data-edition="enterprise"] .menu-btn,[data-edition="enterprise"] .dc-side-btn,
+[data-edition="enterprise"] .dc-grp a,[data-edition="enterprise"] .dc-code,[data-edition="enterprise"] .dc-code .copy,
+[data-edition="enterprise"] .dc-code .copied,[data-edition="enterprise"] .pg-text code,[data-edition="enterprise"] .nsbox,
+[data-edition="enterprise"] .nsres,[data-edition="enterprise"] .nsres a,[data-edition="enterprise"] .dc-flow,
+[data-edition="enterprise"] .dc-chip,[data-edition="enterprise"] .pg-tbl,[data-edition="enterprise"] kbd{border-radius:var(--r-xs)}
+[data-edition="enterprise"] .nsres{box-shadow:none;border-color:color-mix(in srgb,var(--text) 20%,transparent)}
+[data-edition="enterprise"] .pg-top{gap:var(--sp-1)}
+[data-edition="enterprise"] .pg-h1{font:600 var(--fs-page)/var(--lh-page) var(--font-text);letter-spacing:0}
+[data-edition="enterprise"] .pg-lede{margin:0;font:400 var(--fs-small)/var(--lh-small) var(--font-text)}
+@media (max-width:543px){[data-edition="enterprise"] .nav .w,[data-edition="enterprise"] main.w{padding-inline:var(--sp-4)}}
+/* Murat, 18 Dec: both docs pages always use the Enterprise frame: a 56px navbar and the 24px page edge (16px below
+   544px), so moving between Docs and Enterprise Docs does not shift the page. */
+body.dc-app .nav .w{height:55px;padding-inline:var(--sp-6)}
+body.dc-app main.w{padding-inline:var(--sp-6)}
+@media (max-width:543px){body.dc-app .nav .w,body.dc-app main.w{padding-inline:var(--sp-4)}}
+/* Murat, 18 Dec: a section name in the docs list reads as a heading: 13/20 600 in --text, darker and heavier than its
+   links (13/20 400 --text-2); 4px above its first link, 24px between sections. No caps. */
+.dc-side-h{padding:0 var(--sp-3) var(--sp-1);font:600 var(--fs-small)/var(--lh-small) var(--font-text);color:var(--text)}
+@media (min-width:900px){.dc-side .dc-side-list,.dc-side.open .dc-side-list{gap:var(--sp-6)}}
+
+/* Murat, 18 Dec: docs search is a Ctrl K menu. The box in the nav is a button that opens it; the menu sits over a
+   40% ink scrim, lists the sections of this page and the docs pages, and filters as you type. */
+button.nsbox{font:400 var(--fs-body)/var(--lh-body) var(--font-text);text-align:left;cursor:pointer;transition:background var(--fast) var(--ease)}
+button.nsbox:hover{background:var(--hover)}
+button.nsbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nsbox-t{flex:1;min-width:0;color:var(--text-3)}
+.cmdk-scrim{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,var(--text) 40%,transparent)}
+.cmdk{position:fixed;z-index:41;top:var(--sp-24);left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 2 * var(--sp-4)));display:grid;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-2);overflow:hidden}
+.cmdk[hidden],.cmdk-scrim[hidden]{display:none}
+.cmdk-in{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border-bottom:1px solid var(--line);color:var(--text-3)}
+.cmdk-in svg{flex:none}
+.cmdk-in input{flex:1;width:0;min-width:0;height:32px;margin:0;padding:0;border:0;outline:0;background:transparent;color:var(--text);font:400 var(--fs-body)/var(--lh-body) var(--font-text)}
+.cmdk-in input::placeholder{color:var(--text-3)}
+.cmdk-in:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+.cmdk-in kbd{flex:none;margin:0;font:500 var(--fs-caption)/var(--lh-caption) var(--font-text)}
+.cmdk-list{max-height:min(400px,60vh);overflow-y:auto;padding:var(--sp-1);scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.cmdk-g{margin:0;padding:var(--sp-2) var(--sp-3) var(--sp-1);font:500 var(--fs-caption)/var(--lh-caption) var(--font-text);color:var(--text-3)}
+.cmdk-list a{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-sm);color:var(--text);font:400 var(--fs-small)/var(--lh-small) var(--font-text)}
+.cmdk-list a b{font-weight:500}
+.cmdk-list a span{color:var(--text-3);font-size:var(--fs-caption);line-height:var(--lh-caption)}
+.cmdk-list a:hover,.cmdk-list a.on{background:var(--hover)}
+.cmdk-none{margin:0;padding:var(--sp-4) var(--sp-3);color:var(--text-3);font:400 var(--fs-small)/var(--lh-small) var(--font-text)}
+[data-edition="enterprise"] .cmdk,[data-edition="enterprise"] .cmdk-list a{border-radius:var(--r-xs)}
+[data-edition="enterprise"] .cmdk{box-shadow:none;border-color:color-mix(in srgb,var(--text) 20%,transparent)}
+@media (prefers-reduced-motion:reduce){button.nsbox{transition:none}}
+/* Murat, 18 Dec: no ring on the Ctrl K menu's field; the open menu is itself the focus, a blue line around its field adds nothing */
+.cmdk-in:focus-within{outline:none}
+/* Murat, 18 Dec: the overview is the old page's Mermaid flowchart, rendered (assets/docs-mermaid.js) with token
+   colors and fonts, on a surface card like the code blocks' neighbours */
+.dc-mermaid{margin:0;padding:var(--sp-4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
+.dc-mermaid .mermaid{display:grid;justify-items:center;color:var(--text)}
+.dc-mermaid .mermaid:not([data-processed]){visibility:hidden;min-height:120px}
+[data-edition="enterprise"] .dc-mermaid{border-radius:var(--r-xs)}
+/* on a phone the docs nav fits: the search box shows its icon only (the Ctrl K menu still opens on tap) */
+@media (max-width:767px){button.nsbox{width:32px;padding:0;justify-content:center}button.nsbox .nsbox-t,button.nsbox kbd{display:none}}
+/* Murat, 18 Dec: the docs sections column gets its top space back, on both docs pages: the same line as the content
+   (32px, 24px on a phone) */
+body.dc-app .dc-side{padding-top:var(--sp-6)}
+@media (min-width:900px){body.dc-app .dc-side{padding-top:var(--sp-8)}}
+/* the sections column's scrollbar starts where its first heading starts: the top space is a margin outside the
+   scrolling box, not padding inside it */
+@media (min-width:900px){body.dc-app .dc-side{padding-top:0;margin-top:var(--sp-8)}}
+/* Murat, 18 Dec: the sections list shows its scrollbar only while the pointer is over it (or the keyboard is in it);
+   the bar keeps its space, so nothing shifts when it appears */
+body.dc-app .dc-side{scrollbar-color:transparent transparent}
+body.dc-app .dc-side:hover,body.dc-app .dc-side:focus-within{scrollbar-color:var(--line-2) transparent}
+/* Murat, 18 Dec: a fade at the bottom of the sections list says it scrolls; it goes away once the list is at its end */
+@media (min-width:900px){
+body.dc-app .dc-side::after{content:"";display:block;position:sticky;bottom:0;height:var(--sp-12);margin-top:calc(-1 * var(--sp-12));background:linear-gradient(to bottom,transparent,var(--bg));pointer-events:none;transition:opacity var(--fast) var(--ease)}
+body.dc-app .dc-side.end::after{opacity:0}
+}
+@media (prefers-reduced-motion:reduce){body.dc-app .dc-side::after{transition:none}}
+/* and the same fade at the top while the list can scroll back up */
+@media (min-width:900px){
+body.dc-app .dc-side::before{content:"";display:block;position:sticky;top:0;z-index:1;height:var(--sp-12);margin-bottom:calc(-1 * var(--sp-12));background:linear-gradient(to top,transparent,var(--bg));pointer-events:none;opacity:0;transition:opacity var(--fast) var(--ease)}
+body.dc-app .dc-side.up::before{opacity:1}
+body.dc-app .dc-side::after{z-index:1}
+}
+@media (prefers-reduced-motion:reduce){body.dc-app .dc-side::before{transition:none}}
