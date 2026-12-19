@@ -34,13 +34,20 @@ function isEncodedBlob(line: string): boolean {
   return trimmed.length > 60 && !trimmed.includes(" ");
 }
 
+/** The base64 payload of a data URI, such as the fonts embedded in the
+ * generated stylesheet, is encoding and not prose. */
+function withoutDataUris(line: string): string {
+  return line.replace(/base64,[A-Za-z0-9+/=]{40,}/g, "base64,");
+}
+
 export function internalReferences(text: string): string[] {
   const found: string[] = [];
   for (const line of text.split("\n")) {
     if (isEncodedBlob(line)) continue;
+    const prose = withoutDataUris(line);
     for (const { name, pattern } of INTERNAL_REFERENCES) {
-      if (pattern.test(line))
-        found.push(`${name}: ${line.trim().slice(0, 100)}`);
+      if (pattern.test(prose))
+        found.push(`${name}: ${prose.trim().slice(0, 100)}`);
     }
   }
   return found;
@@ -69,6 +76,11 @@ test("the matcher finds each kind of internal reference and leaves ordinary text
     ["// the plan step of the add repository flow", 0],
     ["const hex = 0xF04;", 0],
     ["A".repeat(40) + "F04" + "B".repeat(40), 0],
+    [
+      'src: url("data:font/woff2;base64,' + "A".repeat(40) + "+F12/" + 'x");',
+      0,
+    ],
+    ['src: url("data:font/woff2;base64,AAAA") /* the F04 shape */', 1],
   ];
   for (const [text, want] of cases) {
     const got = internalReferences(text).length;

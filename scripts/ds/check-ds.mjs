@@ -62,8 +62,10 @@
 //   line clamp), no sticky table header, a blue or in-text link underlined at rest, no left or right edge bar, no
 //   inset edge shadow, no mono on prose.
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   SITE_DIR,
+  REMOTE,
   pageUrl,
   allPageList,
   sourceFiles,
@@ -87,7 +89,11 @@ const COLOR_TOKENS = [
     ].map((m) => m[1]),
   ),
 ];
-const files = sourceFiles();
+// an address is a running panel: its own stylesheet is the file the color-mix() calls are in
+const PANEL_CSS = fileURLToPath(
+  new URL("../../src/server/pages/styles.css", import.meta.url),
+);
+const files = REMOTE ? [PANEL_CSS] : sourceFiles();
 const mixes = new Set();
 for (const f of [TOKENS_CSS, ...files]) {
   const t = fs.readFileSync(f, "utf8");

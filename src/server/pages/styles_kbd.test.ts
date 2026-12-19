@@ -1,15 +1,20 @@
-/** Keyboard hints use the page font. `font: 500 10px/1.6 inherit` is invalid
- * CSS (a shorthand needs a real family), so the browser dropped the whole
- * line and `kbd` fell back to its monospace default. */
+/** Keyboard hints use the design system's code font. A `font` shorthand that
+ * ends in `inherit` is invalid CSS (a shorthand needs a real family), the
+ * browser drops the whole line and `kbd` falls back to its own default. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { styles } from "./styles.ts";
 
-test("kbd keeps the page font: no font shorthand that ends in inherit", () => {
-  const rule = /\.app kbd,\s*\.pal kbd \{([^}]*)\}/.exec(styles);
-  assert.ok(rule, "the kbd rule is missing");
-  const body = rule[1]!;
-  assert.match(body, /font-family:\s*inherit/);
-  assert.match(body, /font-variant-numeric:\s*tabular-nums/);
-  assert.doesNotMatch(body, /\bfont:\s*[^;]*\binherit\b/);
+test("kbd takes the token code font and no invalid font shorthand", () => {
+  const rules = [...styles.matchAll(/(?:^|[}\n])kbd \{([^}]*)\}/g)].map(
+    (match) => match[1]!,
+  );
+  assert.ok(rules.length > 0, "the kbd rule is missing");
+  assert.ok(
+    rules.some((body) => /font-family:\s*var\(--font-code\)/.test(body)),
+    "kbd does not use the token code font",
+  );
+  for (const body of rules) {
+    assert.doesNotMatch(body, /\bfont:\s*[^;]*\binherit\b/);
+  }
 });

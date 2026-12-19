@@ -187,6 +187,15 @@ export async function launch({ tag = "audit" } = {}) {
       pend.set(id, r);
       ws.send(JSON.stringify({ id, method, params }));
     });
+  // A signed-in panel: `AUDIT_COOKIE=cm=<token>` is sent with every request to the address under audit.
+  if (REMOTE && process.env.AUDIT_COOKIE) {
+    const [name, ...value] = process.env.AUDIT_COOKIE.split("=");
+    await send("Network.setCookie", {
+      name,
+      value: value.join("="),
+      url: ROOT,
+    });
+  }
   const close = async () => {
     try {
       ws.close();

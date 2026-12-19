@@ -11,19 +11,40 @@ const css = readFileSync(
   "utf8",
 ).replace(/\/\*[\s\S]*?\*\//g, "");
 
-/** The Ctrl K palette lives outside `.app`, so it only gets the theme's
- * colors if the token blocks name it too. Without that it stayed white in
- * dark mode. */
-test("the palette takes the same light and dark tokens as the app", () => {
-  const blocks = [...css.matchAll(/([^{}]+)\{([^}]*--card:[^}]*)\}/g)].map(
-    (m) => m[1]!.split(",").map((s) => s.trim()),
+/** The page rules still spell their colors with the old variable names
+ * (`--card`, `--muted`, `--em-bg`). Those names point at the design tokens, in
+ * one block for the light page and any `data-theme="dark"` part, so the dark
+ * theme is the tokens' and no rule carries a color of its own. */
+test("the old color names point at tokens, light and dark", () => {
+  const block = [...css.matchAll(/([^{}]+)\{([^}]*--card:[^}]*)\}/g)].find(
+    (m) => m[1]!.includes(":root"),
   );
-  const light = blocks.find((sel) => sel.includes(".app"));
-  const dark = blocks.find((sel) => sel.includes(".dark .app"));
-  if (!light?.includes(".pal"))
-    throw new Error(`light tokens miss .pal: ${light}`);
-  if (!dark?.includes(".dark .pal"))
-    throw new Error(`dark tokens miss .dark .pal: ${dark}`);
+  if (!block) throw new Error("no block defines --card");
+  const selectors = block[1]!.split(",").map((s) => s.trim());
+  if (!selectors.includes('[data-theme="dark"]')) {
+    throw new Error(`the names miss a dark part: ${selectors}`);
+  }
+  // punctuation: code, a CSS block is split into its declarations at the semicolon
+  for (const line of block[2]!
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    if (!/^--[\w-]+:\s*var\(--[\w-]+\)$/.test(line)) {
+      throw new Error(`not a token reference: ${line}`);
+    }
+  }
+});
+
+test("no rule paints a color of its own: tokens only", () => {
+  const raw = css.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/g) ?? [];
+  // The tokens and the embedded fonts sit in front of these rules at build time,
+  // this file holds only the dashboard's own rules.
+  if (raw.length > 0) throw new Error(`raw colors: ${raw.join(" ")}`);
+});
+
+test("no left or right edge bar", () => {
+  const bars = css.match(/border-(left|right)\s*:|inset\s+-?\d+px\s+0/g) ?? [];
+  if (bars.length > 0) throw new Error(`edge bars: ${bars.join(" ")}`);
 });
 
 test("no global .top rule can restyle the stat card title", () => {
