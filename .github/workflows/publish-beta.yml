@@ -115,7 +115,7 @@ jobs:
           node scripts/ee_ci_check.ts dist/ee
       # Publishing and the dist-tag use npm trusted publishing (GitHub OIDC), so
       # no npm token is stored. Publish needs npm 11.5.1 or newer and dist-tag
-      # needs 11.21.0; the runner's bundled npm version is not guaranteed, so
+      # needs 11.21.0. The runner's bundled npm version is not guaranteed, so
       # this step installs a new enough one.
       - name: Require npm 11.21 or newer for trusted publishing
         run: |
