@@ -464,7 +464,7 @@ button.solid {
   white-space: nowrap;
 }
 
-/* the FOSS dashboard in the hero: the light demo home (foss/index.html) */
+/* the FOSS dashboard in the hero: the light dashboard home */
 .db.foss {
   background: var(--bg);
 }
