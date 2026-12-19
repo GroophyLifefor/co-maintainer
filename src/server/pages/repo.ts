@@ -1,6 +1,5 @@
 import {
   capped,
-  empty,
   escapeHtml,
   html,
   layout,
@@ -11,7 +10,19 @@ import {
 } from "./layout.ts";
 import { contradictionLine } from "../../knowledge/rule_changes.ts";
 import type { RuleEventRow } from "../../store/rule_events.ts";
-import { badge, dl, icon, repoHeader, section, statCard } from "./ui.ts";
+import { icon } from "./ui.ts";
+import {
+  dsBadge,
+  dsCard,
+  dsDl,
+  dsEmpty,
+  dsList,
+  dsNotice,
+  dsPage,
+  dsRepoHead,
+  dsStat,
+  dsStats,
+} from "./ds.ts";
 import { costTotalParts } from "./cost.ts";
 import { COMPARE_FILE_CAP, MAX_COMMITS_COUNTED } from "../../services/drift.ts";
 import type { repoOverview } from "../../services/dashboard.ts";
@@ -19,7 +30,7 @@ import { describePolicy } from "../../services/review_policy.ts";
 import { policyForRepo } from "../../services/webhook.ts";
 import { reviewBlockingFrom } from "../../review/blocking.ts";
 import { SEVERITY_LEGEND } from "../../pr/review_copy.ts";
-import { SEVERITY_TONE, severityName } from "./finding_bits.ts";
+import { severityMark, severityName } from "./finding_bits.ts";
 import { findingsHref } from "./findings.ts";
 import { readConfig } from "../../config.ts";
 import { webhookReachabilityProblem } from "../../util/webhook_reachability.ts";
@@ -48,15 +59,14 @@ function severityHint(
     .join(" · ");
 }
 
-/** The most severe level among a review's findings, as a badge that opens
+/** The most severe level among a review's findings, as a mark that opens
  * that round on the PR page. */
 function topSeverity(href: string, levels: string[]): string {
   const top = SEVERITY_LEGEND.find((entry) => levels.includes(entry.level));
   if (!top) return "";
   const n = levels.filter((level) => level === top.level).length;
-  return `<a href="${escapeHtml(href)}" class="badge-link">${badge(
-    SEVERITY_TONE[top.level] ?? "neutral",
-    `${n} ${severityName(top.level).toLowerCase()}`,
+  return `<a href="${escapeHtml(href)}" class="sev ${severityMark(top.level)}">${n} ${text(
+    severityName(top.level).toLowerCase(),
   )}</a>`;
 }
 
@@ -80,54 +90,53 @@ export function renderRepo(
   const notice =
     drift &&
     (drift.prs_since > 0 || drift.prs_updated > 0 || drift.commits_since > 0)
-      ? `<div class="notice" data-async>
-      ${skSlot()}
-      <div class="txt"><b>Update recommended.</b> Since the guide was built:
-        ${plural(drift.prs_since, "new pull request")}, ${plural(drift.prs_updated, "changed pull request")}, ${plural(
-          capped(drift.commits_since, MAX_COMMITS_COUNTED),
-          "commit",
-        )}, ${plural(capped(drift.files_changed, COMPARE_FILE_CAP), "file")} changed. Use Sync to update it.</div>
-    </div>`
+      ? `<div data-async>${skSlot()}${dsNotice("info", {
+          title: "Update recommended",
+          body: `Since the guide was built: ${plural(drift.prs_since, "new pull request")}, ${plural(drift.prs_updated, "changed pull request")}, ${plural(
+            capped(drift.commits_since, MAX_COMMITS_COUNTED),
+            "commit",
+          )}, ${plural(capped(drift.files_changed, COMPARE_FILE_CAP), "file")} changed. Use Sync to update it.`,
+          icon: "refresh-cw",
+        })}</div>`
       : "";
   const pulls =
     data.recentPulls.length === 0
-      ? empty(
-          "No reviews yet",
-          "Reviews appear here after a pull request is opened.",
-          `<a class="btn out sm" href="/repos/${text(name)}/pulls">Review an open pull request</a>`,
-        )
-      : data.recentPulls
-          .map(
-            (review) =>
-              `<div class="row"><div class="b"><p class="strong"><a href="/repos/${text(
-                name,
-              )}/pulls/${review.pr_number}">#${review.pr_number}</a></p>
-          <p class="muted" style="font-size:13px">Reviewed ${when(review.created_at)} · ${plural(
-            review.findings_count,
-            "finding",
-          )}</p></div>${topSeverity(
-            `/repos/${name}/pulls/${review.pr_number}#round-${review.round}`,
-            review.severities,
-          )}</div>`,
-          )
-          .join("");
+      ? dsEmpty({
+          title: "No reviews yet",
+          lead: "Reviews appear here after a pull request is opened.",
+          icon: "git-pull-request",
+          actions: `<a class="btn sm" href="/repos/${text(name)}/pulls">Review an open pull request</a>`,
+        })
+      : dsList(
+          data.recentPulls.map((review) => ({
+            href: `/repos/${name}/pulls/${review.pr_number}`,
+            title: `<a href="/repos/${text(name)}/pulls/${review.pr_number}">#${review.pr_number}</a>`,
+            sub: `Reviewed ${when(review.created_at)} · ${plural(review.findings_count, "finding")}`,
+            end: topSeverity(
+              `/repos/${name}/pulls/${review.pr_number}#round-${review.round}`,
+              review.severities,
+            ),
+          })),
+        );
   const reach = webhookReachabilityProblem(webhookUrl);
   const last = lastDeliveryForRepo(name);
   const delivery = last ? when(last.received_at) : "never";
   const webhookNotice = reach
-    ? `<div class="notice bad">
-      <div class="txt"><b>GitHub cannot reach this address, so automatic reviews will not arrive.</b>
-        ${text(reach)} The webhook URL is <code>${text(
+    ? dsNotice("danger", {
+        title:
+          "GitHub cannot reach this address, so automatic reviews will not arrive.",
+        body: `${text(reach)} The webhook URL is <code>${text(
           webhookUrl,
-        )}</code>. Change it in <a href="/settings">Settings</a>.
-        Last webhook delivery: ${delivery}.</div>
-    </div>`
+        )}</code>. Change it in <a href="/settings">Settings</a>. Last webhook delivery: ${delivery}.`,
+      })
     : !last
-      ? `<div class="notice info">
-      <div class="txt"><b>No webhook delivery yet.</b> GitHub has not reached this repository
-        and the last webhook delivery is never. Open a pull request, or check the webhook URL
-        <code>${text(webhookUrl)}</code> in <a href="/settings">Settings</a>.</div>
-    </div>`
+      ? dsNotice("info", {
+          title: "No webhook delivery yet.",
+          body: `GitHub has not reached this repository and the last webhook delivery is never. Open a pull request, or check the webhook URL <code>${text(
+            webhookUrl,
+          )}</code> in <a href="/settings">Settings</a>.`,
+          icon: "info",
+        })
       : "";
   const config = readConfig();
   const blocking =
@@ -138,9 +147,9 @@ export function renderRepo(
       : "When the model says so";
   const webhookRow =
     last && !reach
-      ? `${badge("emerald", "Receiving", { icon: "circle-check" })} <span class="muted" style="font-size:13px">Last webhook delivery: ${delivery}</span>`
-      : `${badge("amber", "Not receiving", { icon: "triangle-alert" })} <span class="muted" style="font-size:13px">Last webhook delivery: ${delivery}</span>`;
-  const how = dl([
+      ? `${dsBadge("ok", "Receiving", { icon: "circle-check" })} Last webhook delivery: ${delivery}`
+      : `${dsBadge("warn", "Not receiving", { icon: "triangle-alert" })} Last webhook delivery: ${delivery}`;
+  const how = dsDl([
     {
       k: "Who",
       v: describePolicy(policyForRepo(data.repo)).map(text).join(" "),
@@ -170,7 +179,7 @@ export function renderRepo(
   const reviewedHint = [
     plural(stats.completed, "review"),
     data.openFailures > 0
-      ? `<a href="${escapeHtml(openFailuresHref(name))}">${plural(
+      ? `<a class="danger-text" href="${escapeHtml(openFailuresHref(name))}">${plural(
           data.openFailures,
           "open failure",
         )}</a>`
@@ -187,37 +196,56 @@ export function renderRepo(
       title: `${name} · co-maintainer`,
       username,
       active: "/",
-      body: `<div class="wrap">
-  ${repoHeader({
-    fullName: name,
-    tab: "overview",
-    title: name,
-    leadHtml: lead,
-    actions: `<button type="button" class="btn out" id="remake">${icon("refresh-cw")}Sync</button><a class="btn out" href="https://github.com/${text(
-      name,
-    )}">${icon("external-link")}GitHub</a>`,
-  })}
-  ${notice}
-  ${webhookNotice}
-  <div class="stats">
-    ${statCard({ label: "Pull requests (30d)", value: `<a href="${escapeHtml(activityHref)}">${stats.pullRequests}</a>`, hint: reviewedHint, icon: "git-pull-request" })}
-    ${statCard({ label: "Findings (30d)", value: `<a href="${escapeHtml(findingsHref(name, { state: "all", days: 30 }))}">${findingTotal}</a>`, hint: severityHint(name, data.bySeverity) || undefined, icon: "flag" })}
-    ${statCard({ label: "Cost (30d)", value: text(costParts.value), hint: costParts.note ? text(costParts.note) : undefined, icon: "coins" })}
-    ${statCard({ label: "Avg. review", value: seconds(stats.avgDurationMs), icon: "timer" })}
-  </div>
-  <div class="cols c11">
-    <div class="card">${section(pulls, {
+      body: `${dsPage(`${dsRepoHead({
+        fullName: name,
+        tab: "overview",
+        leadHtml: lead,
+        actions: `<button type="button" class="btn" id="remake">${icon("refresh-cw")}Sync</button><a class="btn" href="https://github.com/${text(
+          name,
+        )}">${icon("external-link")}GitHub</a>`,
+      })}${notice}${webhookNotice}
+  ${dsStats([
+    dsStat({
+      label: "Pull requests (30d)",
+      value: String(stats.pullRequests),
+      href: activityHref,
+      sub: reviewedHint,
+      icon: "git-pull-request",
+    }),
+    dsStat({
+      label: "Findings (30d)",
+      value: String(findingTotal),
+      href: findingsHref(name, { state: "all", days: 30 }),
+      sub: severityHint(name, data.bySeverity) || undefined,
+      icon: "flag",
+    }),
+    dsStat({
+      label: "Cost (30d)",
+      value: costParts.value,
+      sub: costParts.note ? text(costParts.note) : undefined,
+      icon: "coins",
+    }),
+    dsStat({
+      label: "Avg. review",
+      value: seconds(stats.avgDurationMs),
+      icon: "timer",
+    }),
+  ])}
+  <div class="grid-2">
+    ${dsCard({
       title: "Recent pull requests",
-      action: `<a class="btn gh sm" href="/repos/${text(name)}/pulls">View all</a>`,
-    })}</div>
-    <div class="card">${section(how, {
+      actions: `<a class="btn sm" href="/repos/${text(name)}/pulls">View all</a>`,
+      body: pulls,
+      flush: true,
+    })}
+    ${dsCard({
       title: "How it reviews",
-      action: `<a class="btn gh sm" href="/repos/${text(name)}/settings">Change</a>`,
-    })}</div>
+      actions: `<a class="btn sm" href="/repos/${text(name)}/settings">Change</a>`,
+      body: how,
+    })}
   </div>
   ${ruleEventsCard(data.ruleEvents)}
-  ${commitWatch}
-</div>
+  ${commitWatch}`)}
 <script>
 var repo = ${JSON.stringify(name)};
 var remake = document.getElementById("remake");
@@ -233,7 +261,7 @@ if (remake) remake.addEventListener("click", function() {
  * out when there are none. */
 function ruleEventsCard(events: RuleEventRow[]): string {
   if (events.length === 0) return "";
-  const items = events.map((event) => {
+  const rows = events.map((event) => {
     let detail: { sources?: string[]; newest?: string; dropped?: boolean } = {};
     try {
       detail = JSON.parse(event.detail_json);
@@ -247,10 +275,11 @@ function ruleEventsCard(events: RuleEventRow[]): string {
       newest: typeof detail.newest === "string" ? detail.newest : "",
       dropped: detail.dropped === true,
     });
-    return `<li>${text(line)} <span class="muted" style="font-size:13px">${when(event.at)}</span></li>`;
+    return { title: `<span>${text(line)}</span>`, sub: when(event.at) };
   });
-  return `<div class="card">${section(
-    `<ul style="margin:0 0 0 18px">${items.join("")}</ul>`,
-    { title: "Guide rules that changed direction" },
-  )}</div>`;
+  return dsCard({
+    title: "Guide rules that changed direction",
+    body: dsList(rows),
+    flush: true,
+  });
 }

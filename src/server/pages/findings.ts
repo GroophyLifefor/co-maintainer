@@ -5,23 +5,25 @@ import {
   FINDING_SOURCES,
   type FindingSource,
 } from "../../store/finding_list.ts";
+import { escapeHtml, html, layout, plural, text, when } from "./layout.ts";
+import { icon, shortcutsBar } from "./ui.ts";
 import {
-  empty,
-  escapeHtml,
-  html,
-  layout,
-  plural,
-  text,
-  when,
-} from "./layout.ts";
-import { icon, pageHeader, repoHeader, segmented, shortcutsBar } from "./ui.ts";
+  dsBadge,
+  dsCard,
+  dsEmpty,
+  dsHead,
+  dsPage,
+  dsRepoHead,
+  dsSelect,
+  dsSeverity,
+  dsTable,
+  dsTitleCell,
+} from "./ds.ts";
 import {
   displayTitle,
   findingAnchor,
   locationLink,
-  severityBadge,
   severityName,
-  stateBadge,
 } from "./finding_bits.ts";
 import { SEVERITY_LEGEND } from "../../pr/review_copy.ts";
 import { isBlocking, reviewBlockingFrom } from "../../review/blocking.ts";
@@ -183,8 +185,24 @@ function blockingLabel(
     config.repos?.[row.repo]?.reviewBlocking ?? config.reviewBlocking,
   );
   return isBlocking(mode, { severity: row.severity, text: row.title })
-    ? `<span class="st err nowrap">Blocking</span>`
+    ? dsBadge("danger", "Blocking")
     : `<span class="muted nowrap">Not blocking</span>`;
+}
+
+const CLOSE_REASON: Record<string, string> = {
+  fixed: "Fixed",
+  file_reverted: "File reverted",
+  withdrawn: "Withdrawn",
+  dismissed: "Dismissed",
+};
+
+/** Open, or Closed with the reason when it is known. */
+function stateCell(row: FindingListRow): string {
+  if (row.state !== "closed") return dsBadge("", "Open");
+  const why = row.close_reason ? CLOSE_REASON[row.close_reason] : undefined;
+  return `<span class="stack"><span>Closed</span>${
+    why ? `<span class="hint">${text(why)}</span>` : ""
+  }</span>`;
 }
 
 export function renderFindings(
@@ -204,47 +222,9 @@ export function renderFindings(
   const per = FINDINGS_PER_PAGE;
   const start = (query.page - 1) * per + 1;
   const end = Math.min(query.page * per, data.total);
-  const severityChips = segmented([
-    {
-      label: "All",
-      href: withQuery(base, query, { severity: undefined }),
-      on: !query.severity,
-    },
-    ...SEVERITY_LEGEND.map((entry) => ({
-      label: entry.name,
-      href: withQuery(base, query, { severity: entry.level }),
-      on: query.severity === entry.level,
-    })),
-  ]);
-  const sourceChips = segmented(
-    (
-      [
-        [undefined, "All reviews"],
-        ["pr", "Pull requests"],
-        ["push", "Pushes"],
-        ["remote", "Remote"],
-        ["cli", "CLI"],
-        ["extension", "Extensions"],
-      ] as const
-    ).map(([source, label]) => ({
-      label,
-      href: withQuery(base, query, { source }),
-      on: query.source === source,
-    })),
-  );
-  const stateChips = segmented(
-    (["open", "closed", "all"] as const).map((state) => ({
-      label: state === "open" ? "Open" : state === "closed" ? "Closed" : "All",
-      href: withQuery(base, query, { state }),
-      on: query.state === state,
-    })),
-  );
   // The values a chip below the filters can take off again, one by one.
   const active: { label: string; drop: keyof FindingQuery }[] = [];
-  if (!repo && query.repo) active.push({ label: query.repo, drop: "repo" });
   if (query.pr) active.push({ label: `PR #${query.pr}`, drop: "pr" });
-  if (query.file) active.push({ label: `File: ${query.file}`, drop: "file" });
-  if (query.q) active.push({ label: `Search: ${query.q}`, drop: "q" });
   if (query.days) {
     active.push({ label: `Last ${query.days} days`, drop: "days" });
   }
@@ -252,55 +232,87 @@ export function renderFindings(
     active.push({ label: `Author: ${query.author}`, drop: "author" });
   }
   const chips = active.length
-    ? `<div class="chips">${active
+    ? `<div class="filters">${active
         .map(
           (chip) =>
-            `<a class="chip" href="${escapeHtml(
+            `<a class="badge" href="${escapeHtml(
               withQuery(base, query, { [chip.drop]: undefined }),
             )}" aria-label="${escapeHtml(`Remove ${chip.label}`)}">${text(
               chip.label,
-            )}${icon("circle-x")}</a>`,
+            )}${icon("x")}</a>`,
         )
         .join("")}</div>`
     : "";
-  const hidden = (["severity", "state", "days", "author", "source"] as const)
-    .map((name) => {
-      const value =
-        name === "state" && query.state === "open" ? undefined : query[name];
-      return value === undefined
+  const hidden = (["days", "author"] as const)
+    .map((name) =>
+      query[name] === undefined
         ? ""
-        : `<input type="hidden" name="${name}" value="${escapeHtml(String(value))}">`;
-    })
+        : `<input type="hidden" name="${name}" value="${escapeHtml(String(query[name]))}">`,
+    )
     .join("");
-  const repoSelect = repo
-    ? ""
-    : `<select class="inp" name="repo" aria-label="Repository" style="width:auto">
-        <option value="">All repositories</option>
-        ${data.repos
-          .map(
-            (name) =>
-              `<option value="${escapeHtml(name)}"${
-                name === query.repo ? " selected" : ""
-              }>${text(name)}</option>`,
-          )
-          .join("")}
-      </select>`;
   const filters = `<form class="filters" method="get" action="${escapeHtml(base)}" role="search" id="findings-filters">
-    <div class="sbox">${icon("search")}<input class="inp" type="search" name="q" value="${escapeHtml(
+    <label class="search"><span class="sr">Search titles and text</span>${icon("search")}<input type="search" name="q" value="${escapeHtml(
       query.q ?? "",
-    )}" placeholder="Search titles and text" aria-label="Search titles and text" data-kb-search></div>
-    <input class="inp" type="text" name="file" value="${escapeHtml(
-      query.file ?? "",
-    )}" placeholder="File" aria-label="File path contains" style="width:160px">
-    <input class="inp" type="number" min="1" step="1" name="pr" value="${
-      query.pr ?? ""
-    }" placeholder="PR" aria-label="Pull request number" style="width:90px">
-    ${repoSelect}
-    ${hidden}
-    <button type="submit" class="btn out sm">Filter</button>
+    )}" placeholder="Search titles and text" autocomplete="off" data-kb-search></label>
+    <div class="push">
+      <label class="sr" for="f-file">File path contains</label><input class="inp" id="f-file" type="text" name="file" value="${escapeHtml(
+        query.file ?? "",
+      )}" placeholder="File" size="14">
+      <label class="sr" for="f-pr">Pull request number</label><input class="inp" id="f-pr" type="text" inputmode="numeric" name="pr" value="${
+        query.pr ?? ""
+      }" placeholder="PR" size="5">
+      ${dsSelect({
+        name: "state",
+        label: "State",
+        value: query.state,
+        options: [
+          { value: "open", label: "Open" },
+          { value: "closed", label: "Closed" },
+          { value: "all", label: "Open and closed" },
+        ],
+      })}
+      ${dsSelect({
+        name: "severity",
+        label: "Severity",
+        value: query.severity ?? "",
+        options: [
+          { value: "", label: "All severities" },
+          ...SEVERITY_LEGEND.map((entry) => ({
+            value: entry.level,
+            label: entry.name,
+          })),
+        ],
+      })}
+      ${
+        repo
+          ? ""
+          : dsSelect({
+              name: "repo",
+              label: "Repository",
+              value: query.repo ?? "",
+              options: [
+                { value: "", label: "All repositories" },
+                ...data.repos.map((name) => ({ value: name, label: name })),
+              ],
+            })
+      }
+      ${dsSelect({
+        name: "source",
+        label: "Source",
+        value: query.source ?? "",
+        options: [
+          { value: "", label: "All reviews" },
+          { value: "pr", label: "Pull requests" },
+          { value: "push", label: "Pushes" },
+          { value: "remote", label: "Remote" },
+          { value: "cli", label: "CLI" },
+          { value: "extension", label: "Extensions" },
+        ],
+      })}
+      ${hidden}
+      <button type="submit" class="btn">Filter</button>
+    </div>
   </form>
-  <div class="filters">${severityChips}${stateChips}</div>
-  <div class="filters">${sourceChips}</div>
   ${chips}`;
   // Read once for the page, not once per row.
   const config = readConfig();
@@ -312,26 +324,6 @@ export function renderFindings(
       : row.review_kind === "push"
         ? `/repos/${row.repo}/pushes`
         : `/activity/${row.job_id}`;
-  const rows = data.items
-    .map((row) => {
-      const target = `${prHref(row)}#${findingAnchor(row.id)}`;
-      const location = locationLink(row.repo, row.head_sha, row);
-      return `<tr data-href="${escapeHtml(target)}" style="cursor:pointer">
-        <td>${severityBadge(row.severity)}</td>
-        <td>${blockingLabel(row, config)}</td>
-        <td>${stateBadge(row.state, null)}</td>
-        <td class="wrap"><a class="strong" href="${escapeHtml(target)}">${text(
-          displayTitle(row.title),
-        )}</a>${location ? `<span class="sub">${location}</span>` : ""}</td>
-        <td class="wrap"><a href="${escapeHtml(prHref(row))}">${text(
-          (repo ? "" : `${row.repo} `) + subjectLabel(row),
-        )}</a>${row.pr_title ? `<span class="sub">${text(row.pr_title)}</span>` : ""}</td>
-        <td class="num">${row.round}</td>
-        <td class="muted">${when(row.reviewed_at)}</td>
-        <td>${findingAction(row, query.source)}</td>
-      </tr>`;
-    })
-    .join("");
   const filtered =
     Boolean(
       query.severity || query.pr || query.file || query.q || query.days,
@@ -340,64 +332,89 @@ export function renderFindings(
     query.state !== "open";
   const table =
     data.items.length === 0
-      ? empty(
-          filtered ? "No findings match" : "No open findings",
-          filtered
+      ? dsEmpty({
+          title: filtered ? "No findings match" : "No open findings",
+          lead: filtered
             ? "Try another filter, or take one off."
             : "Findings of reviewed pull requests show up here.",
-          filtered
-            ? `<a class="btn out sm" href="${escapeHtml(base)}">Clear filters</a>`
+          icon: filtered ? "search-x" : "flag",
+          actions: filtered
+            ? `<a class="btn sm" href="${escapeHtml(base)}">Clear filters</a>`
             : "",
-        )
-      : `<table class="fit" data-kb-list>
-        <thead><tr><th>Severity</th><th>Blocking</th><th>State</th><th>Finding</th>
-          <th>Pull request</th><th class="num">Round</th><th>When</th><th></th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-      <div class="pager"><span>${start}-${end} of ${data.total}</span><span class="sp"></span>
-        ${
-          query.page > 1
-            ? `<a class="btn sm" href="${escapeHtml(
-                withQuery(base, query, { page: query.page - 1 }),
-              )}">Previous</a>`
-            : `<button class="btn sm" disabled>Previous</button>`
-        }
-        ${
-          end < data.total
-            ? `<a class="btn sm" href="${escapeHtml(
-                withQuery(base, query, { page: query.page + 1 }),
-              )}">Next</a>`
-            : `<button class="btn sm" disabled>Next</button>`
-        }</div>`;
+        })
+      : dsTable({
+          id: "findings",
+          attrs: "data-kb-list",
+          columns: [
+            { label: "Severity" },
+            { label: "Blocking" },
+            { label: "State" },
+            { label: "Finding" },
+            { label: "Pull request" },
+            { label: "Round", right: true },
+            { label: "When" },
+            { label: "Actions", action: true },
+          ],
+          rows: data.items.map((row) => {
+            const target = `${prHref(row)}#${findingAnchor(row.id)}`;
+            const where = locationLink(row.repo, row.head_sha, row);
+            return {
+              href: target,
+              cells: [
+                dsSeverity(row.severity, severityName(row.severity)),
+                blockingLabel(row, config),
+                stateCell(row),
+                dsTitleCell(
+                  text(displayTitle(row.title)),
+                  target,
+                  where || undefined,
+                ),
+                dsTitleCell(
+                  text((repo ? "" : `${row.repo} `) + subjectLabel(row)),
+                  prHref(row),
+                  row.pr_title ? text(row.pr_title) : undefined,
+                ),
+                String(row.round),
+                `<span class="nowrap muted">${when(row.reviewed_at)}</span>`,
+                `<div class="row-acts">${findingAction(row, query.source)}</div>`,
+              ],
+            };
+          }),
+        });
+  const pager = data.items.length
+    ? `<span>${start}-${end} of ${data.total}</span><div class="pager">${
+        query.page > 1
+          ? `<a class="btn sm" href="${escapeHtml(
+              withQuery(base, query, { page: query.page - 1 }),
+            )}">Previous</a>`
+          : `<button class="btn sm" type="button" disabled>Previous</button>`
+      }${
+        end < data.total
+          ? `<a class="btn sm" href="${escapeHtml(
+              withQuery(base, query, { page: query.page + 1 }),
+            )}">Next</a>`
+          : `<button class="btn sm" type="button" disabled>Next</button>`
+      }</div>`
+    : "";
   const lead = `${plural(data.total, "finding")}${
     query.severity ? ` · ${severityName(query.severity).toLowerCase()}` : ""
   } · ${query.state === "all" ? "open and closed" : query.state}`;
   const head = repo
-    ? repoHeader({
-        fullName: repo,
-        tab: "findings",
-        title: "Findings",
-        tabLabel: "Findings",
-        lead,
-      })
-    : pageHeader({ title: "Findings", lead });
+    ? dsRepoHead({ fullName: repo, tab: "findings", lead })
+    : dsHead({ title: "Findings", lead });
   return html(
     layout({
       title: repo ? `Findings · ${repo}` : "Findings · co-maintainer",
       username,
       active: repo ? "/" : "/findings",
-      body: `<div class="wrap">
-  ${head}
-  ${filters}
-  <div class="card"><div class="bd flush">${table}</div></div>
-  ${data.items.length ? shortcutsBar() : ""}
-</div>
+      body: `${dsPage(`${head}${filters}${dsCard({
+        body: table,
+        flush: data.items.length > 0,
+        foot: pager,
+      })}${data.items.length ? shortcutsBar() : ""}`)}
 <script>
-document.querySelectorAll("tr[data-href]").forEach(function(row) {
-  row.addEventListener("click", function(event) {
-    if (event.target.closest("a, button")) return;
-    location.href = row.getAttribute("data-href");
-  });
+document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
+  select.addEventListener("change", function() { select.form.submit(); });
 });
 // Close a finding as accepted risk or will not fix, or open it again. The
 // reason goes to the audit log.

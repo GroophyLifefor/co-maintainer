@@ -1,5 +1,13 @@
-import { empty, html, layout, skSlot, text, when } from "./layout.ts";
-import { repoHeader, shortcutsBar } from "./ui.ts";
+import { html, layout, skSlot, when } from "./layout.ts";
+import { shortcutsBar } from "./ui.ts";
+import {
+  dsCard,
+  dsEmpty,
+  dsPage,
+  dsRepoHead,
+  dsTable,
+  dsTitleCell,
+} from "./ds.ts";
 import { formatCostCell } from "./cost.ts";
 import type { repoPulls } from "../../services/dashboard.ts";
 import type { OpenPull } from "../../github/app.ts";
@@ -15,43 +23,42 @@ export function renderRepoPulls(
   const pager =
     data.total === 0
       ? ""
-      : `<div class="pager">
-          <span>${start}-${end} of ${data.total}</span>
-          <span class="sp"></span>
-          ${
-            data.page > 1
-              ? `<a class="btn sm" href="?page=${data.page - 1}">Previous</a>`
-              : `<button class="btn sm" disabled>Previous</button>`
-          }
-          ${
-            end < data.total
-              ? `<a class="btn sm" href="?page=${data.page + 1}">Next</a>`
-              : `<button class="btn sm" disabled>Next</button>`
-          }
-        </div>`;
+      : `<span>${start}-${end} of ${data.total}</span><div class="pager">${
+          data.page > 1
+            ? `<a class="btn sm" href="?page=${data.page - 1}">Previous</a>`
+            : `<button class="btn sm" type="button" disabled>Previous</button>`
+        }${
+          end < data.total
+            ? `<a class="btn sm" href="?page=${data.page + 1}">Next</a>`
+            : `<button class="btn sm" type="button" disabled>Next</button>`
+        }</div>`;
+  const pullHref = (number: number) => `/repos/${fullName}/pulls/${number}`;
   const table =
     data.items.length === 0
-      ? empty(
-          "No pull requests reviewed",
-          "A review of an open pull request will show up here.",
-        )
-      : `<table data-kb-list>
-          <thead><tr><th>Pull request</th><th>Last reviewed</th>
-            <th class="num">Findings</th><th class="num">Cost</th></tr></thead>
-          <tbody>
-            ${data.items
-              .map(
-                (item) =>
-                  `<tr data-href="/repos/${text(fullName)}/pulls/${item.pr_number}" style="cursor:pointer"><td><a href="/repos/${text(
-                    fullName,
-                  )}/pulls/${item.pr_number}">#${item.pr_number}</a></td>
-              <td class="muted">${when(item.last_reviewed)}</td>
-              <td class="num">${item.findings}</td>
-              <td class="num">${formatCostCell(item)}</td></tr>`,
-              )
-              .join("")}
-          </tbody>
-        </table>${pager}`;
+      ? dsEmpty({
+          title: "No pull requests reviewed",
+          lead: "A review of an open pull request will show up here.",
+          icon: "git-pull-request",
+        })
+      : dsTable({
+          id: "reviewed",
+          attrs: "data-kb-list",
+          columns: [
+            { label: "Pull request" },
+            { label: "Last reviewed" },
+            { label: "Findings", right: true },
+            { label: "Cost", right: true },
+          ],
+          rows: data.items.map((item) => ({
+            href: pullHref(item.pr_number),
+            cells: [
+              dsTitleCell(`#${item.pr_number}`, pullHref(item.pr_number)),
+              `<span class="nowrap">${when(item.last_reviewed)}</span>`,
+              String(item.findings),
+              formatCostCell(item),
+            ],
+          })),
+        });
   const [owner, repo] = fullName.split("/");
   const reviewBase = `/api/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls/`;
   const escape = (value: string) =>
@@ -62,96 +69,99 @@ export function renderRepoPulls(
       .replace(/"/g, "&quot;");
   const openList = open.pulls
     ? open.pulls.length === 0
-      ? `<div class="empty"><h2>No open pull requests</h2><p>Open one on GitHub and it will appear here.</p></div>`
-      : `<table data-kb-list>
-          <thead><tr><th>Pull request</th><th>Author</th><th>Branch</th>
-            <th>Updated</th><th></th></tr></thead>
-          <tbody>
-            ${open.pulls
-              .map(
-                (pull) =>
-                  `<tr data-href="/repos/${text(fullName)}/pulls/${pull.number}" style="cursor:pointer"><td><a href="/repos/${text(
-                    fullName,
-                  )}/pulls/${pull.number}">#${pull.number}</a>
-              ${escape(pull.title)}</td>
-              <td class="muted">${escape(pull.author)}</td>
-              <td class="muted">${escape(pull.headRef)}</td>
-              <td class="muted">${when(pull.updatedAt)}</td>
-              <td class="num"><button class="btn sm" type="button"
-                data-review-pr="${pull.number}">Review</button></td></tr>`,
-              )
-              .join("")}
-          </tbody>
-        </table>`
+      ? dsEmpty({
+          title: "No open pull requests",
+          lead: "Open one on GitHub and it will appear here.",
+          icon: "git-pull-request",
+        })
+      : dsTable({
+          id: "open",
+          attrs: "data-kb-list",
+          columns: [
+            { label: "Pull request" },
+            { label: "Author" },
+            { label: "Branch" },
+            { label: "Updated" },
+            { label: "Actions", action: true },
+          ],
+          rows: open.pulls.map((pull) => ({
+            href: pullHref(pull.number),
+            cells: [
+              dsTitleCell(
+                `#${pull.number} ${escape(pull.title)}`,
+                pullHref(pull.number),
+              ),
+              `<span class="nowrap">${escape(pull.author)}</span>`,
+              `<code>${escape(pull.headRef)}</code>`,
+              `<span class="nowrap muted">${when(pull.updatedAt)}</span>`,
+              `<div class="row-acts"><button class="btn sm" type="button" data-review-pr="${pull.number}">Review now</button></div>`,
+            ],
+          })),
+        })
     : open.appConfigured
-      ? `<div class="empty"><h2>Open pull requests are unavailable</h2><p>GitHub did not return a list. You can still start a review by number below.</p></div>`
-      : empty(
-          "Configure the GitHub App to list open pull requests",
-          {
-            html: `Connect it in <a href="/settings/github">Settings</a>. Without it, start a review by number below.`,
-          },
-          `<a class="btn out sm" href="/settings/github">GitHub settings</a>`,
-        );
+      ? dsEmpty({
+          title: "Open pull requests are unavailable",
+          lead: "GitHub did not return a list. You can still start a review by number below.",
+          icon: "circle-alert",
+        })
+      : dsEmpty({
+          title: "Configure the GitHub App to list open pull requests",
+          lead: "Connect it in Settings. Without it, start a review by number below.",
+          icon: "github",
+          actions: `<a class="btn sm" href="/settings/github">GitHub settings</a>`,
+        });
   return html(
     layout({
       title: `Pull requests · ${fullName}`,
       username,
       active: "/",
-      body: `<div class="wrap">
-  ${repoHeader({
-    fullName,
-    tab: "pulls",
-    title: "Pull requests",
-    tabLabel: "Pull requests",
-    lead: `${data.stats.pullRequests} reviewed in the last 30 days`,
-  })}
-  <div>
-    <div data-async>
-      ${skSlot()}
-      <div class="card"><div class="bd flush">${openList}</div></div>
-    </div>
-    <div data-async>
-      ${skSlot()}
-      <div class="card"><div class="bd">
-        <h2>Review a pull request</h2>
-        <p class="lead">Enter an open pull request number to start a review.</p>
-        <form id="manual-review" style="display:flex;align-items:end;gap:8px;margin-top:14px">
-          <div style="width:180px">
-            <label for="pr-number">PR number</label>
-            <input id="pr-number" name="prNumber" type="number" min="1" step="1" required data-kb-search>
-          </div>
-          <button class="primary" type="submit">Start review</button>
-        </form>
-      </div></div>
-    </div>
-    <div class="card"><div class="bd flush">${table}</div></div>
+      body: `${dsPage(`${dsRepoHead({
+        fullName,
+        tab: "pulls",
+        lead: `${data.stats.pullRequests} reviewed in the last 30 days`,
+      })}<div data-async>${skSlot()}${dsCard({
+        title: "Open pull requests",
+        lead: "From GitHub, newest first. Review now starts a review whatever the policy says.",
+        body: openList,
+        flush: true,
+      })}</div>
+    <div data-async>${skSlot()}${dsCard({
+      title: "Review a pull request by number",
+      lead: "For a pull request that is not in the list above, such as an older one.",
+      body: `<form class="fields one" id="manual-review" novalidate>
+        <div class="field"><label for="pr-number">Pull request number</label>
+          <div class="row"><input class="inp" id="pr-number" name="prNumber" inputmode="numeric" placeholder="For example 398" required data-kb-search aria-describedby="pr-number-err"><button class="btn" type="submit">Start review</button></div>
+          <p class="err" id="pr-number-err" hidden>Enter the number of an open pull request.</p></div>
+      </form>`,
+    })}</div>
+    ${dsCard({
+      title: "Reviewed in the last 30 days",
+      body: table,
+      flush: data.items.length > 0,
+      foot: pager,
+    })}
     ${
       data.items.length || open.pulls?.length
         ? shortcutsBar({ searchLabel: "pull request number" })
         : ""
-    }
-  </div>
-</div>
+    }`)}
 <script>
 document.getElementById("manual-review").addEventListener("submit", function(event) {
   event.preventDefault();
   var input = document.getElementById("pr-number");
+  var err = document.getElementById("pr-number-err");
   var number = Number(input.value);
   if (!Number.isSafeInteger(number) || number < 1) {
+    err.hidden = false;
+    input.setAttribute("aria-invalid", "true");
     input.focus();
     return;
   }
+  err.hidden = true;
+  input.removeAttribute("aria-invalid");
   postAndGo(${JSON.stringify(
     reviewBase,
   )} + number + "/review", {}, "/activity", this.querySelector("button"));
-});
-// A click anywhere on a row opens that pull request, the same page Enter
-// opens. Links and the Review button keep their own click.
-document.querySelectorAll("tr[data-href]").forEach(function(row) {
-  row.addEventListener("click", function(event) {
-    if (event.target.closest("a, button, input")) return;
-    location.href = row.getAttribute("data-href");
-  });
 });
 document.querySelectorAll("[data-review-pr]").forEach(function(btn) {
   btn.addEventListener("click", function() {
