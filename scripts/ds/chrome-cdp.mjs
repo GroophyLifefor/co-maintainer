@@ -82,26 +82,68 @@ export function pages(root = ROOT) {
 /** Every page the audit looks at: the target's own pages and the extra paths from the command line. */
 export const allPageList = (extra = extraArgs) => [...pages(), ...extra];
 
-/** The css, html and js files under a folder target (nothing for an address), `fonts/` left out. */
-export function sourceFiles(root = ROOT) {
+/** The css, html and js files under a folder target (nothing for an address), `fonts/` left out.
+ *  `withLegacy` also returns the LEGACY pages: the bans on a left or right edge bar apply to every page. */
+export function sourceFiles(root = ROOT, { withLegacy = false } = {}) {
   const files = [];
   if (REMOTE || !fs.existsSync(root)) return files;
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) {
-        if (!/^(fonts|node_modules|\.)/.test(e.name) && !legacy(root, p))
+        if (
+          !/^(fonts|node_modules|\.)/.test(e.name) &&
+          (withLegacy || !legacy(root, p))
+        )
           walk(p);
       } else if (
         /\.(css|html|js)$/.test(e.name) &&
         e.name !== "fonts.css" &&
-        !legacy(root, p)
+        (withLegacy || !legacy(root, p))
       )
         files.push(p);
     }
   };
   walk(root);
   return files;
+}
+
+// A left or right edge bar, two ways to draw one. The patterns are written from parts so that this file does not
+// hold a banned rule as one string.
+const SIDE_SHADOW = new RegExp(
+  ["inset", "\\s+-?[0-9.]+(?:px|rem|em)", "\\s+0(?:px)?", "\\s+0"].join(""),
+);
+const SIDE_BORDER = new RegExp(
+  'border-(?:left|right|inline-start|inline-end)(-width)?\\s*:\\s*([^;}"]*)',
+  "g",
+);
+const NO_WIDTH = /^(?:none|hidden|0(?:px|rem|em)?|initial|unset)\b/;
+/** The width in px of a border declaration's value, `0` for no border, Infinity when no width can be read. */
+function borderWidth(value) {
+  const v = value
+    .trim()
+    .replace(/!important$/, "")
+    .trim();
+  if (NO_WIDTH.test(v)) return 0;
+  const m = v.match(/(?:^|\s)(\d*\.?\d+)(px|rem|em)\b/);
+  if (m) return Number(m[1]) * (m[2] === "px" ? 1 : 16);
+  return Infinity; // thin, medium, thick or a variable: no width to trust
+}
+/**
+ * The side bars in one source text (css or html), as problem lines. `maxPx` is the widest left or right border
+ * that is allowed: -1 means no left or right border declaration at all (the site), 1 allows a 1px neutral divider (the docs). An inset side
+ * shadow is banned at any width.
+ */
+export function sideBarProblems(text, rel, { maxPx = -1 } = {}) {
+  const css = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  const out = [];
+  if (SIDE_SHADOW.test(css)) out.push(`${rel}: an inset edge bar`);
+  for (const m of css.matchAll(SIDE_BORDER))
+    if (borderWidth(m[2]) > maxPx)
+      out.push(
+        `${rel}: a left or right border wider than ${Math.max(maxPx, 0)}px (${m[0].trim()})`,
+      );
+  return out;
 }
 
 /**
