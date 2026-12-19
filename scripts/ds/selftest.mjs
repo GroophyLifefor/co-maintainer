@@ -6,6 +6,7 @@
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -18,9 +19,14 @@ import { fileURLToPath } from "node:url";
 const here = (f) => fileURLToPath(new URL(f, import.meta.url));
 const site = here("../../site");
 const run = (audit, root) =>
-  spawnSync(process.execPath, [here(audit), `--root=${root}`], {
-    encoding: "utf8",
-  });
+  spawnSync(
+    process.execPath,
+    [
+      here(audit),
+      audit === "check-docs-source.mjs" ? `--docs=${root}` : `--root=${root}`,
+    ],
+    { encoding: "utf8" },
+  );
 
 // A tiny site in a temp folder, made from the real page site/ds.html with one more rule. The two bans are written
 // from parts, as check-mocks.mjs does, so this file never holds a banned rule as one string and no page ships one.
@@ -49,6 +55,24 @@ function makeSite(css, body = "") {
 const good = makeSite("");
 const bar = makeSite(`.page p { ${BAR}; }`);
 const raw = makeSite(".page p { color: #ff0000; }");
+// The same left edge bar on a LEGACY page (a page the colour and font checks leave alone): the ban holds there too.
+const BORDER = ["border-left:", "2px solid var(--accent)"].join(" ");
+const legacyBar = makeSite("");
+mkdirSync(join(legacyBar, "vs"));
+writeFileSync(join(legacyBar, "vs", "x.html"), page(`.page p { ${BORDER}; }`));
+// The docs source (docs/): a folder with one style sheet. A 1px divider is fine, a 2px left border or any inset side
+// shadow is not.
+const docsDir = (css) => {
+  const dir = mkdtempSync(join(tmpdir(), "ds-self-docs-"));
+  made.push(dir);
+  writeFileSync(join(dir, "site.css"), css);
+  return dir;
+};
+const docsDivider = docsDir(".toc { border-left: 1px solid #ccc; }");
+const docsBorder = docsDir(`.toc a { ${BORDER}; }`);
+const docsAccent = docsDir(".toc a { border-left: 1px solid #0a7cff; }");
+const docsEm = docsDir(".toc a { border-left: 0.0625em solid #ccc; }");
+const docsBar = docsDir(`.cmd { ${BAR}; }`);
 // A short hex color in a rule no element matches: only the source scan can see it.
 const short = makeSite(".unused { color: #123; }");
 // foss/, demo/ and /demo/ are not published: a link to any of them, however written, fails check-dead.
@@ -72,6 +96,18 @@ const cases = [
     1,
     "a page with an edge bar fails the design system audit",
   ],
+  ["check-mocks.mjs", legacyBar, 1, "a LEGACY page with a left border fails"],
+  ["check-docs-source.mjs", docsDivider, 0, "a 1px divider in docs/ passes"],
+  ["check-docs-source.mjs", docsBorder, 1, "a 2px left border in docs/ fails"],
+  [
+    "check-docs-source.mjs",
+    docsAccent,
+    1,
+    "a 1px accent left border in docs/ fails",
+  ],
+  ["check-docs-source.mjs", docsEm, 1, "an em wide left border in docs/ fails"],
+  ["check-docs-source.mjs", docsBar, 1, "an inset side shadow in docs/ fails"],
+  ["check-docs-source.mjs", empty, 1, "zero docs files fails"],
   ["check-mocks.mjs", raw, 1, "a page with a raw color fails"],
   [
     "check-ds.mjs",

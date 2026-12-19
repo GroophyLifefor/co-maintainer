@@ -11,6 +11,7 @@ const here = (f) => fileURLToPath(new URL(f, import.meta.url));
 const AUDITS = [
   "check-tokens.mjs",
   "check-mocks.mjs",
+  "check-docs-source.mjs",
   "check-ds.mjs",
   "check-spacing.mjs",
   "check-icons.mjs",
@@ -21,8 +22,8 @@ const args = process.argv.slice(2);
 const red = [];
 for (const audit of AUDITS) {
   console.log(`\n== ${audit}`);
-  // check-tokens reads site/tokens.css, not the root, so it takes no arguments here.
-  const given = audit === "check-tokens.mjs" ? [] : args;
+  // check-tokens reads site/tokens.css and check-docs-source reads docs/, not the root, so they take no arguments here.
+  const given = /^check-(tokens|docs-source)\.mjs$/.test(audit) ? [] : args;
   const r = spawnSync(process.execPath, [here(audit), ...given], {
     stdio: "inherit",
   });
