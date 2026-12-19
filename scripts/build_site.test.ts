@@ -113,6 +113,17 @@ test("the landing page takes the seo block of docs/index.html", () => {
   assert.equal(withSeoBlock("no block", block), "no block");
 });
 
+test("the landing page keeps no FAQPage markup, it shows no FAQ", () => {
+  const app =
+    '<script type="application/ld+json">{"@type":"SoftwareApplication"}</script>';
+  const faq =
+    '<script type="application/ld+json">{"@type":"FAQPage","mainEntity":[]}</script>';
+  const docs = `<!-- seo:start -->\n${app}\n${faq}\n<!-- seo:end -->`;
+  const out = withSeoBlock("<!-- seo:start --><!-- seo:end -->", docs);
+  assert.ok(out.includes("SoftwareApplication"));
+  assert.ok(!out.includes("FAQPage"));
+});
+
 const CHANGELOG = [
   "# Changelog",
   "",

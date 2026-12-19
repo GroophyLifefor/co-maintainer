@@ -72,10 +72,15 @@ export function docsLinks(html: string): string {
     .replace(ABSOLUTE_DOCS_LINK, `${DOCS_ORIGIN}/docs/`);
 }
 
+const FAQ_JSON_LD =
+  /<script type="application\/ld\+json">(?:(?!<\/script>)[\s\S])*?"@type":"FAQPage"(?:(?!<\/script>)[\s\S])*?<\/script>\n?/g;
+
 /** The landing page with the `seo` block of docs/index.html: docs:build keeps
- * that block current (version, date, FAQ), so the copy here never goes stale. */
+ * that block current (version, date), so the copy here never goes stale. The
+ * FAQPage markup is left out: the landing page shows no FAQ, and structured
+ * data must match what a visitor can read. */
 export function withSeoBlock(html: string, docsHtml: string): string {
-  const block = docsHtml.match(SEO_BLOCK)?.[0];
+  const block = docsHtml.match(SEO_BLOCK)?.[0]?.replace(FAQ_JSON_LD, "");
   return block ? html.replace(SEO_BLOCK, () => block) : html;
 }
 
