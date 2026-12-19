@@ -648,16 +648,6 @@ function wnDate(iso) {
   });
 }
 
-/** The badge color of a changelog group. */
-function wnTagKind(title) {
-  const name = String(title).toLowerCase();
-  if (name === "added") return "add";
-  if (name === "changed") return "chg";
-  if (name === "fixed") return "fix";
-  if (name === "removed" || name === "security") return "rm";
-  return "other";
-}
-
 /** Only links into github.com are drawn, whatever the answer says. */
 function wnLink(url, label) {
   return typeof url === "string" && url.indexOf("https://github.com/") === 0
@@ -692,15 +682,15 @@ function startWhatsNew() {
     const parts = [];
     if (result.newer) {
       parts.push(
-        '<p class="wn-lead"><strong>co-maintainer ' +
+        "<p><b>co-maintainer " +
           wnInline(result.latest) +
-          " is out.</strong> This server runs " +
+          " is out.</b> This server runs " +
           wnInline(result.running) +
           ".</p>",
       );
     } else {
       parts.push(
-        '<p class="wn-lead"><strong>You are on the latest version.</strong> This server runs ' +
+        "<p><b>You are on the latest version.</b> This server runs " +
           wnInline(result.running) +
           (result.latest
             ? ", and the latest release is " + wnInline(result.latest)
@@ -708,47 +698,43 @@ function startWhatsNew() {
           ".</p>",
       );
     }
-    (result.sections || []).forEach(function (section) {
+    const sections = (result.sections || []).map(function (section) {
       const groups =
         section.groups && section.groups.length
           ? section.groups
           : [{ title: "Changes", items: section.items || [] }];
-      parts.push(
-        '<section class="wn-sec"><h3>' +
-          wnInline(section.version) +
-          (section.date
-            ? '<span class="wn-date">' +
-              wnInline(wnDate(section.date)) +
-              "</span>"
-            : "") +
-          "</h3>" +
-          groups
-            .map(function (group) {
-              return (
-                '<span class="wn-tag ' +
-                wnTagKind(group.title) +
-                '">' +
-                wnInline(group.title) +
-                "</span><ul>" +
-                group.items
-                  .map(function (item) {
-                    return "<li>" + wnInline(item) + "</li>";
-                  })
-                  .join("") +
-                "</ul>"
-              );
-            })
-            .join("") +
-          "</section>",
+      return (
+        "<section><h3>" +
+        wnInline(section.version) +
+        (section.date ? " · " + wnInline(wnDate(section.date)) : "") +
+        "</h3>" +
+        groups
+          .map(function (group) {
+            return (
+              (groups.length > 1
+                ? '<p class="hint">' + wnInline(group.title) + "</p>"
+                : "") +
+              "<ul>" +
+              group.items
+                .map(function (item) {
+                  return "<li>" + wnInline(item) + "</li>";
+                })
+                .join("") +
+              "</ul>"
+            );
+          })
+          .join("") +
+        "</section>"
       );
     });
+    if (sections.length) {
+      parts.push('<div class="changelog">' + sections.join("") + "</div>");
+    }
     if (result.more) {
-      parts.push(
-        '<p class="muted">Older changes are in the full changelog.</p>',
-      );
+      parts.push("<p>Older changes are in the full changelog.</p>");
     }
     const changelog = wnLink(result.changelogUrl, "Full changelog");
-    if (changelog) parts.push('<p class="wn-links">' + changelog + "</p>");
+    if (changelog) parts.push("<p>" + changelog + "</p>");
     body.innerHTML = parts.join("");
     closeButton();
   }
@@ -769,12 +755,12 @@ function startWhatsNew() {
     const check = target.closest && target.closest("[data-wn-check]");
     if (!check) return;
     check.disabled = true;
-    body.innerHTML = '<p class="muted">Asking github.com...</p>';
+    body.innerHTML = "<p>Asking github.com...</p>";
     try {
       show(await api("POST", "/api/whats-new", {}));
     } catch (err) {
       body.innerHTML =
-        '<p class="wn-err">' +
+        '<p class="err">' +
         wnInline(err.message || "The check failed.") +
         "</p>";
       closeButton();
@@ -787,10 +773,9 @@ function startWhatsNew() {
  * the results of the newer one. The highlighted row is the one Enter opens. */
 function startPalette() {
   const pal = document.getElementById("pal");
-  const overlay = document.getElementById("pal-ov");
   const input = document.getElementById("pal-q");
   const list = document.getElementById("pal-list");
-  if (!pal || !overlay || !input || !list) return;
+  if (!pal || !input || !list) return;
   let returnFocus = null;
   let seq = 0;
   let timer = 0;
@@ -804,7 +789,6 @@ function startPalette() {
     if (rows.length === 0) return;
     index = (next + rows.length) % rows.length;
     rows.forEach(function (row, i) {
-      row.classList.toggle("on", i === index);
       row.setAttribute("aria-selected", i === index ? "true" : "false");
     });
     input.setAttribute("aria-activedescendant", rows[index].id);
@@ -823,12 +807,11 @@ function startPalette() {
     let n = 0;
     result.groups.forEach(function (group) {
       const label = document.createElement("div");
-      label.className = "gl";
+      label.className = "g";
       label.textContent = group.label;
       list.appendChild(label);
       group.items.forEach(function (item) {
         const row = document.createElement("a");
-        row.className = "it";
         row.id = "pal-it-" + n++;
         row.href = item.href;
         row.setAttribute("data-href", item.href);
@@ -868,7 +851,6 @@ function startPalette() {
     if (!pal.hidden) return;
     returnFocus = document.activeElement;
     pal.hidden = false;
-    overlay.hidden = false;
     input.value = "";
     input.focus();
     search();
@@ -876,7 +858,6 @@ function startPalette() {
   function close() {
     if (pal.hidden) return;
     pal.hidden = true;
-    overlay.hidden = true;
     seq++;
     pal.removeAttribute("data-loading");
     if (returnFocus && returnFocus.focus) returnFocus.focus();
@@ -888,7 +869,10 @@ function startPalette() {
       open();
     }
   });
-  overlay.addEventListener("click", close);
+  // A click on the dimmed area around the box closes it.
+  pal.addEventListener("click", function (ev) {
+    if (ev.target === pal) close();
+  });
   document.addEventListener("keydown", function (ev) {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
       ev.preventDefault();
@@ -1243,28 +1227,93 @@ document.addEventListener("DOMContentLoaded", function () {
     toast((ev.reason && ev.reason.message) || "Something broke");
   });
 
-  // Theme: the head bootstrap already applied the remembered choice. This only
-  // flips it and stores the new one.
+  // Theme: the head bootstrap already put the remembered choice on <html
+  // data-theme>. With no choice the page follows the system. This flips it and
+  // stores the new one.
   const themeButton = document.getElementById("theme");
+  function isDark() {
+    const set = document.documentElement.dataset.theme;
+    return set
+      ? set === "dark"
+      : matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  function paintTheme() {
+    if (!themeButton) return;
+    themeButton.setAttribute("aria-pressed", String(isDark()));
+    const state = themeButton.querySelector(".on-state");
+    if (state) state.textContent = isDark() ? "On" : "Off";
+  }
   if (themeButton) {
+    paintTheme();
     themeButton.addEventListener("click", function () {
-      const dark = document.documentElement.classList.toggle("dark");
+      const next = isDark() ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
       try {
-        localStorage.setItem("theme", dark ? "dark" : "light");
+        localStorage.setItem("theme", next);
       } catch {
-        // storage may be unavailable. The class still applies for this page
+        // storage may be unavailable. The theme still applies for this page
+      }
+      paintTheme();
+    });
+  }
+
+  // Account menu: the button opens it, a click outside, Escape or a choice
+  // closes it.
+  const acct = document.querySelector(".acct");
+  const acctMenu = document.getElementById("acct-menu");
+  function setAcct(open) {
+    if (!acct || !acctMenu) return;
+    acctMenu.hidden = !open;
+    acct.setAttribute("aria-expanded", String(open));
+    if (open) {
+      const first = acctMenu.querySelector("[role=menuitem]");
+      if (first) first.focus();
+    }
+  }
+  if (acct && acctMenu) {
+    acct.addEventListener("click", function () {
+      setAcct(acctMenu.hidden);
+    });
+    document.addEventListener("click", function (ev) {
+      if (
+        !acctMenu.hidden &&
+        !acctMenu.contains(ev.target) &&
+        !acct.contains(ev.target)
+      ) {
+        setAcct(false);
+      }
+    });
+    acctMenu.addEventListener("click", function (ev) {
+      const item = ev.target.closest && ev.target.closest("[role=menuitem]");
+      // The theme switch stays open so its new state can be read.
+      if (item && item.id !== "theme") setAcct(false);
+    });
+    acctMenu.addEventListener("keydown", function (ev) {
+      const items = Array.from(acctMenu.querySelectorAll("[role=menuitem]"));
+      const at = items.indexOf(document.activeElement);
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        const step = ev.key === "ArrowDown" ? 1 : -1;
+        items[(at + step + items.length) % items.length].focus();
+      }
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !acctMenu.hidden) {
+        setAcct(false);
+        acct.focus();
       }
     });
   }
 
-  // Mobile drawer. `open` on the aside slides it in. The overlay closes it and
-  // choosing a link closes it before navigating.
+  // Mobile drawer. `open` on the aside slides it in. The scrim closes it, so
+  // does Escape, and choosing a link closes it before navigating.
   const drawer = document.querySelector("aside.side");
   const overlay = document.getElementById("overlay");
   const menuButton = document.getElementById("menu");
   function setDrawer(open) {
     if (drawer) drawer.classList.toggle("open", open);
     if (overlay) overlay.classList.toggle("on", open);
+    if (menuButton) menuButton.setAttribute("aria-expanded", String(open));
   }
   if (menuButton) {
     menuButton.addEventListener("click", function () {
@@ -1276,6 +1325,11 @@ document.addEventListener("DOMContentLoaded", function () {
       setDrawer(false);
     });
   }
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && drawer && drawer.classList.contains("open")) {
+      setDrawer(false);
+    }
+  });
   if (drawer) {
     drawer.addEventListener("click", function (ev) {
       if (ev.target && ev.target.closest && ev.target.closest("a")) {

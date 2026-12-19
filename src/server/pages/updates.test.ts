@@ -64,11 +64,11 @@ test("with CM_UPDATE_URL a newer release shows in the sidebar and Settings with 
           },
         }),
       );
-      const line = `co-maintainer ${NEWER} is out. This instance runs ${VERSION}.`;
+      const line = `co-maintainer ${NEWER} is out. This server runs ${VERSION}.`;
       const home = (await get("/")).html;
       assert.ok(
         home.includes(
-          `<div class="update-note" role="status"><a href="/settings/server#updates">${line}</a>`,
+          `<div class="update-note" role="status"><span>${line}</span><a href="/settings/server#updates">See the update</a>`,
         ),
       );
       assert.ok(home.includes(`href="https://example.com/notes"`));

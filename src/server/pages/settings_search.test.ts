@@ -12,7 +12,7 @@ test("every entry of the settings search jumps to a field that exists", async ()
     for (const entry of SETTINGS_INDEX) {
       const [path, id] = entry.href.split("#") as [string, string];
       if (!pages.has(path)) pages.set(path, (await get(path)).html);
-      const main = pages.get(path)!.split("<main>")[1] ?? "";
+      const main = pages.get(path)!.split('id="main"')[1] ?? "";
       assert.ok(
         main.includes(`id="${id}"`),
         `${entry.name} jumps to #${id}, which ${path} does not have`,
@@ -24,7 +24,7 @@ test("every entry of the settings search jumps to a field that exists", async ()
 test("the search box sits above the Settings menu with its list", async () => {
   await withDashboard(async (get) => {
     const { html } = await get("/");
-    const settings = html.indexOf("<p>Settings</p>");
+    const settings = html.indexOf('<p class="grp-label">Settings</p>');
     const search = html.indexOf(
       '<input class="inp" type="search" data-settings-search',
     );

@@ -210,7 +210,7 @@ export function renderCatalog(): Response {
 <script>${client}</script></head><body>
 ${iconSprite}
 <div class="app"><main><div class="wrap"><p class="muted">Light theme</p>${panel("l")}</div></main></div>
-<div class="dark"><div class="app"><main><div class="wrap"><p class="muted">Dark theme</p>${panel("d")}</div></main></div></div>
+<div data-theme="dark" style="background: var(--bg); color: var(--text)"><div class="app"><main><div class="wrap"><p class="muted">Dark theme</p>${panel("d")}</div></main></div></div>
 <div id="toasts"></div>
 </body></html>`;
   return html(body);

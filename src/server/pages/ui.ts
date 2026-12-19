@@ -31,6 +31,33 @@ export function icon(name: string, cls = ""): string {
 /** The save state of a settings page, kept up to date by `client.js`. */
 export const SAVE_STATE = `<span class="page-save-state" data-save-state data-state="saved" role="status" aria-live="polite">All changes saved</span>`;
 
+/** The page head of the design system: breadcrumbs, the title, a lead and the
+ * actions on the right. `crumbs` are plain names, the last one is the page. It
+ * brings its own `.ds` wrapper, so a page whose body is still on the older
+ * rules gets the new head all the same. */
+export function pageHead(opts: {
+  title: string;
+  lead: string;
+  crumbs?: string[];
+  /** Pre-escaped actions, such as the save state or a button. */
+  actions?: string;
+}): string {
+  const crumbs = opts.crumbs?.length
+    ? `<nav class="crumbs" aria-label="Breadcrumb">${opts.crumbs
+        .map((name, index, all) =>
+          index === all.length - 1
+            ? `<span aria-current="page">${text(name)}</span>`
+            : `<span>${text(name)}</span><span class="slash" aria-hidden="true">/</span>`,
+        )
+        .join("")}</nav>`
+    : "";
+  return `<div class="ds"><div class="head-block"><div class="page-head"><div>${crumbs}<h1>${text(
+    opts.title,
+  )}</h1><p class="lead">${text(opts.lead)}</p></div>${
+    opts.actions ? `<div class="actions">${opts.actions}</div>` : ""
+  }</div></div></div>`;
+}
+
 export function pageHeader(opts: {
   title: string;
   lead?: string;
