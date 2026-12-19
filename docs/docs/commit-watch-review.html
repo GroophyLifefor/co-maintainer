@@ -1,135 +1,128 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Commit watch review · co-maintainer docs</title>
-  <meta name="description" content="Review pushes to your default branch when there is no pull request. It is a sub-page of PR review, for the case where PR review cannot apply.">
-  <link rel="canonical" href="https://co-maintainer.com/docs/commit-watch-review.html">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="co-maintainer">
-  <meta property="og:title" content="Commit watch review · co-maintainer docs">
-  <meta property="og:description" content="Review pushes to your default branch when there is no pull request. It is a sub-page of PR review, for the case where PR review cannot apply.">
-  <meta property="og:url" content="https://co-maintainer.com/docs/commit-watch-review.html">
-  <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Commit watch review · co-maintainer docs">
-  <meta name="twitter:description" content="Review pushes to your default branch when there is no pull request. It is a sub-page of PR review, for the case where PR review cannot apply.">
-  <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Commit watch review","description":"Review pushes to your default branch when there is no pull request. It is a sub-page of PR review, for the case where PR review cannot apply.","url":"https://co-maintainer.com/docs/commit-watch-review.html","mainEntityOfPage":"https://co-maintainer.com/docs/commit-watch-review.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
-  <link rel="stylesheet" href="../assets/site.css">
-  <link rel="icon" href="../assets/logo.png">
-  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
-  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commit watch review · co-maintainer docs</title>
+<meta name="description" content="Review pushes to your default branch when there is no pull request. It is a sub-page of PR review, for the case where PR review cannot apply.">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/commit-watch-review.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Commit watch review · co-maintainer docs">
+<meta property="og:description" content="Review pushes to your default branch when there is no pull request. It is a sub-page of PR review, for the case where PR review cannot apply.">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/commit-watch-review.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Commit watch review · co-maintainer docs">
+<meta name="twitter:description" content="Review pushes to your default branch when there is no pull request. It is a sub-page of PR review, for the case where PR review cannot apply.">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Commit watch review","description":"Review pushes to your default branch when there is no pull request. It is a sub-page of PR review, for the case where PR review cannot apply.","url":"https://docs.co-maintainer.com/docs/commit-watch-review.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/commit-watch-review.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
 </head>
-<body class="layout-doc">
-  <header class="site-header">
-    <div class="site-header-inner">
-      <a class="brand site-brand" href="../index.html"><img src="../assets/logo.png" alt="" width="32" height="32">co-maintainer</a>
-      <nav class="topnav" aria-label="Site">
-        <a class="toplink on" href="getting-started.html">Documentation</a>
-        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
-        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
-      </nav>
-      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+    <a href="https://docs.co-maintainer.com/docs/enterprise.html">Enterprise Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html" aria-current="page">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
     </div>
-  </header>
-  <div class="layout-body">
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-scroll">
-        <div class="search">
-          <label class="search-label" for="doc-search">Search docs</label>
-          <input id="doc-search" type="search" class="search-input"
-            placeholder="Search docs" autocomplete="off" spellcheck="false"
-            aria-controls="search-results" aria-expanded="false">
-          <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Getting started</p>
-          <ul class="nav-list">
-          <li><a href="getting-started.html">Quickstart</a></li>
-          <li><a href="probe.html">Probe</a></li>
-          <li><a href="init.html">Init</a></li>
-          <li><a href="sync.html">Sync</a></li>
-          <li><a href="view.html">View guides</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Review</p>
-          <ul class="nav-list">
-          <li><a href="review.html">Review</a></li>
-          <li><a href="local-review.html">Local review</a></li>
-          <li><a href="remote-review.html">Remote review</a></li>
-          <li><a href="ci.html">CI</a></li>
-          <li><a href="review-policy.html">Review policy</a></li>
-          <li><a href="local-pr-review.html">PR review</a></li>
-          <li><a href="commit-watch-review.html" class="active">Commit watch review</a></li>
-          <li><a href="extensions.html">Extensions</a></li>
-          <li><a href="companions.html">Companions</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Self-hosted</p>
-          <ul class="nav-list">
-          <li><a href="serve.html">Serve</a></li>
-          <li><a href="dashboard.html">Dashboard</a></li>
-          <li><a href="github-app.html">GitHub App</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Cloud</p>
-          <ul class="nav-list">
-          <li><a href="cloud.html">Cloud</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Reference</p>
-          <ul class="nav-list">
-          <li><a href="commands.html">Commands</a></li>
-          <li><a href="configuration.html">Configuration</a></li>
-          <li><a href="providers.html">AI providers</a></li>
-          <li><a href="authentication.html">Authentication</a></li>
-          <li><a href="caching.html">Caching</a></li>
-          <li><a href="codegraph.html">Codegraph</a></li>
-          <li><a href="cost.html">Cost</a></li>
-          <li><a href="load-test.html">Load test</a></li>
-          <li><a href="troubleshooting.html">Troubleshooting</a></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
-    <div class="content-column">
-      <main class="doc-main">
-        <article class="markdown prose"><h1>Commit watch review</h1>
-<p>Review pushes to your default branch when there is no pull request. It is a
-sub-page of <a href="local-pr-review.html">PR review</a>, for the case where PR review
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Commit watch review</h1>
+<p class="pg-lede">Review pushes to your default branch when there is no pull request. It is a
+sub-page of <a class="pg-a" href="local-pr-review.html">PR review</a>, for the case where PR review
 cannot apply.</p>
-<h2 id="why">Why</h2>
-<p>If you push straight to <code>main</code> and do not use branches or pull requests,
-nothing gets reviewed. <a href="local-pr-review.html">PR review</a> needs a PR, so it never
-runs for you.</p>
-<h2 id="turn-it-on">Turn it on</h2>
-<p>Commit watch is a feature of <a href="serve.html"><code>serve</code></a>. The repository must be added
+</div>
+    <section class="pg-sec tight" aria-labelledby="why"><h2 class="pg-h3" id="why">Why</h2>
+<p class="pg-text">If you push straight to <code>main</code> and do not use branches or pull requests,
+nothing gets reviewed. <a class="pg-a" href="local-pr-review.html">PR review</a> needs a PR, so it never
+runs for you.</p></section>
+    <section class="pg-sec tight" aria-labelledby="turn-it-on"><h2 class="pg-h3" id="turn-it-on">Turn it on</h2>
+<p class="pg-text">Commit watch is a feature of <a class="pg-a" href="serve.html"><code>serve</code></a>. The repository must be added
 and initialized on the server. On the repository&#39;s <strong>Pushes</strong> tab in the
-<a href="dashboard.html">dashboard</a>, the <strong>Commit watch</strong> card shows whether pushes are
+<a class="pg-a" href="dashboard.html">dashboard</a>, the <strong>Commit watch</strong> card shows whether pushes are
 watched and the two ways to turn it on. The overview keeps a short status line
 that links there. Use either one, or both.</p>
-<p><strong>GitHub App.</strong> In the App&#39;s settings on GitHub open <strong>Permissions &amp; events</strong>
+<p class="pg-text"><strong>GitHub App.</strong> In the App&#39;s settings on GitHub open <strong>Permissions &amp; events</strong>
 and tick <strong>Push</strong> under <strong>Subscribe to events</strong>. That is your explicit yes, and
 it applies to every repository the App is installed on. The App watches the
-default branch only. See <a href="github-app.html">GitHub App</a>.</p>
-<p><strong>CI.</strong> Add a workflow that runs the co-maintainer action on a push. The card
+default branch only. See <a class="pg-a" href="github-app.html">GitHub App</a>.</p>
+<p class="pg-text"><strong>CI.</strong> Add a workflow that runs the co-maintainer action on a push. The card
 gives you the workflow with your server&#39;s address filled in. See
-<a href="ci.html#review-pushes-commit-watch">CI</a>.</p>
-<p>When both report the same push, it is reviewed once and the CI step waits for
+<a class="pg-a" href="ci.html#review-pushes-commit-watch">CI</a>.</p>
+<p class="pg-text">When both report the same push, it is reviewed once and the CI step waits for
 that review.</p>
-<p><code>co-maintainer probe</code> shows a <code>commit watch</code> line when the machine it runs on
-has the GitHub App configured.</p>
-<h2 id="how-a-push-is-reviewed">How a push is reviewed</h2>
-<p>One push is reviewed as a single diff, from the commit before the push to the
+<p class="pg-text"><code>co-maintainer probe</code> shows a <code>commit watch</code> line when the machine it runs on
+has the GitHub App configured.</p></section>
+    <section class="pg-sec tight" aria-labelledby="how-a-push-is-reviewed"><h2 class="pg-h3" id="how-a-push-is-reviewed">How a push is reviewed</h2>
+<p class="pg-text">One push is reviewed as a single diff, from the commit before the push to the
 commit after it. It is not reviewed commit by commit. A push that merges a pull
 request is reviewed too.</p>
-<ul>
+<ul class="dc-list">
 <li>A push that creates the branch has nothing to compare with, so it is not
 reviewed.</li>
 <li>After a force-push or a rebase, open issues stay and the new commits are
@@ -139,32 +132,20 @@ push the server missed while it was down is not reviewed later.</li>
 <li>A repository that is not initialized is not reviewed. With the App, the
 commit gets a skipped check run that says so. With CI and no App, the step
 fails.</li>
-<li>A push review runs no <a href="extensions.html">extensions</a>.</li>
+<li>A push review runs no <a class="pg-a" href="extensions.html">extensions</a>.</li>
 <li>A push with a very large diff is reviewed within the diff budget. A push review
 does not carry its seen files into the next push, so files that did not fit are
 dropped again, and the review&#39;s warning says so. See
-<a href="review.html#large-diffs">Large diffs</a>.</li>
+<a class="pg-a" href="review.html#large-diffs">Large diffs</a>.</li>
 </ul>
-<p>When pushes come in a row, the repository settings decide what happens:</p>
-<table>
-<thead>
-<tr>
-<th>Setting</th>
-<th>What happens</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Review each push in turn (default)</td>
-<td>Every push gets its own review, oldest first.</td>
-</tr>
-<tr>
-<td>Cancel and merge into the newest</td>
-<td>A waiting or running review is canceled and its range is reviewed together with the newest push.</td>
-</tr>
-</tbody></table>
-<h2 id="it-never-blocks-you">It never blocks you</h2>
-<p>The push is already in, so a finding never fails anything.</p>
-<ul>
+<p class="pg-text">When pushes come in a row, the repository settings decide what happens:</p>
+<div class="pg-tbl"><table aria-label="How a push is reviewed"><thead><tr><th scope="col">Setting</th><th scope="col">What happens</th></tr></thead><tbody>
+<tr><td data-k="Setting">Review each push in turn (default)</td><td data-k="What happens">Every push gets its own review, oldest first.</td></tr>
+<tr><td data-k="Setting">Cancel and merge into the newest</td><td data-k="What happens">A waiting or running review is canceled and its range is reviewed together with the newest push.</td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="it-never-blocks-you"><h2 class="pg-h3" id="it-never-blocks-you">It never blocks you</h2>
+<p class="pg-text">The push is already in, so a finding never fails anything.</p>
+<ul class="dc-list">
 <li><strong>With the App</strong> the commit gets a check run that always succeeds, with the
 findings as annotations.</li>
 <li><strong>With CI</strong> findings are warnings and the step stays green. After the
@@ -172,59 +153,58 @@ findings as annotations.</li>
 and the review finishes on the server. The step fails only when it cannot
 reach the server or the token is refused.</li>
 </ul>
-<p>Every push review, its findings by severity and its cost are on the
-<strong>Pushes</strong> tab of the repository.</p>
-<h2 id="issues-for-p0-and-p1">Issues for P0 and P1</h2>
-<p>Each P0 and P1 finding becomes a GitHub issue. Issues are opened by the GitHub
+<p class="pg-text">Every push review, its findings by severity and its cost are on the
+<strong>Pushes</strong> tab of the repository.</p></section>
+    <section class="pg-sec tight" aria-labelledby="issues-for-p0-and-p1"><h2 class="pg-h3" id="issues-for-p0-and-p1">Issues for P0 and P1</h2>
+<p class="pg-text">Each P0 and P1 finding becomes a GitHub issue. Issues are opened by the GitHub
 App, so without the App there are none. It is on by default and can be turned
 off per repository in its settings. P2 and P3 findings are annotations and on
 the dashboard only.</p>
-<p>An issue is titled <code>[P1] &lt;what is wrong&gt;</code> and labeled <code>co-maintainer</code> and
+<p class="pg-text">An issue is titled <code>[P1] &lt;what is wrong&gt;</code> and labeled <code>co-maintainer</code> and
 <code>cm-P1</code> (the labels are created when missing). The body says where the problem
 is, with a link to the code at the pushed commit, and which push found it.
 Issues are written in English.</p>
-<p>The server keeps track of each issue, and a finding with the same file and code
+<p class="pg-text">The server keeps track of each issue, and a finding with the same file and code
 as an earlier one is not opened again.</p>
-<h3 id="when-the-code-changes">When the code changes</h3>
-<p>A push that changes the lines of an open issue&#39;s finding gets a comment, and
+<h3 class="dc-h3" id="when-the-code-changes">When the code changes</h3>
+<p class="pg-text">A push that changes the lines of an open issue&#39;s finding gets a comment, and
 the review is asked about that issue explicitly:</p>
-<ul>
-<li>Still there: <code>change in &lt;commit&gt; (push &lt;after&gt;): changed, still found by the review of &lt;range&gt;</code>. When the commit is the push, its hash is written once.</li>
-<li>Fixed: <code>change in &lt;commit&gt;: changed, no longer found by the review of &lt;range&gt;. Closing.</code>, and co-maintainer closes the issue. It closes an issue
+<ul class="dc-list">
+<li>Still there: <code class="copy-val">change in &lt;commit&gt; (push &lt;after&gt;): changed, still found by the review of &lt;range&gt;</code>. When the commit is the push, its hash is written once.</li>
+<li>Fixed: <code class="copy-val">change in &lt;commit&gt;: changed, no longer found by the review of &lt;range&gt;. Closing.</code>, and co-maintainer closes the issue. It closes an issue
 only when a push changed those lines and the review said that problem is
 fixed. If it is not allowed to close issues, it says so in a comment.</li>
 </ul>
-<h3 id="when-you-close-an-issue-yourself">When you close an issue yourself</h3>
-<p>The first push review after you close it checks the problem once, even when the
+<h3 class="dc-h3" id="when-you-close-an-issue-yourself">When you close an issue yourself</h3>
+<p class="pg-text">The first push review after you close it checks the problem once, even when the
 push does not touch that file. If the problem is still there, co-maintainer
 says so on the same issue and asks you to leave a comment if there is something
 it should know. The issue stays closed, and it says this once per closing.</p>
-<p>If that review finds it solved and the problem comes back later, a new issue is
+<p class="pg-text">If that review finds it solved and the problem comes back later, a new issue is
 opened.</p>
-<h3 id="talking-to-it-on-an-issue">Talking to it on an issue</h3>
-<p>co-maintainer reads comments on the issues it opened, from people with write
+<h3 class="dc-h3" id="talking-to-it-on-an-issue">Talking to it on an issue</h3>
+<p class="pg-text">co-maintainer reads comments on the issues it opened, from people with write
 access, and only when the comment is meant for it. &quot;@someone can you take a
 look&quot; is not.</p>
-<ul>
+<ul class="dc-list">
 <li>A question gets an answer, in the language of the question.</li>
 <li>A comment that says to ignore the finding, or that tells it something, gets
 &quot;Noted, I will take this into account on the next sync.&quot; The next
-<a href="sync.html">sync</a> adds the note to the detailed review guide, and a finding you
+<a class="pg-a" href="sync.html">sync</a> adds the note to the detailed review guide, and a finding you
 said to ignore is not reported, commented on or opened as an issue again.</li>
-</ul>
-</article>
-        <footer class="doc-footer">
-          <a href="https://github.com/GroophyLifefor/co-maintainer/edit/main/docs/md/commit-watch-review.md" data-umami-event="click-github">Edit this page</a> on GitHub
-          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
-        </footer>
-      </main>
-      <nav class="toc" aria-label="On this page">
-      <p class="toc-title">On this page</p>
-      <ul><li><a href="#why">Why</a></li><li><a href="#turn-it-on">Turn it on</a></li><li><a href="#how-a-push-is-reviewed">How a push is reviewed</a></li><li><a href="#it-never-blocks-you">It never blocks you</a></li><li><a href="#issues-for-p0-and-p1">Issues for P0 and P1</a></li></ul></nav>
+</ul></section>
     </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#why">Why</a></li><li><a href="#turn-it-on">Turn it on</a></li><li><a href="#how-a-push-is-reviewed">How a push is reviewed</a></li><li><a href="#it-never-blocks-you">It never blocks you</a></li><li><a href="#issues-for-p0-and-p1">Issues for P0 and P1</a></li></ul></nav>
   </div>
-  <script src="../assets/docs.js"></script>
-  <script src="../assets/mermaid.min.js"></script>
-  <script src="../assets/mermaid-init.js"></script>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
 </body>
 </html>

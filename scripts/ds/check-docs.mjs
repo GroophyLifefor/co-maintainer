@@ -580,7 +580,8 @@ export const RULES = [
         .filter((r) => foreign(r.url))
         .map((r) => `a ${r.type} request to ${r.url}`);
       const els = await t.ev(
-        `return qa('link[href], script[src], img[src], source[src], iframe[src], video[src]').map((e) => e.href || e.src || '').filter(Boolean);`,
+        `// a canonical or alternate link names an address, it loads nothing: only the links that fetch a file count
+        return qa('link[rel~="stylesheet"], link[rel~="icon"], link[rel~="preload"], link[rel~="modulepreload"], script[src], img[src], source[src], iframe[src], video[src]').map((e) => e.href || e.src || '').filter(Boolean);`,
       );
       for (const u of els)
         if (foreign(u) && !out.some((o) => o.endsWith(u)))
@@ -693,6 +694,10 @@ if (process.argv.includes("--list")) {
   process.exit(0);
 }
 
+/** A page that only sends the visitor elsewhere (`<meta http-equiv="refresh">`) is not a docs page: it has no navbar. */
+const isRedirect = (file) =>
+  /<meta[^>]+http-equiv="refresh"/i.test(fs.readFileSync(file, "utf8"));
+
 /** The docs pages: every .html under a folder (not assets/, fonts/), or the paths given for a running server. */
 function pageList() {
   if (REMOTE) return extraArgs;
@@ -704,7 +709,8 @@ function pageList() {
       if (/^(\.|node_modules$|assets$|fonts$)/.test(e.name)) continue;
       const p = path.join(d, e.name);
       if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".html")) out.push(path.relative(ROOT, p));
+      else if (e.name.endsWith(".html") && !isRedirect(p))
+        out.push(path.relative(ROOT, p));
     }
   };
   walk(ROOT);

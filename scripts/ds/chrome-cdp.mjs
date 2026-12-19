@@ -52,6 +52,16 @@ export const SITE_DIR = path.resolve(
 export const pageUrl = (p, root = ROOT) =>
   REMOTE ? `${root}/${p.replace(/^\/+/, "")}` : `file://${root}/${p}`;
 
+/** A page that only sends the visitor elsewhere (`<meta http-equiv="refresh">`) is a redirect, not a page: it has no
+ *  design to audit. */
+const isRedirect = (file) =>
+  /<meta[^>]+http-equiv="refresh"/i.test(fs.readFileSync(file, "utf8"));
+
+/** `pages()` without `--only` is every page under the root. With `--only=docs/` it is the pages whose path starts
+ *  with it, and the files the audits read for colors, links and fonts (`sourceFiles()`) are those pages and the
+ *  files they load, so the old pages and styles beside them are left out. */
+const only = () => flag("only");
+
 export function pages(root = ROOT) {
   if (REMOTE) return [];
   if (!fs.existsSync(root)) return [];
@@ -69,23 +79,51 @@ export function pages(root = ROOT) {
       const p = path.join(d, e.name);
       if (legacy(root, p)) continue;
       if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".html")) out.push(path.relative(root, p));
+      else if (e.name.endsWith(".html") && !isRedirect(p))
+        out.push(path.relative(root, p));
     }
   };
   walk(root);
   // index.html first, then the rest in folder order
-  return out.sort((a, b) =>
-    a === "index.html" ? -1 : b === "index.html" ? 1 : a.localeCompare(b),
-  );
+  return out
+    .filter((p) => p.startsWith(only()))
+    .sort((a, b) =>
+      a === "index.html" ? -1 : b === "index.html" ? 1 : a.localeCompare(b),
+    );
 }
 
 /** Every page the audit looks at: the target's own pages and the extra paths from the command line. */
 export const allPageList = (extra = extraArgs) => [...pages(), ...extra];
 
+/** With `--only`: the selected pages, and the local style sheets and scripts they name (`href` and `src`), found
+ *  from the page's own folder. `fonts.css` is left out like in a full scan. */
+function loadedFiles(root) {
+  const files = new Set();
+  for (const page of pages(root)) {
+    const file = path.join(root, page);
+    files.add(file);
+    const html = fs.readFileSync(file, "utf8");
+    for (const m of html.matchAll(
+      /(?:href|src)="([^"#?]+\.(?:css|js))(?:[?#][^"]*)?"/g,
+    )) {
+      if (/^(https?:|\/\/|data:)/.test(m[1])) continue;
+      const target = path.resolve(path.dirname(file), m[1]);
+      if (
+        target.startsWith(root) &&
+        fs.existsSync(target) &&
+        path.basename(target) !== "fonts.css"
+      )
+        files.add(target);
+    }
+  }
+  return [...files];
+}
+
 /** The css, html and js files under a folder target (nothing for an address), `fonts/` left out. */
 export function sourceFiles(root = ROOT) {
   const files = [];
   if (REMOTE || !fs.existsSync(root)) return files;
+  if (only()) return loadedFiles(root);
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);

@@ -1,251 +1,172 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Extensions · co-maintainer docs</title>
-  <meta name="description" content="An extension is a command you register. co-maintainer runs it around a review, reads one JSON document from its stdout, and joins its findings, verdict,...">
-  <link rel="canonical" href="https://co-maintainer.com/docs/extensions.html">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="co-maintainer">
-  <meta property="og:title" content="Extensions · co-maintainer docs">
-  <meta property="og:description" content="An extension is a command you register. co-maintainer runs it around a review, reads one JSON document from its stdout, and joins its findings, verdict,...">
-  <meta property="og:url" content="https://co-maintainer.com/docs/extensions.html">
-  <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Extensions · co-maintainer docs">
-  <meta name="twitter:description" content="An extension is a command you register. co-maintainer runs it around a review, reads one JSON document from its stdout, and joins its findings, verdict,...">
-  <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Extensions","description":"An extension is a command you register. co-maintainer runs it around a review, reads one JSON document from its stdout, and joins its findings, verdict,...","url":"https://co-maintainer.com/docs/extensions.html","mainEntityOfPage":"https://co-maintainer.com/docs/extensions.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
-  <link rel="stylesheet" href="../assets/site.css">
-  <link rel="icon" href="../assets/logo.png">
-  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
-  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extensions · co-maintainer docs</title>
+<meta name="description" content="An extension is a command you register. co-maintainer runs it around a review, reads one JSON document from its stdout, and joins its findings, verdict,...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/extensions.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Extensions · co-maintainer docs">
+<meta property="og:description" content="An extension is a command you register. co-maintainer runs it around a review, reads one JSON document from its stdout, and joins its findings, verdict,...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/extensions.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Extensions · co-maintainer docs">
+<meta name="twitter:description" content="An extension is a command you register. co-maintainer runs it around a review, reads one JSON document from its stdout, and joins its findings, verdict,...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Extensions","description":"An extension is a command you register. co-maintainer runs it around a review, reads one JSON document from its stdout, and joins its findings, verdict,...","url":"https://docs.co-maintainer.com/docs/extensions.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/extensions.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
 </head>
-<body class="layout-doc">
-  <header class="site-header">
-    <div class="site-header-inner">
-      <a class="brand site-brand" href="../index.html"><img src="../assets/logo.png" alt="" width="32" height="32">co-maintainer</a>
-      <nav class="topnav" aria-label="Site">
-        <a class="toplink on" href="getting-started.html">Documentation</a>
-        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
-        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
-      </nav>
-      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+    <a href="https://docs.co-maintainer.com/docs/enterprise.html">Enterprise Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html" aria-current="page">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
     </div>
-  </header>
-  <div class="layout-body">
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-scroll">
-        <div class="search">
-          <label class="search-label" for="doc-search">Search docs</label>
-          <input id="doc-search" type="search" class="search-input"
-            placeholder="Search docs" autocomplete="off" spellcheck="false"
-            aria-controls="search-results" aria-expanded="false">
-          <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Getting started</p>
-          <ul class="nav-list">
-          <li><a href="getting-started.html">Quickstart</a></li>
-          <li><a href="probe.html">Probe</a></li>
-          <li><a href="init.html">Init</a></li>
-          <li><a href="sync.html">Sync</a></li>
-          <li><a href="view.html">View guides</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Review</p>
-          <ul class="nav-list">
-          <li><a href="review.html">Review</a></li>
-          <li><a href="local-review.html">Local review</a></li>
-          <li><a href="remote-review.html">Remote review</a></li>
-          <li><a href="ci.html">CI</a></li>
-          <li><a href="review-policy.html">Review policy</a></li>
-          <li><a href="local-pr-review.html">PR review</a></li>
-          <li><a href="commit-watch-review.html">Commit watch review</a></li>
-          <li><a href="extensions.html" class="active">Extensions</a></li>
-          <li><a href="companions.html">Companions</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Self-hosted</p>
-          <ul class="nav-list">
-          <li><a href="serve.html">Serve</a></li>
-          <li><a href="dashboard.html">Dashboard</a></li>
-          <li><a href="github-app.html">GitHub App</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Cloud</p>
-          <ul class="nav-list">
-          <li><a href="cloud.html">Cloud</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Reference</p>
-          <ul class="nav-list">
-          <li><a href="commands.html">Commands</a></li>
-          <li><a href="configuration.html">Configuration</a></li>
-          <li><a href="providers.html">AI providers</a></li>
-          <li><a href="authentication.html">Authentication</a></li>
-          <li><a href="caching.html">Caching</a></li>
-          <li><a href="codegraph.html">Codegraph</a></li>
-          <li><a href="cost.html">Cost</a></li>
-          <li><a href="load-test.html">Load test</a></li>
-          <li><a href="troubleshooting.html">Troubleshooting</a></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
-    <div class="content-column">
-      <main class="doc-main">
-        <article class="markdown prose"><h1>Extensions</h1>
-<p>An extension is a command you register. co-maintainer runs it around a
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Extensions</h1>
+<p class="pg-lede">An extension is a command you register. co-maintainer runs it around a
 review, reads one JSON document from its stdout, and joins its findings,
 verdict, Markdown and cost into the review. Nothing is built in. Any check
 can plug in without changing co-maintainer: a linter, a secret scanner, a
 browser QA run that records videos.</p>
-<p>Extensions run in every review type: a <a href="local-review.html">local review</a>, a
-<a href="local-pr-review.html">PR review</a> from the CLI, the reviews
-<a href="serve.html"><code>serve</code></a> posts as the <a href="github-app.html">GitHub App</a>, and a
-<a href="remote-review.html">remote review</a>, where <code>serve</code> runs the extensions
-registered on <code>serve</code>. A <a href="commit-watch-review.html">commit watch</a> push review runs
-none.</p>
-<h2 id="register-one">Register one</h2>
-<pre class="shell-block"><code><span class="sh-cli">co-maintainer</span> <span class="sh-cmd">extension</span> <span class="sh-arg">register</span> <span class="sh-flag">--name=qa-vision</span> <span class="sh-arg">\</span>
-  <span class="sh-flag">--command=&#39;HOME=/home/me</span> <span class="sh-arg">/usr/bin/node</span> <span class="sh-arg">/opt/qa-vision.mjs</span> <span class="sh-arg">{{details_path}}</span> <span class="sh-flag">--json</span><span class="sh-arg">&#39;</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">extension</span> <span class="sh-arg">debug-run</span> <span class="sh-flag">--name=qa-vision</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">extension</span> <span class="sh-arg">list</span>
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Flag</th>
-<th>Default</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>--name</code></td>
-<td>required</td>
-<td>The extension&#39;s name, its id in every output</td>
-</tr>
-<tr>
-<td><code>--command</code></td>
-<td>required</td>
-<td>The shell command, with <code>{{variable}}</code> paths</td>
-</tr>
-<tr>
-<td><code>--repos</code></td>
-<td><code>*</code></td>
-<td><code>owner/repo</code>, <code>a/b,a/c</code>, <code>a/*</code>, <code>*/a</code></td>
-</tr>
-<tr>
-<td><code>--review-types</code></td>
-<td>all</td>
-<td><code>local</code>, <code>pr</code>, <code>remote</code>, comma separated</td>
-</tr>
-<tr>
-<td><code>--run-after</code></td>
-<td>none</td>
-<td>An extension name, or <code>review</code></td>
-</tr>
-<tr>
-<td><code>--parallelism=true|false</code></td>
-<td><code>true</code></td>
-<td><code>false</code> with no <code>--run-after</code> runs after the review</td>
-</tr>
-<tr>
-<td><code>--priority</code></td>
-<td><code>0</code></td>
-<td><code>0</code> to <code>3</code>, 3 starts first, ties keep registration order</td>
-</tr>
-<tr>
-<td><code>--fail-fast</code></td>
-<td>off</td>
-<td>On failure, what waits on it through <code>--run-after</code> does not run</td>
-</tr>
-<tr>
-<td><code>--retry-on-fail-times</code></td>
-<td><code>0</code></td>
-<td>Runs again when the response does not match the schema</td>
-</tr>
-<tr>
-<td><code>--max-requested-retries</code></td>
-<td><code>3</code></td>
-<td>How many <code>status: retry</code> responses are honoured</td>
-</tr>
-<tr>
-<td><code>--timeout</code></td>
-<td><code>10m</code></td>
-<td>Such as <code>30s</code>, <code>10m</code> or <code>1h</code>, at most <code>6h</code></td>
-</tr>
-<tr>
-<td><code>--rerun-on-restart=true|false</code></td>
-<td><code>true</code></td>
-<td>Overrides the <code>extension-rerun-on-restart</code> config key</td>
-</tr>
-</tbody></table>
-<p>The dashboard manages them too, under <strong>Settings</strong>, <strong>Extensions</strong>: the list,
+</div>
+    <section class="pg-sec tight"><p class="pg-text">Extensions run in every review type: a <a class="pg-a" href="local-review.html">local review</a>, a
+<a class="pg-a" href="local-pr-review.html">PR review</a> from the CLI, the reviews
+<a class="pg-a" href="serve.html"><code>serve</code></a> posts as the <a class="pg-a" href="github-app.html">GitHub App</a>, and a
+<a class="pg-a" href="remote-review.html">remote review</a>, where <code>serve</code> runs the extensions
+registered on <code>serve</code>. A <a class="pg-a" href="commit-watch-review.html">commit watch</a> push review runs
+none.</p></section>
+    <section class="pg-sec tight" aria-labelledby="register-one"><h2 class="pg-h3" id="register-one">Register one</h2>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">extension</span> register <span class="sh-flag">--name=qa-vision</span> \
+</span><span class="dc-ln">  <span class="sh-flag">--command=&#39;HOME=/home/me</span> /usr/bin/node /opt/qa-vision.mjs {{details_path}} <span class="sh-flag">--json</span>&#39;
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">extension</span> debug-run <span class="sh-flag">--name=qa-vision</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">extension</span> list</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<div class="pg-tbl"><table aria-label="Register one"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--name</code></td><td data-k="Default">required</td><td data-k="Meaning">The extension&#39;s name, its id in every output</td></tr>
+<tr><td data-k="Flag"><code>--command</code></td><td data-k="Default">required</td><td data-k="Meaning">The shell command, with <code>{{variable}}</code> paths</td></tr>
+<tr><td data-k="Flag"><code>--repos</code></td><td data-k="Default"><code>*</code></td><td data-k="Meaning"><code>owner/repo</code>, <code>a/b,a/c</code>, <code>a/*</code>, <code>*/a</code></td></tr>
+<tr><td data-k="Flag"><code>--review-types</code></td><td data-k="Default">all</td><td data-k="Meaning"><code>local</code>, <code>pr</code>, <code>remote</code>, comma separated</td></tr>
+<tr><td data-k="Flag"><code>--run-after</code></td><td data-k="Default">none</td><td data-k="Meaning">An extension name, or <code>review</code></td></tr>
+<tr><td data-k="Flag"><code>--parallelism=true|false</code></td><td data-k="Default"><code>true</code></td><td data-k="Meaning"><code>false</code> with no <code>--run-after</code> runs after the review</td></tr>
+<tr><td data-k="Flag"><code>--priority</code></td><td data-k="Default">0</td><td data-k="Meaning">0 to 3, 3 starts first, ties keep registration order</td></tr>
+<tr><td data-k="Flag"><code>--fail-fast</code></td><td data-k="Default">off</td><td data-k="Meaning">On failure, what waits on it through <code>--run-after</code> does not run</td></tr>
+<tr><td data-k="Flag"><code>--retry-on-fail-times</code></td><td data-k="Default">0</td><td data-k="Meaning">Runs again when the response does not match the schema</td></tr>
+<tr><td data-k="Flag"><code>--max-requested-retries</code></td><td data-k="Default">3</td><td data-k="Meaning">How many <code>status: retry</code> responses are honoured</td></tr>
+<tr><td data-k="Flag"><code>--timeout</code></td><td data-k="Default"><code>10m</code></td><td data-k="Meaning">Such as <code>30s</code>, <code>10m</code> or <code>1h</code>, at most <code>6h</code></td></tr>
+<tr><td data-k="Flag"><code>--rerun-on-restart=true|false</code></td><td data-k="Default"><code>true</code></td><td data-k="Meaning">Overrides the <code>extension-rerun-on-restart</code> config key</td></tr>
+</tbody></table></div>
+<p class="pg-text">The dashboard manages them too, under <strong>Settings</strong>, <strong>Extensions</strong>: the list,
 <strong>Register</strong>, <strong>Enable</strong> or <strong>Disable</strong>, and <strong>Remove</strong>. It runs the same
 checks as the CLI, so a value one side refuses the other refuses too. A
 run-after name nobody registered is saved there without asking, as <code>--yes</code>
 does.</p>
-<p><code>update</code> takes the same flags and changes only the ones given. <code>remove</code>,
+<p class="pg-text"><code>update</code> takes the same flags and changes only the ones given. <code>remove</code>,
 <code>disable</code> and <code>enable</code> take <code>--name</code>. Registrations live in <code>config.json</code> as an
 <code>extensions</code> array, and the array order is the registration order.</p>
-<p><code>register</code> and <code>update</code> refuse a <code>--run-after</code> cycle. A <code>--run-after</code> name that
-nobody registered asks &quot;Are you sure?&quot; first. Without a terminal, pass <code>--yes</code>.</p>
-<h2 id="the-command">The command</h2>
-<p>co-maintainer runs your command through <code>/bin/sh -c</code> (<code>cmd /d /s /c</code> on Windows) and
+<p class="pg-text"><code>register</code> and <code>update</code> refuse a <code>--run-after</code> cycle. A <code>--run-after</code> name that
+nobody registered asks &quot;Are you sure?&quot; first. Without a terminal, pass <code>--yes</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="the-command"><h2 class="pg-h3" id="the-command">The command</h2>
+<p class="pg-text">co-maintainer runs your command through <code>/bin/sh -c</code> (<code>cmd /d /s /c</code> on Windows) and
 replaces three variables with quoted paths:</p>
-<table>
-<thead>
-<tr>
-<th>Variable</th>
-<th>What it points at</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>{{details_path}}</code></td>
-<td><code>details.json</code>, the review&#39;s context</td>
-</tr>
-<tr>
-<td><code>{{review_result_path}}</code></td>
-<td><code>cm-review.json</code>, the AI review&#39;s findings. Empty for an extension that starts before the review finishes</td>
-</tr>
-<tr>
-<td><code>{{diff_path}}</code></td>
-<td><code>diff.patch</code>, the unified diff, in every review type</td>
-</tr>
-</tbody></table>
-<p>Write a variable bare, <code>{{details_path}}</code>, never inside your own quotes. Only
+<div class="pg-tbl"><table aria-label="The command"><thead><tr><th scope="col">Variable</th><th scope="col">What it points at</th></tr></thead><tbody>
+<tr><td data-k="Variable"><code>{{details_path}}</code></td><td data-k="What it points at"><code>details.json</code>, the review&#39;s context</td></tr>
+<tr><td data-k="Variable"><code>{{review_result_path}}</code></td><td data-k="What it points at"><code>cm-review.json</code>, the AI review&#39;s findings. Empty for an extension that starts before the review finishes</td></tr>
+<tr><td data-k="Variable"><code>{{diff_path}}</code></td><td data-k="What it points at"><code>diff.patch</code>, the unified diff, in every review type</td></tr>
+</tbody></table></div>
+<p class="pg-text">Write a variable bare, <code>{{details_path}}</code>, never inside your own quotes. Only
 paths are substituted, so nothing a pull request author wrote, such as a
 branch name or a title, ever reaches the shell. Any other <code>{{name}}</code> is
 refused when you register.</p>
-<p>The command starts with an empty environment. No token or key co-maintainer
+<p class="pg-text">The command starts with an empty environment. No token or key co-maintainer
 holds is passed to it. Set what the command needs inside the command itself,
 <code>HOME=/home/me /usr/bin/node ...</code>, and use absolute paths. Credentials in a
 command are the extension&#39;s responsibility, and so is checking out or running
 pull request code.</p>
-<p>The command runs as the user that runs co-maintainer, <code>serve</code> included, and
+<p class="pg-text">The command runs as the user that runs co-maintainer, <code>serve</code> included, and
 can read every file that user can read. That includes <code>config.json</code>, which
 holds co-maintainer&#39;s keys. An extension that runs pull request code must
 sandbox that code itself. Outside a local review the command runs in its run
 folder.</p>
-<p>The three files sit in one folder per review, shared by its extensions:</p>
-<pre><code>&lt;config dir&gt;/co-maintainer/extensions/&lt;run-id&gt;/details.json
+<p class="pg-text">The three files sit in one folder per review, shared by its extensions:</p>
+<div class="dc-code"><pre><code>&lt;config dir&gt;/co-maintainer/extensions/&lt;run-id&gt;/details.json
 &lt;config dir&gt;/co-maintainer/extensions/&lt;run-id&gt;/cm-review.json
-&lt;config dir&gt;/co-maintainer/extensions/&lt;run-id&gt;/diff.patch
-</code></pre>
-<p>With <code>CM_CONFIG_PATH</code> set, the run folders live in
+&lt;config dir&gt;/co-maintainer/extensions/&lt;run-id&gt;/diff.patch</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">With <code>CM_CONFIG_PATH</code> set, the run folders live in
 <code>co-maintainer-extensions</code> next to that <code>config.json</code> instead.</p>
-<p>The folder is removed however the review ends. <code>serve</code> removes the folders of
+<p class="pg-text">The folder is removed however the review ends. <code>serve</code> removes the folders of
 jobs no longer running when it starts, and the CLI removes those of runs whose
 process is gone on its next review.</p>
-<h3 id="detailsjson">details.json</h3>
-<pre><code class="language-json">{
+<h3 class="dc-h3" id="detailsjson">details.json</h3>
+<div class="dc-code"><pre><code>{
   &quot;schemaVersion&quot;: 1,
   &quot;reviewType&quot;: &quot;pr&quot;,
   &quot;repo&quot;: &quot;owner/repo&quot;,
@@ -260,18 +181,17 @@ process is gone on its next review.</p>
   &quot;round&quot;: 2,
   &quot;reviewResultPath&quot;: &quot;&quot;,
   &quot;diffPath&quot;: &quot;/home/me/.config/co-maintainer/extensions/9f.../diff.patch&quot;
-}
-</code></pre>
-<p>In a local review <code>prNumber</code> is null, <code>branch</code> and <code>workdir</code> are set, and the
+}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">In a local review <code>prNumber</code> is null, <code>branch</code> and <code>workdir</code> are set, and the
 command runs in <code>workdir</code>. In a PR review and in <code>serve</code>, <code>workdir</code> is empty
 and the extension makes its own checkout if it needs one. A remote review has
 no <code>workdir</code> either, because the checkout is on the client&#39;s machine.
 <code>reviewResultPath</code> is filled in once the AI review has finished.</p>
-<p><code>cm-review.json</code> holds <code>schemaVersion</code>, <code>summary</code> and <code>findings</code>, in the same
-finding shape <code>review --json</code> prints.</p>
-<h2 id="the-response">The response</h2>
-<p>Print exactly one JSON document on stdout. Log lines go to stderr.</p>
-<pre><code class="language-json">{
+<p class="pg-text"><code>cm-review.json</code> holds <code>schemaVersion</code>, <code>summary</code> and <code>findings</code>, in the same
+finding shape <code>review --json</code> prints.</p></section>
+    <section class="pg-sec tight" aria-labelledby="the-response"><h2 class="pg-h3" id="the-response">The response</h2>
+<p class="pg-text">Print exactly one JSON document on stdout. Log lines go to stderr.</p>
+<div class="dc-code"><pre><code>{
   &quot;schemaVersion&quot;: 1,
   &quot;name&quot;: &quot;qa-vision&quot;,
   &quot;status&quot;: &quot;ok&quot;,
@@ -295,214 +215,45 @@ finding shape <code>review --json</code> prints.</p>
   },
   &quot;extraData&quot;: { &quot;cases&quot;: [] },
   &quot;usage&quot;: { &quot;costUsd&quot;: 0.42, &quot;tokensIn&quot;: 0, &quot;tokensOut&quot;: 0 }
-}
-</code></pre>
+}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
 <!-- extension-schema:start -->
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Type</th>
-<th>Required</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>schemaVersion</code></td>
-<td>integer</td>
-<td>yes</td>
-<td>Must be 1. Any other value is Failed, with that as the reason.</td>
-</tr>
-<tr>
-<td><code>name</code></td>
-<td>string</td>
-<td>yes</td>
-<td>The extension&#39;s own name, for its logs. (at most 100 characters)</td>
-</tr>
-<tr>
-<td><code>status</code></td>
-<td><code>ok</code>, <code>failed</code>, <code>skipped</code>, <code>retry</code></td>
-<td>yes</td>
-<td>How the run ended.</td>
-</tr>
-<tr>
-<td><code>verdict</code></td>
-<td><code>request_changes</code>, <code>comment</code></td>
-<td>with <code>ok</code>, absent otherwise</td>
-<td><code>request_changes</code> makes the whole review Request changes. It always wins over a finding&#39;s <code>blocking</code>.</td>
-</tr>
-<tr>
-<td><code>reason</code></td>
-<td>string</td>
-<td>with <code>skipped</code> and <code>retry</code></td>
-<td>Why the extension skipped, failed or wants a retry. (at most 2000 characters)</td>
-</tr>
-<tr>
-<td><code>retryAfterSeconds</code></td>
-<td>integer</td>
-<td>with <code>retry</code></td>
-<td>How long to wait before the next run. (min 0, max 180)</td>
-</tr>
-<tr>
-<td><code>markdown</code></td>
-<td>string</td>
-<td>no</td>
-<td>Shown in the GitHub review and the job summary, inside a <code>&lt;details&gt;</code> block named after the extension. (at most 200000 characters)</td>
-</tr>
-<tr>
-<td><code>findings</code></td>
-<td>array of objects</td>
-<td>no</td>
-<td>Findings that join the review.</td>
-</tr>
-<tr>
-<td><code>findings[].key</code></td>
-<td>string</td>
-<td>no</td>
-<td>A stable id. With one, the finding is tracked across rounds: seen again means still open, missing means closed. (at most 200 characters)</td>
-</tr>
-<tr>
-<td><code>findings[].severity</code></td>
-<td><code>P0</code>, <code>P1</code>, <code>P2</code>, <code>P3</code></td>
-<td>yes</td>
-<td>P0 is the most severe.</td>
-</tr>
-<tr>
-<td><code>findings[].blocking</code></td>
-<td>boolean</td>
-<td>yes</td>
-<td>Whether this finding alone should block the merge.</td>
-</tr>
-<tr>
-<td><code>findings[].title</code></td>
-<td>string</td>
-<td>yes</td>
-<td>One line. (at most 500 characters)</td>
-</tr>
-<tr>
-<td><code>findings[].body</code></td>
-<td>string</td>
-<td>yes</td>
-<td>The explanation, in Markdown. (at most 20000 characters)</td>
-</tr>
-<tr>
-<td><code>findings[].path</code></td>
-<td>string</td>
-<td>no</td>
-<td>A file path relative to the repository root. (at most 1000 characters)</td>
-</tr>
-<tr>
-<td><code>findings[].lineFrom</code></td>
-<td>integer</td>
-<td>no</td>
-<td>First line in the new file. (min 1)</td>
-</tr>
-<tr>
-<td><code>findings[].lineTo</code></td>
-<td>integer</td>
-<td>no</td>
-<td>Last line in the new file. (min 1)</td>
-</tr>
-<tr>
-<td><code>data</code></td>
-<td>object</td>
-<td>no</td>
-<td>Results with a fixed shape co-maintainer can show.</td>
-</tr>
-<tr>
-<td><code>data.media</code></td>
-<td>array of objects</td>
-<td>no</td>
-<td>Files the extension uploaded itself. co-maintainer uploads nothing.</td>
-</tr>
-<tr>
-<td><code>data.media[].kind</code></td>
-<td><code>image</code>, <code>video</code>, <code>link</code></td>
-<td>yes</td>
-<td>What the URL points at.</td>
-</tr>
-<tr>
-<td><code>data.media[].label</code></td>
-<td>string</td>
-<td>yes</td>
-<td>A short name, such as <code>main</code> or <code>pr</code>. (at most 100 characters)</td>
-</tr>
-<tr>
-<td><code>data.media[].url</code></td>
-<td>string (URL)</td>
-<td>yes</td>
-<td>An http or https URL.</td>
-</tr>
-<tr>
-<td><code>data.metrics</code></td>
-<td>array of objects</td>
-<td>no</td>
-<td>Numbers worth showing next to the result.</td>
-</tr>
-<tr>
-<td><code>data.metrics[].name</code></td>
-<td>string</td>
-<td>yes</td>
-<td>What was measured.</td>
-</tr>
-<tr>
-<td><code>data.metrics[].value</code></td>
-<td>number</td>
-<td>yes</td>
-<td>The measurement.</td>
-</tr>
-<tr>
-<td><code>data.metrics[].unit</code></td>
-<td>string</td>
-<td>no</td>
-<td>Such as <code>ms</code> or <code>MB</code>.</td>
-</tr>
-<tr>
-<td><code>extraData</code></td>
-<td>any</td>
-<td>no</td>
-<td>Free-form. Passed through to <code>--json</code> and never read by co-maintainer.</td>
-</tr>
-<tr>
-<td><code>usage</code></td>
-<td>object</td>
-<td>no</td>
-<td>What the run cost, when it used AI.</td>
-</tr>
-<tr>
-<td><code>usage.costUsd</code></td>
-<td>number</td>
-<td>no</td>
-<td>Joins the review&#39;s total cost. (min 0, max 10000)</td>
-</tr>
-<tr>
-<td><code>usage.tokensIn</code></td>
-<td>integer</td>
-<td>no</td>
-<td>Input tokens. (min 0, max 10000000000)</td>
-</tr>
-<tr>
-<td><code>usage.tokensOut</code></td>
-<td>integer</td>
-<td>no</td>
-<td>Output tokens. (min 0, max 10000000000)</td>
-</tr>
-<tr>
-<td><code>usage.cachedIn</code></td>
-<td>integer</td>
-<td>no</td>
-<td>Cached input tokens. (min 0, max 10000000000)</td>
-</tr>
-<tr>
-<td><code>usage.cachedOut</code></td>
-<td>integer</td>
-<td>no</td>
-<td>Cached output tokens. (min 0, max 10000000000)</td>
-</tr>
-</tbody></table>
+<div class="pg-tbl"><table aria-label="The response"><thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Required</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td data-k="Field"><code>schemaVersion</code></td><td data-k="Type">integer</td><td data-k="Required">yes</td><td data-k="Meaning">Must be 1. Any other value is Failed, with that as the reason.</td></tr>
+<tr><td data-k="Field"><code>name</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">The extension&#39;s own name, for its logs. (at most 100 characters)</td></tr>
+<tr><td data-k="Field"><code>status</code></td><td data-k="Type"><code>ok</code>, <code>failed</code>, <code>skipped</code>, <code>retry</code></td><td data-k="Required">yes</td><td data-k="Meaning">How the run ended.</td></tr>
+<tr><td data-k="Field"><code>verdict</code></td><td data-k="Type"><code>request_changes</code>, <code>comment</code></td><td data-k="Required">with <code>ok</code>, absent otherwise</td><td data-k="Meaning"><code>request_changes</code> makes the whole review Request changes. It always wins over a finding&#39;s <code>blocking</code>.</td></tr>
+<tr><td data-k="Field"><code>reason</code></td><td data-k="Type">string</td><td data-k="Required">with <code>skipped</code> and <code>retry</code></td><td data-k="Meaning">Why the extension skipped, failed or wants a retry. (at most 2000 characters)</td></tr>
+<tr><td data-k="Field"><code>retryAfterSeconds</code></td><td data-k="Type">integer</td><td data-k="Required">with <code>retry</code></td><td data-k="Meaning">How long to wait before the next run. (min 0, max 180)</td></tr>
+<tr><td data-k="Field"><code>markdown</code></td><td data-k="Type">string</td><td data-k="Required">no</td><td data-k="Meaning">Shown in the GitHub review and the job summary, inside a <code>&lt;details&gt;</code> block named after the extension. (at most 200000 characters)</td></tr>
+<tr><td data-k="Field"><code>findings</code></td><td data-k="Type">array of objects</td><td data-k="Required">no</td><td data-k="Meaning">Findings that join the review.</td></tr>
+<tr><td data-k="Field"><code>findings[].key</code></td><td data-k="Type">string</td><td data-k="Required">no</td><td data-k="Meaning">A stable id. With one, the finding is tracked across rounds: seen again means still open, missing means closed. (at most 200 characters)</td></tr>
+<tr><td data-k="Field"><code>findings[].severity</code></td><td data-k="Type"><code>P0</code>, <code>P1</code>, <code>P2</code>, <code>P3</code></td><td data-k="Required">yes</td><td data-k="Meaning">P0 is the most severe.</td></tr>
+<tr><td data-k="Field"><code>findings[].blocking</code></td><td data-k="Type">boolean</td><td data-k="Required">yes</td><td data-k="Meaning">Whether this finding alone should block the merge.</td></tr>
+<tr><td data-k="Field"><code>findings[].title</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">One line. (at most 500 characters)</td></tr>
+<tr><td data-k="Field"><code>findings[].body</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">The explanation, in Markdown. (at most 20000 characters)</td></tr>
+<tr><td data-k="Field"><code>findings[].path</code></td><td data-k="Type">string</td><td data-k="Required">no</td><td data-k="Meaning">A file path relative to the repository root. (at most 1000 characters)</td></tr>
+<tr><td data-k="Field"><code>findings[].lineFrom</code></td><td data-k="Type">integer</td><td data-k="Required">no</td><td data-k="Meaning">First line in the new file. (min 1)</td></tr>
+<tr><td data-k="Field"><code>findings[].lineTo</code></td><td data-k="Type">integer</td><td data-k="Required">no</td><td data-k="Meaning">Last line in the new file. (min 1)</td></tr>
+<tr><td data-k="Field"><code>data</code></td><td data-k="Type">object</td><td data-k="Required">no</td><td data-k="Meaning">Results with a fixed shape co-maintainer can show.</td></tr>
+<tr><td data-k="Field"><code>data.media</code></td><td data-k="Type">array of objects</td><td data-k="Required">no</td><td data-k="Meaning">Files the extension uploaded itself. co-maintainer uploads nothing.</td></tr>
+<tr><td data-k="Field"><code>data.media[].kind</code></td><td data-k="Type"><code>image</code>, <code>video</code>, <code>link</code></td><td data-k="Required">yes</td><td data-k="Meaning">What the URL points at.</td></tr>
+<tr><td data-k="Field"><code>data.media[].label</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">A short name, such as <code>main</code> or <code>pr</code>. (at most 100 characters)</td></tr>
+<tr><td data-k="Field"><code>data.media[].url</code></td><td data-k="Type">string (URL)</td><td data-k="Required">yes</td><td data-k="Meaning">An http or https URL.</td></tr>
+<tr><td data-k="Field"><code>data.metrics</code></td><td data-k="Type">array of objects</td><td data-k="Required">no</td><td data-k="Meaning">Numbers worth showing next to the result.</td></tr>
+<tr><td data-k="Field"><code>data.metrics[].name</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">What was measured.</td></tr>
+<tr><td data-k="Field"><code>data.metrics[].value</code></td><td data-k="Type">number</td><td data-k="Required">yes</td><td data-k="Meaning">The measurement.</td></tr>
+<tr><td data-k="Field"><code>data.metrics[].unit</code></td><td data-k="Type">string</td><td data-k="Required">no</td><td data-k="Meaning">Such as <code>ms</code> or <code>MB</code>.</td></tr>
+<tr><td data-k="Field"><code>extraData</code></td><td data-k="Type">any</td><td data-k="Required">no</td><td data-k="Meaning">Free-form. Passed through to <code>--json</code> and never read by co-maintainer.</td></tr>
+<tr><td data-k="Field"><code>usage</code></td><td data-k="Type">object</td><td data-k="Required">no</td><td data-k="Meaning">What the run cost, when it used AI.</td></tr>
+<tr><td data-k="Field"><code>usage.costUsd</code></td><td data-k="Type">number</td><td data-k="Required">no</td><td data-k="Meaning">Joins the review&#39;s total cost. (min 0, max 10000)</td></tr>
+<tr><td data-k="Field"><code>usage.tokensIn</code></td><td data-k="Type">integer</td><td data-k="Required">no</td><td data-k="Meaning">Input tokens. (min 0, max 10000000000)</td></tr>
+<tr><td data-k="Field"><code>usage.tokensOut</code></td><td data-k="Type">integer</td><td data-k="Required">no</td><td data-k="Meaning">Output tokens. (min 0, max 10000000000)</td></tr>
+<tr><td data-k="Field"><code>usage.cachedIn</code></td><td data-k="Type">integer</td><td data-k="Required">no</td><td data-k="Meaning">Cached input tokens. (min 0, max 10000000000)</td></tr>
+<tr><td data-k="Field"><code>usage.cachedOut</code></td><td data-k="Type">integer</td><td data-k="Required">no</td><td data-k="Meaning">Cached output tokens. (min 0, max 10000000000)</td></tr>
+</tbody></table></div>
 <!-- extension-schema:end -->
 
-<ul>
+<ul class="dc-list">
 <li>Unknown fields are ignored.</li>
 <li>An unsupported <code>schemaVersion</code> is Failed, with that as the reason.</li>
 <li>A response that does not match the schema is Failed. With
@@ -518,9 +269,9 @@ escaped. Mentions and images are posted as written: the extension owner is
 responsible for them, even when a pull request shaped them.</li>
 <li>Media is always a URL the extension uploaded itself. co-maintainer uploads
 nothing.</li>
-</ul>
-<h2 id="order-and-failures">Order and failures</h2>
-<ul>
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="order-and-failures"><h2 class="pg-h3" id="order-and-failures">Order and failures</h2>
+<ul class="dc-list">
 <li>The AI review is the start point and never waits for an extension or reads
 its output. The review is posted only after every extension has finished.</li>
 <li>Extensions run on every review, incremental ones included. There is no
@@ -538,9 +289,9 @@ again. With <code>--rerun-on-restart=false</code> the result is Failed instead.<
 <li>Failures do not block. A failed extension is named in the summary and its
 reason, with stdout and stderr and the exit code (at most 128 KB), is kept
 for the dashboard.</li>
-</ul>
-<h2 id="what-the-review-shows">What the review shows</h2>
-<ul>
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="what-the-review-shows"><h2 class="pg-h3" id="what-the-review-shows">What the review shows</h2>
+<ul class="dc-list">
 <li>One extension&#39;s <code>request_changes</code> makes the whole review Request changes
 and the CLI exit code blocking (1). A verdict always wins over a finding&#39;s
 own <code>blocking</code>.</li>
@@ -570,28 +321,28 @@ of them with each <code>markdown</code>. The job summary is capped at 1 MiB, by 
 same longest first rule.</li>
 <li>The dashboard shows each result with its fail or skip reason.</li>
 </ul>
-<p>A finding with a <code>key</code> is tracked across rounds: seen again means still open,
+<p class="pg-text">A finding with a <code>key</code> is tracked across rounds: seen again means still open,
 missing means closed. A finding without a <code>key</code> is shown fresh each run and
 never closed.</p>
-<p>The total cost of a review includes its extensions. The review&#39;s own cost is
+<p class="pg-text">The total cost of a review includes its extensions. The review&#39;s own cost is
 the total minus the extensions, and each extension&#39;s cost comes from its
-<code>usage</code>.</p>
-<h2 id="try-it-with-debug-run">Try it with debug-run</h2>
-<p><code>co-maintainer extension debug-run --name=NAME</code> runs one extension against a
+<code>usage</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="try-it-with-debug-run"><h2 class="pg-h3" id="try-it-with-debug-run">Try it with debug-run</h2>
+<p class="pg-text"><code class="copy-val">co-maintainer extension debug-run --name=<wbr>NAME</code> runs one extension against a
 built-in mock of pull request 45 of <code>GroophyLifefor/heap-analysis</code>: its
 context, its diff and a finished AI review. There is no AI call, no network
 and nothing is posted. Pass <code>--command=...</code> to try a command before you
 register it. The run prints what the terminal output of a review would show,
-and the full output when the extension failed.</p>
-<h2 id="turning-extensions-off">Turning extensions off</h2>
-<p><code>CM_EXTENSIONS_DISABLED=1</code> turns extensions off. <code>register</code> and <code>debug-run</code>
+and the full output when the extension failed.</p></section>
+    <section class="pg-sec tight" aria-labelledby="turning-extensions-off"><h2 class="pg-h3" id="turning-extensions-off">Turning extensions off</h2>
+<p class="pg-text"><code>CM_EXTENSIONS_DISABLED=1</code> turns extensions off. <code>register</code> and <code>debug-run</code>
 refuse, and no review runs an extension. The hosted cloud sets it from
 outside the container, so extensions are always off there. On a self-hosted
 Docker image, tools an extension needs, such as ffmpeg or a browser, are for
-the extension owner to add with their own image.</p>
-<h2 id="changing-the-schema">Changing the schema</h2>
-<p>This part is for people changing co-maintainer itself.</p>
-<ul>
+the extension owner to add with their own image.</p></section>
+    <section class="pg-sec tight" aria-labelledby="changing-the-schema"><h2 class="pg-h3" id="changing-the-schema">Changing the schema</h2>
+<p class="pg-text">This part is for people changing co-maintainer itself.</p>
+<ul class="dc-list">
 <li>The response schema lives in <code>src/extensions/schema.ts</code> as one list of
 field specs. The validator reads it, and the table on this page is generated
 from it. <code>npm run docs:build</code> rewrites the table, and a test fails when the
@@ -604,20 +355,19 @@ value means is a new <code>schemaVersion</code>. An extension built for a versio
 build does not read gets Failed with that reason, so the reason tells its
 owner what to change.</li>
 <li><code>details.json</code> follows the same rules with its own <code>schemaVersion</code>.</li>
-</ul>
-</article>
-        <footer class="doc-footer">
-          <a href="https://github.com/GroophyLifefor/co-maintainer/edit/main/docs/md/extensions.md" data-umami-event="click-github">Edit this page</a> on GitHub
-          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
-        </footer>
-      </main>
-      <nav class="toc" aria-label="On this page">
-      <p class="toc-title">On this page</p>
-      <ul><li><a href="#register-one">Register one</a></li><li><a href="#the-command">The command</a></li><li><a href="#the-response">The response</a></li><li><a href="#order-and-failures">Order and failures</a></li><li><a href="#what-the-review-shows">What the review shows</a></li><li><a href="#try-it-with-debug-run">Try it with debug-run</a></li><li><a href="#turning-extensions-off">Turning extensions off</a></li><li><a href="#changing-the-schema">Changing the schema</a></li></ul></nav>
+</ul></section>
     </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#register-one">Register one</a></li><li><a href="#the-command">The command</a></li><li><a href="#the-response">The response</a></li><li><a href="#order-and-failures">Order and failures</a></li><li><a href="#what-the-review-shows">What the review shows</a></li><li><a href="#try-it-with-debug-run">Try it with debug-run</a></li><li><a href="#turning-extensions-off">Turning extensions off</a></li><li><a href="#changing-the-schema">Changing the schema</a></li></ul></nav>
   </div>
-  <script src="../assets/docs.js"></script>
-  <script src="../assets/mermaid.min.js"></script>
-  <script src="../assets/mermaid-init.js"></script>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
 </body>
 </html>

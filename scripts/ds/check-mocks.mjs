@@ -23,6 +23,7 @@ const SIDE_BAR = new RegExp(
 );
 for (const f of files) {
   if (path.basename(f) === "tokens.css") continue; // the one file where the color values are written
+  if (f.endsWith(".min.js")) continue; // a third-party bundle (Mermaid) is not ours to read for colors
   const text = fs.readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const rel = path.relative(ROOT, f);
   const isCss = f.endsWith(".css");
