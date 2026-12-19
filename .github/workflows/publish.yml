@@ -72,11 +72,23 @@ jobs:
           fi
           npm run build
           node scripts/ee_ci_check.ts dist/ee
+      # Publishing uses npm trusted publishing (GitHub OIDC), so no npm token
+      # is stored. It needs npm 11.5.1 or newer; the runner's bundled npm
+      # version is not guaranteed, so this step installs a new enough one.
+      - name: Require npm 11.21 or newer for trusted publishing
+        run: |
+          current="$(npm --version)"
+          if ! printf '%s\n' 11.21.0 "$current" | sort -V -C; then
+            npm install -g 'npm@^11.21.0'
+          fi
+          echo "::notice::npm $(npm --version)"
+          if ! printf '%s\n' 11.21.0 "$(npm --version)" | sort -V -C; then
+            echo "::error::npm $(npm --version) is older than 11.21.0, trusted publishing needs it"
+            exit 1
+          fi
       - name: Publish package
         if: steps.check.outputs.published == 'false'
         run: npm publish --provenance --access public --tag "${{ steps.tag.outputs.tag }}"
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   docker:
     needs: publish

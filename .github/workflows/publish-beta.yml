@@ -113,18 +113,30 @@ jobs:
           fi
           npm run build
           node scripts/ee_ci_check.ts dist/ee
+      # Publishing and the dist-tag use npm trusted publishing (GitHub OIDC), so
+      # no npm token is stored. Publish needs npm 11.5.1 or newer and dist-tag
+      # needs 11.21.0; the runner's bundled npm version is not guaranteed, so
+      # this step installs a new enough one.
+      - name: Require npm 11.21 or newer for trusted publishing
+        run: |
+          current="$(npm --version)"
+          if ! printf '%s\n' 11.21.0 "$current" | sort -V -C; then
+            npm install -g 'npm@^11.21.0'
+          fi
+          echo "::notice::npm $(npm --version)"
+          if ! printf '%s\n' 11.21.0 "$(npm --version)" | sort -V -C; then
+            echo "::error::npm $(npm --version) is older than 11.21.0, trusted publishing needs it"
+            exit 1
+          fi
       - name: Publish package
         if: steps.check.outputs.published == 'false'
         run: npm publish --provenance --access public --tag beta
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       # Runs also when the version was already published, so a re-run puts
       # the pr tag on the right version. `beta` and `latest` are not touched.
       - name: Point the per-PR dist-tag at this beta
         run: bash scripts/beta_pr_tag.sh
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   docker:
     needs: npm
