@@ -328,7 +328,10 @@ function site(pages, { edit = {}, assets = {}, add = {} } = {}) {
   // The site's tokens and fonts as they were when the site moved to the
   // private co-maintainer-website repository (19 December 2026).
   cpSync(here("fixtures/docs/site-copy/tokens.css"), join(dir, "tokens.css"));
-  cpSync(here("fixtures/docs/site-copy/fonts.css"), join(dir, "assets/fonts.css"));
+  cpSync(
+    here("fixtures/docs/site-copy/fonts.css"),
+    join(dir, "assets/fonts.css"),
+  );
   cpSync(here("fixtures/docs/site-copy/fonts"), join(dir, "assets/fonts"), {
     recursive: true,
   });
