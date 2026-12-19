@@ -118,6 +118,26 @@ jobs:
       - name: Design system audits
         run: npm run ds:audit
 
+  # The documentation pages against the design system, as committed in docs/: the docs rules (scripts/ds/check-docs.mjs)
+  # and every audit of the site job, on the pages built from docs/md/. Each audit prints "27 pages checked". A red audit,
+  # or one that looked at no page, fails the job. Its own job: 27 pages in Chrome take longer than the site's.
+  docs-design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Chrome
+        run: google-chrome --version
+      - name: Docs audits
+        run: npm run ds:docs
+
   # A real PostgreSQL next to the checks, on every pull request, so the day the
   # product talks to PostgreSQL its tests have a server that is already
   # proven to come up. Linux only: service containers need Docker.

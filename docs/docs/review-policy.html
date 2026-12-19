@@ -1,245 +1,148 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Review policy · co-maintainer docs</title>
-  <meta name="description" content="A review policy decides which pull requests the GitHub App reviews on its own, which ones wait until a maintainer asks, and which are never reviewed. It...">
-  <link rel="canonical" href="https://co-maintainer.com/docs/review-policy.html">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="co-maintainer">
-  <meta property="og:title" content="Review policy · co-maintainer docs">
-  <meta property="og:description" content="A review policy decides which pull requests the GitHub App reviews on its own, which ones wait until a maintainer asks, and which are never reviewed. It...">
-  <meta property="og:url" content="https://co-maintainer.com/docs/review-policy.html">
-  <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Review policy · co-maintainer docs">
-  <meta name="twitter:description" content="A review policy decides which pull requests the GitHub App reviews on its own, which ones wait until a maintainer asks, and which are never reviewed. It...">
-  <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Review policy","description":"A review policy decides which pull requests the GitHub App reviews on its own, which ones wait until a maintainer asks, and which are never reviewed. It...","url":"https://co-maintainer.com/docs/review-policy.html","mainEntityOfPage":"https://co-maintainer.com/docs/review-policy.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
-  <link rel="stylesheet" href="../assets/site.css">
-  <link rel="icon" href="../assets/logo.png">
-  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
-  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review policy · co-maintainer docs</title>
+<meta name="description" content="A review policy decides which pull requests the GitHub App reviews on its own, which ones wait until a maintainer asks, and which are never reviewed. It...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/review-policy.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Review policy · co-maintainer docs">
+<meta property="og:description" content="A review policy decides which pull requests the GitHub App reviews on its own, which ones wait until a maintainer asks, and which are never reviewed. It...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/review-policy.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Review policy · co-maintainer docs">
+<meta name="twitter:description" content="A review policy decides which pull requests the GitHub App reviews on its own, which ones wait until a maintainer asks, and which are never reviewed. It...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Review policy","description":"A review policy decides which pull requests the GitHub App reviews on its own, which ones wait until a maintainer asks, and which are never reviewed. It...","url":"https://docs.co-maintainer.com/docs/review-policy.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/review-policy.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
 </head>
-<body class="layout-doc">
-  <header class="site-header">
-    <div class="site-header-inner">
-      <a class="brand site-brand" href="../index.html"><img src="../assets/logo.png" alt="" width="32" height="32">co-maintainer</a>
-      <nav class="topnav" aria-label="Site">
-        <a class="toplink on" href="getting-started.html">Documentation</a>
-        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
-        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
-      </nav>
-      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+    <a href="https://docs.co-maintainer.com/docs/enterprise.html">Enterprise Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html" aria-current="page">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
     </div>
-  </header>
-  <div class="layout-body">
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-scroll">
-        <div class="search">
-          <label class="search-label" for="doc-search">Search docs</label>
-          <input id="doc-search" type="search" class="search-input"
-            placeholder="Search docs" autocomplete="off" spellcheck="false"
-            aria-controls="search-results" aria-expanded="false">
-          <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Getting started</p>
-          <ul class="nav-list">
-          <li><a href="getting-started.html">Quickstart</a></li>
-          <li><a href="probe.html">Probe</a></li>
-          <li><a href="init.html">Init</a></li>
-          <li><a href="sync.html">Sync</a></li>
-          <li><a href="view.html">View guides</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Review</p>
-          <ul class="nav-list">
-          <li><a href="review.html">Review</a></li>
-          <li><a href="local-review.html">Local review</a></li>
-          <li><a href="remote-review.html">Remote review</a></li>
-          <li><a href="ci.html">CI</a></li>
-          <li><a href="review-policy.html" class="active">Review policy</a></li>
-          <li><a href="local-pr-review.html">PR review</a></li>
-          <li><a href="commit-watch-review.html">Commit watch review</a></li>
-          <li><a href="extensions.html">Extensions</a></li>
-          <li><a href="companions.html">Companions</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Self-hosted</p>
-          <ul class="nav-list">
-          <li><a href="serve.html">Serve</a></li>
-          <li><a href="dashboard.html">Dashboard</a></li>
-          <li><a href="github-app.html">GitHub App</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Cloud</p>
-          <ul class="nav-list">
-          <li><a href="cloud.html">Cloud</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Reference</p>
-          <ul class="nav-list">
-          <li><a href="commands.html">Commands</a></li>
-          <li><a href="configuration.html">Configuration</a></li>
-          <li><a href="providers.html">AI providers</a></li>
-          <li><a href="authentication.html">Authentication</a></li>
-          <li><a href="caching.html">Caching</a></li>
-          <li><a href="codegraph.html">Codegraph</a></li>
-          <li><a href="cost.html">Cost</a></li>
-          <li><a href="load-test.html">Load test</a></li>
-          <li><a href="troubleshooting.html">Troubleshooting</a></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
-    <div class="content-column">
-      <main class="doc-main">
-        <article class="markdown prose"><h1>Review policy</h1>
-<p>A review policy decides which pull requests the <a href="github-app.html">GitHub App</a> reviews
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Review policy</h1>
+<p class="pg-lede">A review policy decides which pull requests the <a class="pg-a" href="github-app.html">GitHub App</a> reviews
 on its own, which ones wait until a maintainer asks, and which are never
-reviewed. It runs in <a href="serve.html"><code>serve</code></a> when a webhook arrives. You set it per
-repository in the <a href="dashboard.html">dashboard</a>, and for new repositories as a
+reviewed. It runs in <a class="pg-a" href="serve.html"><code>serve</code></a> when a webhook arrives. You set it per
+repository in the <a class="pg-a" href="dashboard.html">dashboard</a>, and for new repositories as a
 server default.</p>
-<p>The policy is about the App&#39;s reviews. A <a href="remote-review.html">remote review</a> from
-a laptop or from <a href="ci.html">CI</a> looks at a diff, not at a pull request, so it does
-not apply it.</p>
-<h2 id="three-actions">Three actions</h2>
-<table>
-<thead>
-<tr>
-<th>Action</th>
-<th>What happens to a pull request</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Review</td>
-<td>It is reviewed automatically</td>
-</tr>
-<tr>
-<td>Wait for a request</td>
-<td>It is left alone until a maintainer <a href="#asking-for-a-review">asks</a></td>
-</tr>
-<tr>
-<td>Do not review</td>
-<td>It is never reviewed, and asking does not change that</td>
-</tr>
-</tbody></table>
-<h2 id="templates">Templates</h2>
-<table>
-<thead>
-<tr>
-<th>Template</th>
-<th>What it does</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Everyone</td>
-<td>Every pull request is reviewed, except drafts and pull requests by bots</td>
-</tr>
-<tr>
-<td>Trusted authors, automatic</td>
-<td>Owners, members and collaborators are reviewed. Everyone else waits for a request. Drafts and bots are skipped</td>
-</tr>
-<tr>
-<td>Only when requested</td>
-<td>Nothing is reviewed until a maintainer asks</td>
-</tr>
-<tr>
-<td>Custom rules</td>
-<td>Your own list of rules, see below</td>
-</tr>
-<tr>
-<td>Simple switches</td>
-<td>The three on and off switches a repository had before policies existed, see <a href="#existing-repositories">Existing repositories</a></td>
-</tr>
-</tbody></table>
-<h2 id="rules">Rules</h2>
-<p>A policy is an ordered list of rules. For each pull request the first rule whose
+</div>
+    <section class="pg-sec tight"><p class="pg-text">The policy is about the App&#39;s reviews. A <a class="pg-a" href="remote-review.html">remote review</a> from
+a laptop or from <a class="pg-a" href="ci.html">CI</a> looks at a diff, not at a pull request, so it does
+not apply it.</p></section>
+    <section class="pg-sec tight" aria-labelledby="three-actions"><h2 class="pg-h3" id="three-actions">Three actions</h2>
+<div class="pg-tbl"><table aria-label="Three actions"><thead><tr><th scope="col">Action</th><th scope="col">What happens to a pull request</th></tr></thead><tbody>
+<tr><td data-k="Action">Review</td><td data-k="What happens to a pull request">It is reviewed automatically</td></tr>
+<tr><td data-k="Action">Wait for a request</td><td data-k="What happens to a pull request">It is left alone until a maintainer <a class="pg-a" href="#asking-for-a-review">asks</a></td></tr>
+<tr><td data-k="Action">Do not review</td><td data-k="What happens to a pull request">It is never reviewed, and asking does not change that</td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="templates"><h2 class="pg-h3" id="templates">Templates</h2>
+<div class="pg-tbl"><table aria-label="Templates"><thead><tr><th scope="col">Template</th><th scope="col">What it does</th></tr></thead><tbody>
+<tr><td data-k="Template">Everyone</td><td data-k="What it does">Every pull request is reviewed, except drafts and pull requests by bots</td></tr>
+<tr><td data-k="Template">Trusted authors, automatic</td><td data-k="What it does">Owners, members and collaborators are reviewed. Everyone else waits for a request. Drafts and bots are skipped</td></tr>
+<tr><td data-k="Template">Only when requested</td><td data-k="What it does">Nothing is reviewed until a maintainer asks</td></tr>
+<tr><td data-k="Template">Custom rules</td><td data-k="What it does">Your own list of rules, see below</td></tr>
+<tr><td data-k="Template">Simple switches</td><td data-k="What it does">The three on and off switches a repository had before policies existed, see <a class="pg-a" href="#existing-repositories">Existing repositories</a></td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="rules"><h2 class="pg-h3" id="rules">Rules</h2>
+<p class="pg-text">A policy is an ordered list of rules. For each pull request the first rule whose
 conditions all hold decides the action. When no rule holds, the last setting,
 <strong>Any other pull request</strong>, decides. A rule can test:</p>
-<table>
-<thead>
-<tr>
-<th>Condition</th>
-<th>Matches when</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Author</td>
-<td>The author&#39;s relation to the repository is one of the ones you tick</td>
-</tr>
-<tr>
-<td>Opened from a fork</td>
-<td>The head branch lives in another repository, or in none because the fork was deleted</td>
-</tr>
-<tr>
-<td>Is a draft</td>
-<td>The pull request is a draft, or is not</td>
-</tr>
-<tr>
-<td>Is by a bot</td>
-<td>The author is a bot account, or is not</td>
-</tr>
-<tr>
-<td>Labels</td>
-<td>The pull request has at least one of the labels, compared without regard to case</td>
-</tr>
-<tr>
-<td>Target branch</td>
-<td>The pull request merges into one of the branches, by exact name</td>
-</tr>
-<tr>
-<td>Changed lines</td>
-<td>Additions plus deletions are within a minimum and a maximum</td>
-</tr>
-</tbody></table>
-<p>The author&#39;s relation is GitHub&#39;s own <code>author_association</code>:</p>
-<table>
-<thead>
-<tr>
-<th>Value</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>OWNER</code></td>
-<td>Owns the repository</td>
-</tr>
-<tr>
-<td><code>MEMBER</code></td>
-<td>Belongs to the organization that owns it</td>
-</tr>
-<tr>
-<td><code>COLLABORATOR</code></td>
-<td>Was invited to the repository</td>
-</tr>
-<tr>
-<td><code>CONTRIBUTOR</code></td>
-<td>Has had a commit merged before</td>
-</tr>
-<tr>
-<td><code>FIRST_TIME_CONTRIBUTOR</code></td>
-<td>First contribution to this repository</td>
-</tr>
-<tr>
-<td><code>FIRST_TIMER</code></td>
-<td>First contribution anywhere on GitHub</td>
-</tr>
-<tr>
-<td><code>NONE</code></td>
-<td>No relation</td>
-</tr>
-</tbody></table>
-<p>A rule that asks about something GitHub did not send never matches.</p>
-<h2 id="asking-for-a-review">Asking for a review</h2>
-<p>A pull request that waits, or one that no rule reviews, can be started three ways:</p>
-<ul>
+<div class="pg-tbl"><table aria-label="Rules"><thead><tr><th scope="col">Condition</th><th scope="col">Matches when</th></tr></thead><tbody>
+<tr><td data-k="Condition">Author</td><td data-k="Matches when">The author&#39;s relation to the repository is one of the ones you tick</td></tr>
+<tr><td data-k="Condition">Opened from a fork</td><td data-k="Matches when">The head branch lives in another repository, or in none because the fork was deleted</td></tr>
+<tr><td data-k="Condition">Is a draft</td><td data-k="Matches when">The pull request is a draft, or is not</td></tr>
+<tr><td data-k="Condition">Is by a bot</td><td data-k="Matches when">The author is a bot account, or is not</td></tr>
+<tr><td data-k="Condition">Labels</td><td data-k="Matches when">The pull request has at least one of the labels, compared without regard to case</td></tr>
+<tr><td data-k="Condition">Target branch</td><td data-k="Matches when">The pull request merges into one of the branches, by exact name</td></tr>
+<tr><td data-k="Condition">Changed lines</td><td data-k="Matches when">Additions plus deletions are within a minimum and a maximum</td></tr>
+</tbody></table></div>
+<p class="pg-text">The author&#39;s relation is GitHub&#39;s own <code>author_association</code>:</p>
+<div class="pg-tbl"><table aria-label="Rules"><thead><tr><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td data-k="Value"><code>OWNER</code></td><td data-k="Meaning">Owns the repository</td></tr>
+<tr><td data-k="Value"><code>MEMBER</code></td><td data-k="Meaning">Belongs to the organization that owns it</td></tr>
+<tr><td data-k="Value"><code>COLLABORATOR</code></td><td data-k="Meaning">Was invited to the repository</td></tr>
+<tr><td data-k="Value"><code>CONTRIBUTOR</code></td><td data-k="Meaning">Has had a commit merged before</td></tr>
+<tr><td data-k="Value"><code>FIRST_TIME_CONTRIBUTOR</code></td><td data-k="Meaning">First contribution to this repository</td></tr>
+<tr><td data-k="Value"><code>FIRST_TIMER</code></td><td data-k="Meaning">First contribution anywhere on GitHub</td></tr>
+<tr><td data-k="Value"><code>NONE</code></td><td data-k="Meaning">No relation</td></tr>
+</tbody></table></div>
+<p class="pg-text">A rule that asks about something GitHub did not send never matches.</p></section>
+    <section class="pg-sec tight" aria-labelledby="asking-for-a-review"><h2 class="pg-h3" id="asking-for-a-review">Asking for a review</h2>
+<p class="pg-text">A pull request that waits, or one that no rule reviews, can be started three ways:</p>
+<ul class="dc-list">
 <li><strong>The request label.</strong> Add <code>co-maintainer:review</code> to the pull request. Adding a
 label already needs triage rights, so nothing else is checked.</li>
 <li><strong>The request comment.</strong> Comment <code>/co-maintainer review</code> as the first words of
@@ -250,87 +153,56 @@ owners, members and collaborators unless you change it.</li>
 skipped</strong>. Whoever is signed in is already allowed to ask, and the button ignores
 the round limit.</li>
 </ul>
-<p>When a label or comment request starts a review, the App reacts with an eyes
+<p class="pg-text">When a label or comment request starts a review, the App reacts with an eyes
 emoji on the comment or the pull request, so the person who asked can see it was
 picked up.</p>
-<p>A request never overrides <strong>Do not review</strong>. If a rule skips the pull request, a
+<p class="pg-text">A request never overrides <strong>Do not review</strong>. If a rule skips the pull request, a
 request is refused and the reason is recorded.</p>
-<p>GitHub sends no fork, target branch or size with a comment, so a <strong>comment</strong>
+<p class="pg-text">GitHub sends no fork, target branch or size with a comment, so a <strong>comment</strong>
 request is checked again when the review starts and the pull request has been
 fetched. If a rule about those three skips it, or it is over the size limit, the
 review does not run and no eyes reaction is added.</p>
-<h3 id="what-a-request-covers">What a request covers</h3>
-<table>
-<thead>
-<tr>
-<th>Setting</th>
-<th>Covers</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Only the commit it was made on</td>
-<td>Each new push waits for a new request</td>
-</tr>
-<tr>
-<td>Every later push to the pull request</td>
-<td>After the first review, every push is reviewed</td>
-</tr>
-</tbody></table>
-<p>Comments and reviews on a waiting pull request do not start a review either. The
+<h3 class="dc-h3" id="what-a-request-covers">What a request covers</h3>
+<div class="pg-tbl"><table aria-label="Asking for a review"><thead><tr><th scope="col">Setting</th><th scope="col">Covers</th></tr></thead><tbody>
+<tr><td data-k="Setting">Only the commit it was made on</td><td data-k="Covers">Each new push waits for a new request</td></tr>
+<tr><td data-k="Setting">Every later push to the pull request</td><td data-k="Covers">After the first review, every push is reviewed</td></tr>
+</tbody></table></div>
+<p class="pg-text">Comments and reviews on a waiting pull request do not start a review either. The
 second setting is the one that carries an earlier request forward.</p>
-<h3 id="skipping-a-failed-review">Skipping a failed review</h3>
-<p>A review that fails ends its check run as failed, which blocks the merge where
+<h3 class="dc-h3" id="skipping-a-failed-review">Skipping a failed review</h3>
+<p class="pg-text">A review that fails ends its check run as failed, which blocks the merge where
 the check is required. Two comments get past it:</p>
-<table>
-<thead>
-<tr>
-<th>Comment</th>
-<th>When it works</th>
-<th>What it does</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>/co-maintainer skip-this-commit</code></td>
-<td>Only when the review of the latest commit failed</td>
-<td>A new check run for that commit ends as skipped, and the failed note says the review was skipped. The next commit is reviewed again</td>
-</tr>
-<tr>
-<td><code>/co-maintainer skip-this-pr</code></td>
-<td>Any time</td>
-<td>Reviews are off for this pull request. A review that is running stops and posts nothing. The current commit and every later one get a check run that ends as skipped</td>
-</tr>
-<tr>
-<td><code>/co-maintainer review</code></td>
-<td>Any time</td>
-<td>As above. On a pull request turned off with <code>skip-this-pr</code> it also turns reviews back on, and the policy decides what happens next</td>
-</tr>
-</tbody></table>
-<p>A skipped check lets a required check pass without claiming a review happened.
+<div class="pg-tbl"><table aria-label="Asking for a review"><thead><tr><th scope="col">Comment</th><th scope="col">When it works</th><th scope="col">What it does</th></tr></thead><tbody>
+<tr><td data-k="Comment"><code>/co-maintainer skip-this-commit</code></td><td data-k="When it works">Only when the review of the latest commit failed</td><td data-k="What it does">A new check run for that commit ends as skipped, and the failed note says the review was skipped. The next commit is reviewed again</td></tr>
+<tr><td data-k="Comment"><code>/co-maintainer skip-this-pr</code></td><td data-k="When it works">Any time</td><td data-k="What it does">Reviews are off for this pull request. A review that is running stops and posts nothing. The current commit and every later one get a check run that ends as skipped</td></tr>
+<tr><td data-k="Comment"><code>/co-maintainer review</code></td><td data-k="When it works">Any time</td><td data-k="What it does">As above. On a pull request turned off with <code>skip-this-pr</code> it also turns reviews back on, and the policy decides what happens next</td></tr>
+</tbody></table></div>
+<p class="pg-text">A skipped check lets a required check pass without claiming a review happened.
 The repository owner may always use the two skip comments. Anyone else only
 when <strong>Who else can skip a failed review or turn reviews off</strong> in the
 dashboard, or <code>skippers</code> in the policy, lists their relation to the
 repository. A comment from anyone else is ignored, with no reply and no
 reaction.</p>
-<h3 id="when-the-server-is-down">When the server is down</h3>
-<p>The skip comments are read by the server, so they need it running. While it is
+<h3 class="dc-h3" id="when-the-server-is-down">When the server is down</h3>
+<p class="pg-text">The skip comments are read by the server, so they need it running. While it is
 down, a <strong>Request changes</strong> review from the App still blocks the merge where
 an approving review is required. GitHub&#39;s own <strong>Dismiss review</strong> gets past it
 with no server:</p>
-<ol>
+<ol class="dc-list">
 <li>Open the pull request and find the App&#39;s review on the <strong>Conversation</strong> tab.</li>
 <li>Open the review&#39;s <strong>...</strong> menu and choose <strong>Dismiss review</strong>.</li>
 <li>Write why, for example &quot;co-maintainer is down&quot;, and confirm.</li>
 </ol>
-<p>Anyone with write access to the repository can dismiss a review, unless branch
+<p class="pg-text">Anyone with write access to the repository can dismiss a review, unless branch
 protection limits dismissals to listed people or teams. The dismissal and its
 message stay on the pull request. When the server is back, it also catches up
 on its own: a pull request pushed to while it was down gets a review of the new
-commit, see <a href="serve.html#updating"><code>serve</code>: Updating</a>.</p>
-<p>A check run the App left in progress or failed is not cleared by a dismissal.
+commit, see <a class="pg-a" href="serve.html#updating"><code>serve</code>: Updating</a>.</p>
+<p class="pg-text">A check run the App left in progress or failed is not cleared by a dismissal.
 Where that check is required, wait for the server, or have someone allowed to
 bypass branch protection merge.</p>
-<h3 id="closing-a-finding">Closing a finding</h3>
-<p>The owner has the last word on a finding, the model does not have to agree. A
+<h3 class="dc-h3" id="closing-a-finding">Closing a finding</h3>
+<p class="pg-text">The owner has the last word on a finding, the model does not have to agree. A
 reply of <code>/co-maintainer dismiss</code> in a finding&#39;s thread, with an optional
 reason after it, closes that finding as dismissed: accepted risk, will not fix.
 The same people who may skip may dismiss, and a comment from anyone else is
@@ -338,48 +210,33 @@ ignored. The bot answers in the thread, and the finding is not raised again
 while its lines stay the same. The dashboard&#39;s <strong>Findings</strong> list has the same
 <strong>Close</strong> button, and <strong>Reopen</strong> opens a dismissed or withdrawn finding again.
 Each one goes to the audit log with its reason.</p>
-<p>Asking in plain words works too. When someone who may dismiss replies in a
+<p class="pg-text">Asking in plain words works too. When someone who may dismiss replies in a
 finding&#39;s thread that it is wrong or asks to close it, the bot closes it, even
 if it still reads the code the other way. It says so in one sentence and asks
 what the problem with the finding was. The answer to that question goes to the
 audit log as feedback on the closed finding. When someone else asks, the bot
 says a maintainer can close it and leaves it open.</p>
-<p>When the bot agrees in a reply that a finding was wrong, it withdraws it. When
+<p class="pg-text">When the bot agrees in a reply that a finding was wrong, it withdraws it. When
 a withdrawn or dismissed finding was the last blocking one, the review asked for
 changes, and the pull request is still on the commit that review read, the bot
 approves that commit with a fixed text, without an AI call. Otherwise the next
 round decides.</p>
-<h3 id="comment-only">Comment only</h3>
-<p><strong>How the review is posted</strong> in a repository&#39;s settings, <code>--review-event</code> with
+<h3 class="dc-h3" id="comment-only">Comment only</h3>
+<p class="pg-text"><strong>How the review is posted</strong> in a repository&#39;s settings, <code>--review-event</code> with
 <code>set --repo</code>, or the server default under <strong>Settings</strong>, <strong>Review defaults</strong>:</p>
-<table>
-<thead>
-<tr>
-<th>Value</th>
-<th>What the App posts</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>auto</code></td>
-<td>Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default</td>
-</tr>
-<tr>
-<td><code>auto-forks</code></td>
-<td>Like <code>auto</code>, and a pull request from a fork is approved or blocked too</td>
-</tr>
-<tr>
-<td><code>comment</code></td>
-<td>A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people</td>
-</tr>
-</tbody></table>
-<p>A fork&#39;s author also writes what the change says about itself, which is why a fork is not approved unless you choose <code>auto-forks</code>. This holds on every path that approves, including the catch-up after the server was down.</p>
-<h3 id="round-limit">Round limit</h3>
-<p><strong>Reviews per pull request</strong> stops the webhook after that many reviews. A request
-obeys it too, and the skip reason reads <code>Round limit reached: 2 of 2 reviews.</code>
-Leave it blank for no limit.</p>
-<h2 id="set-it-up">Set it up</h2>
-<h3 id="in-the-dashboard">In the dashboard</h3>
-<ul>
+<div class="pg-tbl"><table aria-label="Asking for a review"><thead><tr><th scope="col">Value</th><th scope="col">What the App posts</th></tr></thead><tbody>
+<tr><td data-k="Value"><code>auto</code></td><td data-k="What the App posts">Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default</td></tr>
+<tr><td data-k="Value"><code>auto-forks</code></td><td data-k="What the App posts">Like <code>auto</code>, and a pull request from a fork is approved or blocked too</td></tr>
+<tr><td data-k="Value"><code>comment</code></td><td data-k="What the App posts">A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people</td></tr>
+</tbody></table></div>
+<p class="pg-text">A fork&#39;s author also writes what the change says about itself, which is why a fork is not approved unless you choose <code>auto-forks</code>. This holds on every path that approves, including the catch-up after the server was down.</p>
+<h3 class="dc-h3" id="round-limit">Round limit</h3>
+<p class="pg-text"><strong>Reviews per pull request</strong> stops the webhook after that many reviews. A request
+obeys it too, and the skip reason reads <q>Round limit reached: 2 of 2 reviews.</q>
+Leave it blank for no limit.</p></section>
+    <section class="pg-sec tight" aria-labelledby="set-it-up"><h2 class="pg-h3" id="set-it-up">Set it up</h2>
+<h3 class="dc-h3" id="in-the-dashboard">In the dashboard</h3>
+<ul class="dc-list">
 <li><strong>Repository settings</strong>, card <strong>Who gets a review.</strong> Pick a template, read the
 plain sentences under <strong>In short</strong>, and open <strong>Edit the rules</strong> to change them.
 The sentences update as you edit, and <strong>Save</strong> is disabled while the policy is
@@ -389,18 +246,17 @@ starts with. Custom rules are set with a file, see below.</li>
 <li><strong>Add repository.</strong> After the preview, the plan step lists the templates with
 their descriptions. The server default is selected, and you decide.</li>
 </ul>
-<h3 id="on-the-command-line">On the command line</h3>
-<pre class="shell-block"><code><span class="sh-comment"># The server default for new repositories</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">set</span> <span class="sh-flag">--review-policy=trusted-auto</span>
-
-<span class="sh-comment"># A custom policy from a file</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">set</span> <span class="sh-flag">--review-policy-file=policy.json</span>
-
-<span class="sh-comment"># Back to no default</span>
-<span class="sh-cli">co-maintainer</span> <span class="sh-cmd">set</span> <span class="sh-flag">--unset=review-policy</span>
-</code></pre>
-<p>A policy file is JSON. Everything except the rules can be left out:</p>
-<pre><code class="language-json">{
+<h3 class="dc-h3" id="on-the-command-line">On the command line</h3>
+<div class="dc-code"><pre><code><span class="dc-ln"><span class="sh-comment"># The server default for new repositories</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--review-policy=trusted-auto</span>
+</span><span class="dc-ln">
+</span><span class="dc-ln"><span class="sh-comment"># A custom policy from a file</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--review-policy-file=policy.json</span>
+</span><span class="dc-ln">
+</span><span class="dc-ln"><span class="sh-comment"># Back to no default</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--unset=review-policy</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">A policy file is JSON. Everything except the rules can be left out:</p>
+<div class="dc-code"><pre><code>{
   &quot;rules&quot;: [
     { &quot;name&quot;: &quot;draft&quot;, &quot;when&quot;: { &quot;draft&quot;: true }, &quot;action&quot;: &quot;skip&quot; },
     {
@@ -420,91 +276,50 @@ their descriptions. The server default is selected, and you decide.</li>
   &quot;requesters&quot;: [&quot;OWNER&quot;, &quot;MEMBER&quot;, &quot;COLLABORATOR&quot;],
   &quot;approvalScope&quot;: &quot;head&quot;,
   &quot;maxRounds&quot;: 3
-}
-</code></pre>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Values</th>
-<th>Default</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>rules[].action</code> and <code>default</code></td>
-<td><code>review</code>, <code>on-request</code>, <code>skip</code></td>
-<td><code>default</code> is <code>review</code></td>
-</tr>
-<tr>
-<td><code>rules[].when</code></td>
-<td><code>association</code>, <code>fork</code>, <code>draft</code>, <code>bot</code>, <code>labels</code>, <code>targetBranch</code>, <code>changedLines</code> (<code>min</code>, <code>max</code>)</td>
-<td>No condition matches everything</td>
-</tr>
-<tr>
-<td><code>requestLabel</code></td>
-<td>Label name</td>
-<td><code>co-maintainer:review</code></td>
-</tr>
-<tr>
-<td><code>requestCommand</code></td>
-<td>Text a comment starts with</td>
-<td><code>/co-maintainer review</code></td>
-</tr>
-<tr>
-<td><code>requesters</code></td>
-<td>Author relations that may ask by comment</td>
-<td><code>OWNER</code>, <code>MEMBER</code>, <code>COLLABORATOR</code></td>
-</tr>
-<tr>
-<td><code>skippers</code></td>
-<td>Author relations that may skip a failed review or turn reviews off, besides the owner</td>
-<td>None</td>
-</tr>
-<tr>
-<td><code>approvalScope</code></td>
-<td><code>head</code>, <code>pull-request</code></td>
-<td><code>head</code></td>
-</tr>
-<tr>
-<td><code>maxRounds</code></td>
-<td>Whole number of 1 or more</td>
-<td>No limit</td>
-</tr>
-</tbody></table>
-<p>A policy that cannot be read is refused and says what is wrong, for example
-<code>unknown template &quot;x&quot;</code> or <code>rules[0].action must be one of review, on-request, skip</code>.
-Nothing is saved.</p>
-<h2 id="existing-repositories">Existing repositories</h2>
-<p>A repository added before policies existed keeps the three switches it had:
+}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<div class="pg-tbl"><table aria-label="Set it up"><thead><tr><th scope="col">Field</th><th scope="col">Values</th><th scope="col">Default</th></tr></thead><tbody>
+<tr><td data-k="Field"><code>rules[].action</code> and <code>default</code></td><td data-k="Values"><code>review</code>, <code>on-request</code>, <code>skip</code></td><td data-k="Default"><code>default</code> is <code>review</code></td></tr>
+<tr><td data-k="Field"><code>rules[].when</code></td><td data-k="Values"><code>association</code>, <code>fork</code>, <code>draft</code>, <code>bot</code>, <code>labels</code>, <code>targetBranch</code>, <code>changedLines</code> (<code>min</code>, <code>max</code>)</td><td data-k="Default">No condition matches everything</td></tr>
+<tr><td data-k="Field"><code>requestLabel</code></td><td data-k="Values">Label name</td><td data-k="Default"><code>co-maintainer:review</code></td></tr>
+<tr><td data-k="Field"><code>requestCommand</code></td><td data-k="Values">Text a comment starts with</td><td data-k="Default"><code>/co-maintainer review</code></td></tr>
+<tr><td data-k="Field"><code>requesters</code></td><td data-k="Values">Author relations that may ask by comment</td><td data-k="Default"><code>OWNER</code>, <code>MEMBER</code>, <code>COLLABORATOR</code></td></tr>
+<tr><td data-k="Field"><code>skippers</code></td><td data-k="Values">Author relations that may skip a failed review or turn reviews off, besides the owner</td><td data-k="Default">None</td></tr>
+<tr><td data-k="Field"><code>approvalScope</code></td><td data-k="Values"><code>head</code>, <code>pull-request</code></td><td data-k="Default"><code>head</code></td></tr>
+<tr><td data-k="Field"><code>maxRounds</code></td><td data-k="Values">Whole number of 1 or more</td><td data-k="Default">No limit</td></tr>
+</tbody></table></div>
+<p class="pg-text">A policy that cannot be read is refused and says what is wrong, for example
+<code>unknown template &quot;x&quot;</code> or <q>rules[0].action must be one of review, on-request, skip</q>.
+Nothing is saved.</p></section>
+    <section class="pg-sec tight" aria-labelledby="existing-repositories"><h2 class="pg-h3" id="existing-repositories">Existing repositories</h2>
+<p class="pg-text">A repository added before policies existed keeps the three switches it had:
 automatic review on or off, skip drafts, skip bots. They behave exactly as they
 always did, and the repository shows <strong>Simple switches</strong>. Choosing a template
 replaces them. On a repository that follows a policy, the switches are hidden and
 changing one through the API is refused with a message that says to change the
 policy instead.</p>
-<p>A new repository with no choice follows the server default. With no server
-default it behaves like <strong>Everyone</strong>.</p>
-<h2 id="why-a-pull-request-was-skipped">Why a pull request was skipped</h2>
-<p><strong>Activity</strong>, <strong>Pull requests we skipped</strong> names the rule that decided, for
-example <code>Rule 3 (trusted author): waiting for a maintainer request.</code> or
-<code>Default rule: waiting for a maintainer request.</code> A rule without a name shows its
-position only, so name the rules you write.</p>
-<h2 id="permissions">Permissions</h2>
-<p>A request needs nothing new. The eyes reaction uses the Issues permission the App
+<p class="pg-text">A new repository with no choice follows the server default. With no server
+default it behaves like <strong>Everyone</strong>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="why-a-pull-request-was-skipped"><h2 class="pg-h3" id="why-a-pull-request-was-skipped">Why a pull request was skipped</h2>
+<p class="pg-text"><strong>Activity</strong>, <strong>Pull requests we skipped</strong> names the rule that decided, for
+example <q>Rule 3 (trusted author): waiting for a maintainer request.</q> or
+<q>Default rule: waiting for a maintainer request.</q> A rule without a name shows its
+position only, so name the rules you write.</p></section>
+    <section class="pg-sec tight" aria-labelledby="permissions"><h2 class="pg-h3" id="permissions">Permissions</h2>
+<p class="pg-text">A request needs nothing new. The eyes reaction uses the Issues permission the App
 already has, and a label request arrives on the <code>pull_request</code> event it already
-receives. See <a href="github-app.html">GitHub App</a> for the permission table.</p>
-</article>
-        <footer class="doc-footer">
-          <a href="https://github.com/GroophyLifefor/co-maintainer/edit/main/docs/md/review-policy.md" data-umami-event="click-github">Edit this page</a> on GitHub
-          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
-        </footer>
-      </main>
-      <nav class="toc" aria-label="On this page">
-      <p class="toc-title">On this page</p>
-      <ul><li><a href="#three-actions">Three actions</a></li><li><a href="#templates">Templates</a></li><li><a href="#rules">Rules</a></li><li><a href="#asking-for-a-review">Asking for a review</a></li><li><a href="#set-it-up">Set it up</a></li><li><a href="#existing-repositories">Existing repositories</a></li><li><a href="#why-a-pull-request-was-skipped">Why a pull request was skipped</a></li><li><a href="#permissions">Permissions</a></li></ul></nav>
+receives. See <a class="pg-a" href="github-app.html">GitHub App</a> for the permission table.</p></section>
     </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#three-actions">Three actions</a></li><li><a href="#templates">Templates</a></li><li><a href="#rules">Rules</a></li><li><a href="#asking-for-a-review">Asking for a review</a></li><li><a href="#set-it-up">Set it up</a></li><li><a href="#existing-repositories">Existing repositories</a></li><li><a href="#why-a-pull-request-was-skipped">Why a pull request was skipped</a></li><li><a href="#permissions">Permissions</a></li></ul></nav>
   </div>
-  <script src="../assets/docs.js"></script>
-  <script src="../assets/mermaid.min.js"></script>
-  <script src="../assets/mermaid-init.js"></script>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
 </body>
 </html>

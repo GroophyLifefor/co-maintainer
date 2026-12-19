@@ -1,482 +1,225 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Troubleshooting · co-maintainer docs</title>
-  <meta name="description" content="Every CLI failure exits with one of three codes and prints a message, and often a Hint: line, that says what broke and what to do next. This page lists...">
-  <link rel="canonical" href="https://co-maintainer.com/docs/troubleshooting.html">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="co-maintainer">
-  <meta property="og:title" content="Troubleshooting · co-maintainer docs">
-  <meta property="og:description" content="Every CLI failure exits with one of three codes and prints a message, and often a Hint: line, that says what broke and what to do next. This page lists...">
-  <meta property="og:url" content="https://co-maintainer.com/docs/troubleshooting.html">
-  <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Troubleshooting · co-maintainer docs">
-  <meta name="twitter:description" content="Every CLI failure exits with one of three codes and prints a message, and often a Hint: line, that says what broke and what to do next. This page lists...">
-  <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Troubleshooting","description":"Every CLI failure exits with one of three codes and prints a message, and often a Hint: line, that says what broke and what to do next. This page lists...","url":"https://co-maintainer.com/docs/troubleshooting.html","mainEntityOfPage":"https://co-maintainer.com/docs/troubleshooting.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
-  <link rel="stylesheet" href="../assets/site.css">
-  <link rel="icon" href="../assets/logo.png">
-  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
-  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting · co-maintainer docs</title>
+<meta name="description" content="Every CLI failure exits with one of three codes and prints a message, and often a Hint: line, that says what broke and what to do next. This page lists...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/troubleshooting.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Troubleshooting · co-maintainer docs">
+<meta property="og:description" content="Every CLI failure exits with one of three codes and prints a message, and often a Hint: line, that says what broke and what to do next. This page lists...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/troubleshooting.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Troubleshooting · co-maintainer docs">
+<meta name="twitter:description" content="Every CLI failure exits with one of three codes and prints a message, and often a Hint: line, that says what broke and what to do next. This page lists...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Troubleshooting","description":"Every CLI failure exits with one of three codes and prints a message, and often a Hint: line, that says what broke and what to do next. This page lists...","url":"https://docs.co-maintainer.com/docs/troubleshooting.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/troubleshooting.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
 </head>
-<body class="layout-doc">
-  <header class="site-header">
-    <div class="site-header-inner">
-      <a class="brand site-brand" href="../index.html"><img src="../assets/logo.png" alt="" width="32" height="32">co-maintainer</a>
-      <nav class="topnav" aria-label="Site">
-        <a class="toplink on" href="getting-started.html">Documentation</a>
-        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
-        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
-      </nav>
-      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+    <a href="https://docs.co-maintainer.com/docs/enterprise.html">Enterprise Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
+      </ul></div>
     </div>
-  </header>
-  <div class="layout-body">
-    <aside class="sidebar" id="sidebar">
-      <div class="sidebar-scroll">
-        <div class="search">
-          <label class="search-label" for="doc-search">Search docs</label>
-          <input id="doc-search" type="search" class="search-input"
-            placeholder="Search docs" autocomplete="off" spellcheck="false"
-            aria-controls="search-results" aria-expanded="false">
-          <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Getting started</p>
-          <ul class="nav-list">
-          <li><a href="getting-started.html">Quickstart</a></li>
-          <li><a href="probe.html">Probe</a></li>
-          <li><a href="init.html">Init</a></li>
-          <li><a href="sync.html">Sync</a></li>
-          <li><a href="view.html">View guides</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Review</p>
-          <ul class="nav-list">
-          <li><a href="review.html">Review</a></li>
-          <li><a href="local-review.html">Local review</a></li>
-          <li><a href="remote-review.html">Remote review</a></li>
-          <li><a href="ci.html">CI</a></li>
-          <li><a href="review-policy.html">Review policy</a></li>
-          <li><a href="local-pr-review.html">PR review</a></li>
-          <li><a href="commit-watch-review.html">Commit watch review</a></li>
-          <li><a href="extensions.html">Extensions</a></li>
-          <li><a href="companions.html">Companions</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Self-hosted</p>
-          <ul class="nav-list">
-          <li><a href="serve.html">Serve</a></li>
-          <li><a href="dashboard.html">Dashboard</a></li>
-          <li><a href="github-app.html">GitHub App</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Cloud</p>
-          <ul class="nav-list">
-          <li><a href="cloud.html">Cloud</a></li>
-          </ul>
-        </div>
-        <div class="nav-section">
-          <p class="nav-section-title">Reference</p>
-          <ul class="nav-list">
-          <li><a href="commands.html">Commands</a></li>
-          <li><a href="configuration.html">Configuration</a></li>
-          <li><a href="providers.html">AI providers</a></li>
-          <li><a href="authentication.html">Authentication</a></li>
-          <li><a href="caching.html">Caching</a></li>
-          <li><a href="codegraph.html">Codegraph</a></li>
-          <li><a href="cost.html">Cost</a></li>
-          <li><a href="load-test.html">Load test</a></li>
-          <li><a href="troubleshooting.html" class="active">Troubleshooting</a></li>
-          </ul>
-        </div>
-      </div>
-    </aside>
-    <div class="content-column">
-      <main class="doc-main">
-        <article class="markdown prose"><h1>Troubleshooting</h1>
-<p>Every CLI failure exits with one of three codes and prints a message, and often
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Troubleshooting</h1>
+<p class="pg-lede">Every CLI failure exits with one of three codes and prints a message, and often
 a <code>Hint:</code> line, that says what broke and what to do next. This page lists the
 codes and the messages you are likely to see.</p>
-<p>See <a href="review.html#exit-codes">Exit codes</a> for how a review&#39;s own findings choose
-between 0 and 1.</p>
-<h2 id="exit-codes">Exit codes</h2>
-<table>
-<thead>
-<tr>
-<th>Code</th>
-<th>Meaning</th>
-<th>Typical cause</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>0</td>
-<td>Success. A review found no blocking finding.</td>
-<td></td>
-</tr>
-<tr>
-<td>1</td>
-<td>Success, but a review found at least one blocking finding.</td>
-<td>The <code>blocking</code> decision is <a href="review.html#what-counts-as-blocking">configurable</a></td>
-</tr>
-<tr>
-<td>2</td>
-<td>Usage or precondition error. Nothing was started.</td>
-<td>A bad flag, a missing prerequisite, a rejected token</td>
-</tr>
-<tr>
-<td>3</td>
-<td>Runtime failure. The run started and could not finish.</td>
-<td>A network or provider failure, an unexpected error</td>
-</tr>
-</tbody></table>
-<p>Anything the CLI does not classify is reported as a runtime failure (3), which
-is the safe default.</p>
-<h2 id="usage-and-precondition-errors-exit-2">Usage and precondition errors (exit 2)</h2>
-<table>
-<thead>
-<tr>
-<th>Message starts with</th>
-<th>What happened</th>
-<th>Fix</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>GitHub CLI (gh) was not found</code></td>
-<td><code>--auth=gh</code> needs the <code>gh</code> binary on <code>PATH</code></td>
-<td>Install it from <a href="https://cli.github.com/">cli.github.com</a>, or use <code>--auth=pat</code></td>
-</tr>
-<tr>
-<td><code>owner/repo was not found, or your GitHub account cannot read it</code></td>
-<td>The repository does not exist, or your identity cannot see it</td>
-<td>Check the spelling, then <code>gh auth login</code> or a PAT with repo scope</td>
-</tr>
-<tr>
-<td><code>--auth=pat requires a GitHub token</code></td>
-<td><code>--auth=pat</code> with no token anywhere</td>
-<td>Pass <code>--github-pat=...</code>, set <code>GITHUB_TOKEN</code> or <code>GH_TOKEN</code>, or <code>co-maintainer set --github-pat=...</code></td>
-</tr>
-<tr>
-<td><code>Review guides are missing for owner/repo</code></td>
-<td>A review of a repository that has no guides. The code is <code>not_initialized</code>, in local, PR and remote review and in every output</td>
-<td>Run <a href="init.html"><code>init</code></a> for that repo, or <a href="sync.html"><code>sync</code></a> if it was inited before. For <code>--remote</code> the text ends <code>on &lt;host&gt;</code> and the guides live on that server, so run <code>init</code> there. See <a href="review.html#a-repository-without-guides">Errors</a></td>
-</tr>
-<tr>
-<td><code>The server at &lt;host&gt; does not have owner/repo available for review</code></td>
-<td><code>review --remote</code> named a repository the server does not know, or one that is switched off. The code is <code>repo_unavailable</code></td>
-<td>Check the <code>owner/repo</code> name, or add the repository on that server first</td>
-</tr>
-<tr>
-<td><code>GitHub rate limited this call</code></td>
-<td>A GitHub rate limit outlived the retries. A secondary limit is tried three times with its <code>retry-after</code> wait, a primary limit waits for its reset</td>
-<td>It is temporary. Retry the review later from the dashboard. A rate limit never posts the &quot;does not have access&quot; comment</td>
-</tr>
-<tr>
-<td><code>No dashboard address is known</code></td>
-<td><code>login-link</code> found no <code>CM_WEBHOOK_URL</code> and no saved webhook URL</td>
-<td>Pass <code>--origin=</code> with the address you open the dashboard on, see <a href="serve.html#sign-in-to-the-dashboard"><code>serve</code>: Sign in</a></td>
-</tr>
-<tr>
-<td><code>No co-maintainer serve is running on this data directory</code></td>
-<td><code>login-link</code> ran where no <code>serve</code> holds the database</td>
-<td>Start <code>serve</code>, or run the command as the user and with the data directory <code>serve</code> uses</td>
-</tr>
-<tr>
-<td><code>This link does not work</code> on the sign-in link page</td>
-<td>The link was used, is older than 5 minutes, was replaced by a newer one, or was made for another address</td>
-<td>Run <code>co-maintainer login-link</code> again on the server</td>
-</tr>
-<tr>
-<td><code>Unknown command</code> / <code>Unknown option</code></td>
-<td>A typo in the command or flag</td>
-<td>The message names the closest match. <code>co-maintainer help</code> lists every command</td>
-</tr>
-<tr>
-<td><code>OpenRouter rejected the API key</code>, <code>OpenAI rejected the API key</code>, <code>Anthropic rejected the API key</code></td>
-<td>The provider refused the key</td>
-<td>Replace it with <code>co-maintainer set --token=...</code>. See <a href="providers.html#keys">AI providers</a></td>
-</tr>
-<tr>
-<td><code>does not know the model &lt;name&gt;</code></td>
-<td>The provider refused the model, for OpenRouter with <code>400</code></td>
-<td>Check the name on the provider&#39;s model list: <a href="https://openrouter.ai/models">OpenRouter</a>, <a href="https://platform.openai.com/docs/models">OpenAI</a>, <a href="https://docs.anthropic.com/en/docs/about-claude/models">Anthropic</a></td>
-</tr>
-<tr>
-<td><code>Missing low model</code> or <code>Missing high model</code></td>
-<td>No model is saved or passed, and there is no terminal to ask on</td>
-<td>co-maintainer never picks a model. Pass <code>--low-model=</code> and <code>--high-model=</code>, or save them once with <code>co-maintainer set</code></td>
-</tr>
-<tr>
-<td><code>No low model is configured.</code> or <code>No high model is configured.</code></td>
-<td>A review reached a model that was never set</td>
-<td>Run <code>co-maintainer set --low-model=...</code>, or pass <code>--low-model=...</code> on the command</td>
-</tr>
-<tr>
-<td><code>review needs an AI provider</code></td>
-<td><code>review --ai=none</code></td>
-<td>Pass a provider, or leave <code>--ai</code> out to use the saved one. See <a href="providers.html#where-each-provider-works">AI providers</a></td>
-</tr>
-<tr>
-<td><code>init and sync need an AI provider</code></td>
-<td><code>init</code> or <code>sync</code> ran with <code>--ai=none</code>, or <code>none</code> is saved. Exit code 2</td>
-<td>The guides are written by the provider. Pass <code>--ai=...</code>, or save one with <code>co-maintainer set --ai=... --token=... --low-model=... --high-model=...</code></td>
-</tr>
-<tr>
-<td><code>AI failed to generate the guides</code></td>
-<td>A non-provider error (for example a cache-write failure) broke the build</td>
-<td>The provider path itself is not fatal: a failed unit is dropped and the run continues. Rerun <a href="sync.html"><code>sync</code></a>, which continues from the cached fetch and extraction</td>
-</tr>
-<tr>
-<td><code>GitHub refused &lt;METHOD&gt; &lt;endpoint&gt;</code></td>
-<td>The token or the App lacks a permission for that call</td>
-<td>The message names the missing permission, for example <code>Pull requests: Read and write</code>. See <a href="authentication.html">Authentication</a> and <a href="github-app.html">GitHub App</a></td>
-</tr>
-<tr>
-<td><code>GitHub returned 404 for</code></td>
-<td>The repository does not exist, or the token or App cannot see it</td>
-<td>The message repeats the permission the call needs</td>
-</tr>
-<tr>
-<td><code>--output must be: github</code> or <code>--output=github cannot be used with --json</code></td>
-<td>A bad <code>--output</code> value, or both output modes at once</td>
-<td>Use <code>--output=github</code> alone. See <a href="ci.html">CI</a></td>
-</tr>
-<tr>
-<td><code>rejected the remote review token</code></td>
-<td>The server refused a <code>cmr_</code> token</td>
-<td>Create a new one under Settings, Remote review, or the token was deactivated</td>
-</tr>
-<tr>
-<td><code>No BYOK key is set.</code></td>
-<td><code>--remote-byok</code> with no key</td>
-<td><code>co-maintainer config set remote-byok &lt;key&gt;</code>, or set <code>CM_REMOTE_BYOK</code></td>
-</tr>
-<tr>
-<td><code>This server (version X) does not support your own key.</code></td>
-<td>The server is too old to accept a key</td>
-<td>Upgrade the server, or run without <code>--remote-byok</code></td>
-</tr>
-<tr>
-<td><code>This server does not accept your own key.</code></td>
-<td>The server&#39;s BYOK policy is <code>off</code></td>
-<td>Run without <code>--remote-byok</code>, or ask the server&#39;s owner to allow it</td>
-</tr>
-<tr>
-<td><code>This server requires your own key.</code></td>
-<td>The server&#39;s BYOK policy is <code>require</code></td>
-<td><code>co-maintainer review --remote --remote-byok</code></td>
-</tr>
-<tr>
-<td><code>Your key was not kept across a server restart.</code></td>
-<td>The server restarted while your review was waiting</td>
-<td>Run the review again. The server&#39;s own key is never used instead</td>
-</tr>
-<tr>
-<td><code>The AI provider rejected your own key.</code></td>
-<td>The provider refused the key you sent</td>
-<td>Check the key. See <a href="remote-review.html#your-own-ai-key">your own key</a></td>
-</tr>
-<tr>
-<td><code>remote-token is empty</code></td>
-<td>The GitHub Action had no token, which is what a fork pull request gets</td>
-<td>See <a href="ci.html#pull-requests-from-forks">CI</a></td>
-</tr>
-<tr>
-<td><code>Extensions are turned off on this machine (CM_EXTENSIONS_DISABLED=1).</code></td>
-<td><code>extension register</code> or <code>extension debug-run</code> with the off switch set</td>
-<td>Unset <code>CM_EXTENSIONS_DISABLED</code>. The hosted cloud sets it on purpose, see <a href="cloud.html#extensions-are-off">Cloud</a></td>
-</tr>
-<tr>
-<td><code>Nothing to set</code></td>
-<td><code>set</code> was called with no values</td>
-<td>Pass at least one flag, for example <code>--token=...</code></td>
-</tr>
-<tr>
-<td><code>There is no backup to roll back to</code></td>
-<td><code>rollback</code> found no backup, or it is incomplete</td>
-<td>A backup exists only after an upgrade migrated the database. See <a href="#going-back-after-an-upgrade">Going back after an upgrade</a></td>
-</tr>
-<tr>
-<td><code>The backup was taken when upgrading to</code></td>
-<td>The installed version is not the one that made the backup</td>
-<td>Install that version and run <code>rollback</code> again</td>
-</tr>
-<tr>
-<td><code>Rollback needs your confirmation</code></td>
-<td><code>rollback</code> has no terminal to ask on</td>
-<td>Run it in a terminal, or pass <code>--yes</code></td>
-</tr>
-<tr>
-<td><code>clear needs one target</code></td>
-<td><code>clear</code> was called with no repository and no <code>all</code></td>
-<td>Pass <code>owner/repo</code> or <code>all</code>. See <a href="caching.html#clearing">Caching</a></td>
-</tr>
-<tr>
-<td><code>clear all needs your confirmation</code></td>
-<td><code>clear all</code> has no terminal to ask on</td>
-<td>Run it in a terminal, or pass <code>--yes</code></td>
-</tr>
-<tr>
-<td><code>Uninstall needs your confirmation</code></td>
-<td><code>uninstall</code> has no terminal to ask on</td>
-<td>Run it in a terminal, or pass <code>--yes</code></td>
-</tr>
-<tr>
-<td><code>A co-maintainer serve process (pid N) is using this data directory</code></td>
-<td><code>init</code>, <code>sync</code>, <code>clear</code>, <code>uninstall</code>, <code>rollback</code> or a second <code>serve</code> needs the dashboard database for itself while a <code>serve</code> uses it</td>
-<td>Run <a href="sync.html"><code>sync</code></a> from that server&#39;s dashboard, or stop <code>serve</code> and run the command again. A second <code>serve</code> can use its own <code>CM_APP_DB</code></td>
-</tr>
-</tbody></table>
-<p><code>init</code>, <code>sync</code>, and <code>review</code> also refuse to start when a required value is still
+</div>
+    <section class="pg-sec tight"><p class="pg-text">See <a class="pg-a" href="review.html#exit-codes">Exit codes</a> for how a review&#39;s own findings choose
+between 0 and 1.</p></section>
+    <section class="pg-sec tight" aria-labelledby="exit-codes"><h2 class="pg-h3" id="exit-codes">Exit codes</h2>
+<div class="pg-tbl"><table aria-label="Exit codes"><thead><tr><th scope="col">Code</th><th scope="col">Meaning</th><th scope="col">Typical cause</th></tr></thead><tbody>
+<tr><td data-k="Code">0</td><td data-k="Meaning">Success. A review found no blocking finding.</td><td data-k="Typical cause"></td></tr>
+<tr><td data-k="Code">1</td><td data-k="Meaning">Success, but a review found at least one blocking finding.</td><td data-k="Typical cause">The <code>blocking</code> decision is <a class="pg-a" href="review.html#what-counts-as-blocking">configurable</a></td></tr>
+<tr><td data-k="Code">2</td><td data-k="Meaning">Usage or precondition error. Nothing was started.</td><td data-k="Typical cause">A bad flag, a missing prerequisite, a rejected token</td></tr>
+<tr><td data-k="Code">3</td><td data-k="Meaning">Runtime failure. The run started and could not finish.</td><td data-k="Typical cause">A network or provider failure, an unexpected error</td></tr>
+</tbody></table></div>
+<p class="pg-text">Anything the CLI does not classify is reported as a runtime failure (3), which
+is the safe default.</p></section>
+    <section class="pg-sec tight" aria-labelledby="usage-and-precondition-errors-exit-2"><h2 class="pg-h3" id="usage-and-precondition-errors-exit-2">Usage and precondition errors (exit 2)</h2>
+<div class="pg-tbl"><table aria-label="Usage and precondition errors (exit 2)"><thead><tr><th scope="col">Message starts with</th><th scope="col">What happened</th><th scope="col">Fix</th></tr></thead><tbody>
+<tr><td data-k="Message starts with"><q>GitHub CLI (gh) was not found</q></td><td data-k="What happened"><code>--auth=gh</code> needs the <code>gh</code> binary on <code>PATH</code></td><td data-k="Fix">Install it from <a class="pg-a" href="https://cli.github.com/">cli.github.com</a>, or use <code>--auth=pat</code></td></tr>
+<tr><td data-k="Message starts with"><code class="copy-val">owner/<wbr>repo was not found, or your GitHub account cannot read it</code></td><td data-k="What happened">The repository does not exist, or your identity cannot see it</td><td data-k="Fix">Check the spelling, then <code>gh auth login</code> or a PAT with repo scope</td></tr>
+<tr><td data-k="Message starts with"><code>--auth=pat requires a GitHub token</code></td><td data-k="What happened"><code>--auth=pat</code> with no token anywhere</td><td data-k="Fix">Pass <code>--github-pat=...</code>, set <code>GITHUB_TOKEN</code> or <code>GH_TOKEN</code>, or <code>co-maintainer set --github-pat=...</code></td></tr>
+<tr><td data-k="Message starts with"><code class="copy-val">Review guides are missing for owner/<wbr>repo</code></td><td data-k="What happened">A review of a repository that has no guides. The code is <code>not_initialized</code>, in local, PR and remote review and in every output</td><td data-k="Fix">Run <a class="pg-a" href="init.html"><code>init</code></a> for that repo, or <a class="pg-a" href="sync.html"><code>sync</code></a> if it was inited before. For <code>--remote</code> the text ends <code>on &lt;host&gt;</code> and the guides live on that server, so run <code>init</code> there. See <a class="pg-a" href="review.html#a-repository-without-guides">Errors</a></td></tr>
+<tr><td data-k="Message starts with"><code class="copy-val">The server at &lt;host&gt; does not have owner/<wbr>repo available for review</code></td><td data-k="What happened"><code>review --remote</code> named a repository the server does not know, or one that is switched off. The code is <code>repo_unavailable</code></td><td data-k="Fix">Check the <code>owner/repo</code> name, or add the repository on that server first</td></tr>
+<tr><td data-k="Message starts with"><q>GitHub rate limited this call</q></td><td data-k="What happened">A GitHub rate limit outlived the retries. A secondary limit is tried three times with its <code>retry-after</code> wait, a primary limit waits for its reset</td><td data-k="Fix">It is temporary. Retry the review later from the dashboard. A rate limit never posts the &quot;does not have access&quot; comment</td></tr>
+<tr><td data-k="Message starts with"><q>No dashboard address is known</q></td><td data-k="What happened"><code>login-link</code> found no <code>CM_WEBHOOK_URL</code> and no saved webhook URL</td><td data-k="Fix">Pass <code>--origin=</code> with the address you open the dashboard on, see <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code>: Sign in</a></td></tr>
+<tr><td data-k="Message starts with"><q>No co-maintainer serve is running on this data directory</q></td><td data-k="What happened"><code>login-link</code> ran where no <code>serve</code> holds the database</td><td data-k="Fix">Start <code>serve</code>, or run the command as the user and with the data directory <code>serve</code> uses</td></tr>
+<tr><td data-k="Message starts with"><q>This link does not work</q> on the sign-in link page</td><td data-k="What happened">The link was used, is older than 5 minutes, was replaced by a newer one, or was made for another address</td><td data-k="Fix">Run <code>co-maintainer login-link</code> again on the server</td></tr>
+<tr><td data-k="Message starts with"><code>Unknown command</code> / <code>Unknown option</code></td><td data-k="What happened">A typo in the command or flag</td><td data-k="Fix">The message names the closest match. <code>co-maintainer help</code> lists every command</td></tr>
+<tr><td data-k="Message starts with"><q>OpenRouter rejected the API key</q>, <q>OpenAI rejected the API key</q>, <q>Anthropic rejected the API key</q></td><td data-k="What happened">The provider refused the key</td><td data-k="Fix">Replace it with <code>co-maintainer set --token=...</code>. See <a class="pg-a" href="providers.html#keys">AI providers</a></td></tr>
+<tr><td data-k="Message starts with"><code>does not know the model &lt;name&gt;</code></td><td data-k="What happened">The provider refused the model, for OpenRouter with 400</td><td data-k="Fix">Check the name on the provider&#39;s model list: <a class="pg-a" href="https://openrouter.ai/models">OpenRouter</a>, <a class="pg-a" href="https://platform.openai.com/docs/models">OpenAI</a>, <a class="pg-a" href="https://docs.anthropic.com/en/docs/about-claude/models">Anthropic</a></td></tr>
+<tr><td data-k="Message starts with"><code>Missing low model</code> or <code>Missing high model</code></td><td data-k="What happened">No model is saved or passed, and there is no terminal to ask on</td><td data-k="Fix">co-maintainer never picks a model. Pass <code>--low-model=</code> and <code>--high-model=</code>, or save them once with <code>co-maintainer set</code></td></tr>
+<tr><td data-k="Message starts with"><q>No low model is configured.</q> or <q>No high model is configured.</q></td><td data-k="What happened">A review reached a model that was never set</td><td data-k="Fix">Run <code>co-maintainer set --low-model=...</code>, or pass <code>--low-model=...</code> on the command</td></tr>
+<tr><td data-k="Message starts with"><code>review needs an AI provider</code></td><td data-k="What happened"><code>review --ai=none</code></td><td data-k="Fix">Pass a provider, or leave <code>--ai</code> out to use the saved one. See <a class="pg-a" href="providers.html#where-each-provider-works">AI providers</a></td></tr>
+<tr><td data-k="Message starts with"><q>init and sync need an AI provider</q></td><td data-k="What happened"><code>init</code> or <code>sync</code> ran with <code>--ai=none</code>, or <code>none</code> is saved. Exit code 2</td><td data-k="Fix">The guides are written by the provider. Pass <code>--ai=...</code>, or save one with <code class="copy-val">co-maintainer set --ai=<wbr>... --token=<wbr>... --low-model=<wbr>... --high-model=<wbr>...</code></td></tr>
+<tr><td data-k="Message starts with"><q>AI failed to generate the guides</q></td><td data-k="What happened">A non-provider error (for example a cache-write failure) broke the build</td><td data-k="Fix">The provider path itself is not fatal: a failed unit is dropped and the run continues. Rerun <a class="pg-a" href="sync.html"><code>sync</code></a>, which continues from the cached fetch and extraction</td></tr>
+<tr><td data-k="Message starts with"><code>GitHub refused &lt;METHOD&gt; &lt;endpoint&gt;</code></td><td data-k="What happened">The token or the App lacks a permission for that call</td><td data-k="Fix">The message names the missing permission, for example <q>Pull requests: Read and write</q>. See <a class="pg-a" href="authentication.html">Authentication</a> and <a class="pg-a" href="github-app.html">GitHub App</a></td></tr>
+<tr><td data-k="Message starts with"><code>GitHub returned 404 for</code></td><td data-k="What happened">The repository does not exist, or the token or App cannot see it</td><td data-k="Fix">The message repeats the permission the call needs</td></tr>
+<tr><td data-k="Message starts with"><code>--output must be: github</code> or <code class="copy-val">--output=<wbr>github cannot be used with --json</code></td><td data-k="What happened">A bad <code>--output</code> value, or both output modes at once</td><td data-k="Fix">Use <code>--output=github</code> alone. See <a class="pg-a" href="ci.html">CI</a></td></tr>
+<tr><td data-k="Message starts with"><q>rejected the remote review token</q></td><td data-k="What happened">The server refused a <code>cmr_</code> token</td><td data-k="Fix">Create a new one under Settings, Remote review, or the token was deactivated</td></tr>
+<tr><td data-k="Message starts with"><q>No BYOK key is set.</q></td><td data-k="What happened"><code>--remote-byok</code> with no key</td><td data-k="Fix"><code class="copy-val">co-maintainer config set remote-byok &lt;key&gt;</code>, or set <code>CM_REMOTE_BYOK</code></td></tr>
+<tr><td data-k="Message starts with"><q>This server (version X) does not support your own key.</q></td><td data-k="What happened">The server is too old to accept a key</td><td data-k="Fix">Upgrade the server, or run without <code>--remote-byok</code></td></tr>
+<tr><td data-k="Message starts with"><q>This server does not accept your own key.</q></td><td data-k="What happened">The server&#39;s BYOK policy is <code>off</code></td><td data-k="Fix">Run without <code>--remote-byok</code>, or ask the server&#39;s owner to allow it</td></tr>
+<tr><td data-k="Message starts with"><q>This server requires your own key.</q></td><td data-k="What happened">The server&#39;s BYOK policy is <code>require</code></td><td data-k="Fix"><code class="copy-val">co-maintainer review --remote --remote-byok</code></td></tr>
+<tr><td data-k="Message starts with"><q>Your key was not kept across a server restart.</q></td><td data-k="What happened">The server restarted while your review was waiting</td><td data-k="Fix">Run the review again. The server&#39;s own key is never used instead</td></tr>
+<tr><td data-k="Message starts with"><q>The AI provider rejected your own key.</q></td><td data-k="What happened">The provider refused the key you sent</td><td data-k="Fix">Check the key. See <a class="pg-a" href="remote-review.html#your-own-ai-key">your own key</a></td></tr>
+<tr><td data-k="Message starts with"><code>remote-token is empty</code></td><td data-k="What happened">The GitHub Action had no token, which is what a fork pull request gets</td><td data-k="Fix">See <a class="pg-a" href="ci.html#pull-requests-from-forks">CI</a></td></tr>
+<tr><td data-k="Message starts with"><code class="copy-val">Extensions are turned off on this machine (CM_EXTENSIONS_DISABLED=<wbr>1).</code></td><td data-k="What happened"><code>extension register</code> or <code>extension debug-run</code> with the off switch set</td><td data-k="Fix">Unset <code>CM_EXTENSIONS_DISABLED</code>. The hosted cloud sets it on purpose, see <a class="pg-a" href="cloud.html#extensions-are-off">Cloud</a></td></tr>
+<tr><td data-k="Message starts with"><code>Nothing to set</code></td><td data-k="What happened"><code>set</code> was called with no values</td><td data-k="Fix">Pass at least one flag, for example <code>--token=...</code></td></tr>
+<tr><td data-k="Message starts with"><q>There is no backup to roll back to</q></td><td data-k="What happened"><code>rollback</code> found no backup, or it is incomplete</td><td data-k="Fix">A backup exists only after an upgrade migrated the database. See <a class="pg-a" href="#going-back-after-an-upgrade">Going back after an upgrade</a></td></tr>
+<tr><td data-k="Message starts with"><q>The backup was taken when upgrading to</q></td><td data-k="What happened">The installed version is not the one that made the backup</td><td data-k="Fix">Install that version and run <code>rollback</code> again</td></tr>
+<tr><td data-k="Message starts with"><code>Rollback needs your confirmation</code></td><td data-k="What happened"><code>rollback</code> has no terminal to ask on</td><td data-k="Fix">Run it in a terminal, or pass <code>--yes</code></td></tr>
+<tr><td data-k="Message starts with"><code>clear needs one target</code></td><td data-k="What happened"><code>clear</code> was called with no repository and no <code>all</code></td><td data-k="Fix">Pass <code>owner/repo</code> or <code>all</code>. See <a class="pg-a" href="caching.html#clearing">Caching</a></td></tr>
+<tr><td data-k="Message starts with"><q>clear all needs your confirmation</q></td><td data-k="What happened"><code>clear all</code> has no terminal to ask on</td><td data-k="Fix">Run it in a terminal, or pass <code>--yes</code></td></tr>
+<tr><td data-k="Message starts with"><code>Uninstall needs your confirmation</code></td><td data-k="What happened"><code>uninstall</code> has no terminal to ask on</td><td data-k="Fix">Run it in a terminal, or pass <code>--yes</code></td></tr>
+<tr><td data-k="Message starts with"><q>A co-maintainer serve process (pid N) is using this data directory</q></td><td data-k="What happened"><code>init</code>, <code>sync</code>, <code>clear</code>, <code>uninstall</code>, <code>rollback</code> or a second <code>serve</code> needs the dashboard database for itself while a <code>serve</code> uses it</td><td data-k="Fix">Run <a class="pg-a" href="sync.html"><code>sync</code></a> from that server&#39;s dashboard, or stop <code>serve</code> and run the command again. A second <code>serve</code> can use its own <code>CM_APP_DB</code></td></tr>
+</tbody></table></div>
+<p class="pg-text"><code>init</code>, <code>sync</code>, and <code>review</code> also refuse to start when a required value is still
 missing and there is no terminal to prompt on. <code>--json</code> never prompts, so a
-missing value with no default becomes a <code>2</code> with a message naming the flag.</p>
-<h2 id="runtime-failures-exit-3">Runtime failures (exit 3)</h2>
-<table>
-<thead>
-<tr>
-<th>Message starts with</th>
-<th>What happened</th>
-<th>Fix</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>Could not reach &lt;host&gt;</code></td>
-<td>The network failed. The cause code follows the host</td>
-<td>Check connectivity, proxy, or the host name. <code>ENOTFOUND</code> means DNS</td>
-</tr>
-<tr>
-<td><code>&lt;host&gt; closed the connection before the answer was complete</code></td>
-<td>The request reached the provider, then the connection closed while the answer was arriving. The cause code follows</td>
-<td>Run the command again. It is not retried, so the next run sends the request again</td>
-</tr>
-<tr>
-<td><code>OpenRouter returned an empty review</code></td>
-<td>The model produced no text</td>
-<td>Usually a reasoning budget or a provider hiccup. Retry, or use a different high model</td>
-</tr>
-<tr>
-<td><code>OpenRouter request failed</code></td>
-<td>The provider returned an unclassified error</td>
-<td>The raw body is never printed. Retry, then check <code>--debug</code> for the call</td>
-</tr>
-<tr>
-<td><code>OpenAI failed with</code> or <code>Anthropic failed with</code></td>
-<td>The provider returned an error that is not about the key or the model</td>
-<td>The message carries the status. Retry, then check the provider&#39;s status page</td>
-</tr>
-<tr>
-<td><code>OpenAI refused to answer</code> or <code>Anthropic refused to answer</code></td>
-<td>The model declined the request</td>
-<td>The message says why when the provider did. Change the model or the diff</td>
-</tr>
-<tr>
-<td><code>AI response was not valid JSON</code></td>
-<td>The model ignored the JSON request twice</td>
-<td>The older Markdown parser runs as a fallback. Retry if the result looks off</td>
-</tr>
-<tr>
-<td><code>git diff failed</code> / <code>git &lt;command&gt; failed</code></td>
-<td>A git operation did not complete</td>
-<td>Make sure the clone is healthy and no rebase or merge is in progress</td>
-</tr>
-<tr>
-<td><code>Could not back up the data before upgrading it</code></td>
-<td>The backup taken before a migration failed, so the migration did not run</td>
-<td>Free disk space or fix the permissions of the data directory, then start again. Nothing was changed</td>
-</tr>
-<tr>
-<td><code>app.db is not open</code></td>
-<td>A command that needs the server database did not open it</td>
-<td>Report it: <code>init</code> and <code>sync</code> open it for the run, <code>serve</code> keeps it open</td>
-</tr>
-</tbody></table>
-<h2 id="dashboard-messages">Dashboard messages</h2>
-<p>These come back from the dashboard&#39;s API and show as a message next to the form.</p>
-<table>
-<thead>
-<tr>
-<th>Message</th>
-<th>What happened</th>
-<th>Fix</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>policy_in_use</code> (409)</td>
-<td><code>This repository uses a review policy, so the auto review, drafts and bots switches do not apply.</code></td>
-<td>Change the <a href="review-policy.html">review policy</a> instead, or pick <strong>Simple switches</strong> first</td>
-</tr>
-<tr>
-<td><code>invalid_policy</code> (422)</td>
-<td>The review policy cannot be read. The message says what is wrong</td>
-<td>Fix the field it names. Nothing is saved</td>
-</tr>
-<tr>
-<td><code>jobs_running</code> (409)</td>
-<td>A clear found queued jobs or a running review for the target</td>
-<td>The page asks whether to stop them and cancel the queue. Answer it to continue</td>
-</tr>
-<tr>
-<td><code>job_not_abortable</code> (409)</td>
-<td>A sync is running and cannot be interrupted</td>
-<td>The page waits for it to finish, then clears. See <a href="caching.html#clearing">Caching: Clearing</a></td>
-</tr>
-</tbody></table>
-<h2 id="going-back-after-an-upgrade">Going back after an upgrade</h2>
-<p>A release refuses a database newer than it knows, so you cannot install the old
+missing value with no default becomes a 2 with a message naming the flag.</p></section>
+    <section class="pg-sec tight" aria-labelledby="runtime-failures-exit-3"><h2 class="pg-h3" id="runtime-failures-exit-3">Runtime failures (exit 3)</h2>
+<div class="pg-tbl"><table aria-label="Runtime failures (exit 3)"><thead><tr><th scope="col">Message starts with</th><th scope="col">What happened</th><th scope="col">Fix</th></tr></thead><tbody>
+<tr><td data-k="Message starts with"><code>Could not reach &lt;host&gt;</code></td><td data-k="What happened">The network failed. The cause code follows the host</td><td data-k="Fix">Check connectivity, proxy, or the host name. <code>ENOTFOUND</code> means DNS</td></tr>
+<tr><td data-k="Message starts with"><code class="copy-val">&lt;host&gt; closed the connection before the answer was complete</code></td><td data-k="What happened">The request reached the provider, then the connection closed while the answer was arriving. The cause code follows</td><td data-k="Fix">Run the command again. It is not retried, so the next run sends the request again</td></tr>
+<tr><td data-k="Message starts with"><code>OpenRouter returned an empty review</code></td><td data-k="What happened">The model produced no text</td><td data-k="Fix">Usually a reasoning budget or a provider hiccup. Retry, or use a different high model</td></tr>
+<tr><td data-k="Message starts with"><code>OpenRouter request failed</code></td><td data-k="What happened">The provider returned an unclassified error</td><td data-k="Fix">The raw body is never printed. Retry, then check <code>--debug</code> for the call</td></tr>
+<tr><td data-k="Message starts with"><code>OpenAI failed with</code> or <code>Anthropic failed with</code></td><td data-k="What happened">The provider returned an error that is not about the key or the model</td><td data-k="Fix">The message carries the status. Retry, then check the provider&#39;s status page</td></tr>
+<tr><td data-k="Message starts with"><code>OpenAI refused to answer</code> or <code>Anthropic refused to answer</code></td><td data-k="What happened">The model declined the request</td><td data-k="Fix">The message says why when the provider did. Change the model or the diff</td></tr>
+<tr><td data-k="Message starts with"><q>AI response was not valid JSON</q></td><td data-k="What happened">The model ignored the JSON request twice</td><td data-k="Fix">The older Markdown parser runs as a fallback. Retry if the result looks off</td></tr>
+<tr><td data-k="Message starts with"><code>git diff failed</code> / <code>git &lt;command&gt; failed</code></td><td data-k="What happened">A git operation did not complete</td><td data-k="Fix">Make sure the clone is healthy and no rebase or merge is in progress</td></tr>
+<tr><td data-k="Message starts with"><q>Could not back up the data before upgrading it</q></td><td data-k="What happened">The backup taken before a migration failed, so the migration did not run</td><td data-k="Fix">Free disk space or fix the permissions of the data directory, then start again. Nothing was changed</td></tr>
+<tr><td data-k="Message starts with"><code>app.db is not open</code></td><td data-k="What happened">A command that needs the server database did not open it</td><td data-k="Fix">Report it: <code>init</code> and <code>sync</code> open it for the run, <code>serve</code> keeps it open</td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="dashboard-messages"><h2 class="pg-h3" id="dashboard-messages">Dashboard messages</h2>
+<p class="pg-text">These come back from the dashboard&#39;s API and show as a message next to the form.</p>
+<div class="pg-tbl"><table aria-label="Dashboard messages"><thead><tr><th scope="col">Message</th><th scope="col">What happened</th><th scope="col">Fix</th></tr></thead><tbody>
+<tr><td data-k="Message"><code>policy_in_use</code> (409)</td><td data-k="What happened"><q>This repository uses a review policy, so the auto review, drafts and bots switches do not apply.</q></td><td data-k="Fix">Change the <a class="pg-a" href="review-policy.html">review policy</a> instead, or pick <strong>Simple switches</strong> first</td></tr>
+<tr><td data-k="Message"><code>invalid_policy</code> (422)</td><td data-k="What happened">The review policy cannot be read. The message says what is wrong</td><td data-k="Fix">Fix the field it names. Nothing is saved</td></tr>
+<tr><td data-k="Message"><code>jobs_running</code> (409)</td><td data-k="What happened">A clear found queued jobs or a running review for the target</td><td data-k="Fix">The page asks whether to stop them and cancel the queue. Answer it to continue</td></tr>
+<tr><td data-k="Message"><code>job_not_abortable</code> (409)</td><td data-k="What happened">A sync is running and cannot be interrupted</td><td data-k="Fix">The page waits for it to finish, then clears. See <a class="pg-a" href="caching.html#clearing">Caching: Clearing</a></td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="going-back-after-an-upgrade"><h2 class="pg-h3" id="going-back-after-an-upgrade">Going back after an upgrade</h2>
+<p class="pg-text">A release refuses a database newer than it knows, so you cannot install the old
 version and open the new database. Instead, the first time an upgrade migrates
 <code>app.db</code>, co-maintainer copies <code>app.db</code>, <code>cache.db</code> and <code>config.json</code> into a
 <code>backups/previous</code> folder next to the database. There is one slot, and it holds
 the version you upgraded from.</p>
-<p>To go back, with the new version still installed and <code>serve</code> stopped:</p>
-<pre class="shell-block"><code><span class="sh-cli">co-maintainer</span> <span class="sh-cmd">rollback</span>
-npm i -g co-maintainer@&lt;the version it prints&gt;
-</code></pre>
-<p><code>rollback</code> restores the backup and prints the version to install. It asks first,
+<p class="pg-text">To go back, with the new version still installed and <code>serve</code> stopped:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">rollback</span>
+</span><span class="dc-ln">npm i -g co-maintainer@&lt;the version it prints&gt;</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text"><code>rollback</code> restores the backup and prints the version to install. It asks first,
 because everything written after the upgrade is lost: reviews, settings and
 cache. Pass <code>--yes</code> to skip the question. The files it replaced are kept in
 <code>backups/rolled-back</code>, so a rollback made by mistake can be undone by hand.</p>
-<p>It refuses when there is no backup, when <code>serve</code> is running, and when the
+<p class="pg-text">It refuses when there is no backup, when <code>serve</code> is running, and when the
 installed version is not the one that took the backup. If the copy cannot be
-made, the migration does not run and nothing is changed.</p>
-<h2 id="when-appdb-is-lost">When <code>app.db</code> is lost</h2>
-<p><code>app.db</code> holds the repository list, the job history and the reviews&#39; records.
+made, the migration does not run and nothing is changed.</p></section>
+    <section class="pg-sec tight" aria-labelledby="when-appdb-is-lost"><h2 class="pg-h3" id="when-appdb-is-lost">When <code>app.db</code> is lost</h2>
+<p class="pg-text"><code>app.db</code> holds the repository list, the job history and the reviews&#39; records.
 The guides the server built are files in the data folder, so they survive a lost
 or damaged <code>app.db</code>. When <code>serve</code> starts it finds those guides, lists each
 repository again with its guides and with automatic review off, and builds
 nothing. A pull request opened meanwhile is skipped with the reason
 <code>auto-review-off</code>. Switch automatic review on for the repository in the
 dashboard when you are ready. Nothing is rebuilt and no model is called.</p>
-<p>Reviews that GitHub already holds are not made again: before a review starts,
+<p class="pg-text">Reviews that GitHub already holds are not made again: before a review starts,
 the server looks at the pull request&#39;s reviews on GitHub and stops when its own
 review of that commit is there. Job history, finished reviews&#39; records and cost
 rows are gone with the file. Restore a backup of <code>app.db</code> if you have one,
-together with <code>config.json</code>.</p>
-<h2 id="platform-notes">Platform notes</h2>
-<p><code>serve</code> recommends Linux, WSL included. <a href="dashboard.html#linux">Dashboard: Linux</a>
+together with <code>config.json</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="platform-notes"><h2 class="pg-h3" id="platform-notes">Platform notes</h2>
+<p class="pg-text"><code>serve</code> recommends Linux, WSL included. <a class="pg-a" href="dashboard.html#linux">Dashboard: Linux</a>
 explains why. Windows is supported but treated as less predictable, and <code>serve</code>
 logs a one-line warning that links to this page when it starts on another
 platform.</p>
-<p>For the GitHub App, <a href="authentication.html">Authentication</a> covers how server access
-differs from CLI access. For cost questions, see <a href="cost.html">Cost</a>.</p>
-</article>
-        <footer class="doc-footer">
-          <a href="https://github.com/GroophyLifefor/co-maintainer/edit/main/docs/md/troubleshooting.md" data-umami-event="click-github">Edit this page</a> on GitHub
-          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
-        </footer>
-      </main>
-      <nav class="toc" aria-label="On this page">
-      <p class="toc-title">On this page</p>
-      <ul><li><a href="#exit-codes">Exit codes</a></li><li><a href="#usage-and-precondition-errors-exit-2">Usage and precondition errors (exit 2)</a></li><li><a href="#runtime-failures-exit-3">Runtime failures (exit 3)</a></li><li><a href="#dashboard-messages">Dashboard messages</a></li><li><a href="#going-back-after-an-upgrade">Going back after an upgrade</a></li><li><a href="#when-appdb-is-lost">When app.db is lost</a></li><li><a href="#platform-notes">Platform notes</a></li></ul></nav>
+<p class="pg-text">For the GitHub App, <a class="pg-a" href="authentication.html">Authentication</a> covers how server access
+differs from CLI access. For cost questions, see <a class="pg-a" href="cost.html">Cost</a>.</p></section>
     </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#exit-codes">Exit codes</a></li><li><a href="#usage-and-precondition-errors-exit-2">Usage and precondition errors (exit 2)</a></li><li><a href="#runtime-failures-exit-3">Runtime failures (exit 3)</a></li><li><a href="#dashboard-messages">Dashboard messages</a></li><li><a href="#going-back-after-an-upgrade">Going back after an upgrade</a></li><li><a href="#when-appdb-is-lost">When app.db is lost</a></li><li><a href="#platform-notes">Platform notes</a></li></ul></nav>
   </div>
-  <script src="../assets/docs.js"></script>
-  <script src="../assets/mermaid.min.js"></script>
-  <script src="../assets/mermaid-init.js"></script>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
 </body>
 </html>
