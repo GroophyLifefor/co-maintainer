@@ -91,7 +91,7 @@ jobs:
 
   # The site pages against the design system. Linux only: it needs Chrome,
   # which the runner image ships. The self test first proves the audits can
-  # fail (an edge bar, a raw color and an empty site must turn them red; so
+  # fail (an edge bar, a raw color and an empty site must turn them red, and so
   # must each broken docs page in the docs audit's fixtures), then the audits
   # run on the built site. Any red audit, or one that looked at no
   # page, fails the job.
