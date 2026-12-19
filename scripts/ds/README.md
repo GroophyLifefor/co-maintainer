@@ -1,7 +1,7 @@
 # Design system audits
 
-These audits keep the site pages on the design system. `npm run site:build` copies `site/` to `site-dist/`, and
-`npm run ds:audit` runs every audit against it. CI does both in the `design` job. A red audit is a red job.
+These audits keep pages on the design system. The co-maintainer.com site and its build live in the private
+co-maintainer-website repository. Here CI runs the docs audit's self test in the `design` job. A red audit is a red job.
 
 ```
 node scripts/ds/run_all.mjs --root=site-dist          # every audit
