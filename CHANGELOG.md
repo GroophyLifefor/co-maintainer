@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The dashboard has a new frame and sign-in pages.** The left menu, the Ctrl K search, the account menu (check for new versions, star on GitHub, dark mode, sign out), the update note, the sign-in pages and the Sign-in settings page now use the design system of the site: Geist and Bricolage Grotesque type, the paper and ink colors, a light and a dark theme that follows the system until you choose one, and a menu that opens as a drawer on a phone. Every page still opens inside the new frame, and the content of each page keeps working as before.
 - **npm releases are published without a stored token.** Both publish workflows now use npm trusted publishing (GitHub OIDC), so an expired token can no longer stop a release from reaching npm.
 
 ## [0.7.55] - 2026-12-19
