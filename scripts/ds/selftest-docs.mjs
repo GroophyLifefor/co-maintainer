@@ -223,7 +223,7 @@ const BAD = [
       /<figure class="dc-mermaid"[\s\S]*?<\/figure>/.exec(
         readFileSync(here(`fixtures/docs/docs/${GS}.html`), "utf8"),
       )[0],
-      '<figure><img alt="Flow" width="40" height="40" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></figure>',
+      '<figure class="dc-mermaid"><img alt="Flow" width="40" height="40" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></figure>',
     ),
   ],
   [

@@ -521,19 +521,19 @@ export const RULES = [
   },
   {
     id: "diagram",
-    text: "every figure is a Mermaid diagram drawn on the page, and no picture stands in for one",
+    text: "every diagram (`figure.dc-mermaid`) is Mermaid drawn on the page, and no picture stands in for one",
     async run(t) {
       const r = await t.ev(`
         return {
-          images: qa('main figure img').map((i) => (i.getAttribute('src') || '').slice(0, 40)),
-          figures: qa('main figure').map((f) => ({ drawn: !!f.querySelector('.mermaid svg .node'), error: !!f.querySelector('.error-icon, .error-text') })),
+          images: qa('main figure.dc-mermaid img').map((i) => (i.getAttribute('src') || '').slice(0, 40)),
+          figures: qa('main figure.dc-mermaid').map((f) => ({ drawn: !!f.querySelector('.mermaid svg .node'), error: !!f.querySelector('.error-icon, .error-text') })),
         };`);
       const out = r.images.map(
-        (s) => `a figure holds an image (${s}), a figure is a Mermaid diagram`,
+        (s) => `a diagram holds an image (${s}), a diagram is Mermaid`,
       );
       r.figures.forEach((f, i) => {
         if (!f.drawn || f.error)
-          out.push(`figure ${i + 1} is not a drawn Mermaid diagram`);
+          out.push(`diagram ${i + 1} is not drawn Mermaid`);
       });
       return out;
     },

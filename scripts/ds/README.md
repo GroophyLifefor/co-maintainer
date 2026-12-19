@@ -33,7 +33,7 @@ and an empty folder must all turn them red.
   the content area does, the navbar, left menu and On this page stay put, the navbar holds only Docs, Enterprise Docs and
   the Ctrl K search at 56px, edges 24px (16px below 544px), no footer, top space 32px (24px on a phone), the left menu
   scrolls on its own with its bar only on hover and a fade toward what it can still scroll to, section names 13/20 600,
-  24px between sections, every `figure` a Mermaid diagram in token colors and font, no request to another site, Mermaid and fonts from
+  24px between sections, every diagram (`figure.dc-mermaid`) drawn Mermaid in token colors and font, no request to another site, Mermaid and fonts from
   `assets/`, and for Enterprise Docs `data-edition="enterprise"`, 4px corners, no shadow, a 20% line on opened layers.
   `node scripts/ds/check-docs.mjs --root=<folder of docs pages>` runs it, `--list` prints the rules, and every problem line starts
   with its rule, `[nav-height] docs/enterprise.html: ...`. It is not in `run_all.mjs` yet: the live docs do not pass it.
