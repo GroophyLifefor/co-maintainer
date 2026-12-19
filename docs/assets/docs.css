@@ -242,7 +242,7 @@ body.dc-app .dc-side::after{z-index:1}
 .dc q{quotes:"\201C" "\201D";color:var(--text)}
 /* the arrow in a title such as Settings → Remote review: an icon, its word hidden */
 .dc-arr{display:inline-block;vertical-align:-3px;color:var(--text-3)}
-.dc-sr{display:inline-block;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dc-sr{display:inline-block;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;opacity:0}
 .dc-note{margin:0;padding:var(--sp-4);max-width:65ch;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
 .dc-note>.pg-text{max-width:none}
 .dc-note>.pg-text+.pg-text{margin-top:var(--sp-2)}
