@@ -127,7 +127,7 @@ function borderWidth(value) {
   if (NO_WIDTH.test(v)) return 0;
   const m = v.match(/(?:^|\s)(\d*\.?\d+)px\b/);
   if (m) return Number(m[1]);
-  return Infinity; // rem and em depend on the font size; thin, medium, thick or a variable: no width to trust
+  return Infinity; // rem and em depend on the font size, and thin, medium, thick or a variable: no width to trust
 }
 /** Whether a border value is a neutral divider: the border token, or a grey hex (channels within 24 of each other). */
 function neutralBorder(value) {
