@@ -114,7 +114,7 @@ const SIDE_SHADOW = new RegExp(
   ["inset", "\\s+-?[0-9.]+(?:px|rem|em)", "\\s+0(?:px)?", "\\s+0"].join(""),
 );
 const SIDE_BORDER = new RegExp(
-  'border-(?:left|right|inline-start|inline-end)(-width)?\\s*:\\s*([^;}"]*)',
+  'border-(?:left|right|inline(?:-start|-end)?)(-width)?\\s*:\\s*([^;}"]*)',
   "g",
 );
 const NO_WIDTH = /^(?:none|hidden|0(?:px|rem|em)?|initial|unset)(?![\w.])/;
