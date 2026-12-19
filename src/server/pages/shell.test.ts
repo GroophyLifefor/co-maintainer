@@ -153,30 +153,33 @@ function leftNav(html: string): string | undefined {
   )?.[1];
 }
 
-function anchors(html: string): { href: string; classes: string[] }[] {
-  const found: { href: string; classes: string[] }[] = [];
+function anchors(
+  html: string,
+): { href: string; classes: string[]; current: boolean }[] {
+  const found: { href: string; classes: string[]; current: boolean }[] = [];
   for (const match of html.matchAll(/<a\b([^>]*)>/gi)) {
     const attrs = match[1]!;
     const href = /\bhref="([^"]*)"/.exec(attrs)?.[1] ?? "";
     const classes = (/\bclass="([^"]*)"/.exec(attrs)?.[1] ?? "")
       .split(/\s+/)
       .filter(Boolean);
-    found.push({ href, classes });
+    found.push({
+      href,
+      classes,
+      current: /\baria-current="page"/.test(attrs),
+    });
   }
   return found;
 }
 
 function activeNavHref(html: string): string[] {
   return anchors(html)
-    .filter(
-      (anchor) =>
-        anchor.classes.includes("item") && anchor.classes.includes("on"),
-    )
+    .filter((anchor) => anchor.classes.includes("item") && anchor.current)
     .map((anchor) => anchor.href);
 }
 
 function sideTokenCount(html: string): number {
-  return (html.match(/class="[^"]*\bside\b[^"]*"/gi) ?? []).length;
+  return (html.match(/<aside\b[^>]*class="[^"]*\bside\b[^"]*"/gi) ?? []).length;
 }
 
 function pageInlineMaxWidths(html: string): string[] {

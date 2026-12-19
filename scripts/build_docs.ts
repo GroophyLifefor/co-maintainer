@@ -18,9 +18,9 @@
  *
  * Assets stay at docs/assets/, so a doc page reaches them through `../`.
  */
-import { marked } from "marked";
+import { Marked } from "marked";
 import { spawnSync } from "node:child_process";
-import { lstatSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, lstatSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -47,6 +47,10 @@ export const SITE_ORIGIN = "https://co-maintainer.com";
 
 /** The custom domain GitHub Pages serves the site from. */
 export const CNAME = "docs.co-maintainer.com";
+
+/** Where a docs page lives. Its canonical link and its sitemap entry use it:
+ * the same page at `SITE_ORIGIN` answers with a redirect. */
+export const DOCS_ORIGIN = `https://${CNAME}`;
 
 /** The IndexNow key. The site serves it at `<key>.txt`, which proves to the
  * search engines that a submitted address is ours. It is public by design. */
@@ -282,15 +286,10 @@ export const LEGACY_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
  * points there, and the sitemap lists the root page instead. */
 export const MOVED_TO_ROOT: readonly string[] = ["privacy"];
 
-const GITHUB_REPO = "https://github.com/GroophyLifefor/co-maintainer";
-const DOCS_EDIT_BRANCH = "main";
-
 /** A doc page reaches the shared assets through this prefix. */
 const ASSET_PREFIX = "../assets/";
 /** A doc page reaches the landing page through this prefix. */
 const HOME_HREF = "../index.html";
-
-marked.setOptions({ gfm: true });
 
 export function esc(text: string): string {
   return text.replace(
@@ -328,61 +327,25 @@ export function pageDescription(md: string): string {
   return "co-maintainer documentation.";
 }
 
-/** Markdown ```mermaid fences become placeholders, then figures after marked (blank lines break raw HTML). */
-export function extractMermaidFences(md: string): {
-  md: string;
-  slots: string[];
-} {
-  const slots: string[] = [];
-  const stripped = md.replace(
-    /```mermaid(?:[ \t]+zoom)?[ \t]*\r?\n([\s\S]*?)```/g,
-    (_match, body: string) => {
-      const id = slots.length;
-      slots.push(body.trim());
-      return `\n\n<!--cm-mermaid-${id}-->\n\n`;
-    },
-  );
-  return { md: stripped, slots };
-}
-
+/** A Mermaid source goes into the page as markup, so a `</div>` in a label
+ * must not close the box it sits in. */
 function mermaidInHtml(source: string): string {
   return source.replace(/<\/div>/gi, "&lt;/div&gt;");
 }
 
-function renderMermaidFigure(source: string): string {
-  return `<figure class="mermaid-figure">
-<div class="mermaid-viewport"><div class="mermaid">${mermaidInHtml(source)}</div></div>
-</figure>`;
+/** A diagram: the Mermaid source in a figure, drawn on the page by
+ * `assets/mermaid-init.js`. The label names the section the diagram is in. */
+function renderMermaidFigure(source: string, section: string): string {
+  return `<figure class="dc-mermaid" aria-label="Diagram: ${esc(section)}"><div class="mermaid">${mermaidInHtml(source)}</div></figure>`;
 }
 
-function injectMermaidSlots(html: string, slots: string[]): string {
-  let out = html;
-  for (let i = 0; i < slots.length; i++) {
-    const figure = renderMermaidFigure(slots[i]);
-    const marker = `<!--cm-mermaid-${i}-->`;
-    out = out.replace(`<p>${marker}</p>`, figure);
-    out = out.replace(marker, figure);
-  }
-  return out;
-}
-
-function decodeMermaidEntities(raw: string): string {
+function decodeEntities(raw: string): string {
   return raw
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&")
     .replace(/&#39;/g, "'")
     .replace(/&quot;/g, '"');
-}
-
-function mermaidBlocks(html: string): string {
-  return html.replace(
-    /<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g,
-    (_match, raw: string) => {
-      const text = decodeMermaidEntities(raw).trim();
-      return renderMermaidFigure(text);
-    },
-  );
 }
 
 const MERMAID_CDN =
@@ -410,6 +373,52 @@ async function ensureMermaidBundle(
   console.log("wrote assets/mermaid.min.js");
 }
 
+/** Where the site's design files live. The docs take their tokens, shared
+ * styles and fonts from here, so the two sites cannot drift apart. */
+const SITE_DIR = new URL("../site/", import.meta.url);
+
+/** The files the docs copy from `site/` into `docs/assets/`, as they are:
+ * the tokens (its first line holds the sha256 of its source), the shared
+ * styles, and the fonts with their licenses. */
+const SITE_FILES: ReadonlyArray<{ from: string; to: string }> = [
+  { from: "tokens.css", to: "tokens.css" },
+  { from: "fonts.css", to: "fonts.css" },
+  { from: "assets/landing.css", to: "landing.css" },
+  { from: "assets/pages.css", to: "pages.css" },
+];
+
+/** Copies the design files from `site/` into the docs' own `assets/`. The
+ * docs are served from their own domain, so a stylesheet cannot be linked
+ * across. Fonts are copied by name pattern: every file fonts.css names. */
+export async function copySiteAssets(assetsDir: URL): Promise<string[]> {
+  const copied: string[] = [];
+  const copy = (source: URL, target: URL, label: string) => {
+    copyFileSync(source, target);
+    copied.push(label);
+  };
+  for (const { from, to } of SITE_FILES) {
+    copy(new URL(from, SITE_DIR), new URL(to, assetsDir), to);
+  }
+  await mkdir(new URL("fonts/", assetsDir), { recursive: true });
+  const fonts = await readTextFile(new URL("fonts.css", SITE_DIR));
+  const names = new Set(
+    [...fonts.matchAll(/url\("fonts\/([^"]+)"\)/g)].map((m) => m[1]!),
+  );
+  // The license of a font travels with the font.
+  for (const entry of readdirSync(new URL("fonts/", SITE_DIR))) {
+    if (names.has(entry) || entry.endsWith("-LICENSE.txt")) {
+      copy(
+        new URL(`fonts/${entry}`, SITE_DIR),
+        new URL(`fonts/${entry}`, assetsDir),
+        `fonts/${entry}`,
+      );
+    }
+  }
+  return copied;
+}
+
+/** A `co-maintainer` line: the command name after it is `sh-cmd`, a flag is
+ * `sh-flag`, a comment is `sh-comment`. Everything else is plain text. */
 function highlightShellTail(tail: string): string {
   return tail.replace(
     /(\s+)|(#.*)|(--[\w-]+(?:=[^\s\\]*)?)|([^\s#]+)/g,
@@ -421,41 +430,145 @@ function highlightShellTail(tail: string): string {
       if (flag !== undefined) {
         return `<span class="sh-flag">${esc(flag)}</span>`;
       }
-      if (word !== undefined) {
-        return `<span class="sh-arg">${esc(word)}</span>`;
-      }
+      if (word !== undefined) return esc(word);
       return esc(part);
     },
   );
 }
 
 function highlightShellLine(line: string): string {
-  const cm = line.match(/^(\s*)co-maintainer(\s+)(\S+)(.*)$/);
+  const cm = line.match(/^(\s*)co-maintainer(\s+)([^\s-]\S*)(.*)$/);
   if (cm) {
-    return `${esc(cm[1])}<span class="sh-cli">co-maintainer</span>${esc(cm[2])}<span class="sh-cmd">${esc(cm[3])}</span>${highlightShellTail(cm[4])}`;
+    return `${esc(cm[1])}co-maintainer${esc(cm[2])}<span class="sh-cmd">${esc(cm[3])}</span>${highlightShellTail(cm[4])}`;
   }
   if (/^\s*#/.test(line)) {
     return `<span class="sh-comment">${esc(line)}</span>`;
   }
-  if (/--/.test(line)) {
-    const lead = line.match(/^(\s*)/)?.[1] ?? "";
-    const rest = line.slice(lead.length);
-    return esc(lead) + highlightShellTail(rest);
-  }
-  return esc(line);
+  const lead = line.match(/^(\s*)/)?.[1] ?? "";
+  return esc(lead) + highlightShellTail(line.slice(lead.length));
 }
 
-function highlightShellCode(source: string): string {
-  return source.split("\n").map(highlightShellLine).join("\n");
+/** The copy button of a code block. The icons come from the page's sprite. */
+const COPY_BUTTON = `<button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button>`;
+
+/** A code block. A shell block is one `dc-ln` per command, so a command that
+ * wraps hangs under its first word. */
+function renderCodeBlock(source: string, lang: string): string {
+  const code = source.replace(/\n$/, "");
+  const shell = /^(sh|bash|shell)$/.test(lang);
+  const inner = shell
+    ? code
+        .split("\n")
+        .map(
+          (line, i, all) =>
+            `<span class="dc-ln">${highlightShellLine(line)}${i < all.length - 1 ? "\n" : ""}</span>`,
+        )
+        .join("")
+    : esc(code);
+  return `<div class="dc-code"><pre><code>${inner}</code></pre>${COPY_BUTTON}</div>`;
 }
 
-function highlightShellBlocks(html: string): string {
-  return html.replace(
-    /<pre><code class="language-(?:sh|bash|shell)">([\s\S]*?)<\/code><\/pre>/g,
-    (_match, raw: string) => {
-      const code = decodeMermaidEntities(raw);
-      return `<pre class="shell-block"><code>${highlightShellCode(code)}</code></pre>`;
+/** Inline code that is a number (`10`, `$0`, `1.6.0`): numbers are text, never mono. */
+const NUMBER_ONLY = /^[\s$€£%+\-−.,0-9]+$/;
+
+/** Inline code that is a sentence (an error message quoted from the program): mono is for code, commands, IDs and
+ * URLs, so a sentence reads as a quotation. The test is the design audit's own (scripts/ds/check-ds.mjs). */
+function isProse(text: string): boolean {
+  return (
+    text.trim().split(/\s+/).length >= 5 &&
+    /\b(the|is|are|to|of|and|for|with|when|this|that|your|you|it|was|will|be)\b/i.test(
+      text,
+    ) &&
+    !/[/=<>{}$]|--|\.\w+\(|^[a-z-]+ [a-z-]+ --/.test(text)
+  );
+}
+
+/** Inline code longer than this does not fit a phone's line, so it may wrap (`copy-val`). */
+const LONG_CODE = 36;
+
+/** The arrow `→` in text is an icon with hidden text, never a typed symbol. */
+const ARROW = `<svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span>`;
+
+/** Renders a page's Markdown with the docs' own classes, so every element is
+ * one the design system styles: `pg-h3` headings, `pg-text` paragraphs,
+ * `pg-a` links, `pg-tbl` tables, `dc-code` blocks, `dc-mermaid` diagrams.
+ * One renderer per page: a table and a diagram are named after the heading
+ * above them. */
+export function markdownToHtml(md: string): Promise<string> {
+  let section = "";
+  const parser = new Marked({
+    gfm: true,
+    renderer: {
+      heading({ tokens, depth }) {
+        const inner = this.parser.parseInline(tokens);
+        if (depth <= 2) section = headingText(inner);
+        if (depth === 1) return `<h1 class="pg-h1">${inner}</h1>\n`;
+        if (depth === 2) return `<h2 class="pg-h3">${inner}</h2>\n`;
+        if (depth === 3) return `<h3 class="dc-h3">${inner}</h3>\n`;
+        return `<h${depth} class="dc-h4">${inner}</h${depth}>\n`;
+      },
+      paragraph({ tokens }) {
+        return `<p class="pg-text">${this.parser.parseInline(tokens)}</p>\n`;
+      },
+      link({ href, title, tokens }) {
+        const text = this.parser.parseInline(tokens);
+        const hint = title ? ` title="${esc(title)}"` : "";
+        return `<a class="pg-a" href="${esc(href)}"${hint}>${text}</a>`;
+      },
+      codespan({ text }) {
+        if (NUMBER_ONLY.test(text)) return esc(text);
+        if (isProse(text)) return `<q>${esc(text)}</q>`;
+        if (text.length > LONG_CODE) {
+          // A value too long for a phone's line wraps after a slash, an equals sign or a bar, never in the middle of
+          // a word unless it must.
+          const broken = esc(text).replace(/([/=|])/g, "$1<wbr>");
+          return `<code class="copy-val">${broken}</code>`;
+        }
+        return `<code>${esc(text)}</code>`;
+      },
+      text(token) {
+        if ("tokens" in token && token.tokens) {
+          return this.parser.parseInline(token.tokens);
+        }
+        const text =
+          "escaped" in token && token.escaped ? token.text : esc(token.text);
+        return text.replaceAll("→", ARROW);
+      },
+      code({ text, lang }) {
+        const kind = (lang ?? "").split(/\s+/)[0] ?? "";
+        if (kind === "mermaid")
+          return `${renderMermaidFigure(text.trim(), section)}\n`;
+        return `${renderCodeBlock(text, kind)}\n`;
+      },
+      table({ header, rows }) {
+        const names = header.map((cell) =>
+          headingText(this.parser.parseInline(cell.tokens)),
+        );
+        const head = header
+          .map(
+            (cell) =>
+              `<th scope="col">${this.parser.parseInline(cell.tokens)}</th>`,
+          )
+          .join("");
+        const body = rows
+          .map(
+            (row) =>
+              `<tr>${row
+                .map(
+                  (cell, i) =>
+                    `<td data-k="${esc(names[i] ?? "")}">${this.parser.parseInline(cell.tokens)}</td>`,
+                )
+                .join("")}</tr>`,
+          )
+          .join("\n");
+        return `<div class="pg-tbl"><table aria-label="${esc(section)}"><thead><tr>${head}</tr></thead><tbody>\n${body}\n</tbody></table></div>\n`;
+      },
     },
+  });
+  return Promise.resolve(parser.parse(md)).then((html) =>
+    html
+      .replace(/<(ul|ol)( start="\d+")?>/g, '<$1$2 class="dc-list">')
+      .replace(/<blockquote>/g, '<blockquote class="dc-note">'),
   );
 }
 
@@ -494,13 +607,7 @@ function fixMdSourceLinks(md: string): string {
 /** A heading's plain text: tags dropped and the entities marked emits decoded,
  * so `&#39;` and `&amp;` do not leak into an id or the table of contents. */
 function headingText(raw: string): string {
-  return raw
-    .replace(/<[^>]+>/g, "")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&")
+  return decodeEntities(raw.replace(/<[^>]+>/g, ""))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -514,6 +621,8 @@ function headingId(text: string): string {
     .replace(/^-|-$/g, "");
 }
 
+/** Gives every `##` and `###` an id, and lists the `##` headings as the
+ * page's "On this page". */
 function buildToc(bodyHtml: string): {
   html: string;
   toc: string;
@@ -525,16 +634,16 @@ function buildToc(bodyHtml: string): {
   // results onto the first one. A later duplicate gets a `-2`, `-3`, suffix.
   const used = new Map<string, number>();
   const withIds = bodyHtml.replace(
-    /<h([23])>([\s\S]*?)<\/h\1>/g,
-    (_m, level: string, raw: string) => {
+    /<h([23])( class="[^"]*")>([\s\S]*?)<\/h\1>/g,
+    (_m, level: string, cls: string, raw: string) => {
       const text = headingText(raw);
       const base = headingId(text);
-      if (!base) return `<h${level}>${raw}</h${level}>`;
+      if (!base) return `<h${level}${cls}>${raw}</h${level}>`;
       const seen = used.get(base) ?? 0;
       used.set(base, seen + 1);
       const id = seen === 0 ? base : `${base}-${seen + 1}`;
       headings.push({ id, text, level: Number(level) });
-      return `<h${level} id="${esc(id)}">${raw}</h${level}>`;
+      return `<h${level}${cls} id="${esc(id)}">${raw}</h${level}>`;
     },
   );
   const tocHeadings = headings.filter((h) => h.level === 2);
@@ -542,9 +651,7 @@ function buildToc(bodyHtml: string): {
     return { html: withIds, toc: "", headings };
   }
   const toc =
-    `<nav class="toc" aria-label="On this page">
-      <p class="toc-title">On this page</p>
-      <ul>` +
+    `<nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul>` +
     tocHeadings
       .map((h) => `<li><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`)
       .join("") +
@@ -552,53 +659,82 @@ function buildToc(bodyHtml: string): {
   return { html: withIds, toc, headings };
 }
 
-function siteBrandLink(): string {
-  return `<a class="brand site-brand" href="${HOME_HREF}"><img src="${ASSET_PREFIX}logo.png" alt="" width="32" height="32">co-maintainer</a>`;
+/** The page body in the docs' layout: the title and its first paragraph on top,
+ * then one section per `##` heading, each named by its heading. */
+export function pageSections(bodyHtml: string): string {
+  const [top = "", ...rest] = bodyHtml.split(/(?=<h2 class="pg-h3")/);
+  const lede = top.replace(/<p class="pg-text">/, '<p class="pg-lede">');
+  const title = /^(<h1[\s\S]*?<\/h1>\s*)/.exec(lede)?.[1] ?? "";
+  const afterTitle = lede.slice(title.length);
+  const first =
+    /^<p class="pg-lede">[\s\S]*?<\/p>\s*/.exec(afterTitle)?.[0] ?? "";
+  const extra = afterTitle.slice(first.length).trim();
+  const out = [`<div class="pg-top">${title}${first}</div>`];
+  if (extra) out.push(`<section class="pg-sec tight">${extra}</section>`);
+  for (const chunk of rest) {
+    const id = /^<h2 class="pg-h3" id="([^"]+)"/.exec(chunk)?.[1];
+    const label = id ? ` aria-labelledby="${id}"` : "";
+    out.push(`<section class="pg-sec tight"${label}>${chunk.trim()}</section>`);
+  }
+  return out.join("\n    ");
 }
 
-function topBar(active: "home" | "docs"): string {
-  const docsClass = active === "docs" ? "toplink on" : "toplink";
-  return `<header class="site-header">
-    <div class="site-header-inner">
-      ${siteBrandLink()}
-      <nav class="topnav" aria-label="Site">
-        <a class="${docsClass}" href="getting-started.html">Documentation</a>
-        <a class="toplink" href="https://www.npmjs.com/package/co-maintainer">npm</a>
-        <a class="toplink" href="https://github.com/GroophyLifefor/co-maintainer" data-umami-event="click-github">GitHub</a>
-      </nav>
-      <button type="button" class="sidebar-toggle" aria-label="Open menu" hidden></button>
-    </div>
-  </header>`;
+/** The icons of the docs chrome and the brand mark, as one sprite the page
+ * carries itself: the pages work from a folder, with no request but its own. */
+const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>`;
+
+/** The navbar: the brand, Docs, and the Ctrl K search. The Enterprise Docs link
+ * comes with the Enterprise Docs page, not before it. */
+function navBar(): string {
+  return `<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="${HOME_HREF}"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>`;
 }
 
+/** The left menu: every docs page in its group, the open page marked. */
 function sidebarHtml(activeSlug: string): string {
-  const blocks = NAV.map((section) => {
+  const groups = NAV.map((section) => {
     const items = section.items
       .map(({ slug, label }) => {
-        const cls = slug === activeSlug ? ' class="active"' : "";
-        return `<li><a href="${slug}.html"${cls}>${esc(label)}</a></li>`;
+        const current = slug === activeSlug ? ' aria-current="page"' : "";
+        return `<li><a href="${slug}.html"${current}>${esc(label)}</a></li>`;
       })
-      .join("\n          ");
-    return `<div class="nav-section">
-          <p class="nav-section-title">${esc(section.title)}</p>
-          <ul class="nav-list">
-          ${items}
-          </ul>
-        </div>`;
-  }).join("\n        ");
-  return `<aside class="sidebar" id="sidebar">
-      <div class="sidebar-scroll">
-        <div class="search">
-          <label class="search-label" for="doc-search">Search docs</label>
-          <input id="doc-search" type="search" class="search-input"
-            placeholder="Search docs" autocomplete="off" spellcheck="false"
-            aria-controls="search-results" aria-expanded="false">
-          <ul id="search-results" class="search-results" hidden></ul>
-        </div>
-        ${blocks}
-      </div>
-    </aside>`;
+      .join("\n        ");
+    return `<div class="dc-grp"><p class="dc-side-h">${esc(section.title)}</p><ul>
+        ${items}
+      </ul></div>`;
+  }).join("\n      ");
+  return `<nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      ${groups}
+    </div>
+  </nav>`;
 }
+
+/** The Ctrl K menu: its rows come from `docs.js`, which reads the page's own
+ * lists and `search-index.json`. */
+const CMDK = `<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>`;
 
 export function docPageShell(
   title: string,
@@ -607,7 +743,7 @@ export function docPageShell(
   activeSlug: string,
   description: string,
 ): string {
-  const canonical = `${SITE_ORIGIN}/docs/${activeSlug}.html`;
+  const canonical = `${DOCS_ORIGIN}/docs/${activeSlug}.html`;
   const fullTitle = `${title} · co-maintainer docs`;
   const image = `${SITE_ORIGIN}/assets/og.png`;
   // TechArticle suits a reference page. `<` is escaped, so no text can close
@@ -628,47 +764,49 @@ export function docPageShell(
     },
   }).replaceAll("<", "\\u003c");
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${esc(fullTitle)}</title>
-  <meta name="description" content="${esc(description)}">
-  <link rel="canonical" href="${canonical}">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="co-maintainer">
-  <meta property="og:title" content="${esc(fullTitle)}">
-  <meta property="og:description" content="${esc(description)}">
-  <meta property="og:url" content="${canonical}">
-  <meta property="og:image" content="${image}">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="${esc(fullTitle)}">
-  <meta name="twitter:description" content="${esc(description)}">
-  <meta name="twitter:image" content="${image}">
-  <script type="application/ld+json">${articleLd}</script>
-  <link rel="stylesheet" href="${ASSET_PREFIX}site.css">
-  <link rel="icon" href="${ASSET_PREFIX}logo.png">
-  <script defer src="https://umami.ordu.dev/script.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
-  <script defer src="https://umami.ordu.dev/recorder.js" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(fullTitle)}</title>
+<meta name="description" content="${esc(description)}">
+<link rel="canonical" href="${canonical}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="${esc(fullTitle)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${canonical}">
+<meta property="og:image" content="${image}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(fullTitle)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${image}">
+<script type="application/ld+json">${articleLd}</script>
+<link rel="stylesheet" href="${ASSET_PREFIX}fonts.css">
+<link rel="stylesheet" href="${ASSET_PREFIX}tokens.css">
+<link rel="stylesheet" href="${ASSET_PREFIX}landing.css">
+<link rel="stylesheet" href="${ASSET_PREFIX}pages.css">
+<link rel="stylesheet" href="${ASSET_PREFIX}docs.css">
+<link rel="icon" href="${ASSET_PREFIX}logo.png">
 </head>
-<body class="layout-doc">
-  ${topBar("docs")}
-  <div class="layout-body">
-    ${sidebarHtml(activeSlug)}
-    <div class="content-column">
-      <main class="doc-main">
-        <article class="markdown prose">${bodyHtml}</article>
-        <footer class="doc-footer">
-          <a href="${GITHUB_REPO}/edit/${DOCS_EDIT_BRANCH}/docs/md/${activeSlug}.md" data-umami-event="click-github">Edit this page</a> on GitHub
-          · <a href="https://buttondown.com/murat" data-umami-event="newsletter-click">Get the newsletter</a>
-        </footer>
-      </main>
-      ${toc}
+<body class="dc-app">
+${SPRITE}
+${navBar()}
+<main class="w pg-main">
+<div class="dc">
+  ${sidebarHtml(activeSlug)}
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    ${bodyHtml}
     </div>
+    ${toc}
   </div>
-  <script src="${ASSET_PREFIX}docs.js"></script>
-  <script src="${ASSET_PREFIX}mermaid.min.js"></script>
-  <script src="${ASSET_PREFIX}mermaid-init.js"></script>
+</div>
+</main>
+${CMDK}
+<script src="${ASSET_PREFIX}mermaid.min.js"></script>
+<script src="${ASSET_PREFIX}mermaid-init.js"></script>
+<script src="${ASSET_PREFIX}docs.js"></script>
 </body>
 </html>`;
 }
@@ -742,7 +880,7 @@ export function sitemapXml(
   }
   for (const slug of slugs) {
     urls.push({
-      url: `${SITE_ORIGIN}/docs/${slug}.html`,
+      url: `${DOCS_ORIGIN}/docs/${slug}.html`,
       source: `md/${slug}.md`,
     });
   }
@@ -926,6 +1064,9 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   await mkdir(assetsDir, { recursive: true });
   await mkdir(pagesDir, { recursive: true });
   await ensureMermaidBundle(assetsDir, downloadAssets);
+  for (const file of await copySiteAssets(assetsDir)) {
+    log(`copied assets/${file} from site/`);
+  }
   await writeFile(new URL("logo.png", assetsDir), logo);
   await writeFile(new URL(".nojekyll", out), new Uint8Array());
   await writeTextFile(new URL("CNAME", out), `${CNAME}\n`);
@@ -950,23 +1091,20 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     await writeTextFile(new URL(`${slug}.md`, pagesDir), md);
     builtPages.push({ slug, md });
     const description = pageDescription(md);
-    const { md: mdNoMermaid, slots } = extractMermaidFences(md);
-    const raw = await marked.parse(mdNoMermaid);
-    const withMermaid = injectMermaidSlots(
-      mermaidBlocks(rewriteMdLinks(String(raw))),
-      slots,
-    );
-    const {
-      html: body,
-      toc,
-      headings,
-    } = buildToc(highlightShellBlocks(withMermaid));
+    const rendered = rewriteMdLinks(await markdownToHtml(md));
+    const { html: body, toc, headings } = buildToc(rendered);
     searchEntries.push(...searchEntriesFor(slug, headings));
     const titleMatch = md.match(/^#\s+`?([^`\n]+)`?/);
     const name = titleMatch?.[1]?.trim() ?? slug;
     const tagline = TITLE_TAGLINES[slug];
     const title = tagline ? `${name}: ${tagline}` : name;
-    const html = docPageShell(title, body, toc, slug, description);
+    const html = docPageShell(
+      title,
+      pageSections(body),
+      toc,
+      slug,
+      description,
+    );
     await writeTextFile(new URL(`${slug}.html`, pagesDir), html);
     log(`wrote docs/${slug}.html`);
   }

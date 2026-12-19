@@ -26,8 +26,12 @@ import { visibleCommandNames } from "../src/cli/commands/registry.ts";
 import {
   applyPermissionBlocks,
   buildDocs,
+  copySiteAssets,
+  markdownToHtml,
+  pageSections,
   CNAME,
   commandsMarkdown,
+  DOCS_ORIGIN,
   LEGACY_REDIRECTS,
   MOVED_TO_ROOT,
   LLMS_SUMMARY,
@@ -157,15 +161,18 @@ test("every page is written under docs/ with a description and canonical", async
         throw new Error(`${page} has no meta description`);
       }
       const slug = basename(page).replace(".html", "");
-      const canonical = `${SITE_ORIGIN}/docs/${slug}.html`;
-      if (!html.includes('rel="canonical"')) {
+      const canonical = `${DOCS_ORIGIN}/docs/${slug}.html`;
+      if (!html.includes(`<link rel="canonical" href="${canonical}">`)) {
         throw new Error(`${page} has no canonical link`);
       }
-      if (!html.includes(canonical)) {
-        throw new Error(`${page} canonical is not ${canonical}`);
+      // The page's own address is the docs domain everywhere it is named.
+      if (html.includes(`${SITE_ORIGIN}/docs/${slug}.html`)) {
+        throw new Error(`${page} names itself on ${SITE_ORIGIN}`);
       }
-      if (!html.includes('href="../assets/site.css"')) {
-        throw new Error(`${page} does not reach the shared assets`);
+      for (const asset of ["tokens.css", "docs.css", "docs.js"]) {
+        if (!html.includes(`../assets/${asset}`)) {
+          throw new Error(`${page} does not reach assets/${asset}`);
+        }
       }
     }
   } finally {
@@ -198,8 +205,11 @@ test("CNAME and sitemap are written", async () => {
     if (!sitemap.includes(`${SITE_ORIGIN}/`)) {
       throw new Error("sitemap does not list the landing page");
     }
-    if (!sitemap.includes(`${SITE_ORIGIN}/docs/getting-started.html`)) {
-      throw new Error("sitemap does not list a doc page");
+    if (!sitemap.includes(`${DOCS_ORIGIN}/docs/getting-started.html`)) {
+      throw new Error("sitemap does not list a doc page on the docs domain");
+    }
+    if (sitemap.includes(`${SITE_ORIGIN}/docs/`)) {
+      throw new Error("sitemap lists a doc page on the apex domain");
     }
   } finally {
     await remove(outDir, { recursive: true });
@@ -303,7 +313,7 @@ test("sitemapXml lists the landing page first, then every slug", () => {
   const xml = sitemapXml(["a", "b"], ["privacy"]);
   const first = xml.indexOf(`${SITE_ORIGIN}/`);
   const root = xml.indexOf(`${SITE_ORIGIN}/privacy.html`);
-  const second = xml.indexOf(`${SITE_ORIGIN}/docs/a.html`);
+  const second = xml.indexOf(`${DOCS_ORIGIN}/docs/a.html`);
   if (first < 0 || root < 0 || second < 0 || first > root || root > second) {
     throw new Error(`sitemap order is wrong:\n${xml}`);
   }
@@ -320,7 +330,7 @@ test("sitemapXml gives an entry the date of its source, and none without one", (
   for (const want of [
     `<url><loc>${SITE_ORIGIN}/</loc><lastmod>2026-11-18</lastmod></url>`,
     `<url><loc>${SITE_ORIGIN}/vs/coderabbit.html</loc></url>`,
-    `<url><loc>${SITE_ORIGIN}/docs/init.html</loc><lastmod>2026-11-01</lastmod></url>`,
+    `<url><loc>${DOCS_ORIGIN}/docs/init.html</loc><lastmod>2026-11-01</lastmod></url>`,
   ]) {
     if (!xml.includes(want)) throw new Error(`missing ${want}\n${xml}`);
   }
@@ -578,8 +588,8 @@ test("the search index covers every page and is well formed", async () => {
         throw new Error(`search index names ${slug}, but the page is missing`);
       }
       const html = await readTextFile(page);
-      if (!html.includes('id="doc-search"')) {
-        throw new Error(`${slug}.html has no search box in the sidebar`);
+      if (!html.includes('id="cmdk-open"')) {
+        throw new Error(`${slug}.html has no Ctrl K search in the navbar`);
       }
     }
     // A section row carries a heading and an anchor the page really has.
@@ -843,5 +853,123 @@ test("removing stale blog pages never touches anything outside docs/blog", async
       throw new Error("a stale page name removed a file outside the blog");
   } finally {
     await remove(outDir, { recursive: true }).catch(() => {});
+  }
+});
+
+test("Markdown becomes the docs' own elements: sections, tables, code blocks, diagrams", async () => {
+  const md = [
+    "# Title",
+    "",
+    "The lede.",
+    "",
+    "## First",
+    "",
+    "Text with `short` code and a [link](other.md#x).",
+    "",
+    "| Flag | Meaning |",
+    "| --- | --- |",
+    "| `--a` | one |",
+    "",
+    "```sh",
+    "co-maintainer review --json",
+    "```",
+    "",
+    "```mermaid",
+    "flowchart LR",
+    "  a --> b",
+    "```",
+    "",
+    "## Second",
+    "",
+    "- one",
+    "- two",
+  ].join("\n");
+  const html = pageSections(await markdownToHtml(md));
+  for (const want of [
+    '<div class="pg-top"><h1 class="pg-h1">Title</h1>',
+    '<p class="pg-lede">The lede.</p>',
+    '<section class="pg-sec tight"><h2 class="pg-h3">First</h2>',
+    '<a class="pg-a" href="other.md#x">link</a>',
+    '<div class="pg-tbl"><table aria-label="First">',
+    '<td data-k="Flag"><code>--a</code></td>',
+    '<span class="sh-cmd">review</span> <span class="sh-flag">--json</span>',
+    '<figure class="dc-mermaid" aria-label="Diagram: First">',
+    '<ul class="dc-list">',
+  ]) {
+    if (!html.includes(want)) throw new Error(`missing ${want}\n${html}`);
+  }
+  if (html.includes("<pre><code class=")) {
+    throw new Error("a code block was left unstyled");
+  }
+});
+
+test("inline code that is a number or a sentence is not mono, and a long value may wrap", async () => {
+  const html = await markdownToHtml(
+    [
+      "Costs `10` or `$0`.",
+      "",
+      "Shows `This server does not accept your own key` once.",
+      "",
+      "Set `co-maintainer set --repo=owner/repo --review-read-diff-max-chars=N` first.",
+      "",
+      "Open **Settings → Remote review** now.",
+    ].join("\n"),
+  );
+  if (html.includes("<code>10</code>") || html.includes("<code>$0</code>")) {
+    throw new Error("a number is still mono");
+  }
+  if (!html.includes("<q>This server does not accept your own key</q>")) {
+    throw new Error("a sentence is still mono");
+  }
+  if (!html.includes('<code class="copy-val">co-maintainer set --repo=<wbr>')) {
+    throw new Error("a long value cannot wrap");
+  }
+  if (html.includes("→") || !html.includes('<span class="dc-sr">to</span>')) {
+    throw new Error("the arrow is a typed symbol");
+  }
+});
+
+test("the docs copy their tokens, shared styles and fonts from site/, unchanged", async () => {
+  const dir = await makeTempDir({ prefix: "cm-docs-assets-" });
+  try {
+    const assets = new URL(`file://${dir.replaceAll("\\", "/")}/`);
+    await copySiteAssets(assets);
+    for (const [from, to] of [
+      ["tokens.css", "tokens.css"],
+      ["fonts.css", "fonts.css"],
+      ["assets/landing.css", "landing.css"],
+      ["assets/pages.css", "pages.css"],
+    ]) {
+      const source = await readTextFile(join(projectRoot, "site", from));
+      if ((await readTextFile(join(dir, to))) !== source) {
+        throw new Error(`${to} is not a copy of site/${from}`);
+      }
+    }
+    if (!existsSync(join(dir, "fonts", "geist-latin-400-normal.woff2"))) {
+      throw new Error("a font named by fonts.css was not copied");
+    }
+    const tokens = await readTextFile(join(dir, "tokens.css"));
+    if (!/^\/\* source sha256: [0-9a-f]{64} /.test(tokens)) {
+      throw new Error("the tokens lost their sha256 header");
+    }
+  } finally {
+    await remove(dir, { recursive: true });
+  }
+});
+
+test("the committed docs assets are the site's files, so a token change needs a docs build", async () => {
+  for (const [from, to] of [
+    ["tokens.css", "tokens.css"],
+    ["fonts.css", "fonts.css"],
+    ["assets/landing.css", "landing.css"],
+    ["assets/pages.css", "pages.css"],
+  ]) {
+    const source = await readTextFile(join(projectRoot, "site", from));
+    const copy = await readTextFile(join(docsRoot, "assets", to));
+    if (copy !== source) {
+      throw new Error(
+        `docs/assets/${to} differs from site/${from}. Run npm run docs:build.`,
+      );
+    }
   }
 });

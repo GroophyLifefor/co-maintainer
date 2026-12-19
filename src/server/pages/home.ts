@@ -33,39 +33,49 @@ export function renderLogin(opts: {
   status?: number;
 }): Response {
   const err = opts.error
-    ? `<p class="notice bad"><span class="txt">${text(opts.error)}</span></p>`
+    ? `<div class="notice danger" role="alert">${icon("circle-alert")}<div class="txt"><b>${text(opts.error)}</b></div></div>`
     : "";
   const passwordForm = opts.showPassword
-    ? `<form method="post" action="/login">
+    ? `<form class="cards" id="login" method="post" action="/login" novalidate>
       <input type="hidden" name="next" value="${text(opts.next)}">
-      <div class="field wide"><label for="password">Password</label>
-        <input id="password" type="password" name="password" autofocus required></div>
-      <button class="primary" type="submit">Sign in</button>
-    </form>`
+      <div class="field"><label for="password">Password</label>
+        <input class="inp" id="password" type="password" name="password" autocomplete="current-password" spellcheck="false" aria-describedby="password-err" autofocus required>
+        <p class="err" id="password-err" hidden>Enter the password.</p></div>
+      <button class="btn pri" type="submit">Sign in</button>
+    </form>
+    <script>
+      document.getElementById("login").addEventListener("submit", function (event) {
+        var field = document.getElementById("password");
+        if (field.value) return;
+        event.preventDefault();
+        field.setAttribute("aria-invalid", "true");
+        document.getElementById("password-err").hidden = false;
+        field.focus();
+      });
+    </script>`
     : "";
   const githubButton = opts.showGithub
-    ? `<a class="btn primary" style="display:block;text-align:center" href="/auth/github?next=${encodeURIComponent(
+    ? `<a class="btn" href="/auth/github?next=${encodeURIComponent(
         opts.next,
-      )}">Continue with GitHub</a>`
+      )}">${icon("github")}Continue with GitHub</a>`
     : "";
   const divider =
-    opts.showPassword && opts.showGithub
-      ? `<p class="muted" style="text-align:center;margin:16px 0">or</p>`
-      : "";
+    opts.showPassword && opts.showGithub ? `<p class="or">or</p>` : "";
   const lead = opts.showPassword
     ? opts.hint?.trim() ||
       "Enter the dashboard password. Ask whoever runs this server if you do not have it."
     : "Sign in with your GitHub account.";
+  const note = `${
+    opts.showGithub
+      ? "Only the one GitHub account this server allows can sign in this way. "
+      : ""
+  }Locked out? Run <code>co-maintainer login-link</code> on the server.`;
   return html(
     layoutFocus({
       title: "Sign in · co-maintainer",
-      body: `<img class="brand" src="/logo.png" alt="co-maintainer">
-  <div class="pagehead"><div><h1>Sign in</h1>
-    <p class="lead">${text(lead)}</p></div></div>
-  ${err}
-  <div class="card"><div class="bd">
+      body: `${err}<div class="card"><div><h1>Sign in</h1><p class="muted">${text(lead)}</p></div>
     ${passwordForm}${divider}${githubButton}
-  </div></div>`,
+    <p class="hint">${note}</p></div>`,
     }),
     opts.status ?? 200,
   );
@@ -84,21 +94,19 @@ export const LOGIN_LINK_HEADERS = {
  * bar, and only the button press sends it. */
 export function renderLoginLink(error?: string, status = 200): Response {
   const err = error
-    ? `<p class="notice bad"><span class="txt">${text(error)}</span></p>`
+    ? `<div class="notice danger" role="alert">${icon("circle-alert")}<div class="txt"><b>${text(error)}</b></div></div>`
     : "";
   return html(
     layoutFocus({
       title: "Sign in · co-maintainer",
-      body: `<img class="brand" src="/logo.png" alt="co-maintainer">
-  <div class="pagehead"><div><h1>Sign in with a link</h1>
-    <p class="lead">This link was made on the server with co-maintainer login-link. It works once, for 5 minutes.</p></div></div>
-  ${err}
-  <div class="card"><div class="bd">
+      body: `${err}<div class="card"><div><h1>Sign in with a link</h1>
+    <p class="muted">This link was made on the server with <code>co-maintainer login-link</code>. It works once, for 5 minutes.</p></div>
     <form id="login-link" method="post" action="/login/link">
       <input type="hidden" name="token" value="">
-      <button class="primary" type="submit" disabled>Sign in</button>
+      <button class="btn pri" type="submit" disabled>Sign in</button>
     </form>
-  </div></div>
+    <p class="hint">If it does not work, it was used, is older than 5 minutes, or was replaced by a newer one. Run <code>co-maintainer login-link</code> again.</p></div>
+  <p class="hint body"><a href="/login">Go to the sign-in page</a></p>
   <script>
     (function () {
       var token = location.hash.slice(1);
