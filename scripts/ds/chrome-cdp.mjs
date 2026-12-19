@@ -117,7 +117,7 @@ const SIDE_BORDER = new RegExp(
   'border-(?:left|right|inline-start|inline-end)(-width)?\\s*:\\s*([^;}"]*)',
   "g",
 );
-const NO_WIDTH = /^(?:none|hidden|0(?:px|rem|em)?|initial|unset)\b/;
+const NO_WIDTH = /^(?:none|hidden|0(?:px|rem|em)?|initial|unset)(?![\w.])/;
 /** The width in px of a border declaration's value, `0` for no border, Infinity when no width can be read. */
 function borderWidth(value) {
   const v = value
@@ -125,9 +125,18 @@ function borderWidth(value) {
     .replace(/!important$/, "")
     .trim();
   if (NO_WIDTH.test(v)) return 0;
-  const m = v.match(/(?:^|\s)(\d*\.?\d+)(px|rem|em)\b/);
-  if (m) return Number(m[1]) * (m[2] === "px" ? 1 : 16);
-  return Infinity; // thin, medium, thick or a variable: no width to trust
+  const m = v.match(/(?:^|\s)(\d*\.?\d+)px\b/);
+  if (m) return Number(m[1]);
+  return Infinity; // rem and em depend on the font size; thin, medium, thick or a variable: no width to trust
+}
+/** Whether a border value is a neutral divider: the border token, or a grey hex (channels within 24 of each other). */
+function neutralBorder(value) {
+  if (/var\(--border[\w-]*\)/.test(value)) return true;
+  const h = value.match(/#([0-9a-f]{6}|[0-9a-f]{3})\b/i);
+  if (!h) return false;
+  const x = h[1].length === 3 ? [...h[1]].map((c) => c + c).join("") : h[1];
+  const ch = [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16));
+  return Math.max(...ch) - Math.min(...ch) <= 24;
 }
 /**
  * The side bars in one source text (css or html), as problem lines. `maxPx` is the widest left or right border
@@ -139,9 +148,12 @@ export function sideBarProblems(text, rel, { maxPx = -1 } = {}) {
   const out = [];
   if (SIDE_SHADOW.test(css)) out.push(`${rel}: an inset edge bar`);
   for (const m of css.matchAll(SIDE_BORDER))
-    if (borderWidth(m[2]) > maxPx)
+    if (
+      borderWidth(m[2]) > maxPx ||
+      (maxPx >= 0 && borderWidth(m[2]) > 0 && !neutralBorder(m[2]))
+    )
       out.push(
-        `${rel}: a left or right border wider than ${Math.max(maxPx, 0)}px (${m[0].trim()})`,
+        `${rel}: a left or right border wider than ${Math.max(maxPx, 0)}px or not a neutral divider (${m[0].trim()})`,
       );
   return out;
 }

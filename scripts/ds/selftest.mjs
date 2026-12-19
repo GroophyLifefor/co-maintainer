@@ -70,6 +70,8 @@ const docsDir = (css) => {
 };
 const docsDivider = docsDir(".toc { border-left: 1px solid #ccc; }");
 const docsBorder = docsDir(`.toc a { ${BORDER}; }`);
+const docsAccent = docsDir(".toc a { border-left: 1px solid #0a7cff; }");
+const docsEm = docsDir(".toc a { border-left: 0.0625em solid #ccc; }");
 const docsBar = docsDir(`.cmd { ${BAR}; }`);
 // A short hex color in a rule no element matches: only the source scan can see it.
 const short = makeSite(".unused { color: #123; }");
@@ -97,6 +99,13 @@ const cases = [
   ["check-mocks.mjs", legacyBar, 1, "a LEGACY page with a left border fails"],
   ["check-docs-source.mjs", docsDivider, 0, "a 1px divider in docs/ passes"],
   ["check-docs-source.mjs", docsBorder, 1, "a 2px left border in docs/ fails"],
+  [
+    "check-docs-source.mjs",
+    docsAccent,
+    1,
+    "a 1px accent left border in docs/ fails",
+  ],
+  ["check-docs-source.mjs", docsEm, 1, "an em wide left border in docs/ fails"],
   ["check-docs-source.mjs", docsBar, 1, "an inset side shadow in docs/ fails"],
   ["check-docs-source.mjs", empty, 1, "zero docs files fails"],
   ["check-mocks.mjs", raw, 1, "a page with a raw color fails"],
