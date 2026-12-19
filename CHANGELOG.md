@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.55] - 2026-12-19
+
+This is the first npm release after 0.7.49 and carries the changes listed under 0.7.50 and 0.7.53 below.
+
 ## [0.7.53] - 2026-12-17
 
 ### Added
