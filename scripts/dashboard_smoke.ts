@@ -1942,6 +1942,27 @@ try {
     for (const problem of await controlIssues("#plan")) {
       issues.push({ path: "/repos/new", kind: "text", text: problem });
     }
+    // The command lines of the plan are long, so on a phone they must wrap and not push the page sideways.
+    const viewBefore = page.viewportSize();
+    await page.setViewportSize({ width: 375, height: 900 });
+    const planOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    if (process.env.SMOKE_SHOTS) {
+      await page.setViewportSize({ width: 375, height: 1500 });
+      await page.locator("#plan").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(800); // the menu drawer finishes sliding out
+      await page.screenshot({
+        path: join(process.env.SMOKE_SHOTS, "repos_new_plan-light-375.png"),
+      });
+      await page.setViewportSize({ width: 375, height: 900 });
+    }
+    if (viewBefore) await page.setViewportSize(viewBefore);
+    if (planOverflow > 0) {
+      throw new Error(
+        `the plan on Add repository scrolls sideways at 375 px by ${planOverflow} px`,
+      );
+    }
     console.log("add repository policy choice works");
 
     await page.goto(`${base}/activity`, { waitUntil: "load" });

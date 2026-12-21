@@ -3834,6 +3834,10 @@ svg.ic {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.ds .dl dd > code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .ds .list {
   display: grid;
 }
