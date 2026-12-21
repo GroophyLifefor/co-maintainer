@@ -117,7 +117,7 @@ test("the repository list shows each finding once, by its newest copy, open by d
     assert.ok(html.includes(">Blocking<") || html.includes(">Not blocking<"));
     assert.match(
       html,
-      /<nav class="tabs">[\s\S]*?<a href="[^"]*\/findings" class="on">Findings<\/a>/,
+      /<nav class="tabs"[^>]*>[\s\S]*?<a role="tab" href="[^"]*\/findings" aria-selected="true" aria-current="page">Findings/,
     );
   });
 });
@@ -144,7 +144,7 @@ test("an active filter shows as a chip that takes it off", async () => {
     seed();
     const { html } = await get(`/repos/${REPO}/findings?pr=136&q=unit`);
     assert.ok(
-      html.includes(`<a class="chip" href="/repos/${REPO}/findings?q=unit"`),
+      html.includes(`<a class="badge" href="/repos/${REPO}/findings?q=unit"`),
       "the PR chip keeps the search",
     );
     assert.ok(html.includes(">PR #136<"));
@@ -205,7 +205,7 @@ test("an empty list says so and offers to clear the filters", async () => {
     assert.ok(html.includes("No findings match"));
     assert.ok(
       html.includes(
-        `<a class="btn out sm" href="/repos/${REPO}/findings">Clear filters</a>`,
+        `<a class="btn sm" href="/repos/${REPO}/findings">Clear filters</a>`,
       ),
     );
   });
@@ -248,4 +248,15 @@ test("a finding's title loses its severity bracket where badges show it", async 
       throw new Error(`${title} -> ${displayTitle(title)}`);
     }
   }
+});
+
+test("Close and Reopen send the header the server accepts", async () => {
+  await withDashboard(async (get) => {
+    seed();
+    const { html } = await get(`/repos/${REPO}/findings`);
+    assert.ok(
+      html.includes('"x-requested-with": "co-maintainer"'),
+      "the list script must send x-requested-with: co-maintainer",
+    );
+  });
 });

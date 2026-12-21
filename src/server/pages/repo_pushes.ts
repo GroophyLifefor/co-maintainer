@@ -73,7 +73,11 @@ function statusLine(status: WatchStatus): string {
   )}, ${when(last.created_at)}.</p>`;
 }
 
-function appRow(status: WatchStatus): { title: string; sub: string; end: string } {
+function appRow(status: WatchStatus): {
+  title: string;
+  sub: string;
+  end: string;
+} {
   const state =
     status.app === "on"
       ? "The Push event is on."
@@ -195,15 +199,17 @@ export function renderRepoPushes(
       title: `${fullName} · Pushes · co-maintainer`,
       username,
       active: "/",
-      body: dsPage(`${dsRepoHead({
-        fullName,
-        tab: "pushes",
-        lead: `Commit watch reviews of pushes to the default branch. This repository is ${watched}. ${plural(data.openIssues, "open issue")}.`,
-      })}${setup}${dsCard({
-        title: "Reviewed pushes",
-        body: rows,
-        flush: data.items.length > 0,
-      })}`),
+      body: dsPage(
+        `${dsRepoHead({
+          fullName,
+          tab: "pushes",
+          lead: `Commit watch reviews of pushes to the default branch. This repository is ${watched}. ${plural(data.openIssues, "open issue")}.`,
+        })}${setup}${dsCard({
+          title: "Reviewed pushes",
+          body: rows,
+          flush: data.items.length > 0,
+        })}`,
+      ),
     }),
   );
 }

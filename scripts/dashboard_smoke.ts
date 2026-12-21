@@ -490,10 +490,10 @@ async function checkRepoSettingsVision(
     page.locator(
       `xpath=//*[text()[contains(.,"${label}")]]/following::div[contains(@class,"seg")][1]`,
     );
-  const selectedClass = async (
+  const isPressed = async (
     locator: import("playwright").Locator,
-  ): Promise<string> =>
-    (await locator.getAttribute("class").catch(() => "")) ?? "";
+  ): Promise<boolean> =>
+    (await locator.getAttribute("aria-pressed").catch(() => null)) === "true";
 
   await writeUserConfig({
     auth: "gh",
@@ -526,7 +526,7 @@ async function checkRepoSettingsVision(
     add("the Speed card has no GitHub concurrency segment");
   } else {
     const selected = await ghSeg
-      .locator("button.on")
+      .locator('button[aria-pressed="true"]')
       .first()
       .innerText()
       .catch(() => "");
@@ -538,7 +538,7 @@ async function checkRepoSettingsVision(
     add("the Speed card has no AI concurrency segment");
   } else {
     const selected = await aiSeg
-      .locator("button.on")
+      .locator('button[aria-pressed="true"]')
       .first()
       .innerText()
       .catch(() => "");
@@ -596,7 +596,7 @@ async function checkRepoSettingsVision(
     await open();
     if ((await ghSeg.count()) > 0) {
       const selected = await ghSeg
-        .locator("button.on")
+        .locator('button[aria-pressed="true"]')
         .first()
         .innerText()
         .catch(() => "");
@@ -673,9 +673,7 @@ async function checkRepoSettingsVision(
           name: "Weekly",
           exact: true,
         });
-        if (
-          !(await selectedClass(selectedWeekly)).split(/\s+/).includes("on")
-        ) {
+        if (!(await isPressed(selectedWeekly))) {
           add("the saved Weekly schedule is not selected after reload");
         }
       }
@@ -695,7 +693,7 @@ async function checkRepoSettingsVision(
     if ((await severity.count()) === 0) {
       add("blocking has no Severity is Critical or High choice");
     }
-    if (!text.includes("--review-blocking=model|severity")) {
+    if (!(await page.content()).includes("--review-blocking=model|severity")) {
       add("blocking has no --review-blocking=model|severity hint");
     }
     if ((await severity.count()) === 1) {
@@ -718,7 +716,7 @@ async function checkRepoSettingsVision(
         name: "Severity is Critical or High",
         exact: true,
       });
-    if (!(await selectedClass(selectedSeverity)).split(/\s+/).includes("on")) {
+    if (!(await isPressed(selectedSeverity))) {
       add("the saved severity blocking mode is not selected after reload");
     }
   }
@@ -774,7 +772,7 @@ async function checkRepoSettingsVision(
     'label:has-text("Trusted authors") input[type="radio"]:checked',
   );
   const checkedButton = reloadedPolicy.locator(
-    'button.on:has-text("Trusted authors")',
+    'button[aria-pressed="true"]:has-text("Trusted authors")',
   );
   if (
     (await checkedRadio.count()) === 0 &&
@@ -1212,7 +1210,7 @@ try {
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const [path, selector] of [
       ["/usage", ".cols.c11 > .card:nth-child(2) .bd"],
-      [`/repos/${REPO}/findings?state=all`, ".card .bd.flush"],
+      [`/repos/${REPO}/findings?state=all`, ".card .card-body.flush"],
     ] as const) {
       await page.goto(`${base}${path}`, { waitUntil: "load" });
       await sleep(150);
@@ -1918,11 +1916,15 @@ try {
         },
       });
     });
-    const estimateLists = await page.locator("#plan dl.estimate").count();
-    if (estimateLists !== 2) {
+    const estimateStats = await page.locator("#plan .stat").count();
+    if (estimateStats !== 3) {
       throw new Error(
-        `expected the recommended and faster estimates, found ${estimateLists}`,
+        `expected the time, GitHub and cost figures of the plan, found ${estimateStats}`,
       );
+    }
+    const planText = await page.locator("#plan").innerText();
+    if (!planText.includes("29m-48m") || !planText.includes("$0.11-$0.19")) {
+      throw new Error("the faster estimate is missing");
     }
     if (
       !(await page.locator("#plan").innerText()).includes("--max-pr-months=3")
@@ -2044,7 +2046,10 @@ try {
     await page.goto(`${base}/repos/${REPO}/pulls`, { waitUntil: "load" });
     await Promise.all([
       page.waitForURL(/\/pulls\/7$/, { timeout: 5_000 }),
-      page.locator('tr[data-href$="/pulls/7"] td.muted').first().click(),
+      page
+        .locator('tr[data-href$="/pulls/7"] td[data-label="Last reviewed"]')
+        .first()
+        .click(),
     ]);
     console.log("activity actions and list shortcuts work");
 
@@ -2799,14 +2804,22 @@ try {
       for (const path of [...SHELL_PAGES, ...SETTINGS_PAGES, ...REPO_PAGES]) {
         await page.goto(`${base}${path}`, { waitUntil: "load" });
         await sleep(120);
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
-        );
+        const { overflow, culprits } = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+          culprits: [...document.querySelectorAll("body *")]
+            .filter(
+              (node) =>
+                node.getBoundingClientRect().right > innerWidth ||
+                node.scrollWidth > node.clientWidth + 1,
+            )
+            .slice(-4)
+            .map((node) => `${node.tagName.toLowerCase()}.${node.className}`),
+        }));
         if (overflow > 1) {
           issues.push({
             path,
             kind: "text",
-            text: `horizontal overflow at ${width}px: ${overflow}px`,
+            text: `horizontal overflow at ${width}px: ${overflow}px (${culprits.join(", ")})`,
           });
         }
       }

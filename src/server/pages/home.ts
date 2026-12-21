@@ -1,5 +1,4 @@
 import {
-  empty,
   escapeHtml,
   html,
   layout,
@@ -254,7 +253,11 @@ document.querySelectorAll("[data-resume]").forEach(function (button) {
         ),
         STATE_BADGE[row.state],
         row.knowledgeAt
-          ? `<span class="t"><span>${text(row.knowledge)}</span><span class="sub">${when(row.knowledgeAt)}</span></span>`
+          ? `<span class="t"><span>${
+              row.knowledge === "Needs update"
+                ? `<span class="nowrap">${dsBadge("warn", row.knowledge)}</span>`
+                : text(row.knowledge)
+            }</span><span class="sub">${when(row.knowledgeAt)}</span></span>`
           : `<span class="muted">${text(row.knowledge)}</span>`,
         `<span class="t plain"><span>${text(row.reviews)}</span>${
           row.failed > 0
@@ -295,13 +298,17 @@ document.querySelectorAll("[data-resume]").forEach(function (button) {
       title: "Repositories · co-maintainer",
       username,
       active: "/",
-      body: `${dsPage(`${dsHead({
-        title: "Repositories",
-        lead,
-        actions: `${
-          rows.length === 0 ? `<a class="btn" href="/setup">Get started</a>` : ""
-        }<a class="btn pri" href="/repos/new">${icon("plus")}Add repository</a>`,
-      })}${setupCard}${returnedCards}${body}`)}${returnedScript}`,
+      body: `${dsPage(
+        `${dsHead({
+          title: "Repositories",
+          lead,
+          actions: `${
+            rows.length === 0
+              ? `<a class="btn" href="/setup">Get started</a>`
+              : ""
+          }<a class="btn pri" href="/repos/new">${icon("plus")}Add repository</a>`,
+        })}${setupCard}${returnedCards}${body}`,
+      )}${returnedScript}`,
     }),
   );
 }

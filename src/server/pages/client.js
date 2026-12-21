@@ -1106,10 +1106,12 @@ function startListKeys() {
 function startRowLinks() {
   document.addEventListener("click", function (event) {
     if (event.defaultPrevented || event.button !== 0) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
     const target = event.target;
     if (!(target instanceof Element)) return;
-    if (target.closest("a, button, input, select, textarea, label, summary")) return;
+    if (target.closest("a, button, input, select, textarea, label, summary"))
+      return;
     const row = target.closest("tr[data-href], li[data-href]");
     if (!row) return;
     const selection = window.getSelection();

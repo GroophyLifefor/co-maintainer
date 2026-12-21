@@ -68,7 +68,7 @@ export function renderKnowledge(
         )}&amp;download=1" download>${icon("download")}Download</a><a class="btn sm" href="/repos/${text(name)}/knowledge">Close</a>`,
         body: `<textarea hidden data-doc-source="${text(
           viewing.id,
-        )}">${escapeHtml(viewing.text)}</textarea><div class="finding body">${markdown(viewing.text)}</div>`,
+        )}">${escapeHtml(viewing.text)}</textarea><div class="finding"><div class="body">${markdown(viewing.text)}</div></div>`,
         id: "doc-viewer",
       })
     : "";
@@ -101,22 +101,24 @@ export function renderKnowledge(
       title: `Knowledge · ${name}`,
       username,
       active: "/",
-      body: `${dsPage(`${dsRepoHead({
-        fullName: name,
-        tab: "knowledge",
-        lead: "What co-maintainer learned about this repository, and checks every pull request against.",
-      })}<div data-async>${skSlot()}${notice}</div>${dsCard({
-        title: "Documents",
-        lead: "What co-maintainer learned about this repository, and checks every pull request against. They are rebuilt by Sync.",
-        body: table,
-        flush: data.docs.length > 0,
-      })}${viewer}<div data-async>${skSlot()}${dsCard({
-        title: "Clear",
-        lead: "Delete the guides and the saved settings for this repository. The next Sync builds them from scratch.",
-        danger: true,
-        body: `<div class="field"><label class="check"><input type="checkbox" id="clear-cache"><span class="txt"><b>Also delete the cached evidence</b><span>Pull request listings, costs, clones and worktrees. Without it the next build still reuses the files and pull requests it already paid for.</span></span></label></div>
+      body: `${dsPage(
+        `${dsRepoHead({
+          fullName: name,
+          tab: "knowledge",
+          lead: "What co-maintainer learned about this repository, and checks every pull request against.",
+        })}<div data-async>${skSlot()}${notice}</div>${dsCard({
+          title: "Documents",
+          lead: "What co-maintainer learned about this repository, and checks every pull request against. They are rebuilt by Sync.",
+          body: table,
+          flush: data.docs.length > 0,
+        })}${viewer}<div data-async>${skSlot()}${dsCard({
+          title: "Clear",
+          lead: "Delete the guides and the saved settings for this repository. The next Sync builds them from scratch.",
+          danger: true,
+          body: `<div class="field"><label class="check"><input type="checkbox" id="clear-cache"><span class="txt"><b>Also delete the cached evidence</b><span>Pull request listings, costs, clones and worktrees. Without it the next build still reuses the files and pull requests it already paid for.</span></span></label></div>
         <div class="actions start"><button type="button" class="btn danger" id="clear">Clear knowledge</button></div>`,
-      })}</div>`)}
+        })}</div>`,
+      )}
 <script>
 document.getElementById("update").addEventListener("click", function() {
   postAndGo("/api/repos/" + ${JSON.stringify(name)} + "/remake", {}, "/activity", this);

@@ -84,7 +84,10 @@ export function renderAddRepo(
       // punctuation: code, a script the page runs in the browser
       body: `${dsPage(`${dsHead({
         title: "Add repository",
-        crumbs: [{ label: "Repositories", href: "/" }, { label: "Add repository" }],
+        crumbs: [
+          { label: "Repositories", href: "/" },
+          { label: "Add repository" },
+        ],
         lead: "Pick a repository this App can access. Nothing is read or written until you confirm the plan.",
       })}${notice}<div data-async>${skSlot()}${dsCard({
         title: "Repository",

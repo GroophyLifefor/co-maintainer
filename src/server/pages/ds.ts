@@ -41,7 +41,12 @@ export function dsHead(opts: {
   actions?: string;
   tabs?: string;
 }): string {
-  const lead = opts.leadHtml ?? (opts.lead ? text(opts.lead) : "");
+  const lead =
+    opts.leadHtml !== undefined
+      ? `<p>${opts.leadHtml}</p>`
+      : opts.lead
+        ? text(opts.lead)
+        : "";
   return `<div class="head-block"><div class="page-head"><div>${
     opts.crumbs?.length ? dsCrumbs(opts.crumbs) : ""
   }<h1>${text(opts.title)}</h1>${lead ? `<p class="lead">${lead}</p>` : ""}</div>${
@@ -151,19 +156,23 @@ export function dsCard(opts: {
   return `<section class="card${opts.danger ? " danger-card" : ""}"${
     opts.id ? ` id="${escapeHtml(opts.id)}"` : ""
   }>${head}${
-    opts.body ? `<div class="card-body${opts.flush ? " flush" : ""}">${opts.body}</div>` : ""
+    opts.body
+      ? `<div class="card-body${opts.flush ? " flush" : ""}">${opts.body}</div>`
+      : ""
   }${opts.foot ? `<div class="card-foot">${opts.foot}</div>` : ""}</section>`;
 }
 
 export function dsEmpty(opts: {
   title: string;
   lead?: string;
+  /** Pre-escaped lead, for one that carries a link. */
+  leadHtml?: string;
   icon?: string;
   actions?: string;
 }): string {
   return `<div class="empty"><p class="empty-t">${
     opts.icon ? icon(opts.icon) : ""
-  }<b>${text(opts.title)}</b></p>${opts.lead ? `<p>${text(opts.lead)}</p>` : ""}${
+  }<b>${text(opts.title)}</b></p>${opts.leadHtml !== undefined ? `<p>${opts.leadHtml}</p>` : opts.lead ? `<p>${text(opts.lead)}</p>` : ""}${
     opts.actions ?? ""
   }</div>`;
 }
@@ -178,7 +187,7 @@ export type DsColumn = {
 
 export type DsCell = string;
 
-/** A table. Cells are pre-escaped; the first cell is the row's title. A row
+/** A table. Cells are pre-escaped and the first cell is the row's title. A row
  * with `href` opens on a click anywhere in it. On a phone the rows become
  * lists, using each column label. */
 export function dsTable(opts: {
@@ -224,9 +233,15 @@ export function dsTable(opts: {
 
 /** The first cell of a row: a title (a link when `href` is given) over a
  * line of detail. Both are pre-escaped. */
-export function dsTitleCell(title: string, href?: string, sub?: string): string {
+export function dsTitleCell(
+  title: string,
+  href?: string,
+  sub?: string,
+): string {
   return `<span class="t">${
-    href ? `<a href="${escapeHtml(href)}">${title}</a>` : `<span>${title}</span>`
+    href
+      ? `<a href="${escapeHtml(href)}">${title}</a>`
+      : `<span>${title}</span>`
   }${sub ? `<span class="sub">${sub}</span>` : ""}</span>`;
 }
 
@@ -235,16 +250,18 @@ export function dsSeg(
   label: string,
   items: { label: string; href: string; on?: boolean; count?: number }[],
 ): string {
-  return `<div class="seg" role="group" aria-label="${escapeHtml(label)}">${items
+  return `<nav class="seg" aria-label="${escapeHtml(label)}">${items
     .map(
       (item) =>
         `<a href="${escapeHtml(item.href)}" aria-pressed="${
           item.on ? "true" : "false"
         }">${text(item.label)}${
-          item.count !== undefined ? ` <span class="n">${item.count}</span>` : ""
+          item.count !== undefined
+            ? ` <span class="n">${item.count}</span>`
+            : ""
         }</a>`,
     )
-    .join("")}</div>`;
+    .join("")}</nav>`;
 }
 
 /** A search box. It is a GET form, so the page filters on the server. */

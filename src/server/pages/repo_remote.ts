@@ -37,13 +37,15 @@ export function renderRepoRemote(
       title: `${fullName} · Remote · co-maintainer`,
       username,
       active: "/",
-      body: dsPage(`${dsRepoHead({ fullName, tab: "remote" })}${dsCard({
-        title: "Remote reviews",
-        lead: "Reviews a developer runs before opening a pull request, from their machine or from CI, with co-maintainer review --remote and a token from Remote access. The last 30 days.",
-        actions: `<a class="btn sm" href="/settings/remote">Remote access</a>`,
-        body: rows,
-        flush: true,
-      })}`),
+      body: dsPage(
+        `${dsRepoHead({ fullName, tab: "remote" })}${dsCard({
+          title: "Remote reviews",
+          lead: "Reviews a developer runs before opening a pull request, from their machine or from CI, with co-maintainer review --remote and a token from Remote access. The last 30 days.",
+          actions: `<a class="btn sm" href="/settings/remote">Remote access</a>`,
+          body: rows,
+          flush: true,
+        })}`,
+      ),
     }),
   );
 }

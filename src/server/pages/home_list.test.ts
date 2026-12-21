@@ -93,7 +93,7 @@ function rowFor(html: string, name: string): string {
   return row;
 }
 
-test("each repository row has a status badge and an Open button", async () => {
+test("each repository row has a status badge and opens its repository", async () => {
   await withSeed(async (get) => {
     const html = await get("/");
     const cases: [string, string][] = [
@@ -110,8 +110,11 @@ test("each repository row has a status badge and an Open button", async () => {
       ) {
         throw new Error(`${name} has no ${label} badge`);
       }
-      if (!new RegExp(`href="/repos/${name}"[^>]*>Open`).test(row)) {
-        throw new Error(`${name} has no Open button`);
+      if (
+        !row.includes(`data-href="/repos/${name}"`) ||
+        !new RegExp(`<a href="/repos/${name}">${name}</a>`).test(row)
+      ) {
+        throw new Error(`${name} does not open its repository`);
       }
     }
   });
@@ -150,7 +153,7 @@ test("the list has a search field and All / Reviewing / Paused tabs", async () =
         throw new Error(`no ${label} tab linking to ${href}`);
       }
     }
-    if (!/<a class="on"[^>]*aria-current="page"[^>]*href="\/"/.test(html)) {
+    if (!/<a href="\/" aria-pressed="true">All/.test(html)) {
       throw new Error("All is not the current tab by default");
     }
   });
@@ -204,7 +207,7 @@ test("Add repository carries the plus mark", async () => {
   await withSeed(async (get) => {
     const html = await get("/");
     if (
-      !/<a class="btn primary" href="\/repos\/new"><svg[^>]*><use href="#i-plus"><\/use><\/svg>Add repository<\/a>/.test(
+      !/<a class="btn pri" href="\/repos\/new"><svg[^>]*><use href="#i-plus"><\/use><\/svg>Add repository<\/a>/.test(
         html,
       )
     ) {

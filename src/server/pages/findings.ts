@@ -407,11 +407,13 @@ export function renderFindings(
       title: repo ? `Findings · ${repo}` : "Findings · co-maintainer",
       username,
       active: repo ? "/" : "/findings",
-      body: `${dsPage(`${head}${filters}${dsCard({
-        body: table,
-        flush: data.items.length > 0,
-        foot: pager,
-      })}${data.items.length ? shortcutsBar() : ""}`)}
+      body: `${dsPage(
+        `${head}${filters}${dsCard({
+          body: table,
+          flush: data.items.length > 0,
+          foot: pager,
+        })}${data.items.length ? shortcutsBar() : ""}`,
+      )}
 <script>
 document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
   select.addEventListener("change", function() { select.form.submit(); });
@@ -430,7 +432,7 @@ document.querySelectorAll("[data-finding-action]").forEach(function(button) {
     try {
       var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
         method: "POST",
-        headers: { "content-type": "application/json", "x-requested-with": "fetch" },
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
         body: JSON.stringify({ action: action, reason: reason })
       });
       if (!response.ok) {

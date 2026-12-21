@@ -105,8 +105,8 @@ export function renderRepoPulls(
           icon: "circle-alert",
         })
       : dsEmpty({
-          title: "Configure the GitHub App to list open pull requests",
-          lead: "Connect it in Settings. Without it, start a review by number below.",
+          title: "Connect the GitHub App",
+          leadHtml: `Open pull requests are listed once the GitHub App is connected in <a href="/settings/github">Settings</a>. Until then, start a review by number below.`,
           icon: "github",
           actions: `<a class="btn sm" href="/settings/github">GitHub settings</a>`,
         });
