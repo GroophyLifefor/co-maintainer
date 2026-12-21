@@ -1377,13 +1377,19 @@ async function main(): Promise<void> {
 
   await scenario("dashboard: the Pushes tab and the card", async () => {
     const pushes = await page(`/repos/${REPO}/pushes`);
-    check(pushes.includes("<h1>Pushes</h1>"), "no Pushes page");
+    check(
+      pushes.includes("Commit watch reviews of pushes to the default branch"),
+      "no Pushes page",
+    );
     // The App's events are cached for a minute, so either answer is right.
     check(
       /This repository is via (the GitHub App|CI)/.test(pushes),
       "the page does not say how the repo is watched",
     );
-    check(/<td>App(?: and CI)?<\/td>/.test(pushes), "no App row");
+    check(
+      /<td[^>]*data-label="Via"[^>]*>App(?: and CI)?<\/td>/.test(pushes),
+      "no App row",
+    );
     const overview = await page(`/repos/${REPO}`);
     check(
       overview.includes("Watching via"),
