@@ -111,8 +111,8 @@ jobs:
         run: npm run ds:selftest:docs
 
   # The documentation pages against the design system, as committed in docs/: the docs rules (scripts/ds/check-docs.mjs)
-  # and every audit of the site job, on the pages built from docs/md/. Each audit prints "27 pages checked". A red audit,
-  # or one that looked at no page, fails the job. Its own job: 27 pages in Chrome take longer than the site's.
+  # and every audit of the site job, on the pages built from docs/md/. Each audit prints "28 pages checked". A red audit,
+  # or one that looked at no page, fails the job. Its own job: 28 pages in Chrome take longer than the site's.
   docs-design:
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -54,3 +54,7 @@
 - [Cost](https://co-maintainer.com/docs/cost.md)
 - [Load test](https://co-maintainer.com/docs/load-test.md)
 - [Troubleshooting](https://co-maintainer.com/docs/troubleshooting.md)
+
+## Enterprise
+
+- [License and modules](https://co-maintainer.com/docs/enterprise.md)
