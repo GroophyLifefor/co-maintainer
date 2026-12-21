@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.57] - 2026-12-21
+
+### Added
+
+- **An Enterprise docs page.** The docs now have an Enterprise page that covers the license, the license states, the modules, the changed Enterprise files, the audit log and PostgreSQL, and every docs page links to it from the navbar.
+
 ## [0.7.56] - 2026-12-19
 
 ### Changed

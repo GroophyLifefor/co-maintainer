@@ -144,6 +144,33 @@ async function deadLinks(
   return missing;
 }
 
+test("every page links Enterprise Docs, and only the Enterprise page is the Enterprise edition", async () => {
+  const outDir = await buildInto();
+  try {
+    for (const page of await htmlFiles(join(outDir, "docs"))) {
+      const html = await readTextFile(page);
+      if (html.includes('http-equiv="refresh"')) continue;
+      const name = basename(page);
+      if (!html.includes('<a href="enterprise.html"')) {
+        throw new Error(`${name} has no Enterprise Docs link in the navbar`);
+      }
+      const enterprise = name === "enterprise.html";
+      if (html.includes('data-edition="enterprise"') !== enterprise) {
+        throw new Error(`${name} has the wrong edition`);
+      }
+      const current =
+        /<a href="(\S+?)" aria-current="page">(Docs|Enterprise Docs)</.exec(
+          html,
+        );
+      if (current?.[2] !== (enterprise ? "Enterprise Docs" : "Docs")) {
+        throw new Error(`${name} marks the wrong navbar link as open`);
+      }
+    }
+  } finally {
+    await remove(outDir, { recursive: true });
+  }
+});
+
 test("every page is written under docs/ with a description and canonical", async () => {
   const outDir = await buildInto();
   try {
@@ -153,8 +180,8 @@ test("every page is written under docs/ with a description and canonical", async
       const html = await readTextFile(page);
       if (!html.includes('http-equiv="refresh"')) pages.push({ page, html });
     }
-    if (pages.length !== 27) {
-      throw new Error(`expected 27 doc pages, found ${pages.length}`);
+    if (pages.length !== 28) {
+      throw new Error(`expected 28 doc pages, found ${pages.length}`);
     }
     for (const { page, html } of pages) {
       if (!html.includes('name="description"')) {
@@ -758,6 +785,7 @@ test("llms.txt lists every page and llms-full.txt inlines them", async () => {
       "cost",
       "load-test",
       "troubleshooting",
+      "enterprise",
     ];
     for (const slug of slugs) {
       if (!llms.includes(`(${SITE_ORIGIN}/docs/${slug}.md)`)) {
