@@ -39,7 +39,7 @@ and an empty folder must all turn them red.
   `node scripts/ds/check-docs.mjs --root=<folder of docs pages>` runs it, `--list` prints the rules, and every problem line starts
   with its rule, `[nav-height] docs/enterprise.html: ...`. A page that only redirects (`<meta http-equiv="refresh">`) is not a page and is not checked.
 - `run_docs.mjs` (`npm run ds:docs`, the `docs-design` job in CI): `check-docs.mjs` and every audit of `run_all.mjs` on the built docs, with
-  `--root=docs --only=docs/`: the pages under `docs/docs/` and the style sheets and scripts they load. Every audit prints 27 pages
+  `--root=docs --only=docs/`: the pages under `docs/docs/` and the style sheets and scripts they load. Every audit prints 28 pages
   (check-tokens reads `site/tokens.css`, one file). With `--only`, an audit leaves the old pages and styles beside the docs alone.
 - `selftest-docs.mjs` (`npm run ds:selftest:docs`, a CI step in the `design` job): the two mock pages in
   `fixtures/docs/` must be green, each of the 35 broken pages built from them must be red on the rule it breaks, an

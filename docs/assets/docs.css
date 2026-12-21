@@ -146,7 +146,12 @@ body.dc-app .dc-side{overflow-x:hidden}
    page): 4px corners (--r-xs), no shadows, a 20% line on floating layers, the Layout page's navbar (56px, a 1px line
    below, 24px page edge), the width is the same as the other docs page (max-width of .w) and the product page title (26/32, description 13/20 4px below). */
 [data-edition="enterprise"] header.nav{border-bottom-color:var(--line)}
-[data-edition="enterprise"] .nav .w{height:55px;padding-inline:var(--sp-6)}
+/* the Enterprise navbar keeps its page edge (24px, 16px below 544px) on the bar itself, where the design system measures
+   it, and its inner box keeps the same edge as padding, where the docs rules measure it. The box reaches over the bar's
+   padding, so the brand sits over the content's edge on every width. */
+html[data-edition="enterprise"]{--edge:var(--sp-6)}
+[data-edition="enterprise"] header.nav{padding-inline:var(--edge)}
+html[data-edition="enterprise"] body.dc-app .nav .w{height:55px;padding-inline:var(--edge);width:min(1200px,100% + 2 * var(--edge));margin-inline:max(calc(-1 * var(--edge)),calc((100% - 1200px) / 2))}
 [data-edition="enterprise"] main.w{padding-inline:var(--sp-6)}
 [data-edition="enterprise"] .menu a,[data-edition="enterprise"] .menu-btn,[data-edition="enterprise"] .dc-side-btn,
 [data-edition="enterprise"] .dc-grp a,[data-edition="enterprise"] .dc-code,[data-edition="enterprise"] .dc-code .copy,
@@ -157,7 +162,7 @@ body.dc-app .dc-side{overflow-x:hidden}
 [data-edition="enterprise"] .pg-top{gap:var(--sp-1)}
 [data-edition="enterprise"] .pg-h1{font:600 var(--fs-page)/var(--lh-page) var(--font-text);letter-spacing:0}
 [data-edition="enterprise"] .pg-lede{margin:0;font:400 var(--fs-small)/var(--lh-small) var(--font-text)}
-@media (max-width:543px){[data-edition="enterprise"] .nav .w,[data-edition="enterprise"] main.w{padding-inline:var(--sp-4)}}
+@media (max-width:543px){html[data-edition="enterprise"]{--edge:var(--sp-4)}[data-edition="enterprise"] main.w{padding-inline:var(--sp-4)}}
 /* Murat, 18 Dec: both docs pages always use the Enterprise frame: a 56px navbar and the 24px page edge (16px below
    544px), so moving between Docs and Enterprise Docs does not shift the page. */
 body.dc-app .nav .w{height:55px;padding-inline:var(--sp-6)}

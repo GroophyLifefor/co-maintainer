@@ -123,12 +123,25 @@ const NAV: NavSection[] = [
   },
 ];
 
-const ALL_PAGES: NavItem[] = NAV.flatMap((s) => s.items);
+/** The Enterprise Docs: their own page set, reached from the navbar. The left
+ * menu of an Enterprise page lists this group first, then the groups above. */
+const ENTERPRISE_NAV: NavSection = {
+  title: "Enterprise",
+  items: [{ slug: "enterprise", label: "License and modules" }],
+};
+
+const FOSS_PAGES: NavItem[] = NAV.flatMap((s) => s.items);
+const ALL_PAGES: NavItem[] = [...FOSS_PAGES, ...ENTERPRISE_NAV.items];
+
+/** True for a page of the Enterprise Docs. */
+function isEnterprise(slug: string): boolean {
+  return ENTERPRISE_NAV.items.some((item) => item.slug === slug);
+}
 
 /** Which sidebar group and label a slug belongs to, for the search index. */
 const SECTION_OF = new Map<string, string>();
 const LABEL_OF = new Map<string, string>();
-for (const section of NAV) {
+for (const section of [...NAV, ENTERPRISE_NAV]) {
   for (const item of section.items) {
     SECTION_OF.set(item.slug, section.title);
     LABEL_OF.set(item.slug, item.label);
@@ -214,7 +227,7 @@ export function llmsTxt(facts?: string[]): string {
     "",
     ...(facts ?? []),
   ];
-  for (const section of NAV) {
+  for (const section of [...NAV, ENTERPRISE_NAV]) {
     lines.push(`## ${section.title}`, "");
     for (const { slug, label } of section.items) {
       lines.push(`- [${label}](${SITE_ORIGIN}/docs/${slug}.md)`);
@@ -277,7 +290,7 @@ export function applyPermissionBlocks(md: string): string {
 /** The old flat addresses, and where each one points now. `remake` was the
  * name this page had before it was renamed, and its address must keep resolving. */
 export const LEGACY_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
-  ...ALL_PAGES.map(({ slug }) => ({ from: slug, to: slug })),
+  ...FOSS_PAGES.map(({ slug }) => ({ from: slug, to: slug })),
   { from: "remake", to: "sync" },
 ];
 
@@ -691,15 +704,19 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
   <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
 </svg>`;
 
-/** The navbar: the brand, Docs, and the Ctrl K search. The Enterprise Docs link
- * comes with the Enterprise Docs page, not before it. */
-function navBar(): string {
+/** The navbar: the brand, Docs, Enterprise Docs and the Ctrl K search. The link
+ * of the edition the open page belongs to is marked. */
+function navBar(activeSlug: string): string {
+  const enterprise = isEnterprise(activeSlug);
+  const docs = enterprise ? "" : ' aria-current="page"';
+  const ee = enterprise ? ' aria-current="page"' : "";
   return `<header class="nav" id="nav">
 <div class="w">
   <a class="brand" href="${HOME_HREF}"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
-    <a href="getting-started.html" aria-current="page">Docs</a>
+    <a href="getting-started.html"${docs}>Docs</a>
+    <a href="enterprise.html"${ee}>Enterprise Docs</a>
   </nav>
   <div class="right">
     <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
@@ -710,17 +727,20 @@ function navBar(): string {
 
 /** The left menu: every docs page in its group, the open page marked. */
 function sidebarHtml(activeSlug: string): string {
-  const groups = NAV.map((section) => {
-    const items = section.items
-      .map(({ slug, label }) => {
-        const current = slug === activeSlug ? ' aria-current="page"' : "";
-        return `<li><a href="${slug}.html"${current}>${esc(label)}</a></li>`;
-      })
-      .join("\n        ");
-    return `<div class="dc-grp"><p class="dc-side-h">${esc(section.title)}</p><ul>
+  const sections = isEnterprise(activeSlug) ? [ENTERPRISE_NAV, ...NAV] : NAV;
+  const groups = sections
+    .map((section) => {
+      const items = section.items
+        .map(({ slug, label }) => {
+          const current = slug === activeSlug ? ' aria-current="page"' : "";
+          return `<li><a href="${slug}.html"${current}>${esc(label)}</a></li>`;
+        })
+        .join("\n        ");
+      return `<div class="dc-grp"><p class="dc-side-h">${esc(section.title)}</p><ul>
         ${items}
       </ul></div>`;
-  }).join("\n      ");
+    })
+    .join("\n      ");
   return `<nav class="dc-side" id="dc-side" aria-label="Documentation">
     <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
     <div class="dc-side-list" id="dc-side-list">
@@ -765,7 +785,7 @@ export function docPageShell(
     },
   }).replaceAll("<", "\\u003c");
   return `<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en"${isEnterprise(activeSlug) ? ' data-edition="enterprise"' : ""} data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -792,7 +812,7 @@ export function docPageShell(
 </head>
 <body class="dc-app">
 ${SPRITE}
-${navBar()}
+${navBar(activeSlug)}
 <main class="w pg-main">
 <div class="dc">
   ${sidebarHtml(activeSlug)}

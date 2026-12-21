@@ -6849,3 +6849,110 @@ platform.
 
 For the GitHub App, [Authentication](authentication.md) covers how server access
 differs from CLI access. For cost questions, see [Cost](cost.md).
+
+---
+
+Source: https://co-maintainer.com/docs/enterprise.md
+
+# Enterprise
+
+What the Enterprise edition adds to a self-hosted server today: the license, its states, the modules it opens, the record of changed Enterprise files, the audit log and the PostgreSQL store. Enterprise is in development.
+
+## Load a license
+
+A license is one file. It is checked against the public keys this build trusts, and kept in the server's own database, together with an install id. This build lists no public key yet, so every license file is refused as signed with an unknown key and the server runs as FOSS. One file is active at a time. A new valid file replaces it, and the file it replaced goes to a history. A file that does not verify is refused and the one in use stays.
+
+```sh
+co-maintainer set --license=customer.license
+```
+
+Run it on the server, and use it alone. In the dashboard, Settings has a License page with a form that loads the file. The command prints whether the license was loaded or replaced, its state and the modules it opens.
+
+The license is checked once a day. Reviews never wait on it, and a clock set back does not give the time back: license time keeps its latest value.
+
+The install id is made once and stays with the data, so moving the data moves the id. The License page shows it.
+
+A file holds the license's kind, which is enterprise, trial or staging, the customer, the install id, the seats, the modules, and when it starts and ends. It holds no price and no payment plan. The signature is Ed25519, and a file made for a newer version than yours is refused with a message to upgrade.
+
+## License states
+
+Reviews run in every state. A state only says which Enterprise modules are open.
+
+| State | When | Modules |
+|---|---|---|
+| FOSS | No license file. | Closed |
+| Not usable | The file is not a license file, is for a newer version, is signed with a key this version does not know, has a signature that does not match, or is incomplete. | Closed |
+| Not started | The file is valid and its start is still ahead. | Closed |
+| Active | Between its start and its end. | Open as listed |
+| Ended recently | Up to 2 days past the end. | Open |
+| Ended | 3 to 6 days past the end. | Open |
+| Needs attention | 7 to 29 days past the end. | Open |
+| Back on FOSS | 30 days or more past the end. Only a new license file undoes it. | Closed |
+
+A trial has no days past the end: when it ends the server is on FOSS. A staging license makes reviews and shows them in the dashboard, but nothing is written to GitHub, in every state. A license for another installation still opens its modules and shows a note, so a rebuilt server is not locked out while it asks for a new file. If a file that read well can no longer be read, the last state that read well is shown with a note.
+
+A banner on every page of the dashboard asks for a look in these cases:
+
+- The file cannot be used.
+- An Enterprise or trial license ends in 30 days or less. The banner turns amber at 7 days.
+- A staging license is loaded.
+- The license ended 3 days ago or more.
+
+A server with no license shows no banner.
+
+## A license that gives less
+
+A file that gives less than the one in use is listed first and loads only after a second, deliberate step. These are the cases:
+
+- Fewer modules.
+- Fewer seats.
+- An earlier end.
+- Another installation than this one.
+- A staging file over a real one.
+
+On the License page, the list shows what the file would change and has a Load it anyway button. On the command line, the list is printed and nothing changes until you add `--confirm-license-change`.
+
+```sh
+co-maintainer set --license=customer.license --confirm-license-change
+```
+
+Each load is written to the audit log as Loaded a license or Replaced the license, with what it took away.
+
+## Enterprise modules
+
+A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
+
+The audit log is the one module the server checks by name today. It is called `audit`.
+
+## Changed Enterprise files
+
+Each release carries a list of the SHA-256 of every file under `ee/`, in a file called `ee.manifest`. The list is signed with its own key, made in the build, not the license key. With a license loaded, the server compares the files on disk with the list. The License page and the audit log then name the files that changed, are missing or were added. Test files and the simulate helpers are not compared.
+
+The note says that the license does not allow changing these files, and that reviews are not affected. It is a record, never a stop.
+
+Nothing is shown with no license, with a license file that cannot be read, when the code runs from source without the list, or when the list does not verify. The audit log gets one entry for each set of differences, not one for every check.
+
+## Audit log
+
+Settings, Audit log shows who did what on this server, and when. Secrets are never shown. It is an Enterprise module, so it opens only while the license lists `audit`.
+
+Each row has four columns:
+
+- When: the time of the change.
+- Who: the person, or the command line or the system for changes made there.
+- What: the summary, the target when there is one, and the kind.
+- Changes: each setting that changed, from its old value to its new one.
+
+The kinds are Settings, Repository settings, Remote tokens, Repositories, Sign-ins, Reviews started, Dismissed failures, Updates and License.
+
+Two filters narrow the list: one by kind and one by person. They apply as soon as you change them and live in the page address, so a filtered list can be shared. Show all clears them. The list shows 50 rows a page, with Previous and Next and the range, for example 1-50 of 120. A list with nothing in it says Nothing yet, or Nothing fits this filter when a filter is on.
+
+While the module is closed, because there is no license or it ended, the page says so. Changes are still recorded and show again when a license that includes the audit log is loaded. Reviews are not affected.
+
+## PostgreSQL
+
+The Enterprise code includes a PostgreSQL store for the license data. It makes two tables if they are missing, `license_kv` and `license_log`. It loads them into memory when it opens, answers every read from there and sends each write to the database in order.
+
+The `pg` driver is an optional peer. The free npm package never installs it and the Enterprise container image does. It is loaded only when needed, so a machine without it opens the free product normally. Where PostgreSQL is used without it, the message says to run `npm install pg` next to co-maintainer, or to use the Enterprise container image, which includes it.
+
+An installation that drops back to FOSS can copy the license data from PostgreSQL into the same two tables of `app.db`, row for row. Run it with the server stopped. It is one transaction, and a database that already holds license data is refused, so nothing is overwritten and a failed run changes nothing.
