@@ -43,7 +43,7 @@ export function dsHead(opts: {
 }): string {
   const lead =
     opts.leadHtml !== undefined
-      ? `<p>${opts.leadHtml}</p>`
+      ? opts.leadHtml
       : opts.lead
         ? text(opts.lead)
         : "";
