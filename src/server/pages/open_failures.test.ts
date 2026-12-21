@@ -71,7 +71,7 @@ test("the badge, the home list, the overview and the failed list agree", async (
     const href = openFailuresHref(REPO).replaceAll("&", "&amp;");
     const row = home.match(
       new RegExp(
-        `<a class="sub fail-link" href="${href.replace(/[?]/g, "\\?")}">(\\d+) open failures?</a>`,
+        `<a class="nowrap danger-text" href="${href.replace(/[?]/g, "\\?")}">(\\d+) open failures?</a>`,
       ),
     );
     assert.ok(row, "the home list does not link its open failures");
@@ -79,7 +79,9 @@ test("the badge, the home list, the overview and the failed list agree", async (
 
     const overview = (await get(`/repos/${REPO}`)).html;
     assert.ok(
-      overview.includes(`<a href="${href}">3 open failures</a>`),
+      overview.includes(
+        `<a class="danger-text" href="${href}">3 open failures</a>`,
+      ),
       "the overview count or link differs",
     );
     const repoList = await get(openFailuresHref(REPO));

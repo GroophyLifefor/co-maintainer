@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **An Enterprise docs page.** The docs now have an Enterprise page that covers the license, the license states, the modules, the changed Enterprise files, the audit log and PostgreSQL, and every docs page links to it from the navbar.
 
+### Changed
+
+- **Repositories, adding a repository and the repository pages use the new design.** The repository list (search, Reviewing and Paused filters, status, knowledge, reviews and cost), the add repository plan, the seven tabs of a repository (Overview, Pull requests, Findings, Knowledge, Remote reviews, Pushes, Settings) and every field of the repository settings now use the same cards, tables, tabs and fields as the site. Everything that could be done before can still be done: the same buttons, filters, saves and addresses.
+
 ## [0.7.56] - 2026-12-19
 
 ### Changed

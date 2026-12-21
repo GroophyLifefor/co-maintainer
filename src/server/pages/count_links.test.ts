@@ -110,13 +110,13 @@ test("the overview's open failures and severity badges open their lists", async 
     const { html } = await get(`/repos/${REPO}`);
     assert.match(
       html,
-      /<a href="\/activity\?repo=acme%2Fwidgets&amp;status=failed&amp;from=\d{4}-\d{2}-\d{2}">1 open failure<\/a>/,
+      /<a class="danger-text" href="\/activity\?repo=acme%2Fwidgets&amp;status=failed&amp;from=\d{4}-\d{2}-\d{2}">1 open failure<\/a>/,
       "the failed part does not open the failed list",
     );
     assert.match(
       html,
       new RegExp(
-        `<a href="/repos/${REPO}/pulls/136#round-4" class="badge-link"><span class="badge b-am">1 medium</span></a>`,
+        `<a href="/repos/${REPO}/pulls/136#round-4" class="sev p2">1 medium</a>`,
       ),
     );
   });

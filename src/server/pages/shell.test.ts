@@ -79,7 +79,7 @@ const REPO_TAB_LABELS = [
   "Pull requests",
   "Knowledge",
   "Remote reviews",
-  "Repository settings",
+  "Settings",
 ];
 
 const NAV_GROUPS = ["Reviews", "Setup", "Settings"];
@@ -375,7 +375,7 @@ test("repo pages use tabs and do not add a second sidebar", async () => {
         );
       }
       const activeTabs = anchors(html).filter(
-        (anchor) => anchor.href === href && anchor.classes.includes("on"),
+        (anchor) => anchor.href === href && anchor.current,
       );
       if (activeTabs.length !== 1) {
         throw new Error(`${path} does not mark the "${tab}" tab active`);

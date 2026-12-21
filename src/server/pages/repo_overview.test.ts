@@ -106,26 +106,23 @@ async function overview(
 }
 
 function statCard(html: string, label: string): string {
-  const at = html.indexOf(`<div class="top">${label}`);
+  const at = html.indexOf(`${label}</span><span class="v">`);
   if (at < 0) throw new Error(`no stat card "${label}"`);
-  return html.slice(
-    at,
-    html.indexOf('<div class="stat">', at + 1) >>> 0 || undefined,
-  );
+  const next = html.indexOf('class="stat"', at);
+  return html.slice(at, next < 0 ? undefined : next);
 }
 
 test("the overview shows four stat cards from real 30 day figures", async () => {
   const html = await overview();
-  if ((html.match(/<div class="stat">/g) ?? []).length !== 4) {
+  if ((html.match(/class="stat"/g) ?? []).length !== 4) {
     throw new Error("want four stat cards");
   }
   // One definition of a review on every page: the card counts pull
   // requests and says how many reviews they took.
   const reviewed = statCard(html, "Pull requests (30d)");
   if (
-    !/<div class="v"><a href="\/activity\?repo=acme%2Fwidgets">1<\/a><\/div>/.test(
-      reviewed,
-    )
+    !html.includes('<a href="/activity?repo=acme%2Fwidgets" class="stat">') ||
+    !reviewed.includes('<span class="v">1</span>')
   )
     throw new Error(
       `reviewed is not 1 linked to Activity: ${reviewed.slice(0, 300)}`,
@@ -136,7 +133,7 @@ test("the overview shows four stat cards from real 30 day figures", async () => 
   // that list filtered to it.
   const findings = statCard(html, "Findings (30d)");
   if (
-    !/<div class="v"><a href="\/repos\/acme\/widgets\/findings\?state=all&amp;days=30">2<\/a><\/div>/.test(
+    !/<span class="v"><a href="\/repos\/acme\/widgets\/findings\?state=all&amp;days=30">2<\/a><\/span>/.test(
       findings,
     ) ||
     !findings.replace(/<[^>]+>/g, "").includes("1 high · 1 low") ||
@@ -147,7 +144,7 @@ test("the overview shows four stat cards from real 30 day figures", async () => 
     throw new Error(`findings card wrong: ${findings.slice(0, 300)}`);
   }
   statCard(html, "Cost (30d)");
-  if (!/<div class="v">7 s<\/div>/.test(statCard(html, "Avg. review"))) {
+  if (!/<span class="v">7 s<\/span>/.test(statCard(html, "Avg. review"))) {
     throw new Error("average review time is not 7 s");
   }
 });
@@ -155,21 +152,21 @@ test("the overview shows four stat cards from real 30 day figures", async () => 
 test("the header has a chevron breadcrumb, Sync and GitHub buttons", async () => {
   const html = await overview();
   if (
-    !/<div class="crumb"><a href="\/">Repositories<\/a><svg[^>]*><use href="#i-chevron-right">/.test(
+    !/<nav class="crumbs"[^>]*><a href="\/">Repositories<\/a><span class="slash"/.test(
       html,
     )
   ) {
     throw new Error("no chevron breadcrumb back to Repositories");
   }
   if (
-    !/<button type="button" class="btn out" id="remake">[\s\S]*?Sync<\/button>/.test(
+    !/<button type="button" class="btn" id="remake">[\s\S]*?Sync<\/button>/.test(
       html,
     )
   ) {
     throw new Error("no Sync button");
   }
   if (
-    !/<a class="btn out" href="https:\/\/github.com\/acme\/widgets"[^>]*>[\s\S]*?GitHub<\/a>/.test(
+    !/<a class="btn" href="https:\/\/github.com\/acme\/widgets"[^>]*>[\s\S]*?GitHub<\/a>/.test(
       html,
     )
   ) {
@@ -182,7 +179,7 @@ test("the header has a chevron breadcrumb, Sync and GitHub buttons", async () =>
 
 test("the tabs come after the page header, as in the mock", async () => {
   const html = await overview();
-  if (html.indexOf("<h1>") > html.indexOf('<nav class="tabs">')) {
+  if (html.indexOf("<h1>") > html.indexOf('<nav class="tabs"')) {
     throw new Error("the tabs render above the title");
   }
 });
@@ -192,7 +189,7 @@ test("recent pull requests show the highest severity", async () => {
   if (!/href="\/repos\/acme\/widgets\/pulls\/7"[^>]*>#7</.test(html)) {
     throw new Error("no link to #7");
   }
-  if (!/<span class="badge b-red">1 high<\/span>/.test(html)) {
+  if (!/<a href="[^"]*" class="sev p1">1 high<\/a>/.test(html)) {
     throw new Error("#7 lacks its high severity badge");
   }
 });

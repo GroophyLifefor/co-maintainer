@@ -68,7 +68,14 @@ async function worker(list, out) {
   // its own Chrome on a free port with its own folder, so several audits can run at once
   const { base, send, close, onMessage } = await launch({ tag: "dead" });
   let loaded = null;
+  let answered = false;
   onMessage((m) => {
+    // the dashboard asks with window.prompt and window.confirm: a question is a reaction, and it is
+    // cancelled, so a Remove or a Clear that asks never goes through (the next controls still need the page)
+    if (m.method === "Page.javascriptDialogOpening") {
+      answered = true;
+      send("Page.handleJavaScriptDialog", { accept: false });
+    }
     if (m.method === "Page.loadEventFired" && loaded) {
       loaded();
       loaded = null;
@@ -145,9 +152,11 @@ async function worker(list, out) {
       await ev(WATCH);
       const clicked = await ev(
         `(() => {
-const el = document.querySelectorAll(${JSON.stringify(SEL)})[${it.i}]
-const text = el && (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40)
-if (text !== ${JSON.stringify(it.text)}) return false
+const all = [...document.querySelectorAll(${JSON.stringify(SEL)})]
+const label = (n) => (n.getAttribute('aria-label') || n.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 40)
+// a save earlier in this run can add or remove controls: when the index no longer fits, find it by its text
+const el = label(all[${it.i}] || document.body) === ${JSON.stringify(it.text)} ? all[${it.i}] : all.find((n) => label(n) === ${JSON.stringify(it.text)} && n.checkVisibility())
+if (!el) return false
 el.click()
 return true
 })()`,
@@ -158,6 +167,7 @@ return true
       }
       tested += 1;
       await sleep(400);
+
       let changes;
       try {
         changes = await ev(`${DIFF}(${JSON.stringify(noise)})`);
@@ -165,6 +175,8 @@ return true
         changes = ["navigated"];
       }
       if (changes === undefined) changes = ["navigated"];
+      if (answered) changes = ["native dialog"];
+      answered = false;
       if ((await tabs()) > before) changes = ["new tab"];
       if (!changes.length) out.push(`${p}: "${it.text}"`);
       // close tabs a click opened

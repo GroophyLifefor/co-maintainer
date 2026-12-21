@@ -1,5 +1,6 @@
 import { html, layout, skSlot, text } from "./layout.ts";
-import { repoHeader, SAVE_STATE } from "./ui.ts";
+import { SAVE_STATE, icon } from "./ui.ts";
+import { dsBadge, dsPage, dsRepoHead } from "./ds.ts";
 import type { RepoRow } from "../../store/rows.ts";
 import {
   readConfig,
@@ -116,19 +117,95 @@ function concurrencyButtons(selected: number): string {
   const buttons: string[] = [];
   for (let value = 1; value <= 16; value++) {
     buttons.push(
-      `<button type="button" class="${value === selected ? "on" : ""}" data-v="${value}">${value}</button>`,
+      `<button type="button" aria-pressed="${value === selected}" data-v="${value}">${value}</button>`,
     );
   }
   return buttons.join("");
 }
 
 function speedBadge(kind: string, overridden: boolean): string {
-  return `<span class="badge ${overridden ? "b-am" : "b-ne"}" id="${kind}-speed-badge">${overridden ? "Overridden" : "Default"}</span>`;
+  return `<span class="badge${overridden ? " warn" : ""}" id="${kind}-speed-badge">${overridden ? "Overridden" : "Default"}</span>`;
 }
 
 function warningBox(kind: string, message: string): string {
-  return `<div class="alert b-am" data-warn="${kind}"><div class="txt">${text(message)}</div></div>`;
+  return `<p class="hint warn" data-warn="${kind}">${text(message)}</p>`;
 }
+
+/** The CLI flag that sets the same thing, folded away so a long one never
+ * pushes a narrow screen. `code` is pre-escaped. */
+function cliFold(code: string): string {
+  return `<details class="plain"><summary>${icon("chevron-right")}CLI equivalent</summary><code>${code}</code></details>`;
+}
+
+/** A labelled control with an optional hint and the CLI flag that sets the
+ * same thing. `control` is pre-escaped. */
+function fld(opts: {
+  id: string;
+  label: string;
+  control: string;
+  hint?: string;
+  cli?: string;
+  wide?: boolean;
+}): string {
+  return `<div class="field${opts.wide ? " wide" : ""}"><label for="${opts.id}">${opts.label}</label>${opts.control}${
+    opts.hint ? `<p class="hint">${opts.hint}</p>` : ""
+  }${opts.cli ? cliFold(opts.cli) : ""}</div>`;
+}
+
+/** A switch with its label and an optional line under it. */
+function toggle(opts: {
+  id: string;
+  label: string;
+  checked: boolean;
+  desc?: string;
+  cli?: string;
+}): string {
+  return `<div class="toggle-row wide"><input type="checkbox" role="switch" class="switch" id="${opts.id}"${
+    opts.checked ? " checked" : ""
+  }><div class="txt"><label for="${opts.id}">${opts.label}</label>${
+    opts.desc ? `<span>${opts.desc}</span>` : ""
+  }${opts.cli ? cliFold(opts.cli) : ""}</div></div>`;
+}
+
+/** A segmented choice made of buttons, the pressed one carries
+ * `aria-pressed`. */
+function seg(opts: {
+  id?: string;
+  attrs?: string;
+  label: string;
+  items: { value: string; label: string; on: boolean }[];
+}): string {
+  return `<div class="seg" role="group" aria-label="${text(opts.label)}"${opts.id ? ` id="${opts.id}"` : ""}${
+    opts.attrs ? ` ${opts.attrs}` : ""
+  }>${opts.items
+    .map(
+      (item) =>
+        `<button type="button" data-v="${item.value}" aria-pressed="${item.on}">${text(item.label)}</button>`,
+    )
+    .join("")}</div>`;
+}
+
+/** One settings card: a title, a lead, an optional badge, the fields and a
+ * Save button in the foot. */
+function settingsCard(opts: {
+  id?: string;
+  title: string;
+  lead?: string;
+  badge?: string;
+  body: string;
+  save?: string;
+}): string {
+  return `<section class="card" data-async${opts.id ? ` id="${opts.id}"` : ""}>${skSlot()}<div class="card-head"><div><h2>${text(
+    opts.title,
+  )}</h2>${opts.lead ? `<p>${opts.lead}</p>` : ""}</div>${
+    opts.badge ? `<div class="actions">${opts.badge}</div>` : ""
+  }</div><div class="card-body">${opts.body}</div>${
+    opts.save ? `<div class="card-foot">${opts.save}</div>` : ""
+  }</section>`;
+}
+
+const saveButton = (id: string, label = "Save"): string =>
+  `<button type="button" class="btn pri" id="${id}">${label}</button>`;
 
 export function renderRepoSettings(
   username: string,
@@ -179,7 +256,7 @@ export function renderRepoSettings(
       choice.value === "on-request-only"
         ? `Label <code>co-maintainer:review</code> or comment <code>/co-maintainer review</code>`
         : text(choice.sub);
-    return `<label${checked ? ' class="on"' : ""}><input type="radio" name="policy-choice" value="${choice.value}"${checked ? " checked" : ""}><div><span>${text(choice.label)}</span><span class="sub">${sub}</span></div></label>`;
+    return `<label class="choice"><input type="radio" name="policy-choice" value="${choice.value}"${checked ? " checked" : ""}><b>${text(choice.label)}</b><span>${sub}</span></label>`;
   }).join("");
   const skip =
     repo.skip_drafts && repo.skip_bots
@@ -267,171 +344,204 @@ export function renderRepoSettings(
       username,
       active: "/",
       // punctuation: code, a script the page runs in the browser
-      body: `<div class="wrap">
-  ${repoHeader({
-    fullName: name,
-    tab: "settings",
-    title: "Settings",
-    tabLabel: "Repository settings",
-    actions: SAVE_STATE,
-  })}
-  <div>
+      body: `${dsPage(`${dsRepoHead({ fullName: name, tab: "settings", actions: SAVE_STATE })}
     ${waitNotice}
-    <div class="card" data-async id="policy-card">
-      ${skSlot()}
-      <div class="hd"><h2>Who gets a review <span class="badge ${policyOverridden ? "b-am" : "b-ne"}">${policyOverridden ? "Overridden" : "Default"}</span></h2></div>
-      <div class="bd">
-        <div class="radio" id="policy-choices">${policyChoices}</div>
-        <div class="field wide" style="margin-top:16px">
-          <label for="policy-template">Policy</label>
-          <select id="policy-template">${policyOptions}</select>
-          <div class="hint" id="policy-desc"></div>
-        </div>
-        <div id="policy-body">
-          <div class="notice info"><div class="txt"><b>In short</b>
-            <ul id="policy-summary" aria-live="polite" style="margin:6px 0 0 18px;padding:0"></ul></div></div>
-          <p id="policy-problem" class="muted" role="alert" hidden></p>
-          <details id="policy-details" style="margin-top:14px">
-            <summary>Edit the rules</summary>
-            <p class="muted">The first rule that matches a pull request decides. If none matches, the last setting below decides.</p>
-            <div id="rules"></div>
-            <button class="btn sm" type="button" id="add-rule">Add rule</button>
-            <div class="field" style="margin-top:14px">
-              <label for="p-default">Any other pull request</label>
-              <select id="p-default">
-                <option value="review">Is reviewed automatically</option>
-                <option value="on-request">Waits for a maintainer request</option>
-                <option value="skip">Is not reviewed</option>
-              </select>
-            </div>
-            <div class="two">
-              <div class="field"><label for="p-label">Request label</label><input id="p-label"></div>
-              <div class="field"><label for="p-command">Request comment</label><input id="p-command"></div>
-              <div class="field"><label for="p-scope">A request covers</label>
-                <select id="p-scope">
+    <div class="cards">
+    ${settingsCard({
+      id: "policy-card",
+      title: "Who gets a review",
+      lead: "One choice decides which pull requests are reviewed without anyone asking.",
+      badge: dsBadge(
+        policyOverridden ? "warn" : "",
+        policyOverridden ? "Overridden" : "Default",
+      ),
+      body: `<div class="fields one">
+        <fieldset class="fieldset wide"><legend>Pull requests reviewed automatically</legend><div class="choices" id="policy-choices">${policyChoices}</div></fieldset>
+        ${fld({
+          id: "policy-template",
+          label: "Policy",
+          control: `<select class="inp" id="policy-template">${policyOptions}</select>`,
+          hint: `<span id="policy-desc"></span>`,
+        })}
+        <div id="policy-body" class="fields one">
+          <div class="preview wide" aria-live="polite"><span class="k">In short</span><ul id="policy-summary"></ul></div>
+          <p id="policy-problem" class="hint warn" role="alert" hidden></p>
+          <details class="plain" id="policy-details">
+            <summary>${icon("chevron-right")}Edit the rules</summary>
+            <p class="hint">The first rule that matches a pull request decides. If none matches, the last setting below decides.</p>
+            <div class="cards" id="rules"></div>
+            <div class="actions start add-rule"><button class="btn sm" type="button" id="add-rule">${icon("plus")}Add rule</button></div>
+            <div class="fields">
+              ${fld({
+                id: "p-default",
+                label: "Any other pull request",
+                control: `<select class="inp" id="p-default">
+                  <option value="review">Is reviewed automatically</option>
+                  <option value="on-request">Waits for a maintainer request</option>
+                  <option value="skip">Is not reviewed</option>
+                </select>`,
+              })}
+              ${fld({
+                id: "p-scope",
+                label: "A request covers",
+                control: `<select class="inp" id="p-scope">
                   <option value="head">Only the commit it was made on</option>
                   <option value="pull-request">Every later push to the pull request</option>
-                </select></div>
-              <div class="field"><label for="p-max">Reviews per pull request</label>
-                <input id="p-max" placeholder="No limit"></div>
+                </select>`,
+              })}
+              ${fld({ id: "p-label", label: "Request label", control: `<input class="inp mono" id="p-label" autocomplete="off" spellcheck="false">` })}
+              ${fld({ id: "p-command", label: "Request comment", control: `<input class="inp mono" id="p-command" autocomplete="off" spellcheck="false">` })}
+              ${fld({ id: "p-max", label: "Reviews per pull request", control: `<input class="inp" id="p-max" placeholder="No limit" autocomplete="off">` })}
+              <fieldset id="p-requesters" class="fieldset wide"><legend>Who can ask for a review</legend><div class="checks"></div></fieldset>
+              <fieldset id="p-skippers" class="fieldset wide"><legend>Who else can skip a failed review or turn reviews off (the owner always can)</legend><div class="checks"></div></fieldset>
             </div>
-            <fieldset id="p-requesters" class="ticks">
-              <legend>Who can ask for a review</legend>
-            </fieldset>
-            <fieldset id="p-skippers" class="ticks">
-              <legend>Who else can skip a failed review or turn reviews off (the owner always can)</legend>
-            </fieldset>
           </details>
         </div>
-      </div>
-      <div class="ft"><button class="primary" id="save-policy">Save</button></div>
-    </div>
-    <div class="card" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>How reviews run</h2></div>
-      <div class="bd">
+      </div>`,
+      save: saveButton("save-policy"),
+    })}
+    ${settingsCard({
+      title: "How reviews run",
+      lead: "What a review reads, when a finding blocks the merge, and how the result is posted.",
+      body: `<div class="fields one">
         ${
           source.legacy
-            ? `<div id="switches"><div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
-          <button class="tg${repo.auto_review === 1 ? " on" : ""}" id="auto"></button>
-          <div>Review pull requests as they are pushed</div>
-        </div>
-        <div class="field">
-          <label>Skip</label>
-          <select id="skip">
+            ? `<div id="switches" class="fields one">${toggle({
+                id: "auto",
+                label: "Review pull requests as they are pushed",
+                checked: repo.auto_review === 1,
+              })}
+        ${fld({
+          id: "skip",
+          label: "Skip",
+          control: `<select class="inp" id="skip">
             <option value="both"${skip === "both" ? " selected" : ""}>Drafts and bot pull requests</option>
             <option value="drafts"${skip === "drafts" ? " selected" : ""}>Drafts only</option>
             <option value="bots"${skip === "bots" ? " selected" : ""}>Bots only</option>
             <option value="none"${skip === "none" ? " selected" : ""}>Nothing</option>
-          </select>
-        </div></div>`
+          </select>`,
+        })}</div>`
             : ""
         }
-        <div class="field">
-          <label>Review</label>
-          <select id="scope">
+        ${fld({
+          id: "scope",
+          label: "Review",
+          control: `<select class="inp" id="scope">
             <option value="whole-pr"${repo.review_scope !== "incremental" ? " selected" : ""}>The whole pull request every time</option>
             <option value="incremental"${repo.review_scope === "incremental" ? " selected" : ""}>Only what changed since the last review</option>
-          </select>
-          <div class="hint">Reviewing only new changes costs less on long-running pull requests.</div>
-        </div>
-        <div class="field">
-          <label>A finding blocks the pull request when</label>
-          <div class="seg" id="blocking-seg">
-            <button type="button" data-v="model" class="${blocking === "model" ? "on" : ""}">The model says so</button>
-            <button type="button" data-v="severity" class="${blocking === "severity" ? "on" : ""}">Severity is Critical or High</button>
-          </div>
-          <div class="hint">Critical always blocks.</div>
-          <div class="cli"><code>--review-blocking=model|severity</code></div>
-        </div>
-        <div class="field">
-          <label for="review-event">How the review is posted</label>
-          <select id="review-event">
+          </select>`,
+          hint: "Reviewing only new changes costs less on long-running pull requests.",
+        })}
+        <div class="field"><span class="lbl" id="blocking-label">A finding blocks the pull request when</span>${seg(
+          {
+            id: "blocking-seg",
+            label: "A finding blocks the pull request when",
+            items: [
+              {
+                value: "model",
+                label: "The model says so",
+                on: blocking === "model",
+              },
+              {
+                value: "severity",
+                label: "Severity is Critical or High",
+                on: blocking === "severity",
+              },
+            ],
+          },
+        )}<p class="hint">Critical always blocks.</p>${cliFold("--review-blocking=model|severity")}</div>
+        ${fld({
+          id: "review-event",
+          label: "How the review is posted",
+          wide: true,
+          control: `<select class="inp" id="review-event">
             <option value=""${config.reviewEvent ? "" : " selected"}>Server default (${userConfig.reviewEvent === "comment" ? "comment only" : userConfig.reviewEvent === "auto-forks" ? "approve or request changes, forks included" : "approve or request changes, comment only on forks"})</option>
             <option value="auto"${config.reviewEvent === "auto" ? " selected" : ""}>Approve, or request changes when a finding blocks (comment only on pull requests from forks)</option>
             <option value="auto-forks"${config.reviewEvent === "auto-forks" ? " selected" : ""}>Approve, or request changes when a finding blocks, forks included</option>
             <option value="comment"${config.reviewEvent === "comment" ? " selected" : ""}>Comment only, people decide the merge</option>
-          </select>
-          <div class="hint">Comment only never approves and never blocks, so the bot does not count toward required approvals.</div>
-          <div class="cli"><code>set --repo=${text(name)} --review-event=auto|comment|auto-forks</code></div>
-        </div>
-        <div style="display:flex;align-items:center;gap:14px;margin-top:22px">
-          <button class="tg${repo.use_codegraph === 1 ? " on" : ""}" id="codegraph"></button>
-          <div>Let the review query the codebase's call graph (codegraph)</div>
-        </div>
-        <div class="hint">Slower and costs more tokens per review, try it before turning it on everywhere.</div>
-      </div>
-      <div class="ft"><button class="primary" id="save-auto">Save</button></div>
-    </div>
-    <div class="card" data-async id="commit-watch-settings">
-      ${skSlot()}
-      <div class="hd"><h2>Commit watch</h2></div>
-      <div class="bd">
-        <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
-          <button class="tg${repo.watch_open_issues === 0 ? "" : " on"}" id="watch-issues"></button>
-          <div>Open a GitHub issue for each P0 and P1 finding</div>
-        </div>
-        <div class="field">
-          <label>When pushes come in a row</label>
-          <div class="seg" id="watch-mode-seg">
-            <button type="button" data-v="queue" class="${repo.watch_push_mode === "cancel-and-merge" ? "" : "on"}">Review each push in turn</button>
-            <button type="button" data-v="cancel-and-merge" class="${repo.watch_push_mode === "cancel-and-merge" ? "on" : ""}">Cancel and merge into the newest</button>
-          </div>
-          <div class="hint">Cancel and merge stops a waiting or running review and reviews the pushes together.</div>
-        </div>
-      </div>
-      <div class="ft"><button class="primary" id="save-watch">Save</button></div>
-    </div>
-    <div class="card" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>Custom review instructions</h2></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 18px">Added to the reviewer's built-in instructions for every review of this repository, as a separate section. Leave blank for none.</p>
-        <div class="field wide"><label for="system-prompt">Instructions</label>
-          <textarea id="system-prompt" rows="8" placeholder="For example: prefer the project's own helpers over new dependencies.">${text(config.reviewSystemPrompt ?? "")}</textarea></div>
-        <div class="field"><label for="system-prompt-max">Maximum characters</label>
-          <input id="system-prompt-max" placeholder="${DEFAULT_REVIEW_SYSTEM_PROMPT_MAX_CHARS}" value="${text(config.reviewSystemPromptMaxChars ?? "")}">
-          <div class="hint">Blank uses ${DEFAULT_REVIEW_SYSTEM_PROMPT_MAX_CHARS}. 0 or -1 means no limit.</div></div>
-      </div>
-      <div class="ft"><button class="primary" id="save-prompt">Save</button></div>
-    </div>
-    <div class="card" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>Excluded files</h2></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 18px">Changed files whose path matches this regular expression are left out of every review of this repository, before any diff or summary is made. The review notes how many were left out. Init and sync still read them. Leave blank for none.</p>
-        <div class="field wide"><label for="review-exclude">Exclude pattern</label>
-          <input id="review-exclude" class="mono" placeholder="For example: ^(vendor|dist)/|\\.lock$" value="${text(config.reviewExclude ?? "")}"></div>
-      </div>
-      <div class="ft"><button class="primary" id="save-exclude">Save</button></div>
-    </div>
-    <div class="card" data-async id="repo-ai">
-      ${skSlot()}
-      <div class="hd"><h2>AI for this repository</h2></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 18px">Leave blank to use the account settings. A value here is used only for this repository, by every review and every sync.</p>
-        <div class="field"><label for="repo-ai-provider">Provider</label>
-          <select id="repo-ai-provider">
+          </select>`,
+          hint: "Comment only never approves and never blocks, so the bot does not count toward required approvals.",
+          cli: `set --repo=${text(name)} --review-event=auto|comment|auto-forks`,
+        })}
+        ${toggle({
+          id: "codegraph",
+          label: "Let the review query the codebase's call graph (codegraph)",
+          checked: repo.use_codegraph === 1,
+          desc: "Slower and costs more tokens per review, try it before turning it on everywhere.",
+        })}
+      </div>`,
+      save: saveButton("save-auto"),
+    })}
+    ${settingsCard({
+      id: "commit-watch-settings",
+      title: "Commit watch",
+      lead: "What happens to the pushes to the default branch.",
+      body: `<div class="fields one">
+        ${toggle({
+          id: "watch-issues",
+          label: "Open a GitHub issue for each P0 and P1 finding",
+          checked: repo.watch_open_issues !== 0,
+        })}
+        <div class="field"><span class="lbl">When pushes come in a row</span>${seg(
+          {
+            id: "watch-mode-seg",
+            label: "When pushes come in a row",
+            items: [
+              {
+                value: "queue",
+                label: "Review each push in turn",
+                on: repo.watch_push_mode !== "cancel-and-merge",
+              },
+              {
+                value: "cancel-and-merge",
+                label: "Cancel and merge into the newest",
+                on: repo.watch_push_mode === "cancel-and-merge",
+              },
+            ],
+          },
+        )}<p class="hint">Cancel and merge stops a waiting or running review and reviews the pushes together.</p></div>
+      </div>`,
+      save: saveButton("save-watch"),
+    })}
+    ${settingsCard({
+      title: "Custom review instructions",
+      lead: "Added to the reviewer's built-in instructions for every review of this repository, as a separate section. Leave blank for none.",
+      body: `<div class="fields">
+        ${fld({
+          id: "system-prompt",
+          label: "Instructions",
+          wide: true,
+          control: `<textarea class="inp" id="system-prompt" rows="8" placeholder="For example: prefer the project's own helpers over new dependencies.">${text(config.reviewSystemPrompt ?? "")}</textarea>`,
+        })}
+        ${fld({
+          id: "system-prompt-max",
+          label: "Maximum characters",
+          control: `<input class="inp" id="system-prompt-max" placeholder="${DEFAULT_REVIEW_SYSTEM_PROMPT_MAX_CHARS}" value="${text(config.reviewSystemPromptMaxChars ?? "")}" autocomplete="off">`,
+          hint: `Blank uses ${DEFAULT_REVIEW_SYSTEM_PROMPT_MAX_CHARS}. 0 or -1 means no limit.`,
+        })}
+      </div>`,
+      save: saveButton("save-prompt"),
+    })}
+    ${settingsCard({
+      title: "Excluded files",
+      lead: "Changed files whose path matches this regular expression are left out of every review of this repository, before any diff or summary is made. The review notes how many were left out. Init and sync still read them. Leave blank for none.",
+      body: `<div class="fields one">${fld({
+        id: "review-exclude",
+        label: "Exclude pattern",
+        control: `<input class="inp mono" id="review-exclude" placeholder="For example: ^(vendor|dist)/|\\.lock$" value="${text(config.reviewExclude ?? "")}" autocomplete="off" spellcheck="false">`,
+      })}</div>`,
+      save: saveButton("save-exclude"),
+    })}
+    ${settingsCard({
+      id: "repo-ai",
+      title: "AI for this repository",
+      lead: "Leave blank to use the account settings. A value here is used only for this repository, by every review and every sync.",
+      body: `<div class="fields">
+        ${fld({
+          id: "repo-ai-provider",
+          label: "Provider",
+          wide: true,
+          control: `<select class="inp" id="repo-ai-provider">
             <option value=""${config.ai ? "" : " selected"}>Account setting (${text(PROVIDER_LABEL[userConfig.ai ?? "none"] ?? userConfig.ai ?? "none")})</option>
             ${[
               "openrouter",
@@ -445,163 +555,147 @@ export function renderRepoSettings(
                   `<option value="${value}"${config.ai === value ? " selected" : ""}>${text(PROVIDER_LABEL[value] ?? value)}</option>`,
               )
               .join("")}
-          </select>
-          ${effectiveNote(effective.ai)}
-          <div class="cli"><code>set --repo=${text(name)} --ai=…</code></div></div>
-        <div class="two" style="max-width:none">
-          <div class="field"><label for="repo-high">Review model</label>
-            <input id="repo-high" value="${text(config.highModel ?? "")}" placeholder="${text(userConfig.highModel ?? "")}">
-            ${effectiveNote(effective.highModel)}
-            <div class="cli"><code>set --repo=${text(name)} --high-model=…</code></div></div>
-          <div class="field"><label for="repo-low">Extraction model</label>
-            <input id="repo-low" value="${text(config.lowModel ?? "")}" placeholder="${text(userConfig.lowModel ?? "")}">
-            ${effectiveNote(effective.lowModel)}
-            <div class="cli"><code>set --repo=${text(name)} --low-model=…</code></div></div>
-        </div>
-      </div>
-      <div class="ft"><button class="primary" id="save-repo-ai">Save</button></div>
-    </div>
-    <div class="card" data-async id="repo-tools">
-      ${skSlot()}
-      <div class="hd"><h2>Review tools and limits</h2></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 18px">Leave a field blank for the default.</p>
-        <div class="two" style="max-width:none">
-          <div class="field"><label for="diagram-runtime">Diagrams</label>
-            <select id="diagram-runtime">
-              ${["", "mermaid", "plantuml", "plantuml-server"]
-                .map(
-                  (value) =>
-                    `<option value="${value}"${(config.diagramRuntime ?? "") === value ? " selected" : ""}>${value === "" ? "Default (Mermaid)" : value}</option>`,
-                )
-                .join("")}
-            </select>
-            <div class="cli"><code>--diagram-runtime=…</code></div></div>
-          <div class="field"><label for="plantuml-server">PlantUML server</label>
-            <input id="plantuml-server" value="${text(config.plantumlServer ?? "")}" placeholder="https://www.plantuml.com/plantuml">
-            <div class="cli"><code>--plantuml-server=…</code></div></div>
-          <div class="field"><label for="plantuml-format">PlantUML image format</label>
-            <select id="plantuml-format">
-              ${["", "svg", "png"]
-                .map(
-                  (value) =>
-                    `<option value="${value}"${(config.plantumlOutputFormat ?? "") === value ? " selected" : ""}>${value === "" ? "Default (svg)" : value}</option>`,
-                )
-                .join("")}
-            </select>
-            <div class="cli"><code>--plantuml-output-format=…</code></div></div>
-          <div class="field"><label for="companions">Companion repositories</label>
-            <input id="companions" value="${text((config.companions ?? []).join(","))}" placeholder="owner/repo,owner/other">
-            <div class="cli"><code>--companions=…</code></div></div>
-          <div class="field"><label for="read-diff-max">Read full diff, characters</label>
-            <input id="read-diff-max" value="${text(config.reviewReadDiffMaxChars ?? "")}">
-            <div class="cli"><code>--review-read-diff-max-chars=…</code></div></div>
-          <div class="field"><label for="tool-result-max">One tool result, characters</label>
-            <input id="tool-result-max" value="${text(config.reviewToolResultMaxChars ?? "")}">
-            <div class="cli"><code>--review-tool-result-max-chars=…</code></div></div>
-          <div class="field"><label for="tool-budget">All tool results, characters</label>
-            <input id="tool-budget" value="${text(config.reviewToolBudgetChars ?? "")}">
-            <div class="cli"><code>--review-tool-budget-chars=…</code></div></div>
-          <div class="field"><label for="search-context">Search context lines</label>
-            <input id="search-context" value="${text(config.reviewSearchMaxContextLines ?? "")}">
-            <div class="cli"><code>--review-search-max-context-lines=…</code></div></div>
-          <div class="field"><label for="diff-max">Diff shown to the model, characters</label>
-            <input id="diff-max" value="${text(config.reviewDiffMaxChars ?? "")}" placeholder="240000">
-            <div class="cli"><code>--review-diff-max-chars=…</code></div></div>
-          <div class="field"><label for="file-patch-max">One file's patch before it is cut, characters</label>
-            <input id="file-patch-max" value="${text(config.reviewFilePatchMaxChars ?? "")}" placeholder="12000">
-            <div class="cli"><code>--review-file-patch-max-chars=…</code></div></div>
-          <div class="field"><label for="guide-full-every">Rewrite the guide in full every N syncs</label>
-            <input id="guide-full-every" value="${text(config.guideFullEvery ?? "")}">
-            <div class="cli"><code>--guide-full-every=…</code></div></div>
-        </div>
-        <div style="display:flex;align-items:center;gap:14px;margin-top:18px">
-          <button class="tg${config.reviewReferences === true ? " on" : ""}" id="review-references"></button>
-          <div>Link each guide rule to the review comments it came from</div>
-        </div>
-        <div class="cli"><code>--review-references=on|off</code></div>
-        <div class="field" style="margin-top:18px"><label>MCP servers</label>
-          <div class="hint">${
-            config.mcpServers && Object.keys(config.mcpServers).length > 0
-              ? text(mcpServersSummary(config.mcpServers))
-              : "None. Servers are read from a file with the command below, because their commands and secrets do not belong in a form."
-          }</div>
-          <div class="cli"><code>set --repo=${text(name)} --mcp-config=mcp.json</code></div></div>
-        <div style="display:flex;align-items:center;gap:14px;margin-top:10px">
-          <button class="tg${config.mcpAllowForks === true ? " on" : ""}" id="mcp-allow-forks"></button>
-          <div>Offer the MCP tools on pull requests from forks too</div>
-        </div>
-        <div class="cli"><code>--mcp-allow-forks=true|false</code></div>
-      </div>
-      <div class="ft"><button class="primary" id="save-repo-tools">Save</button></div>
-    </div>
-    <div class="card" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>What knowledge reads</h2></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 18px">Used when the knowledge is rebuilt. Leave blank to use your account defaults.</p>
-        <div class="two">
-          <div class="field"><label>Months of pull requests</label>
-            <input id="months" value="${text(config.maxPrMonths ?? "")}">
-            <div class="cli"><code>--max-pr-months=…</code></div></div>
-          <div class="field"><label>Commits</label>
-            <input id="commits" value="${text(config.maxCommits ?? "")}">
-            <div class="cli"><code>--max-commits=…</code></div></div>
-          <div class="field"><label>Max lines per pull request</label>
-            <input id="lines" value="${text(config.maxPullRequestChangeLines ?? "")}">
-            <div class="cli"><code>--max-pull-request-change-lines=…</code></div></div>
-          <div class="field"><label>Max comments per pull request</label>
-            <input id="comments" value="${text(config.maxComments ?? "")}">
-            <div class="cli"><code>--max-comment=…</code></div></div>
-        </div>
-        <div class="field" style="margin-top:14px">
-          <label>Speed</label>
-          <div class="row speedrow">
-            <div class="b"><p class="strong">GitHub requests at once</p></div>
-            <div class="seg" data-kind="gh">${concurrencyButtons(resolved.gh)}</div>
-            ${speedBadge("gh", ghOverride)}
-          </div>
-          <div class="row speedrow">
-            <div class="b"><p class="strong">AI calls at once</p></div>
-            <div class="seg" data-kind="ai">${concurrencyButtons(resolved.ai)}</div>
-            ${speedBadge("ai", aiOverride)}
-          </div>
+          </select>`,
+          hint: effectiveNote(effective.ai),
+          cli: `set --repo=${text(name)} --ai=…`,
+        })}
+        ${fld({
+          id: "repo-high",
+          label: "Review model",
+          control: `<input class="inp mono" id="repo-high" value="${text(config.highModel ?? "")}" placeholder="${text(userConfig.highModel ?? "")}" autocomplete="off" spellcheck="false">`,
+          hint: effectiveNote(effective.highModel),
+          cli: `set --repo=${text(name)} --high-model=…`,
+        })}
+        ${fld({
+          id: "repo-low",
+          label: "Extraction model",
+          control: `<input class="inp mono" id="repo-low" value="${text(config.lowModel ?? "")}" placeholder="${text(userConfig.lowModel ?? "")}" autocomplete="off" spellcheck="false">`,
+          hint: effectiveNote(effective.lowModel),
+          cli: `set --repo=${text(name)} --low-model=…`,
+        })}
+      </div>`,
+      save: saveButton("save-repo-ai"),
+    })}
+    ${settingsCard({
+      id: "repo-tools",
+      title: "Review tools and limits",
+      lead: "Leave a field blank for the default.",
+      body: `<div class="fields">
+        ${fld({
+          id: "diagram-runtime",
+          label: "Diagrams",
+          control: `<select class="inp" id="diagram-runtime">
+            ${["", "mermaid", "plantuml", "plantuml-server"]
+              .map(
+                (value) =>
+                  `<option value="${value}"${(config.diagramRuntime ?? "") === value ? " selected" : ""}>${value === "" ? "Default (Mermaid)" : value}</option>`,
+              )
+              .join("")}
+          </select>`,
+          cli: "--diagram-runtime=…",
+        })}
+        ${fld({
+          id: "plantuml-server",
+          label: "PlantUML server",
+          control: `<input class="inp mono" id="plantuml-server" value="${text(config.plantumlServer ?? "")}" placeholder="https://www.plantuml.com/plantuml" autocomplete="off" spellcheck="false">`,
+          cli: "--plantuml-server=…",
+        })}
+        ${fld({
+          id: "plantuml-format",
+          label: "PlantUML image format",
+          control: `<select class="inp" id="plantuml-format">
+            ${["", "svg", "png"]
+              .map(
+                (value) =>
+                  `<option value="${value}"${(config.plantumlOutputFormat ?? "") === value ? " selected" : ""}>${value === "" ? "Default (svg)" : value}</option>`,
+              )
+              .join("")}
+          </select>`,
+          cli: "--plantuml-output-format=…",
+        })}
+        ${fld({
+          id: "companions",
+          label: "Companion repositories",
+          control: `<input class="inp" id="companions" value="${text((config.companions ?? []).join(","))}" placeholder="owner/repo,owner/other" autocomplete="off" spellcheck="false">`,
+          cli: "--companions=…",
+        })}
+        ${fld({ id: "read-diff-max", label: "Read full diff, characters", control: `<input class="inp" id="read-diff-max" value="${text(config.reviewReadDiffMaxChars ?? "")}" autocomplete="off">`, cli: "--review-read-diff-max-chars=…" })}
+        ${fld({ id: "tool-result-max", label: "One tool result, characters", control: `<input class="inp" id="tool-result-max" value="${text(config.reviewToolResultMaxChars ?? "")}" autocomplete="off">`, cli: "--review-tool-result-max-chars=…" })}
+        ${fld({ id: "tool-budget", label: "All tool results, characters", control: `<input class="inp" id="tool-budget" value="${text(config.reviewToolBudgetChars ?? "")}" autocomplete="off">`, cli: "--review-tool-budget-chars=…" })}
+        ${fld({ id: "search-context", label: "Search context lines", control: `<input class="inp" id="search-context" value="${text(config.reviewSearchMaxContextLines ?? "")}" autocomplete="off">`, cli: "--review-search-max-context-lines=…" })}
+        ${fld({ id: "diff-max", label: "Diff shown to the model, characters", control: `<input class="inp" id="diff-max" value="${text(config.reviewDiffMaxChars ?? "")}" placeholder="240000" autocomplete="off">`, cli: "--review-diff-max-chars=…" })}
+        ${fld({ id: "file-patch-max", label: "One file's patch before it is cut, characters", control: `<input class="inp" id="file-patch-max" value="${text(config.reviewFilePatchMaxChars ?? "")}" placeholder="12000" autocomplete="off">`, cli: "--review-file-patch-max-chars=…" })}
+        ${fld({ id: "guide-full-every", label: "Rewrite the guide in full every N syncs", control: `<input class="inp" id="guide-full-every" value="${text(config.guideFullEvery ?? "")}" autocomplete="off">`, cli: "--guide-full-every=…" })}
+        ${toggle({
+          id: "review-references",
+          label: "Link each guide rule to the review comments it came from",
+          checked: config.reviewReferences === true,
+          cli: "--review-references=on|off",
+        })}
+        <div class="field wide"><span class="lbl">MCP servers</span><p class="hint">${
+          config.mcpServers && Object.keys(config.mcpServers).length > 0
+            ? text(mcpServersSummary(config.mcpServers))
+            : "None. Servers are read from a file with the command below, because their commands and secrets do not belong in a form."
+        }</p>${cliFold(`set --repo=${text(name)} --mcp-config=mcp.json`)}</div>
+        ${toggle({
+          id: "mcp-allow-forks",
+          label: "Offer the MCP tools on pull requests from forks too",
+          checked: config.mcpAllowForks === true,
+          cli: "--mcp-allow-forks=true|false",
+        })}
+      </div>`,
+      save: saveButton("save-repo-tools"),
+    })}
+    ${settingsCard({
+      title: "What knowledge reads",
+      lead: "Used when the knowledge is rebuilt. Leave blank to use your account defaults.",
+      body: `<div class="fields">
+        ${fld({ id: "months", label: "Months of pull requests", control: `<input class="inp" id="months" value="${text(config.maxPrMonths ?? "")}" autocomplete="off">`, cli: "--max-pr-months=…" })}
+        ${fld({ id: "commits", label: "Commits", control: `<input class="inp" id="commits" value="${text(config.maxCommits ?? "")}" autocomplete="off">`, cli: "--max-commits=…" })}
+        ${fld({ id: "lines", label: "Max lines per pull request", control: `<input class="inp" id="lines" value="${text(config.maxPullRequestChangeLines ?? "")}" autocomplete="off">`, cli: "--max-pull-request-change-lines=…" })}
+        ${fld({ id: "comments", label: "Max comments per pull request", control: `<input class="inp" id="comments" value="${text(config.maxComments ?? "")}" autocomplete="off">`, cli: "--max-comment=…" })}
+        <div class="field wide"><span class="lbl">Speed</span>
+          <div class="speedrow"><span class="lbl">GitHub requests at once</span><div class="seg wrap" data-kind="gh" role="group" aria-label="GitHub requests at once">${concurrencyButtons(resolved.gh)}</div>${speedBadge("gh", ghOverride)}</div>
+          <div class="speedrow"><span class="lbl">AI calls at once</span><div class="seg wrap" data-kind="ai" role="group" aria-label="AI calls at once">${concurrencyButtons(resolved.ai)}</div>${speedBadge("ai", aiOverride)}</div>
           <div id="speed-warnings">${warningHtml}</div>
           <div class="cli"><code data-speed-cli>--gh-concurrent=${resolved.gh} --ai-concurrent=${resolved.ai}</code></div>
-          <button class="btn sm" type="button" id="use-recommended" style="margin-top:8px">Use recommended (${recommendation.gh} · ${recommendation.ai})</button>
+          <div><button class="btn sm" type="button" id="use-recommended">Use recommended (${recommendation.gh} · ${recommendation.ai})</button></div>
         </div>
-        <div class="field" style="margin-top:14px">
-          <label>Scheduled sync</label>
-          <div class="seg" id="schedule-seg">
-            <button type="button" data-v="off" class="${cronSelection === "off" ? "on" : ""}">Off</button>
-            <button type="button" data-v="daily" class="${cronSelection === "daily" ? "on" : ""}">Daily</button>
-            <button type="button" data-v="weekly" class="${cronSelection === "weekly" ? "on" : ""}">Weekly</button>
-            <button type="button" data-v="custom" class="${cronSelection === "custom" ? "on" : ""}">Custom</button>
-          </div>
-          <div id="cron-wrap"${cronSelection === "custom" ? "" : " hidden"} style="margin-top:12px">
-            <input id="cron" placeholder="0 3 * * 1" value="${text(cronValue)}">
-            <div class="hint">${text(cronHint(repo, config.remakeCron))}</div>
-          </div>
-        </div>
-      </div>
-      <div class="ft"><button class="primary" id="save-init">Save</button><button class="primary" id="save-cron">Save schedule</button></div>
-    </div>
-    <div class="card red" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>Danger</h2></div>
-      <div class="bd" style="display:flex;align-items:center;gap:16px">
-        <div class="txt">Stop reviewing this repository. Review history is kept.</div>
-        <button id="remove" style="margin-left:auto;color:var(--red)">Remove repository</button>
-      </div>
-    </div>
-    <div class="card" data-async id="settings-footer">
-      <div class="bd" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <button class="primary" id="save-changes">Save changes</button>
-        <button class="btn" type="button" id="reset-defaults">Reset to defaults</button>
-      </div>
-    </div>
-  </div>
-</div>
+        <div class="field wide"><span class="lbl">Scheduled sync</span>${seg({
+          id: "schedule-seg",
+          label: "Scheduled sync",
+          items: [
+            { value: "off", label: "Off", on: cronSelection === "off" },
+            { value: "daily", label: "Daily", on: cronSelection === "daily" },
+            {
+              value: "weekly",
+              label: "Weekly",
+              on: cronSelection === "weekly",
+            },
+            {
+              value: "custom",
+              label: "Custom",
+              on: cronSelection === "custom",
+            },
+          ],
+        })}</div>
+        <div id="cron-wrap" class="wide"${cronSelection === "custom" ? "" : " hidden"}>${fld(
+          {
+            id: "cron",
+            label: "Cron expression",
+            control: `<input class="inp mono" id="cron" placeholder="0 3 * * 1" value="${text(cronValue)}" autocomplete="off" spellcheck="false">`,
+            hint: text(cronHint(repo, config.remakeCron)),
+          },
+        )}</div>
+      </div>`,
+      save: `${saveButton("save-init")}${saveButton("save-cron", "Save schedule")}`,
+    })}
+    <section class="card danger-card" data-async>${skSlot()}<div class="card-head"><div><h2>Danger</h2><p>Stop reviewing this repository. Review history is kept.</p></div><div class="actions"><button type="button" class="btn danger" id="remove">Remove repository</button></div></div></section>
+    <section class="card" data-async id="settings-footer"><div class="card-body"><div class="actions start">
+      <button type="button" class="btn pri" id="save-changes">Save changes</button>
+      <button class="btn" type="button" id="reset-defaults">Reset to defaults</button>
+    </div></div></section>
+    </div>`)}
 <script>
 var repo = ${JSON.stringify(name)};
 var P = ${scriptJson(policyData)};
@@ -693,8 +787,6 @@ function syncPolicyRadios(value) {
   document.querySelectorAll('input[name="policy-choice"]').forEach(function(input) {
     var on = input.value === value;
     input.checked = on;
-    var label = input.closest("label");
-    if (label) label.classList.toggle("on", on);
   });
 }
 function markCustom() {
@@ -751,7 +843,7 @@ function tickList(container, name, values, onChange) {
       onChange(next);
       markCustom();
     });
-    container.appendChild(el("label", { "for": id }, [box, el("span", { text: a.label })]));
+    container.appendChild(el("label", { "for": id, "class": "check" }, [box, el("span", { text: a.label })]));
   });
 }
 function renderRules() {
@@ -764,7 +856,7 @@ function renderRules() {
       return node;
     };
     var pick = function(id, key, options) {
-      var node = el("select", { id: id }, options.map(function(o) {
+      var node = el("select", { id: id, "class": "inp" }, options.map(function(o) {
         return el("option", { value: o[0], text: o[1] });
       }));
       node.value = rule[key];
@@ -786,34 +878,35 @@ function renderRules() {
       renderRules(); markCustom();
     });
     var head = el("div", { "class": "rule-head" }, [
-      el("strong", { text: "Rule " + (i + 1) }),
-      field(pre + "name", "Name (optional)", bind(el("input", { id: pre + "name", value: rule.name }), "name")),
-      field(pre + "action", "Then", pick(pre + "action", "action", [
-        ["review", "Review it"], ["on-request", "Wait for a request"], ["skip", "Do not review it"]
-      ]))
-    ]);
-    var authors = el("fieldset", { "class": "ticks" }, [
-      el("legend", { text: "When the author is (none ticked means anyone)" })
-    ]);
-    tickList(authors, pre + "a-", function() { return rule.association; }, function(next) { rule.association = next; });
-    var yesNo = [["any", "Either"], ["yes", "Yes"], ["no", "No"]];
-    var flags = el("div", { "class": "two" }, [
-      field(pre + "fork", "Opened from a fork", pick(pre + "fork", "fork", yesNo)),
-      field(pre + "draft", "Is a draft", pick(pre + "draft", "draft", yesNo)),
-      field(pre + "bot", "Is by a bot", pick(pre + "bot", "bot", yesNo)),
-      field(pre + "labels", "Has one of these labels (comma separated)", bind(el("input", { id: pre + "labels", value: rule.labels }), "labels")),
-      field(pre + "branches", "Targets one of these branches (comma separated)", bind(el("input", { id: pre + "branches", value: rule.branches }), "branches")),
-      field(pre + "min", "Changes at least this many lines", bind(el("input", { id: pre + "min", value: rule.min }), "min")),
-      field(pre + "max", "Changes at most this many lines", bind(el("input", { id: pre + "max", value: rule.max }), "max"))
-    ]);
-    box.appendChild(el("div", { "class": "rule" }, [
-      head, authors, flags,
-      el("div", { style: "display:flex;gap:8px;margin-top:8px" }, [
+      el("b", { text: "Rule " + (i + 1) }),
+      el("div", { "class": "actions" }, [
         move("Move up", "Move rule " + (i + 1) + " up", i - 1, i === 0),
         move("Move down", "Move rule " + (i + 1) + " down", i + 1, i === state.rules.length - 1),
         del
       ])
-    ]));
+    ]);
+    var top = el("div", { "class": "fields" }, [
+      field(pre + "name", "Name (optional)", bind(el("input", { id: pre + "name", value: rule.name, "class": "inp", autocomplete: "off" }), "name")),
+      field(pre + "action", "Then", pick(pre + "action", "action", [
+        ["review", "Review it"], ["on-request", "Wait for a request"], ["skip", "Do not review it"]
+      ]))
+    ]);
+    var checks = el("div", { "class": "checks" });
+    var authors = el("fieldset", { "class": "fieldset wide" }, [
+      el("legend", { text: "When the author is (none ticked means anyone)" }), checks
+    ]);
+    tickList(checks, pre + "a-", function() { return rule.association; }, function(next) { rule.association = next; });
+    var yesNo = [["any", "Either"], ["yes", "Yes"], ["no", "No"]];
+    var flags = el("div", { "class": "fields" }, [
+      field(pre + "fork", "Opened from a fork", pick(pre + "fork", "fork", yesNo)),
+      field(pre + "draft", "Is a draft", pick(pre + "draft", "draft", yesNo)),
+      field(pre + "bot", "Is by a bot", pick(pre + "bot", "bot", yesNo)),
+      field(pre + "labels", "Has one of these labels (comma separated)", bind(el("input", { id: pre + "labels", value: rule.labels, "class": "inp", autocomplete: "off" }), "labels")),
+      field(pre + "branches", "Targets one of these branches (comma separated)", bind(el("input", { id: pre + "branches", value: rule.branches, "class": "inp", autocomplete: "off" }), "branches")),
+      field(pre + "min", "Changes at least this many lines", bind(el("input", { id: pre + "min", value: rule.min, "class": "inp", inputmode: "numeric", autocomplete: "off" }), "min")),
+      field(pre + "max", "Changes at most this many lines", bind(el("input", { id: pre + "max", value: rule.max, "class": "inp", inputmode: "numeric", autocomplete: "off" }), "max"))
+    ]);
+    box.appendChild(el("div", { "class": "rule" }, [head, el("div", { "class": "fields one" }, [top, authors, flags])]));
   });
 }
 function renderSettings() {
@@ -824,10 +917,10 @@ function renderSettings() {
   document.getElementById("p-max").value = state.max;
   var box = document.getElementById("p-requesters");
   box.querySelectorAll("label").forEach(function(n) { n.remove(); });
-  tickList(box, "p-req-", function() { return state.requesters; }, function(next) { state.requesters = next; });
+  tickList(box.querySelector(".checks"), "p-req-", function() { return state.requesters; }, function(next) { state.requesters = next; });
   var skipBox = document.getElementById("p-skippers");
   skipBox.querySelectorAll("label").forEach(function(n) { n.remove(); });
-  tickList(skipBox, "p-skip-", function() { return state.skippers; }, function(next) { state.skippers = next; });
+  tickList(skipBox.querySelector(".checks"), "p-skip-", function() { return state.skippers; }, function(next) { state.skippers = next; });
   syncPolicyVisibility();
 }
 function syncPolicyVisibility() {
@@ -885,26 +978,29 @@ function save(btn, body) {
     describe();
   });
 }
+function press(group, value) {
+  group.querySelectorAll("button").forEach(function(btn) {
+    btn.setAttribute("aria-pressed", btn.getAttribute("data-v") === String(value) ? "true" : "false");
+  });
+}
+function pressedValue(group, fallback) {
+  var on = group && group.querySelector('button[aria-pressed="true"]');
+  return on ? on.getAttribute("data-v") : fallback;
+}
 function speedSegment(kind) {
   return document.querySelector('.seg[data-kind="' + kind + '"]');
 }
 function selectedSpeed(kind) {
-  var seg = speedSegment(kind);
-  var on = seg && seg.querySelector("button.on");
-  return on ? Number(on.getAttribute("data-v")) : 0;
+  return Number(pressedValue(speedSegment(kind), "0"));
 }
 function setSpeed(kind, value, overridden) {
   var seg = speedSegment(kind);
-  if (seg) {
-    seg.querySelectorAll("button").forEach(function(btn) {
-      btn.classList.toggle("on", Number(btn.getAttribute("data-v")) === Number(value));
-    });
-  }
+  if (seg) press(seg, value);
   speedOverridden[kind] = overridden;
   var badge = document.getElementById(kind + "-speed-badge");
   if (badge) {
     badge.textContent = overridden ? "Overridden" : "Default";
-    badge.className = "badge " + (overridden ? "b-am" : "b-ne");
+    badge.className = "badge" + (overridden ? " warn" : "");
   }
 }
 function updateSpeedCli() {
@@ -922,13 +1018,10 @@ function renderSpeedWarnings() {
   if (S.auth === "pat" && gh >= 8) items.push({ kind: "pat", text: S.warningText.pat });
   host.replaceChildren();
   items.forEach(function(item) {
-    var box = document.createElement("div");
-    box.className = "alert b-am";
+    var box = document.createElement("p");
+    box.className = "hint warn";
     box.setAttribute("data-warn", item.kind);
-    var txt = document.createElement("div");
-    txt.className = "txt";
-    txt.textContent = item.text;
-    box.appendChild(txt);
+    box.textContent = item.text;
     host.appendChild(box);
   });
 }
@@ -953,17 +1046,11 @@ function scheduleSegment() {
   return document.getElementById("schedule-seg");
 }
 function selectedSchedule() {
-  var seg = scheduleSegment();
-  var on = seg && seg.querySelector("button.on");
-  return on ? on.getAttribute("data-v") : "off";
+  return pressedValue(scheduleSegment(), "off");
 }
 function setSchedule(value) {
   var seg = scheduleSegment();
-  if (seg) {
-    seg.querySelectorAll("button").forEach(function(btn) {
-      btn.classList.toggle("on", btn.getAttribute("data-v") === value);
-    });
-  }
+  if (seg) press(seg, value);
   var wrap = document.getElementById("cron-wrap");
   var cron = document.getElementById("cron");
   if (value === "off" && cron) cron.value = "";
@@ -987,14 +1074,11 @@ if (scheduleSegment()) {
   });
 }
 function selectedBlocking() {
-  var on = document.querySelector("#blocking-seg button.on");
-  return on ? on.getAttribute("data-v") : "model";
+  return pressedValue(document.getElementById("blocking-seg"), "model");
 }
 document.querySelectorAll("#blocking-seg button").forEach(function(btn) {
   btn.addEventListener("click", function() {
-    document.querySelectorAll("#blocking-seg button").forEach(function(other) {
-      other.classList.toggle("on", other === btn);
-    });
+    press(document.getElementById("blocking-seg"), btn.getAttribute("data-v"));
   });
 });
 function promptMaxValue() {
@@ -1021,51 +1105,32 @@ function cronProblem(value) {
 document.getElementById("save-auto").addEventListener("click", function() {
   var body = {
     reviewScope: document.getElementById("scope").value,
-    useCodegraph: document.getElementById("codegraph").classList.contains("on")
+    useCodegraph: document.getElementById("codegraph").checked
   };
   if (document.getElementById("auto")) {
     var skip = document.getElementById("skip").value;
-    body.autoReview = document.getElementById("auto").classList.contains("on");
+    body.autoReview = document.getElementById("auto").checked;
     body.skipDrafts = skip === "both" || skip === "drafts";
     body.skipBots = skip === "both" || skip === "bots";
   }
   save(this, body);
 });
-if (document.getElementById("auto")) {
-  document.getElementById("auto").addEventListener("click", function() {
-    this.classList.toggle("on");
-  });
-}
-document.getElementById("codegraph").addEventListener("click", function() {
-  this.classList.toggle("on");
-});
-document.getElementById("watch-issues").addEventListener("click", function() {
-  this.classList.toggle("on");
-});
 function selectedWatchMode() {
-  var on = document.querySelector("#watch-mode-seg button.on");
-  return on ? on.getAttribute("data-v") : "queue";
+  return pressedValue(document.getElementById("watch-mode-seg"), "queue");
 }
 document.querySelectorAll("#watch-mode-seg button").forEach(function(btn) {
   btn.addEventListener("click", function() {
-    document.querySelectorAll("#watch-mode-seg button").forEach(function(b) {
-      b.classList.toggle("on", b === btn);
-    });
+    press(document.getElementById("watch-mode-seg"), btn.getAttribute("data-v"));
   });
 });
 function watchBody() {
   return {
-    watchOpenIssues: document.getElementById("watch-issues").classList.contains("on"),
+    watchOpenIssues: document.getElementById("watch-issues").checked,
     watchPushMode: selectedWatchMode()
   };
 }
 document.getElementById("save-watch").addEventListener("click", function() {
   save(this, watchBody());
-});
-["review-references", "mcp-allow-forks"].forEach(function(id) {
-  document.getElementById(id).addEventListener("click", function() {
-    this.classList.toggle("on");
-  });
 });
 document.getElementById("save-repo-tools").addEventListener("click", function() {
   var text = function(id) { return document.getElementById(id).value.trim() || null; };
@@ -1081,8 +1146,8 @@ document.getElementById("save-repo-tools").addEventListener("click", function() 
     reviewDiffMaxChars: initNumber("diff-max"),
     reviewFilePatchMaxChars: initNumber("file-patch-max"),
     guideFullEvery: initNumber("guide-full-every"),
-    reviewReferences: document.getElementById("review-references").classList.contains("on"),
-    mcpAllowForks: document.getElementById("mcp-allow-forks").classList.contains("on")
+    reviewReferences: document.getElementById("review-references").checked,
+    mcpAllowForks: document.getElementById("mcp-allow-forks").checked
   });
 });
 document.getElementById("save-repo-ai").addEventListener("click", function() {
@@ -1139,7 +1204,7 @@ document.getElementById("save-changes").addEventListener("click", function() {
   var body = {
     reviewPolicy: select.value === "legacy" ? "legacy" : toPolicy(),
     reviewScope: document.getElementById("scope").value,
-    useCodegraph: document.getElementById("codegraph").classList.contains("on"),
+    useCodegraph: document.getElementById("codegraph").checked,
     reviewSystemPrompt: document.getElementById("system-prompt").value,
     reviewSystemPromptMaxChars: max.value,
     reviewExclude: document.getElementById("review-exclude").value,
@@ -1159,7 +1224,7 @@ document.getElementById("save-changes").addEventListener("click", function() {
     var auto = document.getElementById("auto");
     if (auto) {
       var skip = document.getElementById("skip").value;
-      body.autoReview = auto.classList.contains("on");
+      body.autoReview = auto.checked;
       body.skipDrafts = skip === "both" || skip === "drafts";
       body.skipBots = skip === "both" || skip === "bots";
     }

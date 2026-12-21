@@ -25,6 +25,13 @@ export function severityName(level: string): string {
   return SEVERITY_LEGEND.find((entry) => entry.level === level)?.name ?? level;
 }
 
+/** The class of a severity mark (`.sev`): P0 and P1 are red, P2 amber, P3 plain. */
+export function severityMark(level: string): string {
+  return (
+    ({ P0: "p0", P1: "p1", P2: "p2" } as Record<string, string>)[level] ?? ""
+  );
+}
+
 export function severityBadge(level: string): string {
   return badge(SEVERITY_TONE[level] ?? "neutral", severityName(level));
 }

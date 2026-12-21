@@ -1100,6 +1100,26 @@ function startListKeys() {
   });
 }
 
+/** A table row or list row with `data-href` opens that address on a click
+ * anywhere in it, except on a link, a button or a field, which keep their own
+ * action. A selection in the row is left alone. */
+function startRowLinks() {
+  document.addEventListener("click", function (event) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest("a, button, input, select, textarea, label, summary"))
+      return;
+    const row = target.closest("tr[data-href], li[data-href]");
+    if (!row) return;
+    const selection = window.getSelection();
+    if (selection && selection.toString()) return;
+    location.href = row.getAttribute("data-href");
+  });
+}
+
 function startLogPanels() {
   const panels = document.querySelectorAll("[data-log]");
   for (let index = 0; index < panels.length; index++) {
@@ -1342,6 +1362,7 @@ document.addEventListener("DOMContentLoaded", function () {
   startWhatsNew();
   startBulkSelect();
   startListKeys();
+  startRowLinks();
   startSettingsSearch();
   startSaveState();
   jumpToSetting();
@@ -1350,8 +1371,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const btn =
       ev.target && ev.target.closest ? ev.target.closest("[data-copy]") : null;
     if (!btn) return;
-    const box = btn.closest(".code");
-    const span = box && box.querySelector("span:not(.lbl)");
+    const box = btn.closest(".code, .code-wrap");
+    const span =
+      box &&
+      (box.querySelector("pre.code-block") ||
+        box.querySelector("span:not(.lbl)"));
     if (!span) return;
     ev.preventDefault();
     copyText(
