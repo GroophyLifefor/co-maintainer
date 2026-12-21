@@ -1,5 +1,5 @@
 /* co-maintainer dashboard styles. The tokens (colors, type, space, corners, shadows) and the fonts come from
-   site/tokens.css and site/fonts.css, which scripts/embed_assets.mjs puts in front of this file: the dashboard has
+   design/tokens.css and design/fonts.css, which scripts/embed_assets.mjs puts in front of this file: the dashboard has
    no value of its own. Order: the old variable names pointing at tokens, the pages' own rules, the `.ds` components (which win a tie),
    then the shell (menu, search, dialogs, sign-in). No edge bars (no border-left or border-right
    accents, no inset side shadows). */

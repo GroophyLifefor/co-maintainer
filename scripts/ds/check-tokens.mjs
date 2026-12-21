@@ -1,4 +1,4 @@
-// site/tokens.css is a copy of the design system's tokens. Its first line carries the sha256 of the source file,
+// design/tokens.css is a copy of the design system's tokens. Its first line carries the sha256 of the source file,
 // and the rest of the file is that source, byte for byte. This audit hashes the rest and compares it with the first
 // line, so an edit made in the copy (and not in the source) fails.
 //

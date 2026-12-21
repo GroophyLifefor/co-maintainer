@@ -7,9 +7,9 @@ co-maintainer, which is distributed under the MIT License (see LICENSE).
 3. Feather-derived icons (a subset of the Lucide icons listed below)
 4. JetBrains Mono (font file under docs/assets/fonts/)
 5. Simple Icons (brand SVGs under docs/assets/logos/)
-6. Geist (font files under site/fonts/, embedded in the dashboard stylesheet)
-7. Geist Mono (font files under site/fonts/, embedded in the dashboard stylesheet)
-8. Bricolage Grotesque (font files under site/fonts/, embedded in the dashboard stylesheet)
+6. Geist (font files under design/fonts/, embedded in the dashboard stylesheet)
+7. Geist Mono (font files under design/fonts/, embedded in the dashboard stylesheet)
+8. Bricolage Grotesque (font files under design/fonts/, embedded in the dashboard stylesheet)
 
 
 ================================================================================
