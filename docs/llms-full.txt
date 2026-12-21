@@ -6856,11 +6856,11 @@ Source: https://co-maintainer.com/docs/enterprise.md
 
 # Enterprise
 
-What the Enterprise edition adds to a self-hosted server today: the license, its states, the modules it opens, the record of changed Enterprise files, the audit log and the PostgreSQL store. Enterprise is in development, see [what it adds](https://co-maintainer.com/enterprise.html).
+What the Enterprise edition adds to a self-hosted server today: the license, its states, the modules it opens, the record of changed Enterprise files, the audit log and the PostgreSQL store. Enterprise is in development.
 
 ## Load a license
 
-A license is one file. It is checked against the public keys built into co-maintainer and kept in the server's own database, together with an install id. One file is active at a time. A new valid file replaces it, and the file it replaced goes to a history. A file that does not verify is refused and the one in use stays.
+A license is one file. It is checked against the public keys this build trusts, and kept in the server's own database, together with an install id. This build lists no public key yet, so every license file is refused as signed with an unknown key and the server runs as FOSS. One file is active at a time. A new valid file replaces it, and the file it replaced goes to a history. A file that does not verify is refused and the one in use stays.
 
 ```sh
 co-maintainer set --license=customer.license

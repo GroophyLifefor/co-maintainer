@@ -96,10 +96,10 @@
   <div class="dc-scroll" data-scroll>
     <div class="pg-col">
     <div class="pg-top"><h1 class="pg-h1">Enterprise</h1>
-<p class="pg-lede">What the Enterprise edition adds to a self-hosted server today: the license, its states, the modules it opens, the record of changed Enterprise files, the audit log and the PostgreSQL store. Enterprise is in development, see <a class="pg-a" href="https://co-maintainer.com/enterprise.html">what it adds</a>.</p>
+<p class="pg-lede">What the Enterprise edition adds to a self-hosted server today: the license, its states, the modules it opens, the record of changed Enterprise files, the audit log and the PostgreSQL store. Enterprise is in development.</p>
 </div>
     <section class="pg-sec tight" aria-labelledby="load-a-license"><h2 class="pg-h3" id="load-a-license">Load a license</h2>
-<p class="pg-text">A license is one file. It is checked against the public keys built into co-maintainer and kept in the server&#39;s own database, together with an install id. One file is active at a time. A new valid file replaces it, and the file it replaced goes to a history. A file that does not verify is refused and the one in use stays.</p>
+<p class="pg-text">A license is one file. It is checked against the public keys this build trusts, and kept in the server&#39;s own database, together with an install id. This build lists no public key yet, so every license file is refused as signed with an unknown key and the server runs as FOSS. One file is active at a time. A new valid file replaces it, and the file it replaced goes to a history. A file that does not verify is refused and the one in use stays.</p>
 <div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--license=customer.license</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
 <p class="pg-text">Run it on the server, and use it alone. In the dashboard, Settings has a License page with a form that loads the file. The command prints whether the license was loaded or replaced, its state and the modules it opens.</p>
 <p class="pg-text">The license is checked once a day. Reviews never wait on it, and a clock set back does not give the time back: license time keeps its latest value.</p>
