@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · co-maintainer docs</title>
+<meta name="description" content="Install co-maintainer, connect your model key and GitHub, and run your first AI review of a pull request on your own machine or server in a few minutes.">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/getting-started.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Getting started · co-maintainer docs">
+<meta property="og:description" content="Install co-maintainer, connect your model key and GitHub, and run your first AI review of a pull request on your own machine or server in a few minutes.">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/getting-started.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Getting started · co-maintainer docs">
+<meta name="twitter:description" content="Install co-maintainer, connect your model key and GitHub, and run your first AI review of a pull request on your own machine or server in a few minutes.">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Getting started","description":"Install co-maintainer, connect your model key and GitHub, and run your first AI review of a pull request on your own machine or server in a few minutes.","url":"https://docs.co-maintainer.com/docs/getting-started.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/getting-started.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
+</head>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html" aria-current="page">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
+    </div>
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Getting started</h1>
+<p class="pg-lede">Install co-maintainer, connect your model key and GitHub, and run your first AI review of a pull request on your own machine or server in a few minutes.</p>
+</div>
+    <section class="pg-sec tight" aria-labelledby="overview"><h2 class="pg-h3" id="overview">Overview</h2>
+<figure class="dc-mermaid" aria-label="Diagram: Overview"><div class="mermaid">flowchart LR
+  install[Install CLI] --> auth[gh auth login]
+  auth --> probe[probe]
+  probe --> init[init]
+  init --> review[review]
+  init --> sync["sync <br/>(to keep your context up to date)"]</div></figure></section>
+    <section class="pg-sec tight" aria-labelledby="install"><h2 class="pg-h3" id="install">Install</h2>
+<p class="pg-text">You need Node 24+. Check with <code>node --version</code> before you install.</p>
+<div class="dc-code"><pre><code><span class="dc-ln">npm install -g co-maintainer
+</span><span class="dc-ln">co-maintainer <span class="sh-flag">--version</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
+    <section class="pg-sec tight" aria-labelledby="review-my-changes-now"><h2 class="pg-h3" id="review-my-changes-now">Review my changes now</h2>
+<p class="pg-text">You need the GitHub CLI and a model key (OpenRouter, OpenAI, Anthropic or OpenCode). <code>init</code> calls your model and costs tokens. <code>probe</code> does not call the AI, and prints what <code>init</code> will cost before you run it.</p>
+<p class="pg-text">In a clone of the repository, replace <code>owner/repo</code> with your repository:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">gh auth login
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--auth=gh</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">probe</span> owner/repo
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">init</span> owner/repo <span class="sh-flag">--include-codebase</span> <span class="sh-flag">--include-pull-requests</span> <span class="sh-flag">--max-pr-months=12</span> <span class="sh-flag">--max-commits=500</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text"><code>probe</code> prints its own recommended <code>init</code> line for your repository. Use that one if it differs, and keep <code>--max-pr-months</code> on it.</p></section>
+    <section class="pg-sec tight" aria-labelledby="ways-to-use-it"><h2 class="pg-h3" id="ways-to-use-it">Ways to use it</h2>
+<div class="pg-tbl"><table aria-label="Ways to use it"><thead><tr><th scope="col">You want</th><th scope="col">Where it runs</th><th scope="col">Typical entry</th><th scope="col">Read</th></tr></thead><tbody>
+<tr><td data-k="You want">Try a PR or local branch quickly</td><td data-k="Where it runs">Your machine</td><td data-k="Typical entry"><code>review</code> or <code>review owner/repo 123</code></td><td data-k="Read"><a class="pg-a" href="local-review.html">local-review</a> · <a class="pg-a" href="local-pr-review.html">PR review</a></td></tr>
+<tr><td data-k="You want">Team-wide PR reviews without everyone running the CLI</td><td data-k="Where it runs">Your server + GitHub App</td><td data-k="Typical entry"><code>set</code> App credentials, then <code>serve</code></td><td data-k="Read"><a class="pg-a" href="serve.html">serve</a></td></tr>
+<tr><td data-k="You want">Operate repos, tokens, concurrency</td><td data-k="Where it runs">Browser on the server</td><td data-k="Typical entry">Dashboard after <code>serve</code></td><td data-k="Read"><a class="pg-a" href="dashboard.html">dashboard</a></td></tr>
+<tr><td data-k="You want">Review a local diff without every developer running init/sync</td><td data-k="Where it runs">Laptop + server</td><td data-k="Typical entry"><code>set --remote-host</code> then <code>review --remote</code></td><td data-k="Read"><a class="pg-a" href="remote-review.html">remote-review</a></td></tr>
+<tr><td data-k="You want">Refresh guides after main moves</td><td data-k="Where it runs">Same place as <code>init</code></td><td data-k="Typical entry"><code>sync owner/repo</code></td><td data-k="Read"><a class="pg-a" href="sync.html">sync</a></td></tr>
+<tr><td data-k="You want">Review pushes to <code>main</code> without PRs</td><td data-k="Where it runs">Your server (<code>serve</code>), with the GitHub App or CI</td><td data-k="Typical entry">Tick <strong>Push</strong> in the App&#39;s events, or add the CI workflow</td><td data-k="Read"><a class="pg-a" href="commit-watch-review.html">commit-watch-review</a></td></tr>
+</tbody></table></div>
+<p class="pg-text">For a longer walk through the self-hosted setup, from the first command to the cost of <code>init</code>, read <a class="pg-a" href="../blog/self-hosted-ai-code-review.html">Self-hosted AI code review for GitHub</a>.</p></section>
+    </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#overview">Overview</a></li><li><a href="#install">Install</a></li><li><a href="#review-my-changes-now">Review my changes now</a></li><li><a href="#ways-to-use-it">Ways to use it</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

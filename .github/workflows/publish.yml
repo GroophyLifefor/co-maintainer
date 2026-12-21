@@ -1,0 +1,184 @@
+name: Publish
+
+on:
+  push:
+    branches:
+      - main
+
+# Serializes duplicate pushes so two `npm publish` runs cannot interleave on the
+# same version. It does NOT skip the queued run: that run still executes, so the
+# publish step is guarded by an "already on the registry?" check below rather
+# than relying on concurrency to deduplicate.
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # A wedged publish would otherwise hold the queue for the default six hours.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+        env:
+          CM_FAKE_AI: "1"
+      - name: Determine npm dist-tag
+        id: tag
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then
+            echo "tag=beta" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Skip if this version is already published
+        id: check
+        run: |
+          version="${{ steps.tag.outputs.version }}"
+          if npm view "co-maintainer@$version" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::co-maintainer@$version is already on the registry, skipping publish"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set the ee manifest signing key for the build
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
+        run: |
+          if [ -n "$CM_MANIFEST_KEY" ]; then
+            printf '%s\n' "$CM_MANIFEST_KEY" > "$RUNNER_TEMP/ee-manifest.pem"
+            echo "CM_MANIFEST_KEY_FILE=$RUNNER_TEMP/ee-manifest.pem" >> "$GITHUB_ENV"
+            echo "CM_MANIFEST_KID=ee-1" >> "$GITHUB_ENV"
+          fi
+      - name: Check the ee manifest signing key before publish
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
+        run: |
+          if [ -z "$CM_MANIFEST_KEY" ]; then
+            echo "::error::CM_MANIFEST_KEY is not available, refusing to publish an unsigned ee manifest"
+            exit 1
+          fi
+          npm run build
+          node scripts/ee_ci_check.ts dist/ee
+      # Publishing uses npm trusted publishing (GitHub OIDC), so no npm token
+      # is stored. It needs npm 11.5.1 or newer. The runner's bundled npm
+      # version is not guaranteed, so this step installs a new enough one.
+      - name: Require npm 11.21 or newer for trusted publishing
+        run: |
+          current="$(npm --version)"
+          if ! printf '%s\n' 11.21.0 "$current" | sort -V -C; then
+            npm install -g 'npm@^11.21.0'
+          fi
+          echo "::notice::npm $(npm --version)"
+          if ! printf '%s\n' 11.21.0 "$(npm --version)" | sort -V -C; then
+            echo "::error::npm $(npm --version) is older than 11.21.0, trusted publishing needs it"
+            exit 1
+          fi
+      - name: Publish package
+        if: steps.check.outputs.published == 'false'
+        run: npm publish --provenance --access public --tag "${{ steps.tag.outputs.tag }}"
+
+  docker:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Work out the image name and tags
+        id: image
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          name="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then
+            echo "tags=$name:$version" >> "$GITHUB_OUTPUT"
+          else
+            printf 'tags=%s:%s,%s:latest\n' "$name" "$version" "$name" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Skip if this version is already pushed
+        id: check
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          VERSION: ${{ steps.image.outputs.version }}
+        run: |
+          if docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$IMAGE:$VERSION is already on ghcr.io, skipping push"
+            if [[ "$VERSION" != *-* ]]; then
+              if latest="$(docker manifest inspect "$IMAGE:latest" 2>&1)"; then
+                :
+              elif grep -qiE "no such manifest|manifest unknown|not found" <<<"$latest"; then
+                docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:$VERSION"
+                echo "::notice::$IMAGE:latest was missing and now points at $VERSION"
+              else
+                echo "::warning::could not read $IMAGE:latest, leaving it alone: $latest"
+              fi
+            fi
+          else
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@v3
+        if: steps.check.outputs.pushed == 'false'
+      - uses: docker/build-push-action@v6
+        if: steps.check.outputs.pushed == 'false'
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
+        with:
+          context: .
+          push: true
+          secret-envs: |
+            cm_manifest_key=CM_MANIFEST_KEY
+          tags: ${{ steps.image.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.image.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Tags the release once the package and the image are both out, so a
+  # failed publish never leaves a tag behind. `needs` runs it only when both
+  # succeeded. Tags made with GITHUB_TOKEN start no workflow, so this cannot set
+  # anything else off. It is the only job that may write to the repository.
+  tag:
+    needs: [publish, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Tag the release
+        run: node scripts/tag_release.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # A stable version gets a GitHub Release with its CHANGELOG section, so
+      # "Watch > Releases" notifies. A beta, or a release that exists, is
+      # skipped.
+      - name: Create the GitHub Release
+        run: node scripts/github_release.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caching · co-maintainer docs</title>
+<meta name="description" content="co-maintainer keeps config, generated guides, evidence caches, and (optional) server state on disk outside your git clones. Nothing in this layout is...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/caching.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Caching · co-maintainer docs">
+<meta property="og:description" content="co-maintainer keeps config, generated guides, evidence caches, and (optional) server state on disk outside your git clones. Nothing in this layout is...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/caching.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Caching · co-maintainer docs">
+<meta name="twitter:description" content="co-maintainer keeps config, generated guides, evidence caches, and (optional) server state on disk outside your git clones. Nothing in this layout is...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Caching","description":"co-maintainer keeps config, generated guides, evidence caches, and (optional) server state on disk outside your git clones. Nothing in this layout is...","url":"https://docs.co-maintainer.com/docs/caching.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/caching.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
+</head>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html" aria-current="page">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
+    </div>
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Caching</h1>
+<p class="pg-lede">co-maintainer keeps <strong>config</strong>, <strong>generated guides</strong>, <strong>evidence caches</strong>, and
+(optional) <strong>server state</strong> on disk outside your git clones. Nothing in this
+layout is meant to be edited by hand.</p>
+</div>
+    <section class="pg-sec tight" aria-labelledby="on-disk-layout"><h2 class="pg-h3" id="on-disk-layout">On disk layout</h2>
+<figure class="dc-mermaid" aria-label="Diagram: On disk layout"><div class="mermaid">flowchart TB
+  config["Config directory"]
+  cache["Cache directory"]
+
+  config --> cfg["config.json"]
+  config --> guides["repos/ owner-repo / guides"]
+  config --> tools["tools/ codegraph pins"]
+
+  cache --> cdb["cache.db evidence AI jobs"]
+  cache --> appdb["app.db serve only"]
+  cache --> clones["clones/ bare repos"]
+  cache --> wt["wt/ PR worktrees"]</div></figure>
+<h3 class="dc-h3" id="config-directory">Config directory</h3>
+<div class="pg-tbl"><table aria-label="On disk layout"><thead><tr><th scope="col">OS</th><th scope="col">Path</th></tr></thead><tbody>
+<tr><td data-k="OS">Linux</td><td data-k="Path"><code>~/.config/co-maintainer/</code></td></tr>
+<tr><td data-k="OS">macOS</td><td data-k="Path"><code class="copy-val">~/<wbr>Library/<wbr>Application Support/<wbr>co-maintainer/<wbr></code></td></tr>
+<tr><td data-k="OS">Windows</td><td data-k="Path"><code>%APPDATA%\co-maintainer\</code></td></tr>
+</tbody></table></div>
+<div class="pg-tbl"><table aria-label="On disk layout"><thead><tr><th scope="col">File / folder</th><th scope="col">Purpose</th></tr></thead><tbody>
+<tr><td data-k="File / folder"><code>config.json</code></td><td data-k="Purpose">Global <code>set</code> values and <code>repos[&quot;owner/repo&quot;]</code> memory</td></tr>
+<tr><td data-k="File / folder"><code>repos/&lt;owner&gt;/&lt;repo&gt;/</code></td><td data-k="Purpose">Generated guides for one GitHub repo (see below)</td></tr>
+<tr><td data-k="File / folder"><code>extensions/&lt;run-id&gt;/</code></td><td data-k="Purpose">Short-lived folder of one review&#39;s <a class="pg-a" href="extensions.html">extension</a> files, removed when the review ends</td></tr>
+<tr><td data-k="File / folder"><code>tools/</code></td><td data-k="Purpose">Pinned helper binaries (for example codegraph), not on your PATH. <code>CM_TOOLS_DIR</code> moves it</td></tr>
+</tbody></table></div>
+<p class="pg-text">Override: <code>CM_CONFIG_PATH</code> points at a different <code>config.json</code>.
+Override guides root: <code>CM_REPOS_DIR</code> (must match on laptops and <code>serve</code> when
+using server-side init).</p>
+<h3 class="dc-h3" id="cache-directory">Cache directory</h3>
+<div class="pg-tbl"><table aria-label="On disk layout"><thead><tr><th scope="col">OS</th><th scope="col">Path</th></tr></thead><tbody>
+<tr><td data-k="OS">Linux</td><td data-k="Path"><code>~/.cache/co-maintainer/</code></td></tr>
+<tr><td data-k="OS">macOS</td><td data-k="Path"><code>~/Library/Caches/co-maintainer/</code></td></tr>
+<tr><td data-k="OS">Windows</td><td data-k="Path"><code>%LOCALAPPDATA%\co-maintainer\</code></td></tr>
+</tbody></table></div>
+<div class="pg-tbl"><table aria-label="On disk layout"><thead><tr><th scope="col">File / folder</th><th scope="col">Purpose</th></tr></thead><tbody>
+<tr><td data-k="File / folder"><code>cache.db</code></td><td data-k="Purpose">SQLite evidence and AI job cache for init/sync</td></tr>
+<tr><td data-k="File / folder"><code>app.db</code></td><td data-k="Purpose">SQLite state for <a class="pg-a" href="serve.html"><code>serve</code></a> (repos, jobs, reviews)</td></tr>
+<tr><td data-k="File / folder"><code>clones/</code></td><td data-k="Purpose">Disposable bare clones for server jobs</td></tr>
+<tr><td data-k="File / folder"><code>wt/</code></td><td data-k="Purpose">Short-lived worktrees per PR on the server</td></tr>
+</tbody></table></div>
+<p class="pg-text">Override: <code>CM_APP_DB</code>, <code>CM_CLONES_DIR</code> (see <a class="pg-a" href="#overrides">Overrides</a>).</p>
+<h3 class="dc-h3" id="tools-directory">Tools directory</h3>
+<p class="pg-text"><code>tools/</code> holds helper binaries downloaded by co-maintainer, each pinned by
+version so an upgrade never overwrites a working install:</p>
+<div class="dc-code"><pre><code>tools/codegraph/1.6.0/node_modules/.bin/codegraph</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">Codegraph is the only tool for now. It is not on your <code>PATH</code>, and the CLI runs
+the binary by absolute path. On the first local review that needs it,
+co-maintainer asks before installing and names the version, source, approximate
+size and this directory. Non-interactive runs (closed stdin, piped output, or
+<code>CI</code>) skip the question and review without it. See
+<a class="pg-a" href="local-review.html#codegraph">Local review: Codegraph</a> and
+<a class="pg-a" href="codegraph.html">Codegraph</a> for the version-resolution order.</p></section>
+    <section class="pg-sec tight" aria-labelledby="cachedb-cli"><h2 class="pg-h3" id="cachedb-cli"><code>cache.db</code> (CLI)</h2>
+<p class="pg-text">Used by <a class="pg-a" href="init.html"><code>init</code></a> and <a class="pg-a" href="sync.html"><code>sync</code></a>, and by local and PR reviews for
+their carry-over:</p>
+<div class="pg-tbl"><table aria-label="cache.db (CLI)"><thead><tr><th scope="col">Kind of data</th><th scope="col">Cache key idea</th></tr></thead><tbody>
+<tr><td data-k="Kind of data">Codebase files</td><td data-k="Cache key idea">Path + Git tree SHA</td></tr>
+<tr><td data-k="Kind of data">PR list</td><td data-k="Cache key idea">Per repo, refreshed when <code>updated_at</code> moves</td></tr>
+<tr><td data-k="Kind of data">PR discussions</td><td data-k="Cache key idea">PR number + update time</td></tr>
+<tr><td data-k="Kind of data">PR diffs</td><td data-k="Cache key idea">PR number + head SHA</td></tr>
+<tr><td data-k="Kind of data">AI synthesis jobs</td><td data-k="Cache key idea">Input hash + model profile</td></tr>
+<tr><td data-k="Kind of data">Agent instruction files</td><td data-k="Cache key idea">Path + blob SHA, saved in the state together with their contents</td></tr>
+<tr><td data-k="Kind of data">Review carry-over</td><td data-k="Cache key idea">Namespace <code>local-review</code>. A local review is keyed by repository, repository root and branch. A <a class="pg-a" href="local-pr-review.html#carry-over">PR review</a> is keyed by repository and pull request number, as <code>&lt;repo&gt;\0pull-request\0&lt;number&gt;</code></td></tr>
+</tbody></table></div>
+<p class="pg-text">The <code>synth_instructions</code> job that builds <a class="pg-a" href="init.html#agent-instruction-files"><code>INSTRUCTIONS.md</code></a>
+is an AI synthesis job like the others, so the same input is not paid for twice.
+The state saves the instruction file hashes and contents together, so a failed
+run never leaves old text under new hashes.</p>
+<p class="pg-text"><a class="pg-a" href="sync.html"><code>sync</code></a> reuses unchanged rows so a moving default branch costs
+less than a full <a class="pg-a" href="init.html"><code>init</code></a>. Delete <code>cache.db</code> only if you want a cold
+rebuild (you still need repo config or flags for limits).</p></section>
+    <section class="pg-sec tight" aria-labelledby="appdb-serve"><h2 class="pg-h3" id="appdb-serve"><code>app.db</code> (<code>serve</code>)</h2>
+<p class="pg-text">Lives beside <code>cache.db</code> under the cache directory unless <code>CM_APP_DB</code> is set.
+Holds dashboard data, job queue, webhook deduplication, remote review sessions,
+and review history. <strong>Forward-only migrations</strong> when upgrading co-maintainer.</p>
+<p class="pg-text">Back up <code>app.db</code> and <code>config.json</code> before major upgrades. See
+<a class="pg-a" href="dashboard.html#updating">Dashboard: Updating</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="generated-guides"><h2 class="pg-h3" id="generated-guides">Generated guides</h2>
+<p class="pg-text">Under <code>repos/&lt;owner&gt;/&lt;repo&gt;/</code> (the literal repository name, so <code>repos/acme/widgets/</code>):</p>
+<ul class="dc-list">
+<li><code>SKILL.md</code>, <code>CODEBASE.md</code></li>
+<li><code>PR_REVIEW_GUIDE.md</code> and related review guides when PR sources were included</li>
+<li><code>INSTRUCTIONS.md</code> when the repository has agent instruction files, see
+<a class="pg-a" href="init.html#agent-instruction-files"><code>init</code></a></li>
+<li><code>RULES.json</code> when the guides or <code>INSTRUCTIONS.md</code> have a rule</li>
+</ul>
+<p class="pg-text">A review reads <code>INSTRUCTIONS.md</code> inside the cached guide block of its system
+prompt, as a <code>REPOSITORY INSTRUCTIONS</code> section after the codebase conventions.
+Without the file the system prompt is what it was before. <code>RULES.json</code> never
+enters a prompt.</p>
+<p class="pg-text">Evidence for all repos shares one <code>cache.db</code> at the cache root (see above).</p>
+<p class="pg-text">Paths are always under the config/cache roots so the CLI can run from any
+working directory. <a class="pg-a" href="configuration.html#per-repo-memory">Configuration: Per-repo memory</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="clearing"><h2 class="pg-h3" id="clearing">Clearing</h2>
+<p class="pg-text"><code>co-maintainer clear</code> deletes what <code>init</code> produced:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">clear</span> owner/repo                  <span class="sh-comment"># guides and saved settings</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">clear</span> owner/repo <span class="sh-flag">--include-cache</span>  <span class="sh-comment"># plus the fetched evidence</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">clear</span> all <span class="sh-flag">--yes</span>                   <span class="sh-comment"># every repository on this machine</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">A cleared repository goes back to &quot;never inited&quot;. Its guides, knowledge stamp,
+skill state and <code>repos[&quot;owner/repo&quot;]</code> settings are gone, so the next build is
+<a class="pg-a" href="init.html"><code>init</code></a>, not <a class="pg-a" href="sync.html"><code>sync</code></a>. The command asks before it clears
+everything, and <code>--yes</code> skips that question when there is no terminal.</p>
+<p class="pg-text"><code>--include-cache</code> also drops the fetched evidence for the repository (pull
+request listings, AI job cache, costs, local and PR review carry-over) plus its clones
+and worktrees. The next <code>init</code> is then a cold build that pays for everything
+again. Without the flag, only the knowledge is gone and the next build still
+reuses the files and pull requests it already collected.</p>
+<p class="pg-text">The dashboard has the same action per repository under <strong>Knowledge</strong> and for
+every repository under <strong>Settings</strong>. See <a class="pg-a" href="dashboard.html#routes">Dashboard</a>.</p>
+<p class="pg-text"><code>co-maintainer uninstall</code> goes further and deletes every data file on the
+machine: <code>config.json</code>, <code>app.db</code>, <code>cache.db</code>, <code>repos/</code>, <code>clones/</code>, <code>wt/</code> and
+<code>tools/</code>. The npm package cannot remove itself while the CLI runs from it, so
+the command prints <code>npm uninstall -g co-maintainer</code> when it is done.</p></section>
+    <section class="pg-sec tight" aria-labelledby="overrides"><h2 class="pg-h3" id="overrides">Overrides</h2>
+<div class="pg-tbl"><table aria-label="Overrides"><thead><tr><th scope="col">Variable</th><th scope="col">Overrides</th></tr></thead><tbody>
+<tr><td data-k="Variable"><code>CM_CONFIG_PATH</code></td><td data-k="Overrides"><code>config.json</code> file path</td></tr>
+<tr><td data-k="Variable"><code>CM_REPOS_DIR</code></td><td data-k="Overrides">Directory containing per-repo guide folders</td></tr>
+<tr><td data-k="Variable"><code>CM_APP_DB</code></td><td data-k="Overrides"><code>serve</code> database file</td></tr>
+<tr><td data-k="Variable"><code>CM_CLONES_DIR</code></td><td data-k="Overrides">Server clone cache</td></tr>
+<tr><td data-k="Variable"><code>CM_TOOLS_DIR</code></td><td data-k="Overrides">Downloaded tool binaries</td></tr>
+</tbody></table></div>
+<p class="pg-text">Use the same <code>CM_REPOS_DIR</code> on a <code>serve</code> host and on developer machines when
+remote review should read guides the server built.</p></section>
+    <section class="pg-sec tight" aria-labelledby="in-ci"><h2 class="pg-h3" id="in-ci">In CI</h2>
+<p class="pg-text"><code>review --remote</code> keeps every round on the server, so CI needs no cache for
+it. A local or pull request review (<code>review</code> without <code>--remote</code>) keeps its
+guides and its rounds on the machine. A fresh runner has neither: the review
+stops with <code>not_initialized</code> (exit 2), or every run is a first round. Cache the
+config and cache folders between runs to keep them:</p>
+<div class="dc-code"><pre><code>      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.config/co-maintainer
+            ~/.cache/co-maintainer
+          key: co-maintainer-${{ github.repository }}-${{ github.ref_name }}
+          restore-keys: co-maintainer-${{ github.repository }}-</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">Keep keys out of the cached config: pass them as secrets in the environment.
+The guides come from <code>init</code> or <code>sync</code> run on a machine that has them, or from
+a server, so <code>review --remote</code> stays the simpler choice in CI.</p></section>
+    <section class="pg-sec tight" aria-labelledby="when-to-refresh-vs-delete"><h2 class="pg-h3" id="when-to-refresh-vs-delete">When to refresh vs delete</h2>
+<div class="pg-tbl"><table aria-label="When to refresh vs delete"><thead><tr><th scope="col">Goal</th><th scope="col">Action</th></tr></thead><tbody>
+<tr><td data-k="Goal">Main moved, guides stale</td><td data-k="Action"><a class="pg-a" href="sync.html"><code>sync</code></a> or dashboard <strong>Sync</strong></td></tr>
+<tr><td data-k="Goal">Change include flags or limits</td><td data-k="Action"><code>sync</code>/<code>init</code> with new flags (updates config + guides)</td></tr>
+<tr><td data-k="Goal">Forget one repository</td><td data-k="Action"><a class="pg-a" href="#clearing"><code>clear owner/repo</code></a></td></tr>
+<tr><td data-k="Goal">Forget everything and free the space</td><td data-k="Action"><a class="pg-a" href="#clearing"><code>clear all --include-cache</code></a></td></tr>
+<tr><td data-k="Goal">Go back after an upgrade</td><td data-k="Action">Stop <code>serve</code>, run <a class="pg-a" href="troubleshooting.html#going-back-after-an-upgrade"><code>rollback</code></a> with the new version still installed</td></tr>
+<tr><td data-k="Goal">Remove the CLI and all its data</td><td data-k="Action"><a class="pg-a" href="#clearing"><code>uninstall</code></a></td></tr>
+<tr><td data-k="Goal">Wipe server state</td><td data-k="Action">Stop <code>serve</code>, backup, remove <code>app.db</code> (destructive)</td></tr>
+</tbody></table></div></section>
+    </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#on-disk-layout">On disk layout</a></li><li><a href="#cachedb-cli">cache.db (CLI)</a></li><li><a href="#appdb-serve">app.db (serve)</a></li><li><a href="#generated-guides">Generated guides</a></li><li><a href="#clearing">Clearing</a></li><li><a href="#overrides">Overrides</a></li><li><a href="#in-ci">In CI</a></li><li><a href="#when-to-refresh-vs-delete">When to refresh vs delete</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

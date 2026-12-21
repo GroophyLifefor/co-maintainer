@@ -1,0 +1,990 @@
+import { log, startHeartbeat } from "../util/log.ts";
+import { interrupted } from "../util/interrupt.ts";
+import { graphqlOr } from "./graphql.ts";
+import { fileTexts } from "./graphql_files.ts";
+import {
+  countPullRequests,
+  DISCUSSION,
+  listingPage,
+  type ListedDiscussion,
+} from "./pr_listing.ts";
+import { cacheGet, cacheSet, cacheValues } from "../store/cache_db.ts";
+import type { GitHubClient, Json, Options } from "../types.ts";
+import type { PullRequest, Source, State } from "../knowledge/types.ts";
+import {
+  agentInstructionsPattern,
+  capInstructionFiles,
+  leftOutLine,
+  matchInstructionPaths,
+  MAX_INSTRUCTION_FILES,
+} from "../knowledge/instruction_files.ts";
+
+function decodeBase64(value: string): string {
+  const binary = atob(value.replaceAll("\n", ""));
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+type FetchPhase = { text: string };
+
+function percent(done: number, total: number): string {
+  if (total <= 0) return "0%";
+  return `${Math.round((done / total) * 100)}%`;
+}
+
+function changesRequested(reviews: Json[]): boolean {
+  return reviews.some((review) => review.state === "CHANGES_REQUESTED");
+}
+
+/** The non-empty texts and the GitHub link of each, kept at the same index so
+ * a fact can later name a comment and code can find its link. */
+export function textsWithLinks(
+  items: Json[],
+  text: (item: Json) => string,
+  max = Infinity,
+): { texts: string[]; urls: string[] } {
+  const kept = items
+    .map((item) => ({ text: text(item), url: String(item.html_url ?? "") }))
+    .filter((item) => item.text)
+    .slice(0, max);
+  return {
+    texts: kept.map((item) => item.text),
+    urls: kept.map((item) => item.url),
+  };
+}
+
+function reviewBodies(reviews: Json[]): { texts: string[]; urls: string[] } {
+  return textsWithLinks(reviews, (review) => String(review.body ?? ""));
+}
+
+function reviewCommentText(comment: Json): string {
+  const path = String(comment.path ?? "");
+  const line = String(comment.line ?? comment.original_line ?? "");
+  const body = String(comment.body ?? "");
+  return path ? `${path}:${line} ${body}` : body;
+}
+
+/** Whether a pull request updated at `updatedAt` falls in the last `months`
+ * months. Unset or 0 is every month. The probe counts its window with this
+ * too, so the estimate counts what `init` reads. */
+export function withinPrWindow(updatedAt: string, months?: number): boolean {
+  if (months === undefined || months === 0) return true;
+  const cutoff = new Date();
+  cutoff.setMonth(cutoff.getMonth() - months);
+  return new Date(updatedAt) >= cutoff;
+}
+
+function listingCovers(cachedMonths: number, current?: number): boolean {
+  if (cachedMonths === 0) return true;
+  if (current === undefined || current === 0) return false;
+  return cachedMonths >= current;
+}
+
+function stateKey(states: Options["prState"]): string {
+  if (!states || states.length === 0) return "";
+  return [...states].sort().join(",");
+}
+
+/** `closed` is closed and not merged. GitHub's list has no merged state. */
+function matchesPrState(pr: Json, states: Options["prState"]): boolean {
+  if (!states || states.length === 0) return true;
+  const merged = Boolean(pr.merged_at);
+  const state = String(pr.state ?? "");
+  return states.some((wanted) => {
+    if (wanted === "merged") return merged;
+    if (wanted === "open") return state === "open";
+    return state === "closed" && !merged;
+  });
+}
+
+function listQueryState(states: Options["prState"]): "open" | "closed" | "all" {
+  if (!states || states.length === 0) return "all";
+  const wantsOpen = states.includes("open");
+  const wantsClosed = states.includes("closed") || states.includes("merged");
+  if (wantsOpen && wantsClosed) return "all";
+  if (wantsOpen) return "open";
+  return "closed";
+}
+
+type CachedListing = {
+  maxPrMonths: number;
+  /** Empty means every state. Missing on older caches, which listed everything. */
+  states?: string;
+  items: Json[];
+};
+
+async function loadListing(repo: string): Promise<CachedListing | undefined> {
+  const raw = await cacheGet("pr-listing", repo);
+  if (!raw) return undefined;
+  const parsed = JSON.parse(raw) as CachedListing;
+  if (!Array.isArray(parsed.items)) return undefined;
+  return parsed;
+}
+
+async function saveListing(
+  repo: string,
+  maxPrMonths: number | undefined,
+  states: Options["prState"],
+  items: Json[],
+): Promise<void> {
+  await cacheSet(
+    "pr-listing",
+    repo,
+    JSON.stringify({
+      maxPrMonths: maxPrMonths ?? 0,
+      states: stateKey(states),
+      // The discussion a GraphQL listing brought is read once, not cached
+      // in the listing.
+      items: items.map(({ [DISCUSSION]: _discussion, ...item }) => item),
+    }),
+  );
+}
+
+async function listPullRequestPages(
+  client: GitHubClient,
+  options: Options,
+  phase?: FetchPhase,
+): Promise<Json[]> {
+  const cached = await loadListing(options.repo);
+  const canCatchUp =
+    cached !== undefined &&
+    listingCovers(cached.maxPrMonths, options.maxPrMonths) &&
+    (cached.states ?? "") === stateKey(options.prState);
+  const cachedByNumber = new Map(
+    (cached?.items ?? []).map((pr) => [Number(pr.number), pr]),
+  );
+  const selected: Json[] = [];
+  const seen = new Set<number>();
+  const concurrency = Math.max(1, options.ghConcurrent);
+  const states = stateKey(options.prState) || "all";
+  const window = options.maxPrMonths
+    ? `last ${options.maxPrMonths} month${options.maxPrMonths === 1 ? "" : "s"}`
+    : "any age";
+  log(
+    "fetch",
+    `pull request listing · states ${states} · window ${window} · concurrency=${concurrency}`,
+  );
+  // One count first, so the progress line has a total. Without GraphQL it
+  // stays unknown, as before.
+  const total = await graphqlOr<number | undefined>(
+    client,
+    "counting pull requests",
+    () => countPullRequests(client, options),
+    async () => undefined,
+  );
+  const fetched = () =>
+    total === undefined
+      ? `fetched ${selected.length}`
+      : `fetched ${selected.length.toLocaleString("en-US")} / ${total.toLocaleString("en-US")}`;
+
+  const fetchPage = async (page: number): Promise<Json[]> => {
+    const pageItems = await client.request<Json[]>(
+      `repos/${options.repo}/pulls?state=${listQueryState(options.prState)}&sort=updated&direction=desc&per_page=100&page=${page}`,
+    );
+    return Array.isArray(pageItems) ? pageItems : [];
+  };
+
+  const ingest = (
+    page: number,
+    pageItems: Json[],
+    last = pageItems.length < 100,
+  ): boolean => {
+    if (pageItems.length === 0) {
+      const message = `pull request listing · page ${page} · ${fetched()} · done`;
+      if (phase) phase.text = message;
+      log("fetch", message);
+      return true;
+    }
+    let stop = false;
+    let reason = total === undefined ? "total unknown" : "listing";
+    for (const pr of pageItems) {
+      const updatedAt = String(pr.updated_at ?? "");
+      if (!withinPrWindow(updatedAt, options.maxPrMonths)) {
+        stop = true;
+        reason = "window reached";
+        break;
+      }
+      if (!matchesPrState(pr, options.prState)) continue;
+      const number = Number(pr.number);
+      selected.push(pr);
+      seen.add(number);
+      const prior = cachedByNumber.get(number);
+      if (canCatchUp && String(prior?.updated_at ?? "") === updatedAt) {
+        stop = true;
+        reason = "cache catch-up";
+        break;
+      }
+    }
+    const message = `pull request listing · page ${page} · ${fetched()} · ${reason}`;
+    if (phase) phase.text = message;
+    log("fetch", message);
+    return stop || last;
+  };
+
+  // GraphQL pages bring each pull request's line counts and discussion, so
+  // the per pull request calls are not needed. A failure part way starts the
+  // listing over with REST.
+  const listedWithGraphql = await graphqlOr(
+    client,
+    "listing pull requests",
+    async () => {
+      let after: string | undefined;
+      for (let page = 1; ; page++) {
+        const { items, next } = await listingPage(
+          client,
+          options.repo,
+          options.prState,
+          after,
+        );
+        if (ingest(page, items, next === undefined)) return true;
+        after = next;
+      }
+    },
+    async () => {
+      selected.length = 0;
+      seen.clear();
+      return false;
+    },
+  );
+
+  let done = listedWithGraphql;
+  let page = 1;
+  if (!done) {
+    done = ingest(1, await fetchPage(1));
+    page = 2;
+  }
+  while (!done) {
+    const batch = Array.from(
+      { length: concurrency },
+      (_, index) => page + index,
+    );
+    const pages = await mapPool(batch, concurrency, (item) => fetchPage(item));
+    for (let index = 0; index < pages.length; index++) {
+      if (ingest(batch[index], pages[index])) {
+        done = true;
+        break;
+      }
+    }
+    page += concurrency;
+  }
+
+  if (canCatchUp) {
+    let reused = 0;
+    for (const pr of cached?.items ?? []) {
+      const number = Number(pr.number);
+      if (seen.has(number)) continue;
+      if (!withinPrWindow(String(pr.updated_at ?? ""), options.maxPrMonths)) {
+        continue;
+      }
+      if (!matchesPrState(pr, options.prState)) continue;
+      selected.push(pr);
+      seen.add(number);
+      reused++;
+    }
+    if (reused > 0) {
+      log(
+        "fetch",
+        `pull request listing · reused ${reused} cached PRs · ${selected.length} total`,
+      );
+    }
+  }
+
+  await saveListing(
+    options.repo,
+    options.maxPrMonths,
+    options.prState,
+    selected,
+  );
+  return selected;
+}
+
+async function mapPool<T, R>(
+  items: T[],
+  concurrency: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  if (items.length === 0) return results;
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      results[index] = await fn(items[index], index);
+    }
+  };
+  await Promise.all(
+    Array.from(
+      { length: Math.min(Math.max(1, concurrency), items.length) },
+      worker,
+    ),
+  );
+  return results;
+}
+
+async function file(
+  client: GitHubClient,
+  repo: string,
+  path: string,
+  branch: string,
+): Promise<string | undefined> {
+  try {
+    const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+    const result = await client.request<Json>(
+      `repos/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`,
+    );
+    if (typeof result.content !== "string") return undefined;
+    return decodeBase64(result.content);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The files the codebase read fetches: the canonical project files, then
+ * up to 20 representative source files, 80 at most. Instruction files read
+ * on their own are left out. The probe counts its estimate with this too. */
+export function importantCodebasePaths(
+  tree: string[],
+  isInstruction: Set<string> = new Set(),
+): string[] {
+  const canonical = tree.filter(
+    (path) =>
+      !isInstruction.has(path) &&
+      /(^|\/)(README|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY|CHANGELOG)(\.[^/]*)?$|(^|\/)(package\.json|deno\.json|Cargo\.toml|Makefile|justfile|CODEOWNERS|build\.rs)$|^\.github\/(workflows\/.+\.(yml|yaml)|PULL_REQUEST_TEMPLATE.*)$/i.test(
+        path,
+      ),
+  );
+  const representative = tree
+    .filter(
+      (path) =>
+        !isInstruction.has(path) &&
+        /\.(rs|ts|tsx|js|jsx|py|go|java|cs|cpp|c|swift)$/i.test(path) &&
+        !/(^|\/)(test|tests|vendor|dist|target)\//i.test(path),
+    )
+    .slice(0, 20);
+  return [...new Set([...canonical, ...representative])].slice(0, 80);
+}
+
+/** What the codebase fetch saves while it runs. `instructionFiles` is always
+ * named, even when missing: the blob SHAs it is checked against are saved in
+ * the same write, so a checkpoint never pairs new SHAs with old contents. */
+export type CodebaseCheckpoint = {
+  tree: string[];
+  treeSha: Record<string, string>;
+  files: Record<string, string>;
+  instructionFiles: Record<string, string> | undefined;
+};
+
+async function codebase(
+  client: GitHubClient,
+  repo: string,
+  meta: Json,
+  concurrency: number,
+  previous?: Source,
+  phase?: FetchPhase,
+  progress?: (data: CodebaseCheckpoint) => Promise<void>,
+  instructionPattern: RegExp | null = null,
+): Promise<{
+  tree: string[];
+  treeSha: Record<string, string>;
+  files: Record<string, string>;
+  instructionFiles?: Record<string, string>;
+}> {
+  const branch = String(meta.default_branch ?? "main");
+  const response = await client.request<Json>(
+    `repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+  );
+  const blobs = Array.isArray(response.tree)
+    ? response.tree.filter((item) => (item as Json).type === "blob")
+    : [];
+  const tree = blobs.map((item) => String((item as Json).path));
+  const treeSha = Object.fromEntries(
+    blobs.map((item) => {
+      const value = item as Json;
+      return [String(value.path), String(value.sha ?? "")];
+    }),
+  );
+  // Instruction files are read first and in full, and only the ones actually
+  // read leave the codebase extraction input. A file a cap left out stays
+  // there, so a broad pattern never hides a file from both steps.
+  const instructionPaths = instructionPattern
+    ? matchInstructionPaths(tree, instructionPattern)
+    : [];
+  let instructionFiles: Record<string, string> | undefined;
+  if (instructionPaths.length > 0) {
+    instructionFiles = await readInstructionFiles(
+      client,
+      repo,
+      branch,
+      instructionPaths,
+      treeSha,
+      concurrency,
+      previous,
+    );
+  }
+  const isInstruction = new Set(Object.keys(instructionFiles ?? {}));
+  const important = importantCodebasePaths(tree, isInstruction);
+  const files: Record<string, string> = {};
+  let completed = 0;
+  let save = Promise.resolve();
+  if (phase) {
+    phase.text = `codebase files 0/${important.length} · 0% · concurrency=${concurrency}`;
+  }
+  log(
+    "fetch",
+    `codebase · ${important.length} files · concurrency=${concurrency}`,
+  );
+  // Every checkpoint saves the instruction files read above with the blob
+  // SHAs they were checked against, never old text under new SHAs.
+  const checkpoint = () => {
+    if (!progress) return Promise.resolve();
+    save = save.then(() =>
+      progress({
+        tree,
+        treeSha,
+        files: { ...files },
+        instructionFiles: instructionFiles && { ...instructionFiles },
+      }),
+    );
+    return save;
+  };
+  if (instructionFiles) await checkpoint();
+  // The files the cache cannot answer come in GraphQL batches first. One
+  // GraphQL could not give in full is read with REST below.
+  const unchanged = (path: string) =>
+    Boolean(previous?.treeSha?.[path]) &&
+    previous?.treeSha?.[path] === treeSha[path] &&
+    previous?.files[path] !== undefined;
+  const batched = await fileTexts(
+    client,
+    repo,
+    branch,
+    important.filter((path) => !unchanged(path)),
+  );
+  await mapPool(important, concurrency, async (path) => {
+    if (
+      previous?.treeSha?.[path] &&
+      previous.treeSha[path] === treeSha[path] &&
+      previous.files[path] !== undefined
+    ) {
+      files[path] = previous.files[path];
+      completed++;
+      if (phase) {
+        phase.text = `codebase files ${completed}/${important.length} · ${percent(
+          completed,
+          important.length,
+        )}`;
+      }
+      log(
+        "fetch",
+        `codebase cache ${completed}/${important.length} · ${percent(
+          completed,
+          important.length,
+        )}: ${path}`,
+      );
+      await checkpoint();
+      return;
+    }
+    const content = batched.has(path)
+      ? batched.get(path)
+      : await file(client, repo, path, branch);
+    if (content !== undefined && content.length <= 200_000) {
+      files[path] = content;
+    }
+    completed++;
+    if (phase) {
+      phase.text = `codebase files ${completed}/${important.length} · ${percent(
+        completed,
+        important.length,
+      )}`;
+    }
+    log(
+      "fetch",
+      `codebase file ${completed}/${important.length} · ${percent(
+        completed,
+        important.length,
+      )}: ${path}`,
+    );
+    await checkpoint();
+  });
+  // Nothing matched: no log line and no new state field, so a repository
+  // without instruction files is fetched exactly as before.
+  return instructionFiles
+    ? { tree, treeSha, files, instructionFiles }
+    : { tree, treeSha, files };
+}
+
+/** Reads the matched instruction files in full, reusing a cached copy whose
+ * blob SHA has not moved, and applies the count and size caps. Every file left
+ * out is named in the build output. */
+async function readInstructionFiles(
+  client: GitHubClient,
+  repo: string,
+  branch: string,
+  paths: string[],
+  treeSha: Record<string, string>,
+  concurrency: number,
+  previous?: Source,
+): Promise<Record<string, string>> {
+  const wanted = paths.slice(0, MAX_INSTRUCTION_FILES);
+  const overCount = paths.slice(MAX_INSTRUCTION_FILES).map((path) => ({
+    path,
+    reason: `over the ${MAX_INSTRUCTION_FILES}-file cap`,
+  }));
+  log("fetch", `instruction files · ${wanted.length} matched`);
+  const contents = await mapPool(wanted, concurrency, async (path) => {
+    const cached = previous?.instructionFiles?.[path];
+    if (
+      cached !== undefined &&
+      previous?.treeSha?.[path] &&
+      previous.treeSha[path] === treeSha[path]
+    ) {
+      return { path, content: cached };
+    }
+    return { path, content: await file(client, repo, path, branch) };
+  });
+  const selection = capInstructionFiles(contents);
+  const leftOut = [...selection.leftOut, ...overCount];
+  if (leftOut.length > 0) log("fetch", leftOutLine(leftOut));
+  return selection.files;
+}
+
+/** One pull request's cached evidence, keyed by number. `cacheValues` returns
+ * the newest rows first, so a later row for the same number wins. Legacy
+ * entries still in the state blob are merged in when their row is missing, so
+ * a migration interrupted after the first row resumes instead of treating the
+ * rows it wrote as proof that every pull request moved. */
+async function loadPrCache(
+  repo: string,
+  previous: State | undefined,
+): Promise<Map<number, PullRequest>> {
+  const cache = new Map<number, PullRequest>();
+  for (const raw of await cacheValues("pr", `${repo}:`)) {
+    try {
+      const pr = JSON.parse(raw) as PullRequest;
+      if (typeof pr?.number === "number") cache.set(pr.number, pr);
+    } catch {
+      // A corrupt row is skipped rather than losing every other row.
+    }
+  }
+  for (const pr of legacyPrCache(previous)) {
+    if (cache.has(pr.number)) continue;
+    cache.set(pr.number, pr);
+    await savePr(repo, pr);
+  }
+  return cache;
+}
+
+/** The single state blob used to hold every decided pull request before they
+ * moved to one row per pull request. Read once, then rewritten as rows. */
+function legacyPrCache(previous: State | undefined): PullRequest[] {
+  const source = previous?.source as
+    | (Source & { pullRequestCache?: PullRequest[] })
+    | undefined;
+  const byNumber = new Map<number, PullRequest>();
+  for (const pr of [
+    ...(source?.pullRequestCache ?? []),
+    ...(source?.pullRequests ?? []),
+  ]) {
+    if (!byNumber.has(pr.number)) byNumber.set(pr.number, pr);
+  }
+  return [...byNumber.values()];
+}
+
+async function savePr(repo: string, pr: PullRequest): Promise<void> {
+  await cacheSet("pr", `${repo}:${pr.number}`, JSON.stringify(pr));
+}
+
+async function pullRequests(
+  client: GitHubClient,
+  options: Options,
+  previous: State | undefined,
+  phase?: FetchPhase,
+): Promise<PullRequest[]> {
+  if (phase) phase.text = "listing pull requests · page 0 · fetched 0";
+  const selected = await listPullRequestPages(client, options, phase);
+  const prCache = await loadPrCache(options.repo, previous);
+  const result: PullRequest[] = new Array(selected.length);
+  let completed = 0;
+  if (phase) {
+    phase.text = `pull requests 0/${selected.length} · 0% · concurrency=${options.ghConcurrent}`;
+  }
+  log(
+    "fetch",
+    `${selected.length} pull requests · concurrency=${options.ghConcurrent}`,
+  );
+
+  await mapPool(selected, options.ghConcurrent, async (pr, index) => {
+    const number = Number(pr.number);
+    const cached = prCache.get(number);
+    const listedAdditions = Number(pr.additions);
+    const listedDeletions = Number(pr.deletions);
+    const listedStatsAvailable =
+      Number.isFinite(listedAdditions) &&
+      Number.isFinite(listedDeletions) &&
+      pr.additions !== undefined &&
+      pr.deletions !== undefined;
+    const cachedStatsAvailable =
+      cached &&
+      cached.updatedAt === String(pr.updated_at ?? "") &&
+      cached.headSha === String((pr.head as Json | undefined)?.sha ?? "") &&
+      Number.isFinite(cached.additions) &&
+      Number.isFinite(cached.deletions);
+    let detail: Json | undefined = listedStatsAvailable
+      ? pr
+      : cachedStatsAvailable
+        ? {
+            additions: cached.additions,
+            deletions: cached.deletions,
+          }
+        : undefined;
+    if (!detail) {
+      try {
+        detail = await client.request<Json>(
+          `repos/${options.repo}/pulls/${number}`,
+        );
+      } catch (error) {
+        log(
+          "fetch",
+          `PR #${number} detail unavailable. Diff skipped: ${String(error)}`,
+        );
+      }
+    }
+    const current: PullRequest = {
+      number,
+      title: String(pr.title ?? ""),
+      body: String(pr.body ?? ""),
+      state: String(pr.state ?? ""),
+      merged: Boolean(pr.merged_at),
+      ...(pr.merged_at ? { mergedAt: String(pr.merged_at) } : {}),
+      updatedAt: String(pr.updated_at ?? ""),
+      headSha: String((pr.head as Json | undefined)?.sha ?? ""),
+      labels: Array.isArray(pr.labels)
+        ? pr.labels.map((label) => String((label as Json).name))
+        : [],
+      additions: Number(detail?.additions ?? cached?.additions ?? 0),
+      deletions: Number(detail?.deletions ?? cached?.deletions ?? 0),
+      comments: cached?.comments ?? [],
+      reviewComments: cached?.reviewComments ?? [],
+      reviews: cached?.reviews ?? [],
+      ...(cached?.commentUrls ? { commentUrls: cached.commentUrls } : {}),
+      ...(cached?.reviewCommentUrls
+        ? { reviewCommentUrls: cached.reviewCommentUrls }
+        : {}),
+      ...(cached?.reviewUrls ? { reviewUrls: cached.reviewUrls } : {}),
+      changedFiles: cached?.changedFiles ?? [],
+      diff: cached?.diff ?? "",
+    };
+    if (typeof cached?.changesRequested === "boolean") {
+      current.changesRequested = cached.changesRequested;
+    }
+    const only = options.onlyRequestChangedPr;
+    // A row cached before comment links were kept is read again once, after
+    // the repository turned references on, so its rules get links.
+    const missingLinks =
+      options.refreshCommentLinks === true &&
+      cached !== undefined &&
+      cached.commentUrls === undefined &&
+      cached.reviewCommentUrls === undefined &&
+      cached.reviewUrls === undefined;
+    const discussionUnchanged =
+      cached?.updatedAt === current.updatedAt && !missingLinks;
+    const decisionKnown = typeof cached?.changesRequested === "boolean";
+    const diffUnchanged =
+      cached?.headSha === current.headSha && Boolean(cached?.diff);
+    let droppedFromCache =
+      only &&
+      cached?.updatedAt === current.updatedAt &&
+      cached.changesRequested === false;
+    let dropped = droppedFromCache;
+    // A GraphQL listing brought the discussion along. A part it could not
+    // fit is read with REST.
+    const listed = (pr[DISCUSSION] ?? {}) as ListedDiscussion;
+    const loadComments = async () => {
+      const comments =
+        listed.comments ??
+        (await client.pages<Json>(
+          `repos/${options.repo}/issues/${number}/comments`,
+        ));
+      const kept = textsWithLinks(
+        comments,
+        (comment) => String(comment.body ?? ""),
+        options.maxComments,
+      );
+      current.comments = kept.texts;
+      current.commentUrls = kept.urls;
+    };
+    // Inline review comments carry most of the substantive feedback, and the
+    // reviewer only sees them if they are read here.
+    const loadReviewComments = async () => {
+      const comments =
+        listed.reviewComments ??
+        (await client.pages<Json>(
+          `repos/${options.repo}/pulls/${number}/comments`,
+        ));
+      const kept = textsWithLinks(
+        comments,
+        reviewCommentText,
+        options.maxComments,
+      );
+      current.reviewComments = kept.texts;
+      current.reviewCommentUrls = kept.urls;
+    };
+    const loadReviews = async () => {
+      const reviews =
+        listed.reviews ??
+        (await client.pages<Json>(
+          `repos/${options.repo}/pulls/${number}/reviews`,
+        ));
+      const kept = reviewBodies(reviews);
+      current.reviews = kept.texts;
+      current.reviewUrls = kept.urls;
+      current.changesRequested = changesRequested(reviews);
+    };
+    if (!dropped && only && (!discussionUnchanged || !decisionKnown)) {
+      await loadReviews();
+      if (!current.changesRequested) dropped = true;
+      else if (!discussionUnchanged) {
+        await loadComments();
+        await loadReviewComments();
+      }
+    } else if (!dropped && !discussionUnchanged) {
+      await loadComments();
+      await loadReviewComments();
+      await loadReviews();
+    }
+    const discussionStatus = dropped
+      ? droppedFromCache
+        ? "dropped cache"
+        : "dropped download"
+      : discussionUnchanged
+        ? "comments/reviews cache"
+        : "download comments/reviews";
+    let diffStatus = "diff disabled";
+    if (!dropped && options.includePullRequestChanges) {
+      const lines = current.additions + current.deletions;
+      diffStatus = diffUnchanged
+        ? "diff cache"
+        : !detail
+          ? "diff unavailable"
+          : options.maxPullRequestChangeLines !== undefined &&
+              lines > options.maxPullRequestChangeLines
+            ? `diff skipped (${lines} lines > limit)`
+            : "download diff";
+    }
+    if (phase) {
+      phase.text = `PR #${number} · ${discussionStatus} · ${diffStatus} · ${completed}/${selected.length} · ${percent(
+        completed,
+        selected.length,
+      )}`;
+    }
+    if (
+      !dropped &&
+      options.includePullRequestChanges &&
+      !diffUnchanged &&
+      detail
+    ) {
+      const lines = current.additions + current.deletions;
+      if (
+        options.maxPullRequestChangeLines === undefined ||
+        lines <= options.maxPullRequestChangeLines
+      ) {
+        // A diff GitHub still cannot serve after its retries leaves this pull
+        // request without a diff instead of stopping the run. Nothing is
+        // cached for it, so the next run asks again.
+        let files: Json[] = [];
+        try {
+          files = await client.pages<Json>(
+            `repos/${options.repo}/pulls/${number}/files`,
+          );
+        } catch (error) {
+          if (interrupted()) throw error;
+          log(
+            "fetch",
+            `PR #${number} diff unavailable, kept without it: ${String(error)}`,
+          );
+        }
+        current.changedFiles = files
+          .map((item) => String(item.filename))
+          .filter(Boolean);
+        current.diff = files
+          .map((item) => {
+            const path = String(item.filename ?? "");
+            const patch = String(item.patch ?? "");
+            return patch ? `FILE: ${path}\n${patch}` : "";
+          })
+          .filter(Boolean)
+          .join("\n\n");
+      } else {
+        current.changedFiles = [];
+        current.diff = "";
+      }
+    }
+    const shouldSave =
+      !cached ||
+      !discussionUnchanged ||
+      !diffUnchanged ||
+      (!decisionKnown && typeof current.changesRequested === "boolean");
+    if (shouldSave) await savePr(options.repo, current);
+    if (!dropped) result[index] = current;
+    completed++;
+    if (phase) {
+      phase.text = `pull requests ${completed}/${selected.length} · ${percent(
+        completed,
+        selected.length,
+      )}`;
+    }
+    log(
+      "fetch",
+      `PR ${completed}/${selected.length} · ${percent(
+        completed,
+        selected.length,
+      )} #${number} · ${discussionStatus} · ${diffStatus}`,
+    );
+  });
+  const kept = result.filter((item): item is PullRequest => !!item);
+  if (options.onlyRequestChangedPr) {
+    log(
+      "fetch",
+      `only request-changed pr · kept ${kept.length} · dropped ${selected.length - kept.length}`,
+    );
+  }
+  return kept;
+}
+
+function commitLimit(maxCommits: number | undefined): number | undefined {
+  return maxCommits && maxCommits > 0 ? maxCommits : undefined;
+}
+
+function commitsCovered(
+  cached: Json[],
+  previousMax: number | undefined,
+  limit: number | undefined,
+): boolean {
+  if (cached.length === 0) return false;
+  const previousAll = commitLimit(previousMax) === undefined;
+  if (limit === undefined) return previousAll;
+  return previousAll || cached.length >= limit;
+}
+
+async function commits(
+  client: GitHubClient,
+  options: Options,
+  meta: Json,
+  previous: State | undefined,
+  phase?: FetchPhase,
+): Promise<Json[]> {
+  const branch = String(meta.default_branch ?? "main");
+  const limit = commitLimit(options.maxCommits);
+  const cached = previous?.source.commits ?? [];
+  const cachedTip = String(cached[0]?.sha ?? "");
+  const endpoint = `repos/${options.repo}/commits?sha=${encodeURIComponent(branch)}`;
+  const note = (page: number, fetched: number) => {
+    const message = `commit history · page ${page} · fetched ${fetched} · total unknown`;
+    if (phase) phase.text = message;
+    log("fetch", message);
+  };
+  if (phase) phase.text = "commit history · page 0 · fetched 0";
+  if (!cachedTip) {
+    return client.pages<Json>(endpoint, limit, note);
+  }
+
+  const fresh: Json[] = [];
+  let found = false;
+  for (let page = 1; ; page++) {
+    const pageItems = await client.request<Json[]>(
+      `${endpoint}&per_page=100&page=${page}`,
+    );
+    const items = Array.isArray(pageItems) ? pageItems : [];
+    for (const commit of items) {
+      if (String(commit.sha ?? "") === cachedTip) {
+        found = true;
+        break;
+      }
+      fresh.push(commit);
+      if (limit !== undefined && fresh.length >= limit) break;
+    }
+    note(page, fresh.length);
+    if (
+      found ||
+      items.length < 100 ||
+      (limit !== undefined && fresh.length >= limit)
+    ) {
+      break;
+    }
+  }
+
+  if (!found || !commitsCovered(cached, previous?.options.maxCommits, limit)) {
+    if (found) return client.pages<Json>(endpoint, limit, note);
+    return limit === undefined ? fresh : fresh.slice(0, limit);
+  }
+
+  const selected = [...fresh];
+  for (const commit of cached) {
+    if (limit !== undefined && selected.length >= limit) break;
+    selected.push(commit);
+  }
+  const reused = selected.length - fresh.length;
+  if (reused > 0) {
+    log(
+      "fetch",
+      `commit history · reused ${reused} cached commits · ${selected.length} total`,
+    );
+  }
+  return selected;
+}
+
+export async function collectSource(
+  client: GitHubClient,
+  options: Options,
+  previous?: State,
+  codebaseProgress?: (data: CodebaseCheckpoint) => Promise<void>,
+): Promise<Source> {
+  const phase: FetchPhase = { text: "reading repository metadata" };
+  const stopHeartbeat = startHeartbeat(() => phase.text);
+  try {
+    const repo = await client.request<Json>(`repos/${options.repo}`);
+    const includeCodebase =
+      options.includeCodebase || options.includeHowRepoWorks;
+    // Instruction files belong to `--include-codebase` alone: with it off
+    // there is no `INSTRUCTIONS.md`.
+    const instructionPattern = options.includeCodebase
+      ? agentInstructionsPattern(options.agentInstructions)
+      : null;
+    const files: {
+      tree: string[];
+      treeSha: Record<string, string>;
+      files: Record<string, string>;
+      instructionFiles?: Record<string, string>;
+    } = includeCodebase
+      ? await codebase(
+          client,
+          options.repo,
+          repo,
+          options.ghConcurrent,
+          previous?.source,
+          phase,
+          codebaseProgress,
+          instructionPattern,
+        )
+      : { tree: [], treeSha: {}, files: {} };
+    const selectedPullRequests = options.includePullRequests
+      ? await pullRequests(client, options, previous, phase)
+      : [];
+    const commitData = options.includeCommitHistory
+      ? await commits(client, options, repo, previous, phase)
+      : [];
+    return {
+      repo,
+      tree: files.tree,
+      treeSha: files.treeSha,
+      files: files.files,
+      ...(files.instructionFiles
+        ? { instructionFiles: files.instructionFiles }
+        : {}),
+      pullRequests: selectedPullRequests,
+      commits: commitData,
+    };
+  } finally {
+    stopHeartbeat();
+  }
+}

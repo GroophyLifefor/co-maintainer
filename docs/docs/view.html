@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>view · co-maintainer docs</title>
+<meta name="description" content="Print the guides co-maintainer generated for a repository. This is the way to see exactly what a review will be judged against, without starting a review.">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/view.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="view · co-maintainer docs">
+<meta property="og:description" content="Print the guides co-maintainer generated for a repository. This is the way to see exactly what a review will be judged against, without starting a review.">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/view.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="view · co-maintainer docs">
+<meta name="twitter:description" content="Print the guides co-maintainer generated for a repository. This is the way to see exactly what a review will be judged against, without starting a review.">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"view","description":"Print the guides co-maintainer generated for a repository. This is the way to see exactly what a review will be judged against, without starting a review.","url":"https://docs.co-maintainer.com/docs/view.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/view.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
+</head>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html" aria-current="page">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
+    </div>
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1"><code>view</code></h1>
+<p class="pg-lede">Print the guides co-maintainer generated for a repository. This is the way to
+see exactly what a review will be judged against, without starting a review.</p>
+</div>
+    <section class="pg-sec tight"><p class="pg-text">The guides are the output of <a class="pg-a" href="init.html"><code>init</code></a> / <a class="pg-a" href="sync.html"><code>sync</code></a>:
+<code>SKILL.md</code>, <code>CODEBASE.md</code>, the review guides, and <code>INSTRUCTIONS.md</code> when the
+repository has agent instruction files. They live under the config
+directory, not in your clone. See <a class="pg-a" href="caching.html#generated-guides">Caching: Generated guides</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="usage"><h2 class="pg-h3" id="usage">Usage</h2>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span>                                  <span class="sh-comment"># every guide for the detected repo</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo                       <span class="sh-comment"># every guide, with headers</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo review-guide          <span class="sh-comment"># one guide, raw</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo instructions          <span class="sh-comment"># INSTRUCTIONS.md, raw</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo <span class="sh-flag">--list</span>                <span class="sh-comment"># file, size, build date</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo <span class="sh-flag">--path</span>                <span class="sh-comment"># the directory they live in</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo <span class="sh-flag">--sources</span>             <span class="sh-comment"># each instruction rule and its source lines</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo <span class="sh-flag">--remote</span>              <span class="sh-comment"># read from the review server</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">With no repository argument, the name is detected from the <code>git</code> remote in the
+current directory.</p></section>
+    <section class="pg-sec tight" aria-labelledby="what-it-prints"><h2 class="pg-h3" id="what-it-prints">What it prints</h2>
+<p class="pg-text">With no guide named, every guide is printed in reading order, each under an
+<code>== SKILL.md · built 2026-09-22 ==</code> style header. Naming one guide prints that
+file raw, with no header, so the output can be redirected straight to a file:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">view</span> owner/repo review-guide &gt; PR_REVIEW_GUIDE.md</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">A guide name is matched case-insensitively as either the page name
+(<code>review-guide</code>) or the file or body name. <code>--list</code> lists every file in the
+folder, including any file co-maintainer did not write, with its size and date.</p></section>
+    <section class="pg-sec tight" aria-labelledby="sources"><h2 class="pg-h3" id="sources">Sources</h2>
+<p class="pg-text">Each check line in the review guides ends with an id such as <code>[R12]</code>, and each
+rule in <a class="pg-a" href="init.html#agent-instruction-files"><code>INSTRUCTIONS.md</code></a> with an id such as
+<code>[I1]</code>. <code>--sources</code> lists every rule by id with where it came from: the pull
+requests and the newest month one of them merged for a guide rule, the file
+lines for an instruction rule:</p>
+<div class="dc-code"><pre><code>$ co-maintainer view owner/repo --sources
+PR_REVIEW_GUIDE.md
+  R12  Money formatting goes through formatMoney() · rounding differs per currency
+       #212, #340 · newest 2026-03
+INSTRUCTIONS.md
+  I1   Format amounts with formatMoney(), never with number methods
+       AGENTS.md:31 · packages/billing/AGENTS.md:8</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">A guide rule with one pull request ends in <code>1 PR</code>. A guide written before 0.7.1
+has no ids until the next <code>sync</code>.</p>
+<p class="pg-text"><code>--sources --json</code> prints <code>RULES.json</code> as it is. <code>RULES.json</code> is the data behind
+this view. It is never printed by plain <code>view</code>, by <code>--list</code> or by a single-guide
+view. <code>--sources</code> works with <code>--remote</code>, which reads the copy the server holds.</p>
+<p class="pg-text">These are usage errors with exit code 2:</p>
+<div class="pg-tbl"><table aria-label="Sources"><thead><tr><th scope="col">Message</th><th scope="col">When</th></tr></thead><tbody>
+<tr><td data-k="Message"><code>--json needs --sources.</code></td><td data-k="When"><code>--json</code> without <code>--sources</code></td></tr>
+<tr><td data-k="Message"><code class="copy-val">--sources cannot be combined with --list or --path.</code></td><td data-k="When">Both given</td></tr>
+<tr><td data-k="Message"><code>&lt;owner/repo&gt; has no RULES.json.</code></td><td data-k="When">No rule was built. The hint is <code>co-maintainer sync &lt;owner/repo&gt;</code></td></tr>
+<tr><td data-k="Message"><code class="copy-val">RULES.json for &lt;owner/<wbr>repo&gt; could not be read.</code></td><td data-k="When">The file is not valid. The hint is the same</td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="reading-from-the-server"><h2 class="pg-h3" id="reading-from-the-server">Reading from the server</h2>
+<p class="pg-text"><code>--remote</code> reads the copies a configured <a class="pg-a" href="serve.html"><code>serve</code></a> instance holds,
+using the same remote token as <a class="pg-a" href="remote-review.html"><code>review --remote</code></a>. The output
+format is identical, only the source differs. This is how you check what the
+team&#39;s shared context says without downloading anything.</p>
+<p class="pg-text"><code>--path</code> is local-only and is refused with <code>--remote</code>, because the directory
+belongs to the machine you are on. A rejected token prints the same Settings
+hint that <code>review --remote</code> prints.</p></section>
+    <section class="pg-sec tight" aria-labelledby="before-you-run"><h2 class="pg-h3" id="before-you-run">Before you run</h2>
+<div class="pg-tbl"><table aria-label="Before you run"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Check">A successful <a class="pg-a" href="init.html"><code>init</code></a> or <a class="pg-a" href="sync.html"><code>sync</code></a> for the repo</td><td data-k="Why">Without guides there is nothing to print</td></tr>
+<tr><td data-k="Check">For <code>--remote</code>: a host and token</td><td data-k="Why">See <a class="pg-a" href="remote-review.html">Remote review</a></td></tr>
+</tbody></table></div>
+<p class="pg-text">If no guides exist, <code>view</code> exits with code 2 and suggests
+<code>co-maintainer probe owner/repo</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="related"><h2 class="pg-h3" id="related">Related</h2>
+<ul class="dc-list">
+<li><a class="pg-a" href="init.html"><code>init</code></a> and <a class="pg-a" href="sync.html"><code>sync</code></a> build and refresh the guides.</li>
+<li><a class="pg-a" href="caching.html">Caching</a> shows where they are stored.</li>
+<li><a class="pg-a" href="configuration.html">Configuration</a> lists the flags for each command.</li>
+</ul></section>
+    </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#usage">Usage</a></li><li><a href="#what-it-prints">What it prints</a></li><li><a href="#sources">Sources</a></li><li><a href="#reading-from-the-server">Reading from the server</a></li><li><a href="#before-you-run">Before you run</a></li><li><a href="#related">Related</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

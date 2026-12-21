@@ -1,0 +1,75 @@
+/* The blog pages. Same tokens, fonts, header and footer as the landing page
+   and the vs page, with the article styles only the blog needs. */
+@font-face { font-family: "Outfit"; src: url("fonts/outfit-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  --paper: #f3efe6;
+  --card: #ffffff;
+  --ink: #101215;
+  --ink-2: #4f5560;
+  --blue: #0969da;
+  --blue-deep: #063e86;
+  --sky: #d6e6fb;
+  --rule: rgba(16, 18, 21, .16);
+  --sans: "Outfit", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --w: 1160px;
+  --gut: 24px;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; color: var(--ink); font: 400 19px/1.55 var(--sans); }
+a { color: var(--blue); text-decoration: none; background: linear-gradient(currentColor, currentColor) left bottom / 0% 1.5px no-repeat; padding-bottom: 1px; transition: background-size .25s ease; }
+a:hover, a:focus-visible { background-size: 100% 1.5px; }
+code { font: 15px var(--mono); }
+.w { max-width: calc(var(--w) + 2 * var(--gut)); margin: 0 auto; padding: 0 var(--gut); }
+.label { font: 500 12px/1.4 var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.label a { color: var(--ink-2); }
+.bird { display: block; color: var(--blue); }
+.bird.ink { color: var(--ink); }
+
+/* header: sticky, the rule appears once the page has scrolled */
+.top { --rule-c: transparent; display: flex; align-items: center; gap: 12px; height: 76px; position: sticky; top: 0; z-index: 20; border-image: linear-gradient(to bottom, var(--paper) calc(100% - 2px), var(--rule-c) 0) fill 0 / 0 / 0 100vmax 2px; }
+.top .home { display: flex; align-items: center; gap: 12px; color: var(--ink); background: none; }
+.top.scrolled { --rule-c: var(--ink); }
+.top b { font: 600 19px var(--sans); }
+.top nav { margin-left: auto; display: flex; align-items: center; gap: 28px; font-size: 16px; }
+.top nav a { color: var(--ink); text-decoration: none; }
+.top nav a.gh { border: 2px solid var(--ink); padding: 6px 12px; font-weight: 500; background: linear-gradient(var(--ink), var(--ink)) left / 0% 100% no-repeat; transition: background-size .25s ease, color .25s ease; }
+.top nav a.gh:hover, .top nav a.gh:focus-visible { background-size: 100% 100%; color: var(--paper); }
+@media (prefers-reduced-motion: reduce) { a, .top nav a.gh { transition: none; } }
+
+/* article */
+.post { padding: 40px 0 96px; }
+.post .w { max-width: calc(760px + 2 * var(--gut)); }
+.post h1 { font: 800 clamp(36px, 5.4vw, 60px)/1.02 var(--sans); letter-spacing: -.035em; margin: 12px 0 14px; }
+.post h2 { font: 800 clamp(26px, 3.2vw, 34px)/1.08 var(--sans); letter-spacing: -.02em; margin: 56px 0 14px; }
+.post h3 { font: 600 22px/1.25 var(--sans); margin: 32px 0 8px; }
+.post .meta { margin: 0 0 32px; color: var(--ink-2); font: 400 15px var(--sans); font-variant-numeric: tabular-nums; }
+.post p, .post li { max-width: 40em; }
+.post ul, .post ol { padding-left: 1.1em; }
+.post li { margin: 8px 0; }
+.post li::marker { color: var(--blue); }
+.post code { background: var(--sky); color: var(--blue-deep); padding: 1px 5px; font-size: 15px; overflow-wrap: anywhere; }
+.post pre { margin: 20px 0; padding: 16px 18px; background: var(--ink); color: var(--paper); border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--blue); overflow-x: auto; font: 14px/1.7 var(--mono); }
+.post pre code { background: none; color: inherit; padding: 0; font: inherit; overflow-wrap: normal; }
+
+/* the list page */
+.post .posts { list-style: none; padding: 0; margin: 32px 0 0; border-top: 2px solid var(--ink); }
+.post .posts li { padding: 24px 0 26px; border-bottom: 1px solid var(--rule); margin: 0; }
+.posts .t { font: 700 clamp(24px, 3vw, 32px)/1.15 var(--sans); letter-spacing: -.02em; color: var(--ink); }
+.posts .meta { display: block; margin: 6px 0 8px; }
+.posts p { margin: 0; color: var(--ink-2); font-size: 17px; }
+
+footer { padding: 36px 0 48px; }
+footer .w { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; font-size: 15px; color: var(--ink-2); }
+footer nav { margin-left: auto; display: flex; gap: 22px; }
+footer a { color: var(--ink); text-decoration: none; }
+
+@media (max-width: 560px) {
+  :root { --gut: 16px; }
+  body { font-size: 18px; }
+  .top nav a:not(.gh) { display: none; }
+  .post pre { font-size: 12px; padding: 14px; }
+}

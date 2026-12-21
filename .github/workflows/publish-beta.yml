@@ -1,0 +1,195 @@
+name: Publish beta
+
+# A fallback for a beta release. `publish.yml` runs on a push to `main`, so a
+# prerelease on a working branch never reaches npm or gets an image. This
+# workflow publishes exactly the prerelease version: npm under the `beta`
+# dist-tag (and `pr-<number>` for a <version>-beta.<number>.<n> version), and
+# one Docker tag. It leaves npm `latest` and Docker `latest` alone.
+#
+# It refuses a stable version on purpose: the image path through `publish.yml`
+# owns `latest`, and letting this workflow touch a stable tag would race it.
+#
+# The trigger is a tag push, not `workflow_dispatch`, because GitHub only lists
+# and dispatches a `workflow_dispatch` workflow that exists on the default
+# branch. The beta branch is not the default branch, so a dispatch version never
+# appeared in the Actions tab. A `push` on a tag runs from the pushed tag's own
+# tree, which is exactly the prerelease commit. `workflow_dispatch` stays for
+# the day this file reaches `main`.
+on:
+  push:
+    tags:
+      - "v*-*" # prerelease tags, e.g. v0.5.0-beta.1. Stable tags stay on publish.yml.
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or tag to build (must hold a prerelease version).
+        required: true
+        default: dx/0.5.0
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+# A tag push and a manual dispatch can name the same prerelease version, so the
+# "already pushed" check and the push must not run at once. One constant group
+# serializes every beta publish (cancelling an in-flight push would be unsafe).
+concurrency:
+  group: publish-beta
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+      # The build below has the manifest signing key. A manual dispatch may
+      # name any ref, so it only builds a commit that is already on main or on
+      # the release branch (code that went through review and merge). A tag
+      # push is the normal beta path and is not affected.
+      - name: Refuse an unmerged ref on manual dispatch
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          for base in origin/main origin/0.7.49; do
+            if git merge-base --is-ancestor HEAD "$base" 2>/dev/null; then
+              echo "::notice::HEAD is on $base"
+              exit 0
+            fi
+          done
+          echo "::error::the dispatched ref is not on main or 0.7.49, refusing to build with the signing key. Push a prerelease tag instead."
+          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+      - name: Require a prerelease version
+        id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [[ "$version" != *-* ]]; then
+            echo "::error::$version is not a prerelease. Use the Publish workflow instead"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+        env:
+          CM_FAKE_AI: "1"
+      - name: Skip if this version is already published
+        id: check
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          if npm view "co-maintainer@$version" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::co-maintainer@$version is already on the registry, skipping publish"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set the ee manifest signing key for the build
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
+        run: |
+          if [ -n "$CM_MANIFEST_KEY" ]; then
+            printf '%s\n' "$CM_MANIFEST_KEY" > "$RUNNER_TEMP/ee-manifest.pem"
+            echo "CM_MANIFEST_KEY_FILE=$RUNNER_TEMP/ee-manifest.pem" >> "$GITHUB_ENV"
+            echo "CM_MANIFEST_KID=ee-1" >> "$GITHUB_ENV"
+          fi
+      - name: Check the ee manifest signing key before publish
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
+        run: |
+          if [ -z "$CM_MANIFEST_KEY" ]; then
+            echo "::error::CM_MANIFEST_KEY is not available, refusing to publish an unsigned ee manifest"
+            exit 1
+          fi
+          npm run build
+          node scripts/ee_ci_check.ts dist/ee
+      # Publishing and the dist-tag use npm trusted publishing (GitHub OIDC), so
+      # no npm token is stored. Publish needs npm 11.5.1 or newer and dist-tag
+      # needs 11.21.0. The runner's bundled npm version is not guaranteed, so
+      # this step installs a new enough one.
+      - name: Require npm 11.21 or newer for trusted publishing
+        run: |
+          current="$(npm --version)"
+          if ! printf '%s\n' 11.21.0 "$current" | sort -V -C; then
+            npm install -g 'npm@^11.21.0'
+          fi
+          echo "::notice::npm $(npm --version)"
+          if ! printf '%s\n' 11.21.0 "$(npm --version)" | sort -V -C; then
+            echo "::error::npm $(npm --version) is older than 11.21.0, trusted publishing needs it"
+            exit 1
+          fi
+      - name: Publish package
+        if: steps.check.outputs.published == 'false'
+        run: npm publish --provenance --access public --tag beta
+      # Runs also when the version was already published, so a re-run puts
+      # the pr tag on the right version. `beta` and `latest` are not touched.
+      - name: Point the per-PR dist-tag at this beta
+        run: bash scripts/beta_pr_tag.sh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+
+  docker:
+    needs: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # On a tag push `inputs.ref` is empty, so fall back to the pushed ref.
+          ref: ${{ inputs.ref || github.ref }}
+      - name: Require a prerelease version
+        id: image
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [[ "$version" != *-* ]]; then
+            echo "::error::$version is not a prerelease. Use the Publish workflow instead"
+            exit 1
+          fi
+          name="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "::notice::building $name:$version (prerelease, no latest, no npm)"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Skip if this version is already pushed
+        id: check
+        env:
+          IMAGE: ${{ steps.image.outputs.name }}
+          VERSION: ${{ steps.image.outputs.version }}
+        run: |
+          if docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$IMAGE:$VERSION is already on ghcr.io, skipping push"
+          else
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@v3
+        if: steps.check.outputs.pushed == 'false'
+      - uses: docker/build-push-action@v6
+        if: steps.check.outputs.pushed == 'false'
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
+        with:
+          context: .
+          push: true
+          secret-envs: |
+            cm_manifest_key=CM_MANIFEST_KEY
+          tags: ${{ steps.image.outputs.name }}:${{ steps.image.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.image.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

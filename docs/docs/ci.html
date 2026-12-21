@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI (GitHub Action) · co-maintainer docs</title>
+<meta name="description" content="Run remote review on every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/ci.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="CI (GitHub Action) · co-maintainer docs">
+<meta property="og:description" content="Run remote review on every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/ci.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CI (GitHub Action) · co-maintainer docs">
+<meta name="twitter:description" content="Run remote review on every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CI (GitHub Action)","description":"Run remote review on every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and...","url":"https://docs.co-maintainer.com/docs/ci.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/ci.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
+</head>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html" aria-current="page">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
+    </div>
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">CI (GitHub Action)</h1>
+<p class="pg-lede">Run <a class="pg-a" href="remote-review.html">remote review</a> on every pull request from a workflow. The
+findings show up as annotations on the changed files, a table lands in the job
+summary, and the step turns red when a finding blocks.</p>
+</div>
+    <section class="pg-sec tight"><p class="pg-text">The action needs a server that already runs <code>co-maintainer serve</code> with the
+repository added, and a remote review token from its dashboard. It sends the
+diff of the pull request to that server, the same way <code>review --remote</code> does
+from a laptop.</p></section>
+    <section class="pg-sec tight" aria-labelledby="set-it-up"><h2 class="pg-h3" id="set-it-up">Set it up</h2>
+<ol class="dc-list">
+<li>On the dashboard open <strong>Settings</strong>, <strong>Remote review tokens</strong> and create a
+token for CI.</li>
+<li>In the GitHub repository open <strong>Settings</strong>, <strong>Secrets and variables</strong>,
+<strong>Actions</strong>, and add two secrets. <code>CO_MAINTAINER_HOST</code> holds the URL of the
+server and <code>CO_MAINTAINER_REMOTE_TOKEN</code> holds the token. Do not name it
+<code>CO_MAINTAINER_TOKEN</code>: that name is the AI key variable of the CLI, and a
+local review step that read it would send the remote token to the AI
+provider.</li>
+<li>Add a workflow:</li>
+</ol>
+<div class="dc-code"><pre><code>name: co-maintainer
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the pull request replaces the run still going for the last.
+concurrency:
+  group: co-maintainer-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          remote-host: ${{ secrets.CO_MAINTAINER_HOST }}
+          remote-token: ${{ secrets.CO_MAINTAINER_REMOTE_TOKEN }}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">Without the <code>concurrency</code> block an older run still waiting is replaced on the
+server too: it ends with a notice and exit code 0, never as a failure. A
+pull request review fails with exit code 3 after <code>review-timeout-minutes</code>
+(30 by default), because the review needs the job to answer it. A server
+failure, such as the AI provider failing or a stopped review, is exit code 3
+too, so a retry can tell it apart from a wrong workflow (exit code 2).</p>
+<p class="pg-text"><code>fetch-depth: 0</code> gives the action the history it needs to find where the pull
+request branched off. Without it the action fetches what is missing, which is
+slower.</p></section>
+    <section class="pg-sec tight" aria-labelledby="inputs"><h2 class="pg-h3" id="inputs">Inputs</h2>
+<div class="pg-tbl"><table aria-label="Inputs"><thead><tr><th scope="col">Input</th><th scope="col">Required</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
+<tr><td data-k="Input"><code>remote-host</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">URL of your server, for example <code>https://review.example.com</code></td></tr>
+<tr><td data-k="Input"><code>remote-token</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">The remote review token. Pass it as a secret</td></tr>
+<tr><td data-k="Input"><code>remote-byok</code></td><td data-k="Required">no</td><td data-k="Default">empty</td><td data-k="What it does">Your own AI key, see <a class="pg-a" href="#your-own-ai-key">your own key</a></td></tr>
+<tr><td data-k="Input"><code>to-branch</code></td><td data-k="Required">no</td><td data-k="Default">the pull request base branch</td><td data-k="What it does">The branch the pull request merges into</td></tr>
+<tr><td data-k="Input"><code>version</code></td><td data-k="Required">no</td><td data-k="Default">the version at the action&#39;s own commit</td><td data-k="What it does">The co-maintainer version to run</td></tr>
+<tr><td data-k="Input"><code>node-version</code></td><td data-k="Required">no</td><td data-k="Default">24</td><td data-k="What it does">The Node.js version to run it with</td></tr>
+<tr><td data-k="Input"><code>timeout-minutes</code></td><td data-k="Required">no</td><td data-k="Default">10</td><td data-k="What it does">On a push, how long to wait for the review, see <a class="pg-a" href="#review-pushes-commit-watch">review pushes</a></td></tr>
+<tr><td data-k="Input"><code>review-timeout-minutes</code></td><td data-k="Required">no</td><td data-k="Default">30</td><td data-k="What it does">On a pull request, how long the review may take before the step fails with exit code 3</td></tr>
+</tbody></table></div>
+<p class="pg-text">Inputs are never removed or renamed within <code>v0</code>. A new input is only ever added,
+with a default that keeps the old behavior.</p></section>
+    <section class="pg-sec tight" aria-labelledby="what-you-see"><h2 class="pg-h3" id="what-you-see">What you see</h2>
+<ul class="dc-list">
+<li><strong>Annotations.</strong> Each finding that is still open is an error when it blocks
+and a warning when it does not. They appear on the <strong>Files changed</strong> tab and
+in the run&#39;s annotation list. GitHub shows at most ten errors and ten
+warnings per step, so when there are more the action adds one notice that
+says how many were left out.</li>
+<li><strong>Job summary.</strong> A table of every finding with its severity, state and
+location, the cost of the review, and how long it took, a push review
+included. An unknown cost reads <code>cost unknown</code> with the reason, never $0.
+The warnings the terminal would print, such as a stale guide or an MCP
+server that failed, follow as a list and as warning annotations, and a
+review that ran without the call graph says so.</li>
+<li><strong>Exit status.</strong> The step fails when a finding that is still open blocks,
+the same rule as <code>review</code> on the command line. A finding a later round
+closed no longer counts.</li>
+<li><strong>Extensions.</strong> A finding from an <a class="pg-a" href="extensions.html">extension</a> that has a
+location is annotated with its <code>[P2 · blocking] · extension: name</code> label, inside
+the same ten per level. The job summary lists every extension finding and adds
+each extension&#39;s Markdown. The summary is capped at 1 MiB, and when it would
+pass that, the longest Markdown is replaced with &quot;Not added to the job summary
+because of the length limit.&quot; until it fits.</li>
+</ul>
+<p class="pg-text">Nothing else goes to the step&#39;s output in this mode, so a finding can never
+write a workflow command of its own. See <a class="pg-a" href="review.html"><code>review</code></a> for the
+<code>--output=github</code> option the action uses.</p></section>
+    <section class="pg-sec tight" aria-labelledby="choose-which-pull-requests-get-reviewed"><h2 class="pg-h3" id="choose-which-pull-requests-get-reviewed">Choose which pull requests get reviewed</h2>
+<p class="pg-text">The action reviews the diff it is given. The server&#39;s
+<a class="pg-a" href="dashboard.html">review policy</a> decides which pull requests its GitHub App reviews,
+and it does not apply here, because a remote review looks at a diff and not at a
+pull request. Choose in the workflow instead:</p>
+<div class="dc-code"><pre><code>    # Skip drafts.
+    if: github.event.pull_request.draft == false
+
+    # Skip a bot.
+    if: github.actor != &#39;dependabot[bot]&#39;
+
+    # Only pull requests a maintainer labeled.
+    if: contains(github.event.pull_request.labels.*.name, &#39;needs-review&#39;)
+
+    # Only people with a stake in the repository.
+    if: contains(fromJSON(&#39;[&quot;OWNER&quot;,&quot;MEMBER&quot;,&quot;COLLABORATOR&quot;]&#39;), github.event.pull_request.author_association)</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
+    <section class="pg-sec tight" aria-labelledby="review-pushes-commit-watch"><h2 class="pg-h3" id="review-pushes-commit-watch">Review pushes (commit watch)</h2>
+<p class="pg-text">The same action reviews a push when the workflow runs on <code>push</code>. It sends the
+diff from the commit before the push to the commit after it. This is
+<a class="pg-a" href="commit-watch-review.html">commit watch</a>.</p>
+<div class="dc-code"><pre><code>name: co-maintainer commit watch
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          remote-host: ${{ secrets.CO_MAINTAINER_HOST }}
+          remote-token: ${{ secrets.CO_MAINTAINER_REMOTE_TOKEN }}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">On a push the step never fails because of a finding. Findings are warnings, and
+after <code>timeout-minutes</code> the step ends green with a notice while the review
+finishes on the server. It fails when the server cannot be reached, the token
+is refused, or the repository is not initialized and no GitHub App could give
+the commit a skipped check run. The action runs
+<code class="copy-val">review --remote --range=<wbr>&lt;before&gt;..&lt;after&gt;</code>, which you can run from any other
+CI the same way.</p></section>
+    <section class="pg-sec tight" aria-labelledby="pull-requests-from-forks"><h2 class="pg-h3" id="pull-requests-from-forks">Pull requests from forks</h2>
+<p class="pg-text">GitHub does not give repository secrets to a workflow started by a pull request
+from a fork. The action then sees an empty <code>remote-token</code>, stops, and the step
+turns red with this message:</p>
+<div class="dc-code"><pre><code>remote-token is empty. Pull requests from forks do not receive repository
+secrets, so this step cannot run for them.</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">That is on purpose. A quiet skip would look like a clean review. If you would
+rather not see red on fork pull requests, skip the job for them:</p>
+<div class="dc-code"><pre><code>    if: github.event.pull_request.head.repo.full_name == github.repository</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">Do not switch the trigger to <code>pull_request_target</code> and check out the fork&#39;s code
+to get around this. That runs untrusted code with your secrets.</p></section>
+    <section class="pg-sec tight" aria-labelledby="pin-a-version"><h2 class="pg-h3" id="pin-a-version">Pin a version</h2>
+<div class="pg-tbl"><table aria-label="Pin a version"><thead><tr><th scope="col">You write</th><th scope="col">What runs</th><th scope="col">When it changes</th></tr></thead><tbody>
+<tr><td data-k="You write"><code>@v0</code></td><td data-k="What runs">The newest stable release</td><td data-k="When it changes">On every stable release, on its own</td></tr>
+<tr><td data-k="You write"><code>@v0.5.1</code></td><td data-k="What runs">That release</td><td data-k="When it changes">Never</td></tr>
+<tr><td data-k="You write">A full commit SHA</td><td data-k="What runs">That exact commit</td><td data-k="When it changes">Never</td></tr>
+</tbody></table></div>
+<p class="pg-text">The action runs the co-maintainer version that matches its own commit, so
+pinning the action pins the tool too. Use <code>@v0.5.1</code> or a SHA when a workflow
+must not change without a pull request. Beta releases are never reached through
+<code>@v0</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="your-own-ai-key"><h2 class="pg-h3" id="your-own-ai-key">Your own AI key</h2>
+<p class="pg-text">If the server allows it, pass your own key and the review is billed to you and
+not to the server. See <a class="pg-a" href="remote-review.html">remote review</a> for the server side of
+this.</p>
+<div class="dc-code"><pre><code>      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          remote-host: ${{ secrets.CO_MAINTAINER_HOST }}
+          remote-token: ${{ secrets.CO_MAINTAINER_REMOTE_TOKEN }}
+          remote-byok: ${{ secrets.OPENROUTER_API_KEY }}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">The key goes to the tool by environment variable, never on a command line, and
+both the token and the key are masked in the log. The server answers with an
+error and does not fall back to its own key when it does not accept yours.
+This holds for a push review too: the key goes with the push, the review is
+marked as billed to you, and a server that requires your key refuses a push
+without one. A server older than 0.7.20 cannot take your key for a push, and
+the run says so instead of letting the server pay.
+Use an <code>https://</code> host. The key travels with the request.</p></section>
+    <section class="pg-sec tight" aria-labelledby="environment-variables"><h2 class="pg-h3" id="environment-variables">Environment variables</h2>
+<p class="pg-text">Outside the action the same settings can be given to the CLI by environment:
+<code>CM_REMOTE_HOST</code>, <code>CM_REMOTE_TOKEN</code> and <code>CM_REMOTE_BYOK</code>. A flag wins over the
+environment, and the environment wins over the saved config. An empty value
+counts as not set.</p></section>
+    <section class="pg-sec tight" aria-labelledby="when-it-fails"><h2 class="pg-h3" id="when-it-fails">When it fails</h2>
+<div class="pg-tbl"><table aria-label="When it fails"><thead><tr><th scope="col">Message</th><th scope="col">Cause</th></tr></thead><tbody>
+<tr><td data-k="Message"><code>remote-token is empty</code></td><td data-k="Cause">The secret is missing, misspelled, or a fork pull request</td></tr>
+<tr><td data-k="Message"><q>Could not fetch the base branch</q></td><td data-k="Cause"><code>to-branch</code> names a branch that does not exist on <code>origin</code></td></tr>
+<tr><td data-k="Message"><q>This server does not accept your own key</q></td><td data-k="Cause">The server&#39;s BYOK policy is <code>off</code></td></tr>
+<tr><td data-k="Message"><q>This server requires your own key</q></td><td data-k="Cause">The server&#39;s BYOK policy is <code>require</code>, add <code>remote-byok</code></td></tr>
+</tbody></table></div>
+<p class="pg-text">More in <a class="pg-a" href="troubleshooting.html">troubleshooting</a>.</p></section>
+    </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#set-it-up">Set it up</a></li><li><a href="#inputs">Inputs</a></li><li><a href="#what-you-see">What you see</a></li><li><a href="#choose-which-pull-requests-get-reviewed">Choose which pull requests get reviewed</a></li><li><a href="#review-pushes-commit-watch">Review pushes (commit watch)</a></li><li><a href="#pull-requests-from-forks">Pull requests from forks</a></li><li><a href="#pin-a-version">Pin a version</a></li><li><a href="#your-own-ai-key">Your own AI key</a></li><li><a href="#environment-variables">Environment variables</a></li><li><a href="#when-it-fails">When it fails</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

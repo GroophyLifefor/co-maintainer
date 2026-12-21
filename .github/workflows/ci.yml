@@ -1,0 +1,415 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "0.7.49"
+  workflow_dispatch:
+
+# A force-push to the same branch makes the previous run moot, so cancel it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+    runs-on: ${{ matrix.os }}
+    # The Windows runner is the slow one and takes 17 to 25 minutes. Anything
+    # past this is a hang, not a slow test.
+    timeout-minutes: 40
+    steps:
+      # Full history: the docs build reads page dates from `git log`, and a one
+      # commit checkout makes every blog page read as changed today.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          # Only the Linux job runs the browser smoke, and it installs its own
+          # Chromium explicitly. Skip the postinstall download so the Windows
+          # job does not pay for a browser it never launches.
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - run: npm run check
+      # Production dependencies only, high and critical only. A moderate
+      # advisory in a dev tool must not block a merge.
+      - name: Audit production dependencies
+        if: runner.os == 'Linux'
+        run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npm run fmt:check
+      - name: Punctuation
+        run: npm run punctuation
+      - name: Docs build
+        run: npm run docs:build
+      # The build above rewrites docs/ in the runner, so the test below would pass even when the committed docs/ is stale. The publish
+      # workflow tests the committed tree without building, so a stale docs/ only failed after the merge (0.7.48). Fail here instead.
+      # docs/sitemap.xml is left out: its lastmod comes from `git log`, and this job checks out one commit, so every page reads as changed today.
+      - name: Committed docs are up to date
+        if: runner.os == 'Linux'
+        run: |
+          if ! git diff --exit-code -- docs/ ':(exclude)docs/sitemap.xml'; then
+            echo "::error::docs/ is stale. Run 'npm run docs:build' and commit the result."
+            exit 1
+          fi
+      - name: Test
+        run: npm test
+        env:
+          # Tests must never reach a real AI provider.
+          CM_FAKE_AI: "1"
+      - run: npm run build
+      - name: Package smoke
+        run: npm run pack:smoke
+      - name: Dashboard browser smoke
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+      - name: Dashboard smoke
+        if: runner.os == 'Linux'
+        run: npm run dashboard:smoke
+      # Real git, serve and CLI against a fake GitHub and a fake AI.
+      - name: Commit watch smoke
+        if: runner.os == 'Linux'
+        run: node scripts/commit_watch_smoke.ts
+        env:
+          CM_FAKE_AI: "1"
+      # init in a simulated GitHub, in one process, with the fake AI. Windows
+      # runs it only on a pull request labeled `e2e:windows`.
+      - name: e2e simulate
+        if: runner.os == 'Linux' || contains(github.event.pull_request.labels.*.name, 'e2e:windows')
+        run: npm run e2e:simulate
+
+  # The docs audit's self test. Linux only: it needs Chrome, which the runner
+  # image ships. It proves the audit can fail: each broken docs page in its
+  # fixtures must turn it red. The site, its design audits and their self
+  # test live in the private co-maintainer-website repository.
+  design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Chrome
+        run: google-chrome --version
+      - name: Docs audit can fail
+        run: npm run ds:selftest:docs
+
+  # The documentation pages against the design system, as committed in docs/: the docs rules (scripts/ds/check-docs.mjs)
+  # and every audit of the site job, on the pages built from docs/md/. Each audit prints "27 pages checked". A red audit,
+  # or one that looked at no page, fails the job. Its own job: 27 pages in Chrome take longer than the site's.
+  docs-design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Chrome
+        run: google-chrome --version
+      - name: Docs audits
+        run: npm run ds:docs
+
+  # A real PostgreSQL next to the checks, on every pull request, so the day the
+  # product talks to PostgreSQL its tests have a server that is already
+  # proven to come up. Linux only: service containers need Docker.
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: co_maintainer
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: co_maintainer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U co_maintainer -d co_maintainer_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: The server answers and takes a write
+        env:
+          PGPASSWORD: ci-only-password
+        run: |
+          set -euo pipefail
+          psql -h 127.0.0.1 -U co_maintainer -d co_maintainer_test -v ON_ERROR_STOP=1 <<'SQL'
+          select version();
+          create table ci_probe (id serial primary key, note text not null);
+          insert into ci_probe (note) values ('up');
+          do $$ begin
+            if (select count(*) from ci_probe) <> 1 then
+              raise exception 'the probe row did not come back';
+            end if;
+          end $$;
+          drop table ci_probe;
+          SQL
+
+  # The enterprise code and its simulations on their own, so a change under
+  # `ee/` shows its result as a separate line. It needs no install: the code
+  # uses only what Node ships with, and no model is reached.
+  ee:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: co_maintainer
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: co_maintainer_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U co_maintainer -d co_maintainer_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # pg is an optional peer, so it is installed the way the enterprise
+      # image does it: in an empty folder, then copied next to the code.
+      - name: Install pg as the enterprise image does
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').peerDependencies.pg")"
+          mkdir "$RUNNER_TEMP/pg"
+          echo '{"private":true}' > "$RUNNER_TEMP/pg/package.json"
+          npm install --prefix "$RUNNER_TEMP/pg" "pg@$version" --omit=dev --no-audit --no-fund
+          cp -r "$RUNNER_TEMP/pg/node_modules" ./node_modules
+      - run: npm run ee:simulate
+        env:
+          CM_FAKE_AI: "1"
+          CM_TEST_PG_URL: postgres://co_maintainer:ci-only-password@127.0.0.1:5432/co_maintainer_test
+
+  # Builds with the release signing key and checks what ships: the manifest in
+  # dist/ee verifies against the public key in the source, a changed ee file
+  # shows the note for a licensed install and nothing for an unlicensed one.
+  # The key lives in the `ee-signing` Environment and this job never runs for
+  # a pull request, so no run that executes PR-controlled code can read it. It
+  # runs only on a push to the release branch (code already reviewed and
+  # merged) and on a manual dispatch of main or the release branch. It publishes nothing.
+  ee-manifest:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/0.7.49'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ee-signing
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Key file from the secret
+        env:
+          CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
+        run: |
+          if [ -z "$CM_MANIFEST_KEY" ]; then
+            echo "::error::CM_MANIFEST_KEY is not available to this run"
+            exit 1
+          fi
+          printf '%s\n' "$CM_MANIFEST_KEY" > "$RUNNER_TEMP/ee-manifest.pem"
+          echo "CM_MANIFEST_KEY_FILE=$RUNNER_TEMP/ee-manifest.pem" >> "$GITHUB_ENV"
+          echo "CM_MANIFEST_KID=ee-1" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Verify the signed manifest and the note (shipped key)
+        run: node scripts/ee_ci_check.ts dist/ee
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ee-manifest.pem"
+
+  # PR-time coverage with NO secret. It signs with a throwaway keypair made in
+  # this run and swaps the matching public key into the source, so it proves
+  # the build and the note logic only. It does NOT prove the shipped key: that
+  # proof is the `ee-manifest` job above, on the release branch.
+  ee-manifest-throwaway-key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Throwaway keypair and matching public key
+        run: |
+          node -e '
+            const c = require("node:crypto");
+            const fs = require("node:fs");
+            const { publicKey, privateKey } = c.generateKeyPairSync("ed25519");
+            fs.writeFileSync(process.env.RUNNER_TEMP + "/throwaway.pem", privateKey.export({ type: "pkcs8", format: "pem" }));
+            const pub = publicKey.export({ type: "spki", format: "pem" });
+            const f = "ee/license/keys.ts";
+            const src = fs.readFileSync(f, "utf8");
+            const out = src.replace(/(MANIFEST_KEYS[^=]*=\s*\{\s*"ee-1":\s*`)[^`]*(`)/, (_, a, b) => a + pub + b);
+            if (out === src) { console.error("public key block not found"); process.exit(1); }
+            fs.writeFileSync(f, out);
+          '
+          echo "CM_MANIFEST_KEY_FILE=$RUNNER_TEMP/throwaway.pem" >> "$GITHUB_ENV"
+          echo "CM_MANIFEST_KID=ee-1" >> "$GITHUB_ENV"
+      - run: npm run build
+      - name: Verify the manifest and the note (THROWAWAY key, not the shipped key)
+        run: node scripts/ee_ci_check.ts dist/ee
+
+  # Its own job on Linux only: `npx` and the fake `gh` both need a POSIX
+  # spawn, and it downloads the published 0.4.13, so it must not slow the
+  # matrix above.
+  downgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Downgrade check
+        run: npm run downgrade:check
+
+  # The action, run the way a workflow runs it: `uses: ./` from this
+  # checkout against fake remote servers. It never installs the published
+  # package. `CM_ACTION_PACKAGE` points the action at the tarball of this very
+  # build, and a composite action sees the env of the job that calls it.
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - run: npm run build
+      - name: Pack this build
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          echo "CM_ACTION_PACKAGE=$(ls "$RUNNER_TEMP"/co-maintainer-*.tgz)" >> "$GITHUB_ENV"
+      - name: Start two fake remote servers
+        run: |
+          node scripts/fake_remote_server.ts --findings=blocking \
+            --info="$RUNNER_TEMP/blocking.json" --log="$RUNNER_TEMP/blocking.log.json" &
+          node scripts/fake_remote_server.ts --findings=none \
+            --info="$RUNNER_TEMP/clean.json" --log="$RUNNER_TEMP/clean.log.json" &
+          for name in blocking clean; do
+            for _ in $(seq 1 50); do
+              [ -s "$RUNNER_TEMP/$name.json" ] && break
+              sleep 0.2
+            done
+            test -s "$RUNNER_TEMP/$name.json"
+          done
+          echo "BLOCKING_URL=$(node -p "require('$RUNNER_TEMP/blocking.json').url")" >> "$GITHUB_ENV"
+          echo "CLEAN_URL=$(node -p "require('$RUNNER_TEMP/clean.json').url")" >> "$GITHUB_ENV"
+          echo "NODE_EXTRA_CA_CERTS=$(node -p "require('$RUNNER_TEMP/blocking.json').ca")" >> "$GITHUB_ENV"
+      - name: Give the review something to look at
+        run: echo "action test" > action-test-marker.txt
+      - name: Blocking finding must turn the step red
+        id: blocking
+        continue-on-error: true
+        uses: ./
+        with:
+          remote-host: ${{ env.BLOCKING_URL }}
+          remote-token: cmr_action_test
+          to-branch: ${{ github.event.repository.default_branch }}
+      - name: No findings must leave the step green
+        id: clean
+        uses: ./
+        with:
+          remote-host: ${{ env.CLEAN_URL }}
+          remote-token: cmr_action_test
+          to-branch: ${{ github.event.repository.default_branch }}
+      - name: An empty secret must turn the step red
+        id: empty
+        continue-on-error: true
+        uses: ./
+        with:
+          remote-host: ${{ env.CLEAN_URL }}
+          remote-token: ""
+          to-branch: ${{ github.event.repository.default_branch }}
+      - name: Check what happened
+        env:
+          BLOCKING_OUTCOME: ${{ steps.blocking.outcome }}
+          CLEAN_OUTCOME: ${{ steps.clean.outcome }}
+          EMPTY_OUTCOME: ${{ steps.empty.outcome }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          # A push is already in, so its review only warns and never blocks.
+          if [ "$EVENT_NAME" = push ]; then
+            test "$BLOCKING_OUTCOME" = success
+          else
+            test "$BLOCKING_OUTCOME" = failure
+          fi
+          test "$CLEAN_OUTCOME" = success
+          test "$EMPTY_OUTCOME" = failure
+          sleep 1
+          node -e '
+            const fs = require("node:fs");
+            const dir = process.env.RUNNER_TEMP;
+            const read = (name) => JSON.parse(fs.readFileSync(`${dir}/${name}.log.json`, "utf8"));
+            for (const name of ["blocking", "clean"]) {
+              const requests = read(name);
+              const submits = requests.filter((r) => r.path === "/api/remote/reviews");
+              if (submits.length !== 1) throw new Error(`${name}: ${submits.length} submits`);
+              if (submits[0].authorization !== "Bearer cmr_action_test") {
+                throw new Error(`${name}: the token did not arrive as a bearer`);
+              }
+              if (submits[0].body.byok !== undefined) throw new Error(`${name}: a key was sent`);
+            }
+            console.log("the action sent one review to each server, and none for the empty secret");
+          '
+
+  # The workflows are code too. Pinned, and installed with `go install`
+  # because the Go toolchain is already on the runner. Shellcheck of the `run:`
+  # blocks is off so the result is the same here and on a laptop without it.
+  actionlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install actionlint
+        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.11
+      - name: Lint the workflows
+        run: $(go env GOPATH)/bin/actionlint -shellcheck=

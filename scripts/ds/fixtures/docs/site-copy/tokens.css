@@ -1,0 +1,120 @@
+/* source sha256: 8098fc1fa5e7fcc0614ef15cc17bd344805a006c889420da120d704428176285 (ui-components/src/tokens.css). Copy it, do not edit it: scripts/ds/check-tokens.mjs compares this line with the rest of the file. */
+/* co-maintainer UI foundations, built on landing-v4.
+   Fixed brand: paper, ink, blue. Fonts: Bricolage Grotesque for page titles
+   and big numbers only, Geist for everything else, Geist Mono only for code.
+   Motion: opacity and transform only, so nothing shifts.
+   In the product the fonts are self-hosted woff2 files, never loaded from a
+   third party. */
+
+:root {
+  /* color, light */
+  --bg: #f3efe6;
+  --surface: #fbf9f4;
+  --surface-2: #ebe6db;
+  --hover: rgba(16, 18, 21, 0.04);
+  --line-soft: rgba(16, 18, 21, 0.06);
+  --line: rgba(16, 18, 21, 0.1);
+  --line-2: rgba(16, 18, 21, 0.16);
+  --text: #101215;
+  --text-2: #4f5560;
+  --text-3: #61666f;
+  --accent: #0969da;
+  --accent-strong: #063e86;
+  --accent-soft: #d6e6fb;
+  --ok: #276f41;
+  --ok-soft: rgba(46, 138, 78, 0.12);
+  --warn: #885a00;
+  --warn-soft: rgba(201, 138, 0, 0.14);
+  --danger: #ad3a26;
+  --danger-soft: rgba(214, 72, 50, 0.12);
+  --neutral-soft: rgba(16, 18, 21, 0.06);
+
+  /* type */
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-text: "Geist", system-ui, sans-serif;
+  --font-code: "Geist Mono", ui-monospace, Menlo, monospace;
+  --fs-caption: 12px; --lh-caption: 16px;
+  --fs-small: 13px; --lh-small: 20px;
+  --fs-compact: 13px; --lh-compact: 16px;
+  --fs-body: 14px; --lh-body: 20px;
+  --fs-lead: 16px; --lh-lead: 24px;
+  --fs-title: 18px; --lh-title: 24px;
+  --fs-page: 26px; --lh-page: 32px;
+  --fs-number: 28px; --lh-number: 32px;
+
+  /* space: 4px base, same values as the Carbon scale, 2 only inside small controls */
+  --sp-0-5: 2px; --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px; --sp-16: 64px;
+  /* site only */
+  --sp-20: 80px; --sp-24: 96px;
+
+  /* radius */
+  --r-xs: 4px; /* Enterprise only */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-full: 999px;
+
+  /* elevation */
+  --shadow-1: 0 1px 2px rgba(16, 18, 21, 0.06);
+  --shadow-2: 0 8px 24px rgba(16, 18, 21, 0.12), 0 1px 2px rgba(16, 18, 21, 0.06);
+
+  /* motion */
+  --ease: cubic-bezier(0.22, 0.61, 0.24, 1);
+  --fast: 180ms;
+  --mid: 420ms;
+
+  /* icons: Lucide, 24 grid */
+  --icon-stroke: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { color-scheme: dark; }
+}
+:root[data-theme="dark"], [data-theme="dark"] { color-scheme: dark; }
+
+/* dark values, from the landing-v4 stage palette. data-theme="dark" on any element makes that part dark (a dark
+   panel on a light page); the element sets its own background and color from these tokens. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1114; --surface: #16191d; --surface-2: #1c2025; --hover: rgba(243, 239, 230, 0.05);
+    --line-soft: rgba(243, 239, 230, 0.05); --line: rgba(243, 239, 230, 0.08); --line-2: rgba(243, 239, 230, 0.14);
+    --text: #ece8df; --text-2: #a7acb4; --text-3: #838992;
+    --accent: #4493f8; --accent-strong: #79b8ff; --accent-soft: rgba(68, 147, 248, 0.16);
+    --ok: #86c99d; --ok-soft: rgba(46, 138, 78, 0.18); --warn: #e3b341; --warn-soft: rgba(227, 179, 65, 0.14);
+    --danger: #f39280; --danger-soft: rgba(214, 72, 50, 0.18); --neutral-soft: rgba(243, 239, 230, 0.07);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+}
+:root[data-theme="dark"], [data-theme="dark"] {
+  --bg: #0f1114; --surface: #16191d; --surface-2: #1c2025; --hover: rgba(243, 239, 230, 0.05);
+  --line-soft: rgba(243, 239, 230, 0.05); --line: rgba(243, 239, 230, 0.08); --line-2: rgba(243, 239, 230, 0.14);
+  --text: #ece8df; --text-2: #a7acb4; --text-3: #838992;
+  --accent: #4493f8; --accent-strong: #79b8ff; --accent-soft: rgba(68, 147, 248, 0.16);
+  --ok: #86c99d; --ok-soft: rgba(46, 138, 78, 0.18); --warn: #e3b341; --warn-soft: rgba(227, 179, 65, 0.14);
+  --danger: #f39280; --danger-soft: rgba(214, 72, 50, 0.18); --neutral-soft: rgba(243, 239, 230, 0.07);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 var(--fs-body) / var(--lh-body) var(--font-text);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+code, pre { font-family: var(--font-code); font-size: 0.92em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.page > * { min-width: 0; }
+/* Enterprise: no shadows (layers separate by lines, surface steps and the dialog scrim), interactive motion only and 200ms */
+:root[data-edition="enterprise"] { --shadow-1: none; --shadow-2: none; --mid: 200ms; }
+
+/* layout: Primer breakpoints, page edge 16 below 544px and 24 from 544px. 1280px max only for reading pages (site, docs), the dashboard uses the full width */
+.page { max-width: 1280px; margin: 0 auto; padding: var(--sp-8) var(--sp-6) var(--sp-16); display: grid; gap: var(--sp-6); }
+@media (max-width: 543px) { .page { padding-left: var(--sp-4); padding-right: var(--sp-4); } }
+.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); }
+.page-head h1 { margin: 0; font: 700 var(--fs-page) / var(--lh-page) var(--font-display); letter-spacing: -0.02em; }
+.sub { color: var(--text-2); font-size: var(--fs-small); margin: var(--sp-1) 0 0; }

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authentication · co-maintainer docs</title>
+<meta name="description" content="How co-maintainer reads and writes GitHub depends on which surface you use. This page is about CLI and server repo access. Dashboard login and the GitHub...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/authentication.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Authentication · co-maintainer docs">
+<meta property="og:description" content="How co-maintainer reads and writes GitHub depends on which surface you use. This page is about CLI and server repo access. Dashboard login and the GitHub...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/authentication.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Authentication · co-maintainer docs">
+<meta name="twitter:description" content="How co-maintainer reads and writes GitHub depends on which surface you use. This page is about CLI and server repo access. Dashboard login and the GitHub...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Authentication","description":"How co-maintainer reads and writes GitHub depends on which surface you use. This page is about CLI and server repo access. Dashboard login and the GitHub...","url":"https://docs.co-maintainer.com/docs/authentication.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/authentication.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
+</head>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html" aria-current="page">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
+    </div>
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Authentication</h1>
+<p class="pg-lede">How co-maintainer <strong>reads and writes GitHub</strong> depends on which surface you use.
+This page is about <strong>CLI and server repo access</strong>. Dashboard login and the
+GitHub App are separate mechanisms.</p>
+</div>
+    <section class="pg-sec tight" aria-labelledby="at-a-glance"><h2 class="pg-h3" id="at-a-glance">At a glance</h2>
+<figure class="dc-mermaid" aria-label="Diagram: At a glance"><div class="mermaid">flowchart LR
+  subgraph cli["CLI probe init sync"]
+    ghcli["--auth=gh via gh"]
+    pat["--auth=pat via token"]
+  end
+  subgraph reviewcli["CLI review"]
+    rgh["PR: gh only"]
+    rlocal["Local: gh or pat for repo id"]
+  end
+  subgraph server["serve"]
+    app["GitHub App installation token"]
+    dash["Dashboard password or GitHub OAuth"]
+  end
+  ghcli --> github[(GitHub API)]
+  pat --> github
+  rgh --> github
+  app --> github</div></figure>
+<div class="pg-tbl"><table aria-label="At a glance"><thead><tr><th scope="col">Surface</th><th scope="col">GitHub identity</th><th scope="col">Configure</th></tr></thead><tbody>
+<tr><td data-k="Surface"><code>probe</code>, <code>init</code>, <code>sync</code></td><td data-k="GitHub identity"><code>gh</code> or PAT</td><td data-k="Configure"><a class="pg-a" href="configuration.html">Configuration</a>, flags, <code>--env</code></td></tr>
+<tr><td data-k="Surface"><code>review</code> (local / remote diff)</td><td data-k="GitHub identity">Same as above for mapping the clone to <code>owner/repo</code></td><td data-k="Configure"><a class="pg-a" href="local-review.html">Local review</a></td></tr>
+<tr><td data-k="Surface"><code>review owner/repo N</code> (PR)</td><td data-k="GitHub identity"><strong><code>gh</code> only</strong></td><td data-k="Configure"><code>gh auth login</code></td></tr>
+<tr><td data-k="Surface"><code>serve</code> webhooks and PR posts</td><td data-k="GitHub identity"><strong>GitHub App</strong></td><td data-k="Configure"><code>set --github-app-id</code> + private key</td></tr>
+<tr><td data-k="Surface">Dashboard browser session</td><td data-k="GitHub identity">Password and/or GitHub OAuth user</td><td data-k="Configure"><a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code></a></td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="cli-authgh-default"><h2 class="pg-h3" id="cli-authgh-default">CLI: <code>--auth=gh</code> (default)</h2>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--auth=gh</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">probe</span> owner/repo</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<ul class="dc-list">
+<li>Uses the installed <a class="pg-a" href="https://cli.github.com/">GitHub CLI</a>.</li>
+<li>You must run <code>gh auth login</code> yourself. co-maintainer only checks that <code>gh</code>
+can reach GitHub.</li>
+<li>Required for <strong>PR review</strong> (<code>co-maintainer review owner/repo 123</code>).</li>
+</ul>
+<p class="pg-text">Check access: <code>gh auth status</code>.</p>
+<p class="pg-text">Scopes <code>gh</code> needs:</p>
+<!-- permissions:gh:start -->
+<div class="pg-tbl"><table aria-label="CLI: --auth=gh (default)"><thead><tr><th scope="col">Scope</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Scope"><code>repo</code></td><td data-k="Why">Read public and private repositories</td></tr>
+<tr><td data-k="Scope"><code>public_repo</code></td><td data-k="Why">Read public repositories only</td></tr>
+</tbody></table></div>
+<!-- permissions:gh:end -->
+
+<p class="pg-text"><code>gh auth login</code> grants <code>repo</code> by default. If a private repository answers with
+a 403, run <code>gh auth refresh -s repo</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="cli-authpat"><h2 class="pg-h3" id="cli-authpat">CLI: <code>--auth=pat</code></h2>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">init</span> owner/repo <span class="sh-flag">--auth=pat</span> <span class="sh-flag">--env=./.env</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<ul class="dc-list">
+<li>Uses a personal access token from <code>--github-pat=...</code>, <code>GITHUB_TOKEN</code> /
+<code>GH_TOKEN</code>, or <code>set --github-pat=...</code>.</li>
+<li>Useful when <code>gh</code> is not installed or CI has no interactive <code>gh</code> login.</li>
+<li>Not used for PR review (that path always calls <code>gh</code>).</li>
+<li>Only reads. A token never posts reviews or creates check runs, the
+<a class="pg-a" href="github-app.html">GitHub App</a> does that.</li>
+</ul>
+<h3 class="dc-h3" id="fine-grained-token-recommended">Fine-grained token (recommended)</h3>
+<ol class="dc-list">
+<li>On GitHub open <strong>Settings</strong>, <strong>Developer settings</strong>, <strong>Personal access
+tokens</strong>, <strong>Fine-grained tokens</strong>, then <strong>Generate new token</strong>.</li>
+<li>Pick the <strong>Resource owner</strong> that owns the repositories. An organization may
+need to approve the token first.</li>
+<li>Under <strong>Repository access</strong> choose <strong>Only select repositories</strong> and pick the
+ones you analyze.</li>
+<li>Under <strong>Repository permissions</strong> set each permission below. GitHub labels the
+read level <strong>Read-only</strong>. It adds <strong>Metadata</strong> on its own.</li>
+</ol>
+<!-- permissions:pat-fine:start -->
+<div class="pg-tbl"><table aria-label="CLI: --auth=pat"><thead><tr><th scope="col">Repository permission</th><th scope="col">Access</th><th scope="col">Needed for</th></tr></thead><tbody>
+<tr><td data-k="Repository permission">Contents</td><td data-k="Access">Read</td><td data-k="Needed for">Read files and PR_REVIEW_GUIDE.md, read the file tree, read commit history, compare two commits, read releases in the probe</td></tr>
+<tr><td data-k="Repository permission">Issues</td><td data-k="Access">Read</td><td data-k="Needed for">Read the conversation on a pull request</td></tr>
+<tr><td data-k="Repository permission">Pull requests</td><td data-k="Access">Read</td><td data-k="Needed for">List pull requests, read a pull request, read the files a pull request changes, read earlier reviews, read review comment threads</td></tr>
+<tr><td data-k="Repository permission">Metadata</td><td data-k="Access">Read</td><td data-k="Needed for">Read the repository and its default branch, check the token can list repositories</td></tr>
+</tbody></table></div>
+<!-- permissions:pat-fine:end -->
+
+<h3 class="dc-h3" id="classic-token">Classic token</h3>
+<p class="pg-text">Open <strong>Settings</strong>, <strong>Developer settings</strong>, <strong>Personal access tokens</strong>,
+<strong>Tokens (classic)</strong>, then <strong>Generate new token (classic)</strong> and tick one scope:</p>
+<!-- permissions:pat-classic:start -->
+<div class="pg-tbl"><table aria-label="CLI: --auth=pat"><thead><tr><th scope="col">Scope</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Scope"><code>repo</code></td><td data-k="Why">Read public and private repositories</td></tr>
+<tr><td data-k="Scope"><code>public_repo</code></td><td data-k="Why">Read public repositories only</td></tr>
+</tbody></table></div>
+<!-- permissions:pat-classic:end -->
+
+<p class="pg-text">Organizations that enforce SAML single sign-on also need the token authorized
+for that organization on the token page.</p></section>
+    <section class="pg-sec tight" aria-labelledby="github-app-serve"><h2 class="pg-h3" id="github-app-serve">GitHub App (<code>serve</code>)</h2>
+<p class="pg-text">The App is <strong>not</strong> the same as CLI <code>gh</code> auth. Its permissions are listed on the
+<a class="pg-a" href="github-app.html#permissions">GitHub App</a> page.</p>
+<ul class="dc-list">
+<li>Installed on orgs/repos for webhooks and posting PR reviews.</li>
+<li>Configured with <code class="copy-val">co-maintainer set --github-app-id=<wbr>...</code> and a private key, or
+created for you from dashboard <strong>Settings</strong> with <strong>Create GitHub App</strong>
+(<a class="pg-a" href="serve.html#create-the-app-from-the-dashboard"><code>serve</code>: Create the App from the dashboard</a>).</li>
+<li>Optional <code>--github-webhook-secret=</code> verifies inbound webhooks.</li>
+</ul>
+<p class="pg-text">See <a class="pg-a" href="configuration.html#co-maintainer-set">Configuration</a> and <a class="pg-a" href="serve.html"><code>serve</code></a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="dashboard-sign-in"><h2 class="pg-h3" id="dashboard-sign-in">Dashboard sign-in</h2>
+<p class="pg-text">Signing into the web UI does <strong>not</strong> replace CLI GitHub auth or the App.
+It only gates access to the dashboard and Settings.</p>
+<p class="pg-text">GitHub sign-in reuses the App&#39;s own OAuth credentials and asks GitHub for:</p>
+<!-- permissions:oauth:start -->
+<div class="pg-tbl"><table aria-label="Dashboard sign-in"><thead><tr><th scope="col">Scope</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Scope">None requested</td><td data-k="Why">The sign-in only reads your GitHub login from <code>GET /user</code></td></tr>
+</tbody></table></div>
+<!-- permissions:oauth:end -->
+
+<p class="pg-text">Setup: <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code>: Sign in</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="troubleshooting"><h2 class="pg-h3" id="troubleshooting">Troubleshooting</h2>
+<div class="pg-tbl"><table aria-label="Troubleshooting"><thead><tr><th scope="col">Symptom</th><th scope="col">Likely fix</th></tr></thead><tbody>
+<tr><td data-k="Symptom"><code>probe</code> / <code>init</code> cannot see a private repo</td><td data-k="Likely fix"><code>gh auth login</code>, or a token with the permissions above and that repository selected</td></tr>
+<tr><td data-k="Symptom"><code>GitHub refused ...</code> with a permission name</td><td data-k="Likely fix">Grant that permission, the message names it</td></tr>
+<tr><td data-k="Symptom">PR review says gh only</td><td data-k="Likely fix">Run <code>gh auth login</code>, drop <code>--auth=pat</code> for that command</td></tr>
+<tr><td data-k="Symptom">Webhook works but no review posted</td><td data-k="Likely fix">Finish dashboard <strong>Setup</strong>, repo <strong>init</strong>, auto-review on</td></tr>
+<tr><td data-k="Symptom">Settings save returns 422</td><td data-k="Likely fix">Token or App key missing GitHub scopes</td></tr>
+</tbody></table></div></section>
+    </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#at-a-glance">At a glance</a></li><li><a href="#cli-authgh-default">CLI: --auth=gh (default)</a></li><li><a href="#cli-authpat">CLI: --auth=pat</a></li><li><a href="#github-app-serve">GitHub App (serve)</a></li><li><a href="#dashboard-sign-in">Dashboard sign-in</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

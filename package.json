@@ -1,0 +1,102 @@
+{
+  "name": "co-maintainer",
+  "version": "0.7.56",
+  "description": "An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.",
+  "keywords": [
+    "ai",
+    "ai-code-review",
+    "ai-reviewer",
+    "code-review",
+    "code-review-bot",
+    "github",
+    "github-app",
+    "llm",
+    "maintainer",
+    "openrouter",
+    "pr-review",
+    "pull-request",
+    "pull-request-review",
+    "review-bot",
+    "self-hosted"
+  ],
+  "homepage": "https://co-maintainer.com",
+  "bugs": {
+    "url": "https://github.com/GroophyLifefor/co-maintainer/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GroophyLifefor/co-maintainer"
+  },
+  "bin": {
+    "co-maintainer": "dist/main.js"
+  },
+  "files": [
+    "dist/",
+    "ee/LICENSE",
+    "LICENSE",
+    "README.md",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/mod.js"
+  },
+  "scripts": {
+    "build": "npm run assets:embed && tsc -p tsconfig.build.json && node scripts/ee_manifest.ts",
+    "assets:embed": "node scripts/embed_assets.mjs",
+    "prepack": "npm run build",
+    "test": "node --test \"src/**/*.test.ts\" \"ee/**/*.test.ts\" \"scripts/**/*.test.ts\" \"benchmark/**/*.test.ts\"",
+    "check": "tsc --noEmit",
+    "lint": "oxlint",
+    "fmt": "oxfmt --write .",
+    "fmt:check": "oxfmt --check .",
+    "punctuation": "node scripts/punctuation.ts",
+    "ds:selftest:docs": "node scripts/ds/selftest-docs.mjs",
+    "ds:docs": "node scripts/ds/run_docs.mjs",
+    "dev": "node --watch main.ts",
+    "probe": "node main.ts probe",
+    "init": "node main.ts init",
+    "remake": "node main.ts remake",
+    "sync": "node main.ts sync",
+    "review": "node main.ts review",
+    "serve": "node main.ts serve",
+    "bench": "node benchmark/core_v2/run.ts",
+    "bench-rereview": "node benchmark/core_v2/run_rereview.ts",
+    "bench-swe-prbench": "node benchmark/swe-prbench/run.ts",
+    "bench-core-v3": "node benchmark/core_v3/run.ts",
+    "swe-prbench-prepare": "node benchmark/swe-prbench/prepare_dataset.ts",
+    "e2e": "node scripts/e2e.ts",
+    "e2e:fake": "node scripts/e2e_fake.ts",
+    "e2e:simulate": "node scripts/e2e_simulate.ts",
+    "ee:simulate": "node --test \"ee/**/*.test.ts\" src/store/audit_log_scenarios.test.ts",
+    "review-local-e2e": "node scripts/review_local_e2e.ts",
+    "docs:build": "node scripts/build_docs.ts",
+    "pack:smoke": "node scripts/pack_smoke.ts",
+    "downgrade:check": "node scripts/downgrade_check.ts",
+    "dx:scenario": "node scripts/dx_scenario.ts",
+    "dashboard:smoke": "node scripts/dashboard_smoke.ts"
+  },
+  "dependencies": {
+    "undici": "^7.30.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "marked": "^15.0.7",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.96.0",
+    "playwright": "^1.65.2",
+    "typescript": "^5.7.0"
+  },
+  "peerDependencies": {
+    "pg": "^8.11.0"
+  },
+  "peerDependenciesMeta": {
+    "pg": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

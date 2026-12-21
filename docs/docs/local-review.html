@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local review · co-maintainer docs</title>
+<meta name="description" content="Review staged, unstaged, and untracked files in your git clone against a base branch. AI and guides run on your machine, with the AI provider you saved.">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/local-review.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Local review · co-maintainer docs">
+<meta property="og:description" content="Review staged, unstaged, and untracked files in your git clone against a base branch. AI and guides run on your machine, with the AI provider you saved.">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/local-review.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Local review · co-maintainer docs">
+<meta name="twitter:description" content="Review staged, unstaged, and untracked files in your git clone against a base branch. AI and guides run on your machine, with the AI provider you saved.">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Local review","description":"Review staged, unstaged, and untracked files in your git clone against a base branch. AI and guides run on your machine, with the AI provider you saved.","url":"https://docs.co-maintainer.com/docs/local-review.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/local-review.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
+</head>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html" aria-current="page">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
+    </div>
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Local review</h1>
+<p class="pg-lede">Review <strong>staged, unstaged, and untracked</strong> files in your git clone against a
+base branch. AI and guides run on <strong>your machine</strong>, with the
+<a class="pg-a" href="providers.html">AI provider</a> you saved.</p>
+</div>
+    <section class="pg-sec tight"><p class="pg-text">Overview: <a class="pg-a" href="review.html"><code>review</code></a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="before-you-run"><h2 class="pg-h3" id="before-you-run">Before you run</h2>
+<div class="pg-tbl"><table aria-label="Before you run"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Check">Run from the repo root (or a subdirectory with a git root)</td><td data-k="Why">Review needs a working tree</td></tr>
+<tr><td data-k="Check"><code>origin</code> or <code>upstream</code> points at GitHub (or use <code>--repo=owner/repo</code>)</td><td data-k="Why">Maps the clone to guides for that repo</td></tr>
+<tr><td data-k="Check"><a class="pg-a" href="init.html"><code>init</code></a> / <a class="pg-a" href="sync.html"><code>sync</code></a> for that <code>owner/repo</code></td><td data-k="Why"><code>SKILL.md</code> and review guides on disk</td></tr>
+<tr><td data-k="Check">A provider key in <code>set</code>, <code>--token=</code>, or <code>--env=PATH</code></td><td data-k="Why">Local review uses your <a class="pg-a" href="providers.html">provider</a></td></tr>
+<tr><td data-k="Check">Clean enough git state</td><td data-k="Why">Conflicts or broken git state can fail collection</td></tr>
+</tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="usage"><h2 class="pg-h3" id="usage">Usage</h2>
+<div class="dc-code"><pre><code><span class="dc-ln">cd your/clone
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> <span class="sh-flag">--json</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> <span class="sh-flag">--fresh</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> <span class="sh-flag">--to-branch=main</span> <span class="sh-flag">--sync-before-review</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
+    <section class="pg-sec tight" aria-labelledby="parameters"><h2 class="pg-h3" id="parameters">Parameters</h2>
+<div class="pg-tbl"><table aria-label="Parameters"><thead><tr><th scope="col">Flag</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">One JSON document on stdout, no prompts</td></tr>
+<tr><td data-k="Flag"><code>--disable-codegraph</code></td><td data-k="Meaning">Skip codegraph tools (default is on)</td></tr>
+<tr><td data-k="Flag"><code>--allow-tool-install</code></td><td data-k="Meaning">Install pinned codegraph without a prompt when missing</td></tr>
+<tr><td data-k="Flag"><code>--fresh</code></td><td data-k="Meaning">Ignore carry-over from the previous local review on this branch</td></tr>
+<tr><td data-k="Flag"><code>--intent-file=PATH</code></td><td data-k="Meaning">What the change is for, from a file or - for standard input. Context only, read into the <code>WORKSPACE</code> block, see <a class="pg-a" href="review.html#intent">Intent</a></td></tr>
+<tr><td data-k="Flag"><code>--with=PATH[@BRANCH]</code></td><td data-k="Meaning">Read another checkout&#39;s changes as context, up to 5, see <a class="pg-a" href="companions.html">Companions</a></td></tr>
+<tr><td data-k="Flag"><code>--exclude=GLOB</code></td><td data-k="Meaning">Leave files whose repo-relative path matches out of the diff before the model reads it, for example a generated migration snapshot: <code>--exclude=&#39;**/drizzle/meta/*.json&#39;</code>. Repeat it for each glob. <code>*</code> stays in one directory, <code>**</code> crosses directories, braces are not supported. The repository&#39;s <code>set --repo --review-exclude-glob</code> list always applies</td></tr>
+<tr><td data-k="Flag"><code>--diagram-runtime</code>, <code>--plantuml-server</code>, <code>--plantuml-output-format</code></td><td data-k="Meaning">The diagram language of the review, see <a class="pg-a" href="review.html#diagrams">Diagrams</a></td></tr>
+<tr><td data-k="Flag"><code>--to-branch=&lt;name&gt;</code></td><td data-k="Meaning">Base branch for the diff (default: remote default branch)</td></tr>
+<tr><td data-k="Flag"><code>--branch=&lt;name&gt;</code></td><td data-k="Meaning">Branch name when HEAD is detached</td></tr>
+<tr><td data-k="Flag"><code>--repo=owner/repo</code></td><td data-k="Meaning">Override GitHub remote detection</td></tr>
+<tr><td data-k="Flag"><code>--sync-before-review</code></td><td data-k="Meaning">Run <a class="pg-a" href="sync.html"><code>sync</code></a> before reviewing (requires <code>gh</code>)</td></tr>
+<tr><td data-k="Flag"><code>--include-extension-markdowns</code></td><td data-k="Meaning">With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td></tr>
+<tr><td data-k="Flag"><code>--debug</code></td><td data-k="Meaning">Verbose logs on stderr</td></tr>
+<tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Meaning">Print timing per phase</td></tr>
+</tbody></table></div>
+<p class="pg-text">Registered <a class="pg-a" href="extensions.html">extensions</a> run in a local review too, in your working
+directory, and their findings join the result.</p>
+<p class="pg-text">Do not pass <code>owner/repo</code> or a PR number. That selects <a class="pg-a" href="local-pr-review.html">PR review</a>
+instead.</p></section>
+    <section class="pg-sec tight" aria-labelledby="codegraph"><h2 class="pg-h3" id="codegraph">Codegraph</h2>
+<p class="pg-text">Local review uses codegraph to follow calls between files. On the first run the
+pinned build is usually missing, and co-maintainer asks before installing it (see
+<a class="pg-a" href="caching.html">Caching</a> for the per-version tools directory). The question names
+the package, where it comes from, what it is for, the approximate download size,
+and the exact install directory:</p>
+<div class="dc-code"><pre><code>co-maintainer uses codegraph 1.6.0 (@colbymchenry/codegraph from npm, ~250 MB) to follow calls between files while reviewing.
+Install it into &lt;tools dir&gt;/codegraph/1.6.0 (your global PATH is not touched)? [y/N]</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">The question is only asked when <strong>both</strong> stdin and stdout are a terminal and
+<code>CI</code> is unset. With a closed stdin (<code>&lt;/dev/null</code>), a piped output, or <code>CI=1</code>, it
+is skipped and review continues without codegraph, printing one line:</p>
+<div class="dc-code"><pre><code>[codegraph] codegraph 1.6.0 is not installed, reviewing without it. Pass --allow-tool-install to install it, or --disable-codegraph to skip this notice.</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">Pass <code>--allow-tool-install</code> to install without a prompt, or
+<code>--disable-codegraph</code> to skip the check entirely. Neither CI jobs nor pipelines
+can hang on the question. Full details, including the install table and the
+version-resolution order, are in <a class="pg-a" href="codegraph.html">Codegraph</a>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="carry-over"><h2 class="pg-h3" id="carry-over">Carry-over</h2>
+<p class="pg-text">Repeated <code>co-maintainer review</code> on the same repo root and branch reuses prior
+findings (closed / still open / new) via <a class="pg-a" href="caching.html">cache</a>. Use <code>--fresh</code> to
+start clean. If the cache cannot be read or written, review continues with a
+<code>carry_over_unavailable</code> warning.</p>
+<p class="pg-text">Carry-over never replaces the review. Every run scans the whole diff for new
+violations <strong>and</strong> re-checks the previous findings. A finding that is still open
+is reported as such rather than suppressing a new one nearby.</p>
+<p class="pg-text">A change too large for one review is covered over the next runs. A file the model
+did not receive is sent again, so run <code>review</code> again and read the <code>Coverage:</code>
+line, see <a class="pg-a" href="review.html#large-diffs">Large diffs</a>.</p>
+<p class="pg-text">When a guide is rebuilt (<code>init</code> / <code>sync</code>) after your last review on this branch,
+that review&#39;s verdicts were made against rules that no longer exist. The next
+review therefore starts fresh on its own (no <code>--fresh</code> needed), so a stale
+finding cannot hide a violation the new guide would catch.</p></section>
+    <section class="pg-sec tight" aria-labelledby="developers"><h2 class="pg-h3" id="developers">Developers</h2>
+<div class="dc-code"><pre><code><span class="dc-ln">npm run review-local-e2e</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">Temporary worktree, <code>CM_FAKE_AI=1</code>, optional <code>CM_FAKE_REVIEW_FILE</code>.</p></section>
+    </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#codegraph">Codegraph</a></li><li><a href="#carry-over">Carry-over</a></li><li><a href="#developers">Developers</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+# co-maintainer
+
+> co-maintainer learns a GitHub repository from its code, pull requests, and history, then reviews pull requests and local changes against that knowledge.
+
+## Facts
+
+- Latest version: 0.7.56, released 2026-12-19. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
+- Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
+- Commands: `probe`, `init`, `sync`, `review`, `config`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
+- AI providers: OpenRouter, OpenAI, Anthropic and OpenCode, on your own model key.
+- Git platform: GitHub only.
+- Runs as a CLI on your machine, in CI, or as a self-hosted GitHub App with `serve`. A hosted service runs `serve` at cloud.co-maintainer.com.
+- Compared with CodeRabbit: https://co-maintainer.com/vs/coderabbit.html
+
+## Getting started
+
+- [Quickstart](https://co-maintainer.com/docs/getting-started.md)
+- [Probe](https://co-maintainer.com/docs/probe.md)
+- [Init](https://co-maintainer.com/docs/init.md)
+- [Sync](https://co-maintainer.com/docs/sync.md)
+- [View guides](https://co-maintainer.com/docs/view.md)
+
+## Review
+
+- [Review](https://co-maintainer.com/docs/review.md)
+- [Local review](https://co-maintainer.com/docs/local-review.md)
+- [Remote review](https://co-maintainer.com/docs/remote-review.md)
+- [CI](https://co-maintainer.com/docs/ci.md)
+- [Review policy](https://co-maintainer.com/docs/review-policy.md)
+- [PR review](https://co-maintainer.com/docs/local-pr-review.md)
+- [Commit watch review](https://co-maintainer.com/docs/commit-watch-review.md)
+- [Extensions](https://co-maintainer.com/docs/extensions.md)
+- [Companions](https://co-maintainer.com/docs/companions.md)
+
+## Self-hosted
+
+- [Serve](https://co-maintainer.com/docs/serve.md)
+- [Dashboard](https://co-maintainer.com/docs/dashboard.md)
+- [GitHub App](https://co-maintainer.com/docs/github-app.md)
+
+## Cloud
+
+- [Cloud](https://co-maintainer.com/docs/cloud.md)
+
+## Reference
+
+- [Commands](https://co-maintainer.com/docs/commands.md)
+- [Configuration](https://co-maintainer.com/docs/configuration.md)
+- [AI providers](https://co-maintainer.com/docs/providers.md)
+- [Authentication](https://co-maintainer.com/docs/authentication.md)
+- [Caching](https://co-maintainer.com/docs/caching.md)
+- [Codegraph](https://co-maintainer.com/docs/codegraph.md)
+- [Cost](https://co-maintainer.com/docs/cost.md)
+- [Load test](https://co-maintainer.com/docs/load-test.md)
+- [Troubleshooting](https://co-maintainer.com/docs/troubleshooting.md)

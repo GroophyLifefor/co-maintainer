@@ -1,0 +1,352 @@
+/** `createApp(deps).fetch(request)`, no port, no sockets, so it is testable
+ * with a plain `Request`. */
+import { VERSION } from "../version.ts";
+import { errorResponse } from "./errors.ts";
+import { notFoundFocus } from "./pages/layout.ts";
+import { readBoundedJson } from "../remote/server/body.ts";
+import {
+  hasCsrfHeader,
+  login,
+  logout,
+  readSessionToken,
+  sessionCookieHeader,
+  verifySession,
+} from "./auth.ts";
+import { memoryPasswordStore } from "./auth.ts";
+import { type AuthOverrides, liveAuth } from "./live_auth.ts";
+import { clientAddress, forwardedHttps } from "./proxy_headers.ts";
+import type { AuthMethods, PasswordStore } from "./auth.ts";
+import {
+  aiConfigured,
+  githubAccessConfigured,
+  readConfig,
+  resolveAppPrivateKey,
+} from "../config.ts";
+import { getAppDb } from "../store/app_db.ts";
+import { listJobs } from "../store/jobs.ts";
+import { handleJobsRoute } from "./api/jobs.ts";
+import { handleReposRoute } from "./api/repos.ts";
+import { searchAll } from "../services/search.ts";
+import { navCounts } from "../services/nav_counts.ts";
+import {
+  setLicenseBannerSource,
+  setNavSource,
+  setOpenModulesSource,
+} from "./pages/layout.ts";
+import type { PublicKeys } from "../../ee/license/format.ts";
+import { peekLicenseState } from "../../ee/license/bind.ts";
+import { licenseView } from "../../ee/license/view.ts";
+import { handleKnowledgeRoute } from "./api/knowledge.ts";
+import { handleInstallationsRoute } from "./api/installations.ts";
+import { handleSettingsRoute } from "./api/settings.ts";
+import { handleActivityRoute } from "./api/activity.ts";
+import { handleAnalyticsRoute } from "./api/analytics.ts";
+import { handleRemoteTokensRoute } from "./api/remote_tokens.ts";
+import { handleUpdateRoute } from "./api/update.ts";
+import { handleLicenseRoute } from "./api/license.ts";
+import type { EeManifestSource } from "../../ee/license/ee_check.ts";
+import { handleExtensionsRoute } from "./api/extensions.ts";
+import { handleFindingsRoute } from "./api/findings.ts";
+import { handleRemoteRoute } from "../remote/server/routes.ts";
+import { handleWebhookRequest } from "./webhook/index.ts";
+import { handlePageRequest } from "./pages/router.ts";
+import { audit, inAuditScope, setAuditActor } from "../services/audit.ts";
+
+/** `password` seeds an in-memory store. `serve` passes `passwordStore` so the
+ * password lives in config.json instead. */
+export type AppDeps = {
+  password: string;
+  passwordStore?: PasswordStore;
+  webhookUrl?: string;
+  /** `--webhook-url` or `CM_WEBHOOK_URL`, which win over the saved value. */
+  webhookUrlOverride?: string;
+  webhookUrlOverrideName?: string;
+  secureCookie?: boolean;
+  /** The port `serve` is listening on, shown on the Server page. */
+  port?: number;
+  /** Behind a reverse proxy this process trusts, the client address and the
+   * scheme come from `x-forwarded-for` and `x-forwarded-proto`. */
+  trustProxy?: boolean;
+  /** `CM_LOGIN_HINT`, shown on the sign-in page in place of the default
+   * "printed when serve started" line. */
+  loginHint?: string;
+  inject500?: boolean;
+  /** Exposes the internal `/__ui` component gallery. `serve --debug` /
+   * `CM_DEBUG=1` sets it. */
+  debug?: boolean;
+  /** Defaults to password-only when omitted, matching every caller that
+   * pre-dates GitHub sign-in. */
+  auth?: AuthMethods;
+  githubOAuth?: { clientId: string; clientSecret: string; allowedUser: string };
+  /** Set by `serve`: sign-in methods are read from config.json on every
+   * request, with these flag values winning. */
+  authOverrides?: AuthOverrides;
+  /** Tests only: the keys license files are checked against. `serve` never
+   * sets it, so a running server trusts the keys built into it. */
+  licenseKeys?: PublicKeys;
+  /** Tests only: where `ee/` and its manifest key come from. */
+  eeManifest?: EeManifestSource;
+};
+
+export type App = {
+  fetch(request: Request, remoteAddr?: string): Promise<Response>;
+};
+
+function setupStatus() {
+  const config = readConfig();
+  const ai = aiConfigured(config);
+  const github = githubAccessConfigured(config);
+  const app = Boolean(config.githubAppId && resolveAppPrivateKey(config));
+  const missing = [
+    !ai && "ai",
+    !github && "github",
+    !app && "github app",
+  ].filter((item): item is string => Boolean(item));
+  return { setup: { ai, github, app }, missing };
+}
+
+async function requireSession(
+  request: Request,
+): Promise<{ username: string } | undefined> {
+  const token = readSessionToken(request);
+  if (!token) return undefined;
+  return await verifySession(token);
+}
+
+async function handleLogin(
+  request: Request,
+  deps: AppDeps,
+  passwords: PasswordStore,
+  ip: string,
+): Promise<Response> {
+  if (liveAuth(deps).auth.password === false) {
+    return errorResponse(
+      403,
+      "password_disabled",
+      "password sign-in is disabled",
+    );
+  }
+  const parsed = await readBoundedJson(request, 64 * 1024);
+  if (!parsed.ok) {
+    return errorResponse(parsed.status, parsed.code, parsed.message);
+  }
+  const body = parsed.value as { password?: unknown };
+  const result = await login(String(body.password ?? ""), passwords, ip);
+  if (!result) return errorResponse(401, "unauthorized", "wrong password");
+  audit("sign-in", "Signed in with the password", { actor: result.username });
+  return Response.json(result, {
+    headers: {
+      "set-cookie": sessionCookieHeader(
+        result.token,
+        Boolean(deps.secureCookie),
+      ),
+    },
+  });
+}
+
+async function handleLogout(request: Request): Promise<Response> {
+  const token = readSessionToken(request);
+  if (token) await logout(token);
+  return new Response(null, { status: 204 });
+}
+
+function health(): Response {
+  let queue = { queued: 0, running: 0 };
+  let db = "ok";
+  try {
+    queue = {
+      queued: listJobs({ status: "queued" }).length,
+      running: listJobs({ status: "running" }).length,
+    };
+  } catch {
+    db = "unavailable";
+  }
+  return Response.json({
+    ok: true,
+    version: VERSION,
+    queue,
+    db,
+  });
+}
+
+/** Read per request so credentials saved from the dashboard take effect
+ * without restarting `serve`. */
+function liveGithubConfig() {
+  const config = readConfig();
+  const privateKeyPem = resolveAppPrivateKey(config);
+  return {
+    githubApp:
+      config.githubAppId && privateKeyPem
+        ? {
+            appId: config.githubAppId,
+            privateKeyPem,
+          }
+        : undefined,
+    webhookSecret: config.githubWebhookSecret,
+  };
+}
+
+export function createApp(deps: AppDeps): App {
+  const passwords = deps.passwordStore ?? memoryPasswordStore(deps.password);
+  setNavSource(() => navCounts(deps));
+  setOpenModulesSource(
+    () =>
+      peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys)?.modules ?? [],
+  );
+  setLicenseBannerSource(
+    () =>
+      licenseView(peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys))
+        .banner,
+  );
+  const app: App = {
+    async fetch(
+      request: Request,
+      socketAddress = "unknown",
+    ): Promise<Response> {
+      const url = new URL(request.url);
+      const remoteAddr = deps.trustProxy
+        ? clientAddress(request, socketAddress)
+        : socketAddress;
+      const secureCookie =
+        Boolean(deps.secureCookie) ||
+        (Boolean(deps.trustProxy) && forwardedHttps(request));
+      const { githubApp, webhookSecret } = liveGithubConfig();
+      const mutating = ["POST", "PATCH", "PUT", "DELETE"].includes(
+        request.method,
+      );
+
+      if (url.pathname === "/api/health" && request.method === "GET") {
+        return health();
+      }
+
+      if (url.pathname === "/github/webhook" && request.method === "POST") {
+        return await handleWebhookRequest(request, webhookSecret);
+      }
+
+      const page = await handlePageRequest(
+        request,
+        {
+          ...deps,
+          githubApp,
+          passwordStore: passwords,
+          secureCookie,
+          trustProxy: deps.trustProxy,
+        },
+        remoteAddr,
+      );
+      if (page) return page;
+
+      if (url.pathname.startsWith("/api/remote/")) {
+        return await handleRemoteRoute(request, url, remoteAddr);
+      }
+
+      if (url.pathname.startsWith("/api/")) {
+        if (mutating && !hasCsrfHeader(request)) {
+          return errorResponse(
+            403,
+            "csrf",
+            `every mutating request needs the X-Requested-With header`,
+          );
+        }
+
+        if (url.pathname === "/api/login" && request.method === "POST") {
+          return await handleLogin(
+            request,
+            { ...deps, secureCookie },
+            passwords,
+            remoteAddr,
+          );
+        }
+
+        const session = await requireSession(request);
+        if (!session) {
+          return errorResponse(401, "unauthorized", "sign in required");
+        }
+        setAuditActor(session.username);
+
+        if (deps.inject500 && mutating && url.pathname !== "/api/login") {
+          return errorResponse(500, "injected", "The request failed.");
+        }
+
+        if (url.pathname === "/api/logout" && request.method === "POST") {
+          return await handleLogout(request);
+        }
+        if (url.pathname === "/api/me" && request.method === "GET") {
+          return Response.json({
+            username: session.username,
+            ...setupStatus(),
+          });
+        }
+        if (url.pathname === "/api/search" && request.method === "GET") {
+          return Response.json(searchAll(url.searchParams.get("q") ?? ""));
+        }
+        if (url.pathname.startsWith("/api/jobs")) {
+          return handleJobsRoute(request, url);
+        }
+        if (url.pathname.startsWith("/api/repos")) {
+          return await handleReposRoute(request, url, githubApp);
+        }
+        if (url.pathname === "/api/knowledge") {
+          return await handleKnowledgeRoute(request, url);
+        }
+        if (url.pathname === "/api/installations") {
+          return await handleInstallationsRoute(request, githubApp);
+        }
+        if (url.pathname.startsWith("/api/findings/")) {
+          const handled = await handleFindingsRoute(request, url);
+          if (handled) return handled;
+        }
+        if (url.pathname.startsWith("/api/extensions")) {
+          const handled = await handleExtensionsRoute(request, url);
+          if (handled) return handled;
+        }
+        if (url.pathname.startsWith("/api/settings")) {
+          return await handleSettingsRoute(
+            request,
+            url,
+            deps,
+            passwords,
+            remoteAddr,
+          );
+        }
+        if (url.pathname.startsWith("/api/activity")) {
+          return await handleActivityRoute(request, url);
+        }
+        if (url.pathname === "/api/analytics") {
+          return handleAnalyticsRoute(request, url);
+        }
+        if (url.pathname.startsWith("/api/remote-tokens")) {
+          return await handleRemoteTokensRoute(request, url);
+        }
+        if (url.pathname === "/api/license") {
+          return await handleLicenseRoute(
+            request,
+            url,
+            deps.licenseKeys,
+            Date.now,
+            deps.eeManifest,
+          );
+        }
+        if (
+          url.pathname === "/api/update" ||
+          url.pathname === "/api/whats-new"
+        ) {
+          return await handleUpdateRoute(request, url);
+        }
+
+        return errorResponse(404, "not_found", `no route for ${url.pathname}`);
+      }
+
+      if (request.headers.get("accept")?.includes("text/html")) {
+        return notFoundFocus();
+      }
+      return errorResponse(404, "not_found", `no route for ${url.pathname}`);
+    },
+  };
+  // Each request has room for its signed-in user, so the audit log can name
+  // who did what without passing the session to every handler.
+  return {
+    fetch: (request, socketAddress) =>
+      inAuditScope(() => app.fetch(request, socketAddress)),
+  };
+}

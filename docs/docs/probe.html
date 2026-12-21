@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>probe: estimate cost before you run · co-maintainer docs</title>
+<meta name="description" content="Read-only research on a GitHub repository. probe samples pull requests and commit history, then prints a recommended co-maintainer init command with...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/probe.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="probe: estimate cost before you run · co-maintainer docs">
+<meta property="og:description" content="Read-only research on a GitHub repository. probe samples pull requests and commit history, then prints a recommended co-maintainer init command with...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/probe.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="probe: estimate cost before you run · co-maintainer docs">
+<meta name="twitter:description" content="Read-only research on a GitHub repository. probe samples pull requests and commit history, then prints a recommended co-maintainer init command with...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"probe: estimate cost before you run","description":"Read-only research on a GitHub repository. probe samples pull requests and commit history, then prints a recommended co-maintainer init command with...","url":"https://docs.co-maintainer.com/docs/probe.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/probe.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
+</head>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html" aria-current="page">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
+    </div>
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1"><code>probe</code></h1>
+<p class="pg-lede">Read-only research on a GitHub repository. <code>probe</code> samples pull requests and
+commit history, then prints a recommended <code>co-maintainer init</code> command with
+sensible <code>--include-*</code> and <code>--max-*</code> flags, plus an <strong>estimate</strong> of what that
+command will cost in time, GitHub calls and dollars, and what one pull request
+review would cost. It does not call the AI and does not write guide files.</p>
+</div>
+    <section class="pg-sec tight" aria-labelledby="before-you-run"><h2 class="pg-h3" id="before-you-run">Before you run</h2>
+<div class="pg-tbl"><table aria-label="Before you run"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td data-k="Check"><a class="pg-a" href="getting-started.html#install">Install</a> <code>co-maintainer</code></td><td data-k="Why"><code>probe</code> is a CLI command</td></tr>
+<tr><td data-k="Check"><a class="pg-a" href="authentication.html">GitHub auth</a> (<code>gh auth login</code> or a PAT)</td><td data-k="Why"><code>probe</code> only reads the repo via the API</td></tr>
+<tr><td data-k="Check"><a class="pg-a" href="configuration.html">Defaults</a> with <code>co-maintainer set</code> (optional)</td><td data-k="Why">Skips repeating <code>--auth=...</code> on every run</td></tr>
+<tr><td data-k="Check">Read access to <code>owner/repo</code></td><td data-k="Why">Private repos need a token or <code>gh</code> login that can see them</td></tr>
+</tbody></table></div>
+<p class="pg-text">If <code>probe</code> fails, fix GitHub access first (<code>gh auth status</code>), not co-maintainer.</p></section>
+    <section class="pg-sec tight" aria-labelledby="usage"><h2 class="pg-h3" id="usage">Usage</h2>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--auth=gh</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">probe</span> owner/repo
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">probe</span>              <span class="sh-comment"># repo from the git remote of the current directory</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">probe</span> owner/repo <span class="sh-flag">--run</span>   <span class="sh-comment"># probe, then run the recommended init</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">The output has four parts: <strong>research</strong> (what the sample found), <strong>init
+estimate</strong> (time, GitHub calls and cost of the recommended <code>init</code>),
+<strong>review estimate</strong> (what one pull request review costs), and <strong>run</strong> (the
+full <code>co-maintainer init ...</code> line to copy). When the recommended <code>init</code> would
+take more than 30 minutes, a <strong>faster</strong> option with a shorter PR window and
+fewer commits is shown next to it, with its own full command. Colors are used
+on a terminal only, and are off with <code>NO_COLOR</code>, in CI and with <code>--json</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="parameters"><h2 class="pg-h3" id="parameters">Parameters</h2>
+<div class="pg-tbl"><table aria-label="Parameters"><thead><tr><th scope="col">Flag</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>owner/repo</code></td><td data-k="Meaning">Repository to research (optional, read from the git remote when omitted)</td></tr>
+<tr><td data-k="Flag"><code>--auth=gh</code></td><td data-k="Meaning">Use the GitHub CLI (default when unset: <code>gh</code>, or value from <code>set</code> / config)</td></tr>
+<tr><td data-k="Flag"><code>--auth=pat</code></td><td data-k="Meaning">Use <code>GITHUB_TOKEN</code>, <code>GH_TOKEN</code>, <code>--github-pat=...</code>, or <code>set --github-pat=...</code></td></tr>
+<tr><td data-k="Flag"><code>--github-pat=...</code></td><td data-k="Meaning">PAT for <code>--auth=pat</code> when not in env or config</td></tr>
+<tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Meaning">Load env vars from a file (see <a class="pg-a" href="configuration.html">Configuration</a>)</td></tr>
+<tr><td data-k="Flag"><code>--gh-concurrent=N</code></td><td data-k="Meaning">Parallel GitHub requests while reading the sampled pull requests&#39; files, and for the <code>init</code> time estimate (default 1, minimum 1)</td></tr>
+<tr><td data-k="Flag"><code>--ai-concurrent=N</code></td><td data-k="Meaning">AI jobs at once, for the <code>init</code> time estimate (default 3)</td></tr>
+<tr><td data-k="Flag"><code>--ai=openrouter</code></td><td data-k="Meaning">Needed for dollars. Other providers have no public price list. It also needs <code>--token=&lt;openrouter-key&gt;</code> (or <code>OPENROUTER_API_KEY</code> in the environment), otherwise the command stops with <code class="copy-val">--token, --low-model, and --high-model are required when AI is enabled</code>.</td></tr>
+<tr><td data-k="Flag"><code>--low-model=...</code> <code>--high-model=...</code></td><td data-k="Meaning">The models to price. Without them each cost line says why there is no dollar figure and gives the whole command: <code class="copy-val">--ai=<wbr>openrouter --token=<wbr>&lt;openrouter-key&gt; --low-model=<wbr>&lt;id&gt; --high-model=<wbr>&lt;id&gt;</code></td></tr>
+<tr><td data-k="Flag"><code>--run</code></td><td data-k="Meaning">After printing the plan, run the recommended <code>init</code> in the same process</td></tr>
+<tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">One JSON document on stdout, no prompts. Cannot be used with <code>--run</code></td></tr>
+<tr><td data-k="Flag"><code>--debug</code></td><td data-k="Meaning">Verbose logs on stderr</td></tr>
+<tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Meaning">Print timing for each probe phase</td></tr>
+</tbody></table></div>
+<p class="pg-text"><code>probe</code> ignores <code>--include-*</code> and <code>--max-*</code>. Those appear on the
+<strong>recommended <code>init</code> command</strong> in the output when the analysis suggests them.
+The AI flags are only used to price the estimate. The models can also come
+from <code>LOW_MODEL</code> / <code>HIGH_MODEL</code> or the config, and <code>probe</code> never asks for
+them.</p></section>
+    <section class="pg-sec tight" aria-labelledby="the-estimate"><h2 class="pg-h3" id="the-estimate">The estimate</h2>
+<p class="pg-text">The <code>init estimate</code> block gives a time range, the GitHub calls and a dollar
+range for the recommended <code>init</code>. It is a <strong>planning estimate, not a bill</strong>:</p>
+<ul class="dc-list">
+<li>Pull requests are counted inside the recommended PR window
+(<code>--max-pr-months</code>), the way <code>init</code> reads them, not the whole history.</li>
+<li><code>init</code> reads GitHub first and runs the AI jobs after, so the time is the
+two added together. The line says which part decides it.</li>
+<li>GitHub calls: one GraphQL count, then one GraphQL page per 20 pull
+requests, which brings their line counts, comments, review comments and
+reviews. One more call per pull request for its files when changes are
+read, the commit pages, and the codebase files in GraphQL batches of 20,
+counted from the repository tree. GraphQL has its own quota, so only the
+REST calls count toward the one below. One call&#39;s duration is
+measured from the probe&#39;s own calls. The hourly quota comes from GitHub&#39;s
+<code>/rate_limit</code>, which costs nothing. A run that needs more than what is
+left waits for the reset, unless its calls take long enough that the
+quota refills while they run. The line says which: it fits, it stays
+under the hourly limit as it runs, or it waits about so long for it.</li>
+<li>AI jobs (<code>extract</code> and <code>synth</code>) come from the same inputs the real run
+uses, and run <code>--ai-concurrent</code> at a time.</li>
+<li>Dollars need a price for both <code>--low-model</code> and <code>--high-model</code>. They come
+from OpenRouter&#39;s public <code>/api/v1/models</code>, cached for 24 hours. With no
+price there is no dollar line rather than a guessed one.</li>
+<li>Time and per-job tokens come from this repository&#39;s own recorded jobs when
+four or more exist, and from typical job sizes measured on a sample
+repository otherwise. The line
+says which one it used.</li>
+</ul>
+<p class="pg-text">Over 30 minutes, the <strong>faster</strong> option tries a 24, 12, 6 and then 3 month PR
+window, halving <code>--max-commits</code> each step, and shows the first one that fits
+in 30 minutes. It learns from less review history, and its cost line says so.</p>
+<p class="pg-text">The <code>review estimate</code> block takes the 30 most recently updated pull requests,
+keeps the ones a review would run on (no bots, no drafts, no empty diffs),
+reads the files of the newest 10 of those and prices one
+review of each: the diff the review would be given, summaries for very large
+files, and the tool rounds a review of that size takes. It shows the median
+and the highest, ordered by dollars when the models have prices. It assumes
+one pass and no codebase graph. With fewer than 5 such pull requests there is
+no review estimate.</p>
+<p class="pg-text"><code>--run</code> runs the recommended <code>init</code> in the same process after printing the
+plan, which is the &quot;look then do&quot; step in one command. It is the same code
+path the dashboard uses, not a re-spawn.</p></section>
+    <section class="pg-sec tight" aria-labelledby="json-output"><h2 class="pg-h3" id="json-output">JSON output</h2>
+<p class="pg-text">With <code>--json</code>, stdout is a single JSON object (<code>schemaVersion</code> 1) and the
+progress lines go to stderr. Fields: <code>command</code> (<code>probe</code>), <code>repo</code>,
+<code>recommended</code> (the <code>init</code> line), <code>research</code> (pull request and commit counts,
+<code>pullRequestsInWindow</code>, the <code>maxPrMonths</code>, <code>maxCommits</code> and
+<code>maxPullRequestChangeLines</code> windows, with <code>null</code> for no limit, and
+<code>reasons[]</code>), <code>estimate</code> (<code>extract</code>, <code>synth</code>, and <code>[low, high]</code> ranges for
+<code>tokensIn</code>, <code>tokensOut</code>, the AI <code>seconds</code> and <code>usd</code>, plus the <code>cost</code> line and
+its <code>basis</code>, then <code>totalSeconds</code>, <code>bottleneck</code>, <code>github</code> with <code>calls</code>,
+<code>seconds</code>, <code>callSeconds</code>, <code>quotaWaitSeconds</code> and <code>quota</code>, <code>faster</code> (the same parts for the
+faster option, or <code>null</code>) and <code>review</code> (<code>sampled</code>, <code>median</code> and <code>highest</code>, or
+<code>null</code>)), and <code>durationMs</code>. <code>usd</code> is <code>null</code> when no price is known. Errors
+with <code>--json</code> are JSON on stdout as well.</p>
+<p class="pg-text"><code>--run</code> with <code>--json</code> exits with code 2, because the probe and the <code>init</code>
+would be two documents on one stdout. Run <code>probe --json</code>, then the
+<code>recommended</code> line with <code>--json</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="what-it-looks-at"><h2 class="pg-h3" id="what-it-looks-at">What it looks at</h2>
+<ul class="dc-list">
+<li>Repository metadata and latest release (if any)</li>
+<li>Pull request counts from one GraphQL query: the total, each year, and each
+window the estimate prices. No pull request is listed page by page</li>
+<li>A sample of pull requests with their line counts, the newest 30 and three
+from each year, from the same query</li>
+<li>The changed files of up to 10 recent reviewable pull requests, for the review
+estimate</li>
+<li>Default-branch commit history, every page, since the analysis reads every
+commit</li>
+<li>The GitHub quota left this hour</li>
+</ul>
+<p class="pg-text">Use the printed <code>init</code> line as-is for a first run, or tighten limits if the repo
+is huge and you want a cheaper <code>init</code>. Next step: <a class="pg-a" href="init.html"><code>init</code></a>.</p></section>
+    </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#the-estimate">The estimate</a></li><li><a href="#json-output">JSON output</a></li><li><a href="#what-it-looks-at">What it looks at</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>
