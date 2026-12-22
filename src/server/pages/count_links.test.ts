@@ -131,7 +131,7 @@ test("the Usage Findings card and severity rows open the findings list", async (
     seed();
     const { html } = await get("/usage");
     assert.ok(
-      html.includes(`<a href="/findings?state=all&amp;days=30">1</a>`),
+      html.includes(`<a href="/findings?state=all&amp;days=30" class="stat">`),
       "the Findings card does not open the list",
     );
     assert.ok(

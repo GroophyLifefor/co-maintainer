@@ -366,12 +366,19 @@ export function dsDl(rows: { k: string; v: string }[]): string {
 /** A list of rows: a title over a detail line on the left, anything on the
  * right. All strings are pre-escaped. */
 export function dsList(
-  rows: { title: string; sub?: string; end?: string; href?: string }[],
+  rows: {
+    title: string;
+    sub?: string;
+    end?: string;
+    href?: string;
+    /** Extra attributes on the row, pre-escaped. */
+    attrs?: string;
+  }[],
 ): string {
   return `<ul class="list">${rows
     .map(
       (row) =>
-        `<li${row.href ? ` data-href="${escapeHtml(row.href)}"` : ""}><span class="grow">${row.title}${
+        `<li${row.href ? ` data-href="${escapeHtml(row.href)}"` : ""}${row.attrs ? ` ${row.attrs}` : ""}><span class="grow">${row.title}${
           row.sub ? `<span class="sub">${row.sub}</span>` : ""
         }</span>${row.end ?? ""}</li>`,
     )
@@ -410,4 +417,26 @@ export function dsSelect(opts: {
         }>${text(option.label)}</option>`,
     )
     .join("")}</select>`;
+}
+
+/** A group of radio choices, each with a name and a line of detail. The
+ * wrapper is a fieldset, so the legend names the group for screen readers. */
+export function dsChoices(opts: {
+  name: string;
+  legend: string;
+  value: string;
+  options: { value: string; label: string; hint: string }[];
+  /** Extra attributes on every radio, pre-escaped. */
+  attrs?: string;
+}): string {
+  return `<fieldset class="fieldset"><legend>${text(opts.legend)}</legend><div class="choices">${opts.options
+    .map(
+      (option) =>
+        `<label class="choice"><input type="radio" name="${escapeHtml(opts.name)}" value="${escapeHtml(
+          option.value,
+        )}"${option.value === opts.value ? " checked" : ""}${opts.attrs ? ` ${opts.attrs}` : ""}><b>${text(
+          option.label,
+        )}</b><span>${text(option.hint)}</span></label>`,
+    )
+    .join("")}</div></fieldset>`;
 }
