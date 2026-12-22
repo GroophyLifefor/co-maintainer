@@ -1022,10 +1022,10 @@ test("usage breaks spend down by day, model and severity", async () => {
     for (const label of ["Cost per day", "By model", "Findings by severity"]) {
       if (!visible.includes(label)) throw new Error(`usage missed ${label}`);
     }
-    if ((html.match(/<div class="bars">/g) ?? []).length !== 1) {
+    if ((html.match(/<div class="bars"/g) ?? []).length !== 1) {
       throw new Error("usage missed the daily bar chart");
     }
-    if ((html.match(/<i title="/g) ?? []).length !== 7) {
+    if ((html.match(/<i style="height:\d+%" title="/g) ?? []).length !== 7) {
       throw new Error("7d range did not fill every day with a bar");
     }
     if (
@@ -1037,7 +1037,7 @@ test("usage breaks spend down by day, model and severity", async () => {
     if (!visible.includes("1m 30s")) {
       throw new Error("usage missed the average review duration");
     }
-    if (!visible.includes("P1") || !visible.includes("P2")) {
+    if (!html.includes('title="P1"') || !html.includes('title="P2"')) {
       throw new Error("usage missed the severity rows");
     }
     const api = await (

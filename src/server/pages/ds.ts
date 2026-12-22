@@ -8,9 +8,10 @@ import { icon } from "./ui.ts";
 
 export type DsTone = "ok" | "warn" | "danger" | "info" | "";
 
-/** The wrapper every rebuilt page body sits in. */
-export function dsPage(body: string): string {
-  return `<div class="ds"><div class="page">${body}</div></div>`;
+/** The wrapper every rebuilt page body sits in. `attrs` (pre-escaped) go on
+ * the `.ds` element, which has to stay the direct child of `main`. */
+export function dsPage(body: string, attrs = ""): string {
+  return `<div class="ds"${attrs ? ` ${attrs}` : ""}><div class="page">${body}</div></div>`;
 }
 
 export type DsCrumb = { label: string; href?: string };
@@ -39,6 +40,8 @@ export function dsHead(opts: {
   /** Pre-escaped lead, for one that carries a badge or a `<time>`. */
   leadHtml?: string;
   actions?: string;
+  /** On a phone each action takes the whole line, for a head with several. */
+  actionsFull?: boolean;
   tabs?: string;
 }): string {
   const lead =
@@ -50,7 +53,9 @@ export function dsHead(opts: {
   return `<div class="head-block"><div class="page-head"><div>${
     opts.crumbs?.length ? dsCrumbs(opts.crumbs) : ""
   }<h1>${text(opts.title)}</h1>${lead ? `<p class="lead">${lead}</p>` : ""}</div>${
-    opts.actions ? `<div class="actions">${opts.actions}</div>` : ""
+    opts.actions
+      ? `<div class="actions${opts.actionsFull ? " full" : ""}">${opts.actions}</div>`
+      : ""
   }</div>${opts.tabs ?? ""}</div>`;
 }
 
@@ -183,6 +188,10 @@ export type DsColumn = {
   right?: boolean;
   /** Narrow column for row actions: the label is for screen readers. */
   action?: boolean;
+  /** Narrow column for a row checkbox. `headHtml` is the header's content,
+   * such as a select-all box. */
+  check?: boolean;
+  headHtml?: string;
 };
 
 export type DsCell = string;
@@ -199,9 +208,11 @@ export function dsTable(opts: {
 }): string {
   const head = opts.columns
     .map((col) =>
-      col.action
-        ? `<th scope="col" class="w-act"><span class="sr">${text(col.label)}</span></th>`
-        : `<th scope="col"${col.right ? ` class="r"` : ""}>${text(col.label)}</th>`,
+      col.check
+        ? `<th scope="col" class="chk">${col.headHtml ?? `<span class="sr">${text(col.label)}</span>`}</th>`
+        : col.action
+          ? `<th scope="col" class="w-act"><span class="sr">${text(col.label)}</span></th>`
+          : `<th scope="col"${col.right ? ` class="r"` : ""}>${text(col.label)}</th>`,
     )
     .join("");
   const body = opts.rows
@@ -213,11 +224,12 @@ export function dsTable(opts: {
             index === 0 ? "first" : "",
             col.right ? "r" : "",
             col.action ? "w-act" : "",
+            col.check ? "chk" : "",
           ]
             .filter(Boolean)
             .join(" ");
           return `<td${cls ? ` class="${cls}"` : ""} data-label="${
-            col.action ? "" : escapeHtml(col.label)
+            col.action || col.check ? "" : escapeHtml(col.label)
           }">${cell}</td>`;
         })
         .join("");
@@ -354,12 +366,19 @@ export function dsDl(rows: { k: string; v: string }[]): string {
 /** A list of rows: a title over a detail line on the left, anything on the
  * right. All strings are pre-escaped. */
 export function dsList(
-  rows: { title: string; sub?: string; end?: string; href?: string }[],
+  rows: {
+    title: string;
+    sub?: string;
+    end?: string;
+    href?: string;
+    /** Extra attributes on the row, pre-escaped. */
+    attrs?: string;
+  }[],
 ): string {
   return `<ul class="list">${rows
     .map(
       (row) =>
-        `<li${row.href ? ` data-href="${escapeHtml(row.href)}"` : ""}><span class="grow">${row.title}${
+        `<li${row.href ? ` data-href="${escapeHtml(row.href)}"` : ""}${row.attrs ? ` ${row.attrs}` : ""}><span class="grow">${row.title}${
           row.sub ? `<span class="sub">${row.sub}</span>` : ""
         }</span>${row.end ?? ""}</li>`,
     )
@@ -398,4 +417,26 @@ export function dsSelect(opts: {
         }>${text(option.label)}</option>`,
     )
     .join("")}</select>`;
+}
+
+/** A group of radio choices, each with a name and a line of detail. The
+ * wrapper is a fieldset, so the legend names the group for screen readers. */
+export function dsChoices(opts: {
+  name: string;
+  legend: string;
+  value: string;
+  options: { value: string; label: string; hint: string }[];
+  /** Extra attributes on every radio, pre-escaped. */
+  attrs?: string;
+}): string {
+  return `<fieldset class="fieldset"><legend>${text(opts.legend)}</legend><div class="choices">${opts.options
+    .map(
+      (option) =>
+        `<label class="choice"><input type="radio" name="${escapeHtml(opts.name)}" value="${escapeHtml(
+          option.value,
+        )}"${option.value === opts.value ? " checked" : ""}${opts.attrs ? ` ${opts.attrs}` : ""}><b>${text(
+          option.label,
+        )}</b><span>${text(option.hint)}</span></label>`,
+    )
+    .join("")}</div></fieldset>`;
 }

@@ -1209,7 +1209,7 @@ try {
     // and the Findings list never scroll sideways.
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const [path, selector] of [
-      ["/usage", ".cols.c11 > .card:nth-child(2) .bd"],
+      ["/usage", ".usage-pair > .card:first-child .card-body"],
       [`/repos/${REPO}/findings?state=all`, ".card .card-body.flush"],
     ] as const) {
       await page.goto(`${base}${path}`, { waitUntil: "load" });
@@ -2105,15 +2105,17 @@ try {
     // The setup wizard's last step: the preview follows the options.
     await page.goto(`${base}/setup?step=look`, { waitUntil: "load" });
     await page.check('input[name="blocking"][value="severity"]');
-    await page.check('input[name="refs"][value="on"]');
+    await page.selectOption("#look-refs", "on");
     const shown = await page
-      .locator("#rv-preview .rv-h:visible")
+      .locator("#rv-preview .f:visible .finding-head")
       .first()
       .textContent();
-    if (!shown?.includes("[P1 · blocking]")) {
+    if (!shown?.includes("Blocking") || shown.includes("Not blocking")) {
       throw new Error(`the preview did not follow the blocking rule: ${shown}`);
     }
-    if (!(await page.locator("#rv-preview .rv-refs:visible").count())) {
+    if (
+      !(await page.locator('#rv-preview [data-when-refs="on"]:visible').count())
+    ) {
       throw new Error("the preview did not show the references");
     }
     await Promise.all([
@@ -2130,19 +2132,19 @@ try {
     await page.goto(`${base}/activity/${RUN_JOB}`, { waitUntil: "load" });
     await sleep(500);
 
-    const panel = page.locator(".logpanel");
+    const panel = page.locator("[data-log]");
     if ((await panel.count()) !== 1) {
       throw new Error("the running job page has no log panel");
     }
     const log = panel.locator(".log");
-    const logLines = log.locator(".line");
+    const logLines = log.locator("p[data-seq]");
     const lineCount = (): Promise<number> => logLines.count();
     const waitForMessage = async (message: string): Promise<void> => {
       try {
         await page.waitForFunction(
           (wanted) =>
             Array.from(
-              document.querySelectorAll(".logpanel .log .line .msg"),
+              document.querySelectorAll("[data-log] .log p[data-seq] span"),
             ).some((node) => node.textContent === wanted),
           message,
           { timeout: 8000 },
@@ -2160,10 +2162,10 @@ try {
     }
     const firstLine = await logLines.first().evaluate((line) => ({
       className: line.className,
-      timestamp: line.querySelector(".t")?.textContent ?? "",
-      message: line.querySelector(".msg")?.textContent ?? "",
+      timestamp: line.querySelector("time")?.textContent ?? "",
+      message: line.querySelector("span")?.textContent ?? "",
     }));
-    if (!/^line lv-(info|dim|ok|warn|error)$/.test(firstLine.className)) {
+    if (!/^(dim|ok|warn|error)?$/.test(firstLine.className)) {
       throw new Error(`a log line has no level class: ${firstLine.className}`);
     }
     if (!/\d{2}:\d{2}:\d{2}/.test(firstLine.timestamp)) {
@@ -2175,11 +2177,7 @@ try {
       throw new Error("a log line has no message");
     }
     const levels = await logLines.evaluateAll((lines) =>
-      Array.from(
-        new Set(
-          lines.map((line) => line.className.match(/lv-(\w+)/)?.[1] ?? ""),
-        ),
-      ),
+      Array.from(new Set(lines.map((line) => line.className || "info"))),
     );
     for (const level of ["info", "dim", "ok", "warn", "error"]) {
       if (!levels.includes(level)) {
@@ -2190,9 +2188,11 @@ try {
     const levelColors = await page.evaluate(() => {
       const found: Record<string, string> = {};
       for (const level of ["info", "dim", "ok", "warn", "error"]) {
-        const line = document.querySelector(`.logpanel .log .line.lv-${level}`);
+        const line = document.querySelector(
+          `[data-log] .log p${level === "info" ? ":not([class])" : `.${level}`}`,
+        );
         if (!line) continue;
-        const message = line.querySelector(".msg") ?? line;
+        const message = line.querySelector("span") ?? line;
         found[level] = getComputedStyle(message).color;
       }
       return found;
@@ -2211,7 +2211,7 @@ try {
     await page.evaluate(() => {
       (window as unknown as Record<string, string>).__logMarker = "kept";
       document
-        .querySelectorAll(".logpanel .log .line")
+        .querySelectorAll("[data-log] .log p[data-seq]")
         .forEach((line) => line.setAttribute("data-smoke-old", "1"));
     });
     const appendedMessage = `appended without reload ${Date.now()}`;
@@ -2228,7 +2228,7 @@ try {
       throw new Error("the page reloaded when a log line arrived");
     }
     const oldNodes = await page
-      .locator(".logpanel .log .line[data-smoke-old]")
+      .locator("[data-log] .log p[data-seq][data-smoke-old]")
       .count();
     if (oldNodes !== initialCount) {
       throw new Error(
@@ -2237,7 +2237,9 @@ try {
     }
 
     const selectedText = await page.evaluate(() => {
-      const message = document.querySelector(".logpanel .log .line .msg");
+      const message = document.querySelector(
+        "[data-log] .log p[data-seq] span",
+      );
       if (!message || !message.firstChild) return "";
       const range = document.createRange();
       range.selectNodeContents(message.firstChild);
@@ -2261,12 +2263,12 @@ try {
 
     const atBottom = (): Promise<boolean> =>
       page.evaluate(() => {
-        const box = document.querySelector(".logpanel .log");
+        const box = document.querySelector("[data-log] .log");
         if (!box) return false;
         return box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
       });
     await page.evaluate(() => {
-      const box = document.querySelector(".logpanel .log");
+      const box = document.querySelector("[data-log] .log");
       if (box) box.scrollTop = box.scrollHeight;
     });
     await sleep(100);
@@ -2278,21 +2280,21 @@ try {
     }
 
     await page.evaluate(() => {
-      const box = document.querySelector(".logpanel .log");
+      const box = document.querySelector("[data-log] .log");
       if (!box) return;
       box.scrollTop = 0;
       box.dispatchEvent(new Event("scroll", { bubbles: true }));
     });
     await sleep(150);
     const scrollBefore = await page.evaluate(
-      () => document.querySelector(".logpanel .log")?.scrollTop ?? 0,
+      () => document.querySelector("[data-log] .log")?.scrollTop ?? 0,
     );
     const scrolledUpMessage = `stays put ${Date.now()}`;
     appendRunningLog("info", scrolledUpMessage);
     await waitForMessage(scrolledUpMessage);
     await sleep(300);
     const scrollAfter = await page.evaluate(
-      () => document.querySelector(".logpanel .log")?.scrollTop ?? 0,
+      () => document.querySelector("[data-log] .log")?.scrollTop ?? 0,
     );
     if (Math.abs(scrollAfter - scrollBefore) > 4) {
       throw new Error(
@@ -2383,16 +2385,16 @@ try {
           const dark = Math.min(first, second);
           return (light + 0.05) / (dark + 0.05);
         };
-        const panel = document.querySelector(".logpanel .log");
+        const panel = document.querySelector("[data-log] .log");
         if (!panel) return {};
         const background = getComputedStyle(panel).backgroundColor;
         const out: Record<string, number> = {};
         for (const level of ["info", "dim", "ok", "warn", "error"]) {
           const line = document.querySelector(
-            `.logpanel .log .line.lv-${level}`,
+            `[data-log] .log p${level === "info" ? ":not([class])" : `.${level}`}`,
           );
           if (!line) continue;
-          const message = line.querySelector(".msg") ?? line;
+          const message = line.querySelector("span") ?? line;
           out[level] = ratio(getComputedStyle(message).color, background);
         }
         return out;
@@ -2456,7 +2458,7 @@ try {
     try {
       await page.waitForFunction(
         () => {
-          const items = Array.from(document.querySelectorAll(".timeline li"));
+          const items = Array.from(document.querySelectorAll(".stages li"));
           const extract = items.find((item) =>
             (item.textContent ?? "").includes("Extract facts"),
           );
@@ -2528,7 +2530,7 @@ try {
     try {
       await page.waitForFunction(
         () => {
-          const panel = document.querySelector(".logpanel");
+          const panel = document.querySelector("[data-log]");
           return Boolean(
             panel &&
             /connection (lost|error|problem)|could not (connect|refresh)|reconnecting/i.test(
@@ -2554,7 +2556,7 @@ try {
     await page.goto(jobUrl, { waitUntil: "load" });
     await sleep(300);
     const keyboardScroll = await page.evaluate(() => {
-      const log = document.querySelector(".logpanel .log");
+      const log = document.querySelector("[data-log] .log");
       if (!log) return { focusable: false, scrolled: false };
       const focusable = (log as HTMLElement).tabIndex >= 0;
       (log as HTMLElement).focus();
@@ -2569,13 +2571,13 @@ try {
       });
     }
     const scrollBeforeKey = await page.evaluate(
-      () => document.querySelector(".logpanel .log")?.scrollTop ?? 0,
+      () => document.querySelector("[data-log] .log")?.scrollTop ?? 0,
     );
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await sleep(100);
     const scrollAfterKey = await page.evaluate(
-      () => document.querySelector(".logpanel .log")?.scrollTop ?? 0,
+      () => document.querySelector("[data-log] .log")?.scrollTop ?? 0,
     );
     if (scrollAfterKey <= scrollBeforeKey) {
       issues.push({

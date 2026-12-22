@@ -3745,7 +3745,9 @@ svg.ic {
 .ds .tbl .t > a:first-child:hover {
   color: var(--accent-strong);
 }
-.ds .tbl .t .sub {
+.ds .tbl .t .sub,
+.ds .tbl .num .sub {
+  display: block;
   color: var(--text-2);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
@@ -4346,6 +4348,12 @@ svg.ic {
   overflow-y: auto;
   padding: var(--sp-3) var(--sp-4);
   background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
   border-end-start-radius: var(--r-lg);
   border-end-end-radius: var(--r-lg);
 }
@@ -4423,11 +4431,14 @@ svg.ic {
 }
 .ds .bars {
   display: grid;
-  grid-template-columns: repeat(30, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 30), minmax(0, 1fr));
   align-items: end;
   gap: var(--sp-1);
   height: 160px;
   padding: 0 var(--sp-4);
+}
+.ds .bars.dense {
+  gap: 1px;
 }
 .ds .bars i {
   display: block;
@@ -4631,6 +4642,9 @@ svg.ic {
   .ds .bars {
     gap: var(--sp-1);
     padding: 0 var(--sp-3);
+  }
+  .ds .bars.dense {
+    gap: 1px;
   }
   .ds .bulk {
     padding: var(--sp-3);
@@ -5672,6 +5686,22 @@ dialog.dlg::backdrop {
 .ds .choice input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+.ds .tbl .chk input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The mark on an Activity row that finished with a problem. */
+.ds .warn-mark {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-start: var(--sp-2);
+  color: var(--warn);
+}
+/* The shared spinner turns the whole icon. Inside .ds only its glyph turns,
+   so the icon keeps its box. */
+.ds .spin {
+  animation: none;
 }
 .app main:has(> .ds > .page) {
   padding: 0;

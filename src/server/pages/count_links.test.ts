@@ -60,9 +60,7 @@ test("the Activity result opens the PR page at that round", async () => {
     seed();
     const { html } = await get("/activity");
     assert.ok(
-      html.includes(
-        `<a class="st ok" href="/repos/${REPO}/pulls/136#round-4">1 finding</a>`,
-      ),
+      html.includes(`<a href="/repos/${REPO}/pulls/136#round-4">1 finding</a>`),
       "the result is not a link to the round",
     );
   });
@@ -74,7 +72,7 @@ test("Activity accepts repo and status=failed from the overview links", async ()
     const { html } = await get(
       `/activity?repo=${encodeURIComponent(REPO)}&status=failed`,
     );
-    const recent = html.slice(html.indexOf("<h2>Recent</h2>"));
+    const recent = html.slice(html.indexOf('<table class="tbl" data-kb-list'));
     assert.ok(
       recent.includes("/activity/job-bad"),
       "the failed job is missing",
@@ -96,10 +94,22 @@ test("the job page says Found and links the findings of that round", async () =>
   await withDashboard(async (get) => {
     seed();
     const { html } = await get("/activity/job-ok");
-    assert.ok(html.includes(`<div class="top">Found</div>`));
-    assert.ok(!html.includes(`<div class="top">Learned</div>`));
     assert.ok(
-      html.includes(`<a href="/repos/${REPO}/pulls/136#round-4">1 finding</a>`),
+      /<span class="k">[^<]*(<svg[^>]*><use[^>]*><\/use><\/svg>)?Found<\/span>/.test(
+        html,
+      ),
+    );
+    assert.ok(!html.includes("Learned</span>"));
+    assert.ok(
+      html.includes("Open the pull request to read the review.") &&
+        html.includes(`href="/repos/${REPO}/knowledge">See the guides</a>`) &&
+        html.includes(`href="/repos/${REPO}/pulls">Review an open PR</a>`),
+      "a done review job lost its next steps",
+    );
+    assert.ok(
+      html.includes(
+        `<a href="/repos/${REPO}/pulls/136#round-4" class="stat">`,
+      ) && html.includes(`<span class="v">1 finding</span>`),
     );
   });
 });
@@ -127,7 +137,7 @@ test("the Usage Findings card and severity rows open the findings list", async (
     seed();
     const { html } = await get("/usage");
     assert.ok(
-      html.includes(`<a href="/findings?state=all&amp;days=30">1</a>`),
+      html.includes(`<a href="/findings?state=all&amp;days=30" class="stat">`),
       "the Findings card does not open the list",
     );
     assert.ok(

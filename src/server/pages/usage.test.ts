@@ -88,15 +88,17 @@ async function usage(path = "/usage"): Promise<string> {
 }
 
 function card(html: string, label: string): string {
-  const at = html.indexOf(`<div class="top">${label}`);
+  const at = html.indexOf(`</svg>${label}</span>`);
   if (at < 0) throw new Error(`no stat card "${label}"`);
-  const end = html.indexOf('<div class="stat">', at + 1);
+  const end = html.indexOf('class="stat"', at + 1);
   return html.slice(at, end < 0 ? undefined : end);
 }
 
 function kindRow(html: string, label: string): string[] {
   const row = html.match(
-    new RegExp(`<tr><td>${label}</td>([\\s\\S]*?)</tr>`),
+    new RegExp(
+      `<td class="first" data-label="Kind">${label}</td>([\\s\\S]*?)</tr>`,
+    ),
   )?.[1];
   if (!row) throw new Error(`no By kind row "${label}"`);
   // The cell's text: a cost cell wraps its amount in a span.
@@ -105,43 +107,39 @@ function kindRow(html: string, label: string): string[] {
   );
 }
 
-test("the range is a 7d / 30d / 90d segmented control, not a dropdown", async () => {
+test("the range is a 7 / 30 / 90 days segmented control, not a dropdown", async () => {
   const html = await usage();
   if (html.includes('<select id="range"'))
     throw new Error("the range is still a dropdown");
-  for (const range of ["7d", "30d", "90d"]) {
+  for (const range of [7, 30, 90]) {
     if (
       !new RegExp(
-        `<a[^>]*href="/usage\\?range=${range}"[^>]*>${range}</a>`,
+        `<a href="/usage\\?range=${range}d" aria-pressed="(true|false)">${range} days</a>`,
       ).test(html)
     ) {
-      throw new Error(`no ${range} segment`);
+      throw new Error(`no ${range} days segment`);
     }
   }
   if (
-    !/<a class="on" aria-current="page" href="\/usage\?range=30d">30d<\/a>/.test(
-      html,
-    )
+    !html.includes(`<a href="/usage?range=30d" aria-pressed="true">30 days</a>`)
   ) {
-    throw new Error("30d is not the default segment");
+    throw new Error("30 days is not the default segment");
   }
   const week = await usage("/usage?range=7d");
   if (
-    !/<a class="on" aria-current="page" href="\/usage\?range=7d">7d<\/a>/.test(
-      week,
-    )
+    !week.includes(`<a href="/usage?range=7d" aria-pressed="true">7 days</a>`)
   ) {
-    throw new Error("7d is not marked when chosen");
+    throw new Error("7 days is not marked when chosen");
   }
 });
 
 test("four stat cards: Spent, Reviews, Findings, Avg. review", async () => {
   const html = await usage();
-  if ((html.match(/<div class="stat">/g) ?? []).length !== 4) {
+  if ((html.match(/class="stat"/g) ?? []).length !== 4) {
     throw new Error("want four stat cards");
   }
   // Spent is every kind of review: posted, not posted and failed.
-  if (!/<div class="v">\$0\.04<\/div>/.test(card(html, "Spent"))) {
+  if (!/<span class="v">\$0\.04<\/span>/.test(card(html, "Spent"))) {
     throw new Error(`spent is not $0.04: ${card(html, "Spent").slice(0, 200)}`);
   }
   const reviews = card(html, "Reviews");
@@ -154,12 +152,12 @@ test("four stat cards: Spent, Reviews, Findings, Avg. review", async () => {
   }
   // The same definition as the home list and the overview: every round
   // that did not fail, the failed attempt left out.
-  if (!/<div class="v">2<\/div>/.test(reviews)) {
+  if (!/<span class="v">2<\/span>/.test(reviews)) {
     throw new Error(`reviews is not 2: ${reviews.slice(0, 300)}`);
   }
   card(html, "Findings");
   if (
-    !/<div class="v">7s<\/div>|<div class="v">7 s<\/div>/.test(
+    !/<span class="v">7s<\/span>|<span class="v">7 s<\/span>/.test(
       card(html, "Avg. review"),
     )
   ) {
@@ -187,17 +185,22 @@ test("By kind splits runs and cost, knowledge builds included", async () => {
   }
 });
 
-test("By kind and By model sit side by side", async () => {
+test("By model and Findings by severity sit side by side", async () => {
   const html = await usage();
-  const cols =
-    html.match(
-      /<div class="cols c11">([\s\S]*?)<\/div>\s*<\/div>\s*<\/div>/,
-    )?.[0] ?? "";
-  const at = html.indexOf('<div class="cols c11">');
-  const block = html.slice(at, html.indexOf("Cost per day", at));
-  if (at < 0 || !block.includes("By kind") || !block.includes("By model")) {
-    throw new Error(
-      `By kind and By model are not in one two-column row ${cols.length}`,
-    );
+  const at = html.indexOf('<div class="grid-2 usage-pair">');
+  const block = html.slice(at, html.indexOf("By kind", at));
+  if (
+    at < 0 ||
+    !block.includes("By model") ||
+    !block.includes("Findings by severity")
+  ) {
+    throw new Error("By model and Findings by severity are not in one row");
+  }
+});
+
+test("Dismiss on Worth a look sends the header the API requires", async () => {
+  const html = await usage();
+  if (!html.includes(`"x-requested-with": "co-maintainer"`)) {
+    throw new Error("the dismiss request does not send the CSRF header");
   }
 });

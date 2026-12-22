@@ -63,7 +63,7 @@ test("a review is one row with its PR, result, cost, time and status", async () 
     );
     assert.ok(
       list.includes(
-        `<a class="st ok" href="/repos/${REPO}/pulls/136#round-2">2 findings</a>`,
+        `<a href="/repos/${REPO}/pulls/136#round-2">2 findings</a>`,
       ),
     );
     assert.ok(list.includes("Rename format to formatDuration"));
@@ -100,9 +100,7 @@ test("a failed review row shows its reason in words", async () => {
     const { html } = await get("/activity");
     const list = recent(html);
     assert.ok(/timed out/.test(list), "the reason is missing");
-    assert.ok(
-      list.includes(`<a class="st err" href="/activity/job-bad">Failed</a>`),
-    );
+    assert.ok(list.includes(`<span class="badge danger">Failed</span>`));
   });
 });
 
@@ -286,7 +284,10 @@ test("the skipped list has headings, says why a row has no repository and toggle
       .run();
     const { html } = await get("/activity");
     const card = html.slice(html.indexOf("Pull requests we skipped"));
-    assert.ok(card.includes("<th>Reason</th>"), "no column headings");
+    assert.ok(
+      card.includes(`<th scope="col">Reason</th>`),
+      "no column headings",
+    );
     assert.ok(card.includes("No repository: about the whole installation"));
     assert.ok(card.includes("The GitHub App was installed"));
     assert.ok(card.includes("Skipped: nothing new since the last review"));

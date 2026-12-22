@@ -89,7 +89,7 @@ async function jobPage(
 
 test("a queued job waits: no Started, no Running, Cancel instead of Stop", async () => {
   const html = await jobPage("init", "queued", { stages: STAGES });
-  const lead = html.match(/<div class="d">([\s\S]*?)<\/div>/)?.[1] ?? "";
+  const lead = html.match(/<p class="lead">([\s\S]*?)<\/p>/)?.[1] ?? "";
   if (lead.includes("Started") || !lead.includes("Queued")) {
     throw new Error(`a queued job claims it started: ${lead}`);
   }
@@ -97,14 +97,14 @@ test("a queued job waits: no Started, no Running, Cancel instead of Stop", async
     throw new Error("a queued job offers Stop after this step");
   }
   if (
-    !/<button class="btn out" type="button" data-cancel="job-1">[\s\S]*?Cancel<\/button>/.test(
+    !/<button class="btn" type="button" data-cancel="job-1">[\s\S]*?Cancel<\/button>/.test(
       html,
     )
   ) {
     throw new Error("a queued job has no Cancel");
   }
   if (
-    !html.includes('<span class="st run">Queued</span>') ||
+    !html.includes('<span class="badge" data-log-state>Queued</span>') ||
     html.includes(">Running<")
   ) {
     throw new Error("the log panel of a queued job says Running");
@@ -162,7 +162,7 @@ test("after the default model changes, a failed review also offers a retry with 
   // No data-body: the API then runs the review on the configured model.
   if (
     !html.includes(
-      '<button class="btn out" type="button" data-post="/api/repos/acme/widgets/pulls/7/review">Retry with new/model</button>',
+      '<button class="btn" type="button" data-post="/api/repos/acme/widgets/pulls/7/review">Retry with new/model</button>',
     )
   ) {
     throw new Error("no retry with the new default model");
@@ -198,7 +198,7 @@ test("the title reads kind · repository", async () => {
 test("the breadcrumb goes back to Activity and names the job", async () => {
   const html = await jobPage("init", "running", { stages: STAGES });
   if (
-    !/<div class="crumb"><a href="\/activity">Activity<\/a><svg[^>]*><use href="#i-chevron-right"><\/use><\/svg><span>Set up repository<\/span><\/div>/.test(
+    !/<nav class="crumbs" aria-label="Breadcrumb"><a href="\/activity">Activity<\/a><span class="slash" aria-hidden="true">\/<\/span><span aria-current="page">Set up repository<\/span><\/nav>/.test(
       html,
     )
   ) {
@@ -211,7 +211,7 @@ test("a running job says when it started and how long is left", async () => {
     stages: STAGES,
     estimateSeconds: [360, 360],
   });
-  const lead = html.match(/<div class="d">([\s\S]*?)<\/div>/)?.[1] ?? "";
+  const lead = html.match(/<p class="lead">([\s\S]*?)<\/p>/)?.[1] ?? "";
   if (!lead.includes("Started") || !lead.includes("about 6 min left")) {
     throw new Error(`lead lacks start and time left: ${lead}`);
   }
@@ -221,7 +221,7 @@ test("stages carry check, spinner and circle icons", async () => {
   const html = await jobPage("init", "running", { stages: STAGES });
   const icons = [
     ...html.matchAll(
-      /<li data-stage-state="(\w+)"><span class="ic[^"]*"><svg class="ic([^"]*)"[^>]*><use href="#i-([a-z-]+)">/g,
+      /<li class="\w+" data-stage-state="(\w+)"><svg class="ic([^"]*)"[^>]*><use href="#i-([a-z-]+)">/g,
     ),
   ].map((m) => `${m[1]}:${m[3]}${m[2]!.includes("spin") ? ":spin" : ""}`);
   if (icons.join(",") !== "done:check,current:loader:spin,pending:circle") {
@@ -232,7 +232,7 @@ test("stages carry check, spinner and circle icons", async () => {
 test("Stop after this step carries the square stop mark", async () => {
   const html = await jobPage("init", "running", { stages: STAGES });
   if (
-    !/<button class="btn out" type="button" data-cancel="job-1"><svg[^>]*><use href="#i-square"><\/use><\/svg>Stop after this step<\/button>/.test(
+    !/<button class="btn" type="button" data-cancel="job-1"><svg[^>]*><use href="#i-square"><\/use><\/svg>Stop after this step<\/button>/.test(
       html,
     )
   ) {
