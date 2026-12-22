@@ -293,4 +293,4 @@ provider falls back to OpenRouter, the same default the prompt offers. A
 missing model or key exits with code 2. Errors with `--json` are JSON on stdout
 as well.
 
-For a walk through what `init` reads, the Markdown it writes, and how to try it before a full run, read [AI code review that learns from past PR reviews](../blog/ai-code-review-learns-from-past-pr-reviews.html).
+For a walk through what `init` reads, the Markdown it writes, and how to try it before a full run, read [AI code review that learns from past PR reviews](https://co-maintainer.com/blog/ai-code-review-learns-from-past-pr-reviews.html).

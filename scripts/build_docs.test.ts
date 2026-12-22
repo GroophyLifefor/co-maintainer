@@ -1,7 +1,6 @@
 /** The doc site layout.
  *
- * co-maintainer.com is one origin. The landing page stays at the root and the
- * pages move under `/docs/`, so the site has a single identity and the old flat
+ * The pages live under `/docs/`. The root of the docs site and the old flat
  * addresses keep working through a redirect stub. This builds the site into a
  * temp directory and checks what a broken build would break silently: every
  * page carries a description and a canonical link, every old address is a stub
@@ -34,6 +33,7 @@ import {
   DOCS_ORIGIN,
   LEGACY_REDIRECTS,
   MOVED_TO_ROOT,
+  SITE_PAGES,
   LLMS_SUMMARY,
   SITE_ORIGIN,
   sitemapXml,
@@ -66,15 +66,8 @@ async function copyStatic(from: string, to: string): Promise<void> {
 async function buildInto(): Promise<string> {
   const outDir = await makeTempDir({ prefix: "cm-docs-" });
   try {
-    // The hand written root pages are not built, so copy them like the
-    // assets.
-    for (const page of [
-      "index.html",
-      "privacy.html",
-      "trust.html",
-      "why-should-i-choose-it.html",
-      "vs/coderabbit.html",
-    ]) {
+    // The hand written pages are not built, so copy them like the assets.
+    for (const page of ["vs/coderabbit.html"]) {
       await mkdir(dirname(join(outDir, page)), { recursive: true });
       await writeFile(join(outDir, page), await readFile(join(docsRoot, page)));
     }
@@ -229,8 +222,11 @@ test("CNAME and sitemap are written", async () => {
       throw new Error(`CNAME was "${cname.trim()}", wanted ${CNAME}`);
     }
     const sitemap = await readTextFile(join(outDir, "sitemap.xml"));
-    if (!sitemap.includes(`${SITE_ORIGIN}/`)) {
-      throw new Error("sitemap does not list the landing page");
+    // An address that only redirects is not listed.
+    for (const gone of ["/", ...SITE_PAGES.map((slug) => `/${slug}.html`)]) {
+      if (sitemap.includes(`<loc>${SITE_ORIGIN}${gone}</loc>`)) {
+        throw new Error(`sitemap lists the redirect ${gone}`);
+      }
     }
     if (!sitemap.includes(`${DOCS_ORIGIN}/docs/getting-started.html`)) {
       throw new Error("sitemap does not list a doc page on the docs domain");
@@ -255,7 +251,7 @@ test("every old flat address redirects to its new page", async () => {
       if (!html.includes(`url=docs/${to}.html`)) {
         throw new Error(`${from}.html does not refresh to docs/${to}.html`);
       }
-      if (!html.includes(`${SITE_ORIGIN}/docs/${to}.html`)) {
+      if (!html.includes(`href="${DOCS_ORIGIN}/docs/${to}.html"`)) {
         throw new Error(`${from}.html has no canonical to docs/${to}.html`);
       }
       if (!html.includes(`href="docs/${to}.html"`)) {
@@ -267,14 +263,33 @@ test("every old flat address redirects to its new page", async () => {
     if (!remake.includes("url=docs/sync.html")) {
       throw new Error("remake.html does not point at the sync page");
     }
-    // A page that moved to the site root keeps its old docs address.
-    for (const slug of MOVED_TO_ROOT) {
-      const stub = await readTextFile(join(outDir, "docs", `${slug}.html`));
-      if (!stub.includes(`url=../${slug}.html`)) {
-        throw new Error(`docs/${slug}.html does not point at ${slug}.html`);
-      }
-      if (!stub.includes(`${SITE_ORIGIN}/${slug}.html`)) {
-        throw new Error(`docs/${slug}.html has no canonical to ${slug}.html`);
+    // The root of the docs site and the pages co-maintainer.com serves now.
+    const expected: Array<[string, string, string]> = [
+      [
+        "index.html",
+        "docs/getting-started.html",
+        `${DOCS_ORIGIN}/docs/getting-started.html`,
+      ],
+      ...[
+        ...SITE_PAGES.map((slug) => [`${slug}.html`, slug]),
+        ...MOVED_TO_ROOT.map((slug) => [`docs/${slug}.html`, slug]),
+      ].map(([file, slug]): [string, string, string] => {
+        const url = `${SITE_ORIGIN}/${slug}.html`;
+        return [file, url, url];
+      }),
+    ];
+    for (const [file, target, canonical] of expected) {
+      const stub = await readTextFile(join(outDir, file));
+      // punctuation: code, the stub's script and refresh tag need a semicolon
+      for (const want of [
+        `<script>location.replace("${target}" + location.search + location.hash)</script>`,
+        `content="0; url=${target}"`,
+        `<link rel="canonical" href="${canonical}">`,
+        `<a href="${target}">`,
+      ]) {
+        if (!stub.includes(want)) {
+          throw new Error(`${file} lacks ${want}`);
+        }
       }
     }
   } finally {
@@ -307,7 +322,7 @@ test("no page repeats a heading id", async () => {
 test("no internal link in the built site is dead", async () => {
   const outDir = await buildInto();
   try {
-    // The temp build holds the landing page, the assets, every doc page, and
+    // The temp build holds the hand written page, the assets, every doc page, and
     // every stub, so all internal links resolve inside it.
     const files = await htmlFiles(outDir);
     const missing = await deadLinks(outDir, files);
@@ -444,18 +459,6 @@ test("the landing page's marked block gets canonical, Open Graph, Twitter and JS
   }
 });
 
-test("the landing page in the repository has its block filled for the released version", async () => {
-  const html = readFileSync(join(projectRoot, "docs", "index.html"), "utf8");
-  const { version } = siteFacts(
-    readFileSync(join(projectRoot, "CHANGELOG.md"), "utf8"),
-  );
-  if (!html.includes(`"softwareVersion":"${version}"`)) {
-    throw new Error(
-      `docs/index.html does not state ${version}. Run npm run docs:build.`,
-    );
-  }
-});
-
 test("the init, sync and probe pages have a few words after their name in the title", async () => {
   const outDir = await buildInto();
   try {
@@ -504,22 +507,9 @@ test("the landing FAQ's JSON-LD holds each question with its answer, without the
   }
 });
 
-test("the landing page in the repository has its FAQ questions in its JSON-LD", () => {
-  const html = readFileSync(join(projectRoot, "docs", "index.html"), "utf8");
-  const questions = html.match(/<summary>/g)?.length ?? 0;
-  const ld = /"@type":"FAQPage"[\s\S]*?<\/script>/.exec(html)?.[0] ?? "";
-  const named = ld.match(/"@type":"Question"/g)?.length ?? 0;
-  if (questions === 0 || named !== questions) {
-    throw new Error(
-      `${named} JSON-LD questions for ${questions} on the page. Run npm run docs:build.`,
-    );
-  }
-});
-
 /** The links of the `<nav>` inside a page's `<header>` or `<footer>`, as
  * `text -> address`, with each address resolved against the page's own, so
- * `privacy.html` on the landing page and `../privacy.html` on a vs page are
- * the same link. */
+ * `../privacy.html` and `../../privacy.html` compare as the pages they open. */
 function navLinks(
   html: string,
   tag: "header" | "footer",
@@ -534,30 +524,14 @@ function navLinks(
   );
 }
 
-test("every hand written page has the landing page's header and footer links, and links home", () => {
-  const read = (page: string) =>
-    readFileSync(join(projectRoot, "docs", page), "utf8");
-  const landing = read("index.html");
-  const want = {
-    header: navLinks(landing, "header", "index.html"),
-    footer: navLinks(landing, "footer", "index.html"),
-  };
-  if (want.header.length === 0 || want.footer.length === 0) {
-    throw new Error("the landing page has no header or footer links");
-  }
-  for (const page of [
-    ...MOVED_TO_ROOT.map((slug) => `${slug}.html`),
-    ...HAND_PAGES.map((path) => `${path}.html`),
-  ]) {
-    const html = read(page);
+test("every hand written page has header and footer links, and links home", () => {
+  // Redirect stubs are not hand written pages.
+  for (const path of HAND_PAGES.filter((page) => !SITE_PAGES.includes(page))) {
+    const page = `${path}.html`;
+    const html = readFileSync(join(projectRoot, "docs", page), "utf8");
     for (const tag of ["header", "footer"] as const) {
-      const got = navLinks(html, tag, page);
-      if (JSON.stringify(got) !== JSON.stringify(want[tag])) {
-        throw new Error(
-          `${page} ${tag} links differ from the landing page.\n` +
-            `landing: ${want[tag].join(" | ")}\n${page}: ${got.join(" | ")}\n` +
-            "See Site pages in CONTRIBUTING.md.",
-        );
+      if (navLinks(html, tag, page).length === 0) {
+        throw new Error(`${page} has no ${tag} links`);
       }
     }
     const header = /<header[\s>][\s\S]*?<\/header>/.exec(html)?.[0] ?? "";
@@ -574,11 +548,8 @@ test("every hand written page has the landing page's header and footer links, an
 });
 
 test("no hand written page ships a draft or demo note", () => {
-  for (const page of [
-    "index.html",
-    ...MOVED_TO_ROOT.map((slug) => `${slug}.html`),
-    ...HAND_PAGES.map((path) => `${path}.html`),
-  ]) {
+  for (const path of HAND_PAGES.filter((page) => !SITE_PAGES.includes(page))) {
+    const page = `${path}.html`;
     const html = readFileSync(join(projectRoot, "docs", page), "utf8");
     const found =
       /demo for review|not published|draft for review|demo-note/i.exec(html);
@@ -719,30 +690,6 @@ test("the permission tables in the docs come from the code", async () => {
     }
     if (applyPermissionBlocks(md) !== md) {
       throw new Error(`${page} has a stale permission table`);
-    }
-  }
-});
-
-test("the landing page carries the live stats hooks", async () => {
-  const html = await readTextFile(join(docsRoot, "index.html"));
-  for (const needle of [
-    'id="home-stats"',
-    'data-stat="stars"',
-    'data-stat="downloads"',
-    "https://api.github.com/repos/GroophyLifefor/co-maintainer",
-    "https://api.npmjs.org/downloads/point/last-month/co-maintainer",
-  ]) {
-    if (!html.includes(needle)) {
-      throw new Error(`the landing page lost ${needle}`);
-    }
-  }
-  const allowed = [
-    "https://umami.ordu.dev/script.js",
-    "https://umami.ordu.dev/recorder.js",
-  ];
-  for (const [, src] of html.matchAll(/<script[^>]+src=["']?([^"'\s>]+)/g)) {
-    if (!allowed.includes(src)) {
-      throw new Error(`the landing page must not load ${src}`);
     }
   }
 });

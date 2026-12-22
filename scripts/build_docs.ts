@@ -3,18 +3,18 @@
  * Run: npm run docs:build
  *
  * Layout for co-maintainer.com:
- *   docs/index.html          the landing page (hand written, not built here)
- *   docs/privacy.html        the privacy page (hand written, not built here)
+ *   docs/index.html          a redirect to the getting started page
+ *   docs/<page>.html         for a page of co-maintainer.com (SITE_PAGES), a
+ *                            redirect to it
  *   docs/docs/<slug>.html    one page per docs/md/<slug>.md
  *   docs/docs/<slug>.md      the Markdown copy of that page
  *   docs/docs/search-index.json  the client-side search rows
  *   docs/<slug>.html         a redirect stub for the old flat address
  *   docs/CNAME               the custom domain
- *   docs/sitemap.xml         every page under the apex domain
+ *   docs/sitemap.xml         every page the docs domain lists
  *   docs/llms.txt            the llmstxt.org index
  *   docs/llms-full.txt       every page combined for a model
  *   docs/robots.txt          every crawler allowed, the sitemap announced
- *   docs/index.html          only its `<!-- seo:start -->` block is filled
  *
  * Assets stay at docs/assets/, so a doc page reaches them through `../`.
  */
@@ -294,10 +294,17 @@ export const LEGACY_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   { from: "remake", to: "sync" },
 ];
 
-/** Pages that left the docs for a hand written page at the site root, like
- * the landing page. Their old `docs/<slug>.html` address stays as a stub that
- * points there, and the sitemap lists the root page instead. */
+/** Pages that left the docs for a page of co-maintainer.com. Their old
+ * `docs/<slug>.html` address stays as a stub that points there. */
 export const MOVED_TO_ROOT: readonly string[] = ["privacy"];
+
+/** Pages that lived at the root of this site and are now served by
+ * co-maintainer.com. Each old address stays as a redirect. */
+export const SITE_PAGES: readonly string[] = [
+  "privacy",
+  "trust",
+  "why-should-i-choose-it",
+];
 
 /** A doc page reaches the shared assets through this prefix. */
 const ASSET_PREFIX = "../assets/";
@@ -832,47 +839,60 @@ ${CMDK}
 </html>`;
 }
 
-/** The redirect stub that now lives at an old flat address. It carries a meta
- * refresh for people, a canonical link for crawlers, and a visible link so a
- * reader without either still finds the page. */
-export function redirectStub(from: string, to: string): string {
-  const target = `docs/${to}.html`;
+/** A redirect page. GitHub Pages cannot answer 301, so it carries a meta
+ * refresh, a `location.replace` that keeps the query and the anchor of the old
+ * address, a canonical link for crawlers, and a visible link so a reader
+ * without either still finds the page. */
+function stubPage(options: {
+  title: string;
+  description: string;
+  target: string;
+  canonical: string;
+  text: string;
+}): string {
+  const { title, description, target, canonical, text } = options;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Moved · co-maintainer docs</title>
-  <meta name="description" content="This co-maintainer docs page moved to ${SITE_ORIGIN}/${target}.">
+  <title>${title}</title>
+  <meta name="description" content="${description}">
   <meta name="robots" content="noindex">
+  <script>location.replace(${JSON.stringify(target)} + location.search + location.hash)</script>
   <meta http-equiv="refresh" content="0; url=${target}">
-  <link rel="canonical" href="${SITE_ORIGIN}/${target}">
+  <link rel="canonical" href="${canonical}">
 </head>
 <body>
-  <p>This page moved to <a href="${target}">${target}</a>.</p>
+  <p>This page moved to <a href="${target}">${text}</a>.</p>
 </body>
 </html>`;
 }
 
-/** The stub left at `docs/<slug>.html` for a page in MOVED_TO_ROOT. It sits in
- * the docs folder, so it reaches the root page through `../`. */
-export function movedToRootStub(slug: string): string {
-  const target = `../${slug}.html`;
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Moved · co-maintainer</title>
-  <meta name="description" content="This co-maintainer page moved to ${SITE_ORIGIN}/${slug}.html.">
-  <meta name="robots" content="noindex">
-  <meta http-equiv="refresh" content="0; url=${target}">
-  <link rel="canonical" href="${SITE_ORIGIN}/${slug}.html">
-</head>
-<body>
-  <p>This page moved to <a href="${target}">${slug}.html</a>.</p>
-</body>
-</html>`;
+/** The redirect stub that now lives at an old flat address. */
+export function redirectStub(to: string): string {
+  const target = `docs/${to}.html`;
+  const canonical = `${DOCS_ORIGIN}/${target}`;
+  return stubPage({
+    title: "Moved · co-maintainer docs",
+    description: `This co-maintainer docs page moved to ${canonical}.`,
+    target,
+    canonical,
+    text: target,
+  });
+}
+
+/** The stub left for a page co-maintainer.com serves now: at the root of this
+ * site, and at `docs/<slug>.html` for a page in MOVED_TO_ROOT. */
+export function sitePageStub(slug: string): string {
+  const target = `${SITE_ORIGIN}/${slug}.html`;
+  return stubPage({
+    title: "Moved · co-maintainer",
+    description: `This co-maintainer page moved to ${target}.`,
+    target,
+    canonical: target,
+    text: target,
+  });
 }
 
 /** Hand written pages outside the docs, besides the ones in `MOVED_TO_ROOT`,
@@ -883,8 +903,8 @@ export const HAND_PAGES: readonly string[] = [
   "why-should-i-choose-it",
 ];
 
-/** Every indexable address, for sitemap.xml: the landing page, the hand
- * written root pages, then every doc page. `lastmod` names the date a page's
+/** Every indexable address, for sitemap.xml: the landing page (left out with
+ * `landing: false`), the hand written root pages, then every doc page. `lastmod` names the date a page's
  * source last changed, by its path under `docs/` (`index.html`,
  * `privacy.html`, `md/init.md`), and an entry without one has no date. */
 export function sitemapXml(
@@ -892,10 +912,11 @@ export function sitemapXml(
   rootPages: readonly string[] = [],
   lastmod: (source: string) => string | undefined = () => undefined,
   blogPages: ReadonlyArray<{ path: string; date?: string }> = [],
+  { landing = true }: { landing?: boolean } = {},
 ): string {
-  const urls: Array<{ url: string; source: string }> = [
-    { url: `${SITE_ORIGIN}/`, source: "index.html" },
-  ];
+  const urls: Array<{ url: string; source: string }> = landing
+    ? [{ url: `${SITE_ORIGIN}/`, source: "index.html" }]
+    : [];
   for (const page of rootPages) {
     urls.push({ url: `${SITE_ORIGIN}/${page}.html`, source: `${page}.html` });
   }
@@ -1155,29 +1176,26 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   await writeTextFile(new URL("robots.txt", out), robotsTxt());
   log("wrote robots.txt");
 
-  // The landing page is hand written. Only its marked block is filled here,
-  // and an output folder without it (a test build) is left alone.
-  const landing = new URL("index.html", out);
-  if (await exists(landing)) {
-    const html = await readTextFile(landing);
-    const filled = applyLandingSeo(html, facts);
-    if (filled !== html) {
-      await writeTextFile(landing, filled);
-      log("wrote index.html (seo block)");
-    }
-  }
+  // The root of the docs site opens the first docs page.
+  await writeTextFile(
+    new URL("index.html", out),
+    redirectStub("getting-started"),
+  );
+  log("wrote index.html (redirect to docs/getting-started.html)");
 
   for (const { from, to } of LEGACY_REDIRECTS) {
-    await writeTextFile(new URL(`${from}.html`, out), redirectStub(from, to));
+    await writeTextFile(new URL(`${from}.html`, out), redirectStub(to));
     log(`wrote ${from}.html (redirect to docs/${to}.html)`);
   }
 
+  for (const slug of SITE_PAGES) {
+    await writeTextFile(new URL(`${slug}.html`, out), sitePageStub(slug));
+    log(`wrote ${slug}.html (redirect to ${SITE_ORIGIN})`);
+  }
+
   for (const slug of MOVED_TO_ROOT) {
-    await writeTextFile(
-      new URL(`${slug}.html`, pagesDir),
-      movedToRootStub(slug),
-    );
-    log(`wrote docs/${slug}.html (redirect to ${slug}.html)`);
+    await writeTextFile(new URL(`${slug}.html`, pagesDir), sitePageStub(slug));
+    log(`wrote docs/${slug}.html (redirect to ${SITE_ORIGIN})`);
   }
 
   // The blog: blog/*.md becomes docs/blog/<slug>.html and a list page. A
@@ -1251,23 +1269,17 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     new URL("sitemap.xml", out),
     sitemapXml(
       ALL_PAGES.map(({ slug }) => slug),
-      [...MOVED_TO_ROOT, ...HAND_PAGES],
+      // HAND_PAGES also feeds the sitemap of co-maintainer.com. The ones that
+      // are only redirects here are not listed.
+      HAND_PAGES.filter((page) => !SITE_PAGES.includes(page)),
       // Dates come from the sources in the repository's docs/ folder, also
       // for a test build, which writes elsewhere.
       (source) => gitLastModified(fileURLToPath(DEFAULT_OUT), source),
       blogPages,
+      { landing: false },
     ),
   );
   log("wrote sitemap.xml");
-}
-
-async function exists(url: URL): Promise<boolean> {
-  try {
-    await stat(url);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 const invokedDirectly =
