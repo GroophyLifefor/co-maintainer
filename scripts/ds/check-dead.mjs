@@ -70,6 +70,23 @@ async function worker(list, out) {
   let loaded = null;
   let answered = false;
   onMessage((m) => {
+    // A running server is shared by every page and every Chrome: a click that wrote to it (Dismiss, Remove) would take
+    // controls away from a page read later. A write is answered here and never reaches the server, so the page still
+    // reacts to the click and the data stays as it was.
+    if (m.method === "Fetch.requestPaused") {
+      const { requestId, request } = m.params;
+      if (/^(GET|HEAD)$/.test(request.method))
+        send("Fetch.continueRequest", { requestId });
+      else
+        send("Fetch.fulfillRequest", {
+          requestId,
+          responseCode: 200,
+          responseHeaders: [
+            { name: "content-type", value: "application/json" },
+          ],
+          body: Buffer.from("{}").toString("base64"),
+        });
+    }
     // the dashboard asks with window.prompt and window.confirm: a question is a reaction, and it is
     // cancelled, so a Remove or a Clear that asks never goes through (the next controls still need the page)
     if (m.method === "Page.javascriptDialogOpening") {
@@ -94,6 +111,7 @@ async function worker(list, out) {
       (t) => t.type === "page",
     ).length;
   await send("Page.enable");
+  if (REMOTE) await send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
   // a person's click may use the clipboard (Copy buttons), the audit's scripted click may too
   await send("Browser.grantPermissions", {
     permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
