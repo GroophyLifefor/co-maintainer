@@ -1282,15 +1282,6 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   log("wrote sitemap.xml");
 }
 
-async function exists(url: URL): Promise<boolean> {
-  try {
-    await stat(url);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 const invokedDirectly =
   process.argv[1] !== undefined &&
   import.meta.url === pathToFileURL(process.argv[1]).href;
