@@ -229,28 +229,13 @@ its own address.
 
 ## Site pages
 
-The docs are built from `docs/md/` by `npm run docs:build`. The hand written
-pages are the ones in `HAND_PAGES` in `scripts/build_docs.ts` that are not in
-`SITE_PAGES`, such as `docs/vs/coderabbit.html`. The pages in `SITE_PAGES`
-live on co-maintainer.com. The build writes a redirect at their old address,
-and at `docs/index.html`, which opens the getting started page.
+The docs are built from `docs/md/` by `npm run docs:build`. The pages in
+`SITE_PAGES` in `scripts/build_docs.ts` and the blog live on
+co-maintainer.com, and their source is not in this repository. The build writes
+a redirect at their old address, and at `docs/index.html`, which opens the
+getting started page.
 
-- The logo in the header of a hand written page links home.
-- Links between pages of `docs/` are relative, so a page also works from a
-  local server.
-- A page made from a draft or demo loses its review note, such as "Demo for
-  review, not published", before it goes in.
-- `HAND_PAGES` also feeds the sitemap of co-maintainer.com.
-
-`npm test` checks the header, footer, home link and review note rules. It
-fails with the page and what is wrong.
-
-The blog lives in `blog/<slug>.md`, one file per post, with `title`,
-`description` (120 to 160 characters), `date` and optionally `short_title`
-and `faq` in the front matter. `npm run docs:build` writes `docs/blog/`
-and adds the pages to the sitemap, so commit its output. A post links at
-least two docs pages, another post once there is one, and ends with the
-install guide.
+`HAND_PAGES` also feeds the sitemap of co-maintainer.com.
 
 ## Punctuation
 
