@@ -6,6 +6,7 @@ import { insertReview, setReviewStatus } from "../../store/reviews.ts";
 import { insertFinding, setFindingPosted } from "../../store/findings.ts";
 import { rememberPullTitle } from "../../store/pull_titles.ts";
 import { KNOWN_COST } from "../../testing/fixtures/cost.ts";
+import { getJob } from "../../store/jobs.ts";
 
 const REPO = "acme/widgets";
 
@@ -185,6 +186,47 @@ test("file and line open GitHub at the round's commit, and a posted finding link
       "thread link",
     );
   });
+});
+
+test("Review again posts to the review route of this pull request", async () => {
+  await withDashboard(
+    async (get, send) => {
+      seed();
+      const { html } = await get(`/repos/${REPO}/pulls/136`);
+      assert.match(html, /<button[^>]* id="again">Review again<\/button>/);
+      // Run the page's own script against a stub document and click the button.
+      const script = html.split("<script>").at(-1)!.split("</script>")[0]!;
+      let click: (() => void) | undefined;
+      const button = {
+        addEventListener: (event: string, handler: () => void) => {
+          if (event === "click") click = handler;
+        },
+      };
+      const posts: unknown[][] = [];
+      new Function("document", "window", "location", "postAndGo", script)(
+        {
+          getElementById: (id: string) => (id === "again" ? button : null),
+          querySelectorAll: () => [],
+          addEventListener: () => {},
+        },
+        { addEventListener: () => {} },
+        { hash: "" },
+        (...args: unknown[]) => posts.push(args),
+      );
+      assert.ok(click, "the button has a click handler");
+      click.call(button);
+      assert.equal(posts.length, 1);
+      const [url, body, next] = posts[0]!;
+      assert.equal(url, `/api/repos/${REPO}/pulls/136/review`);
+      assert.equal(next, "/activity");
+      const response = await send("POST", url as string, body);
+      assert.equal(response.status, 200);
+      const job = getJob(response.json.jobId as string);
+      assert.equal(job?.repo, REPO);
+      assert.equal(job?.pr_number, 136);
+    },
+    { ai: "openrouter", token: "k" },
+  );
 });
 
 test("a title missing from the store is fetched once, then read from the store", async () => {
