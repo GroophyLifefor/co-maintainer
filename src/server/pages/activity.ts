@@ -455,15 +455,12 @@ function doneBody(
       icon: "wallet",
     }),
   ]).replace('class="stats"', 'class="grid-3"');
-  const nextCard =
-    job.type === "init" || job.type === "remake"
-      ? dsCard({
-          title: "Next",
-          body: `<p>${text(next)}</p><div class="actions"><a class="btn pri" href="/repos/${text(
-            job.repo,
-          )}/knowledge">See the guides</a><a class="btn" href="/repos/${text(job.repo)}/pulls">Review an open PR</a>${appLink}</div>`,
-        })
-      : "";
+  const nextCard = dsCard({
+    title: "Next",
+    body: `<p>${text(next)}</p><div class="actions"><a class="btn pri" href="/repos/${text(
+      job.repo,
+    )}/knowledge">See the guides</a><a class="btn" href="/repos/${text(job.repo)}/pulls">Review an open PR</a>${appLink}</div>`,
+  });
   return `${stats}${nextCard}${logPanel(job, logs, false, "Done", "ok")}`;
 }
 

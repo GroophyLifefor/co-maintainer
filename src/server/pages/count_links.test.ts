@@ -101,6 +101,12 @@ test("the job page says Found and links the findings of that round", async () =>
     );
     assert.ok(!html.includes("Learned</span>"));
     assert.ok(
+      html.includes("Open the pull request to read the review.") &&
+        html.includes(`href="/repos/${REPO}/knowledge">See the guides</a>`) &&
+        html.includes(`href="/repos/${REPO}/pulls">Review an open PR</a>`),
+      "a done review job lost its next steps",
+    );
+    assert.ok(
       html.includes(
         `<a href="/repos/${REPO}/pulls/136#round-4" class="stat">`,
       ) && html.includes(`<span class="v">1 finding</span>`),
