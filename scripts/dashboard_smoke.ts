@@ -1209,7 +1209,7 @@ try {
     // and the Findings list never scroll sideways.
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const [path, selector] of [
-      ["/usage", ".cols.c11 > .card:nth-child(2) .bd"],
+      ["/usage", ".usage-pair > .card:first-child .card-body"],
       [`/repos/${REPO}/findings?state=all`, ".card .card-body.flush"],
     ] as const) {
       await page.goto(`${base}${path}`, { waitUntil: "load" });
@@ -2109,15 +2109,17 @@ try {
     // The setup wizard's last step: the preview follows the options.
     await page.goto(`${base}/setup?step=look`, { waitUntil: "load" });
     await page.check('input[name="blocking"][value="severity"]');
-    await page.check('input[name="refs"][value="on"]');
+    await page.selectOption("#look-refs", "on");
     const shown = await page
-      .locator("#rv-preview .rv-h:visible")
+      .locator("#rv-preview .f:visible .finding-head")
       .first()
       .textContent();
-    if (!shown?.includes("[P1 · blocking]")) {
+    if (!shown?.includes("Blocking") || shown.includes("Not blocking")) {
       throw new Error(`the preview did not follow the blocking rule: ${shown}`);
     }
-    if (!(await page.locator("#rv-preview .rv-refs:visible").count())) {
+    if (
+      !(await page.locator('#rv-preview [data-when-refs="on"]:visible').count())
+    ) {
       throw new Error("the preview did not show the references");
     }
     await Promise.all([

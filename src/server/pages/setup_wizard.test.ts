@@ -12,13 +12,13 @@ test("the wizard opens on the first step not done and links Back and Next", asyn
     assert.ok(first.includes(`data-step="ai"`), "not on the AI step");
     assert.ok(
       first.includes(
-        `<button class="btn out" type="button" disabled>Back</button>`,
+        `<button class="btn" type="button" disabled>Back</button>`,
       ),
     );
     assert.ok(
       first.includes(`href="/setup?step=github" rel="next">Skip for now</a>`),
     );
-    assert.match(first, /<li class="done"><a href="\/setup\?step=github">/);
+    assert.match(first, /<a href="\/setup\?step=github" class="done">/);
     assert.ok(first.includes("step 1 of 5"));
 
     const github = (await get("/setup?step=github")).html;
@@ -30,21 +30,25 @@ test("the wizard opens on the first step not done and links Back and Next", asyn
     assert.ok(github.includes(">Done</span>"));
 
     const look = (await get("/setup?step=look")).html;
-    assert.ok(look.includes(`<a class="btn primary" href="/">Finish</a>`));
-    assert.ok(look.includes(`id="rv-preview" data-blocking="model"`));
+    assert.ok(look.includes(`<a class="btn pri" href="/">Finish</a>`));
+    assert.match(
+      look,
+      /<input type="radio" name="blocking" value="model" checked/,
+    );
     // Both blocking rules are in the page, with their own labels for the
     // same P1 finding.
-    assert.ok(
-      look.includes(
-        `when-model">\n    <p class="rv-h"><b>[P1 · non-blocking]</b>`,
-      ),
-    );
-    assert.ok(
-      look.includes(
-        `when-severity">\n    <p class="rv-h"><b>[P1 · blocking]</b>`,
-      ),
-    );
-    assert.ok(look.includes("when-plantuml"));
+    const finding = (mode: string) =>
+      look.match(
+        new RegExp(
+          `<div class="f" data-when-blocking="${mode}">([\\s\\S]*?)</div>`,
+        ),
+      )?.[1] ?? "";
+    assert.ok(finding("model").includes("Not blocking"));
+    assert.ok(finding("severity").includes("Blocking"));
+    assert.ok(!finding("severity").includes("Not blocking"));
+    for (const diagram of ["mermaid", "plantuml", "plantuml-server"]) {
+      assert.ok(look.includes(`data-when-diagram="${diagram}"`), diagram);
+    }
   });
 });
 
@@ -56,8 +60,14 @@ test("saving the blocking rule marks the look step done", async () => {
     assert.equal(saved.status, 200);
     assert.equal(readConfig().reviewBlocking, "severity");
     const look = (await get("/setup?step=look")).html;
-    assert.ok(look.includes(`data-blocking="severity"`));
-    assert.match(look, /<li class="done on"><a href="\/setup\?step=look"/);
+    assert.match(
+      look,
+      /<input type="radio" name="blocking" value="severity" checked/,
+    );
+    assert.match(
+      look,
+      /<a href="\/setup\?step=look" class="done" aria-current="step">/,
+    );
     const bad = await send("PUT", "/api/settings", { reviewBlocking: "loud" });
     assert.equal(bad.status, 422);
   });
