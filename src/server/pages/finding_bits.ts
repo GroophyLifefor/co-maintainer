@@ -3,17 +3,6 @@
  * these, so a finding looks the same in both. */
 import { SEVERITY_LEGEND } from "../../pr/review_copy.ts";
 import { escapeHtml, text } from "./layout.ts";
-import { badge, type Tone } from "./ui.ts";
-
-/** P0..P3 in legend order, with the tone of their badge. */
-export const SEVERITY_TONE: Record<string, Tone> = {
-  P0: "red",
-  P1: "red",
-  P2: "amber",
-  P3: "neutral",
-};
-
-/** "Critical", "High", "Medium", "Low", the words the PR comment uses. */
 /** A finding's title without its leading `[P1 · blocking]` bracket, for a
  * row that already shows severity and blocking as badges. A title without
  * the bracket comes back as it is. */
@@ -25,8 +14,11 @@ export function severityName(level: string): string {
   return SEVERITY_LEGEND.find((entry) => entry.level === level)?.name ?? level;
 }
 
-export function severityBadge(level: string): string {
-  return badge(SEVERITY_TONE[level] ?? "neutral", severityName(level));
+/** The class of a severity mark (`.sev`): P0 and P1 are red, P2 amber, P3 plain. */
+export function severityMark(level: string): string {
+  return (
+    ({ P0: "p0", P1: "p1", P2: "p2" } as Record<string, string>)[level] ?? ""
+  );
 }
 
 /** Open or closed, as the finding stands in its round. */
@@ -46,10 +38,10 @@ export function stateBadge(
   state: string | null | undefined,
   closeReason: string | null | undefined,
 ): string {
-  if (isOpenFinding(state)) return badge("amber", "Open");
+  if (isOpenFinding(state)) return `<span class="badge">Open</span>`;
   const why = closeReason ? CLOSE_REASON[closeReason] : undefined;
-  return `${badge("neutral", "Closed")}${
-    why ? ` <span class="muted" style="font-size:13px">${text(why)}</span>` : ""
+  return `<span class="badge">Closed</span>${
+    why ? ` <span class="hint">${text(why)}</span>` : ""
   }`;
 }
 
@@ -70,16 +62,16 @@ export function locationLink(
 ): string {
   if (!finding.path) return "";
   const label = `${finding.path}${finding.line_from ? `:${finding.line_from}` : ""}`;
-  if (!sha) return `<span class="mono">${text(label)}</span>`;
+  if (!sha) return `<code>${text(label)}</code>`;
   const from = finding.line_from;
   const to = finding.line_to;
   const anchor = from ? `#L${from}${to && to > from ? `-L${to}` : ""}` : "";
   const href = `https://github.com/${fullName}/blob/${encodeURIComponent(
     sha,
   )}/${encodePath(finding.path)}${anchor}`;
-  return `<a class="mono" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${text(
+  return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><code>${text(
     label,
-  )}</a>`;
+  )}</code></a>`;
 }
 
 /** The review thread the finding was posted in, or `""` when it was never
@@ -103,3 +95,53 @@ export function threadLink(
 export function findingAnchor(id: string): string {
   return `finding-${id}`;
 }
+
+/** Close for an open finding, Reopen for one closed by hand. A finding the
+ * bot closed (fixed, file reverted) has no button. The button is wired by
+ * `findingActionsScript`. */
+export function findingActionButton(
+  id: string,
+  state: string | null | undefined,
+  closeReason: string | null | undefined,
+): string {
+  if (isOpenFinding(state)) {
+    return `<button type="button" class="btn sm" data-finding="${escapeHtml(id)}" data-finding-action="close">Close</button>`;
+  }
+  if (closeReason === "dismissed" || closeReason === "withdrawn") {
+    return `<button type="button" class="btn sm" data-finding="${escapeHtml(id)}" data-finding-action="reopen">Reopen</button>`;
+  }
+  return "";
+}
+
+/** Close a finding as accepted risk or will not fix, or open it again. The
+ * reason goes to the audit log. Shared by the Findings lists and the PR page. */
+export const FINDING_ACTIONS_SCRIPT = `
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});`;

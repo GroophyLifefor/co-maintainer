@@ -1,5 +1,4 @@
 import {
-  empty,
   escapeHtml,
   html,
   layout,
@@ -11,14 +10,26 @@ import {
 } from "./layout.ts";
 import type { SetupItem } from "../../services/setup_checklist.ts";
 import { openFailuresHref } from "../../services/open_failures.ts";
-import { alert, badge, icon, segmented } from "./ui.ts";
+import {
+  dsBadge,
+  dsCard,
+  dsEmpty,
+  dsHead,
+  dsNotice,
+  dsPage,
+  dsSearch,
+  dsSeg,
+  dsTable,
+  dsTitleCell,
+} from "./ds.ts";
+import { icon } from "./ui.ts";
 import type { RepoState } from "../../services/repo_list.ts";
 
 const STATE_BADGE: Record<RepoState, string> = {
-  reviewing: badge("emerald", "Reviewing", { icon: "circle-check" }),
-  paused: badge("neutral", "Paused", { icon: "circle-pause" }),
-  "setting-up": badge("sky", "Setting up", { icon: "loader" }),
-  "setup-failed": badge("red", "Setup failed", { icon: "circle-alert" }),
+  reviewing: dsBadge("ok", "Reviewing", { icon: "circle-check" }),
+  paused: dsBadge("", "Paused", { icon: "circle-pause" }),
+  "setting-up": dsBadge("", "Setting up", { icon: "loader", spin: true }),
+  "setup-failed": dsBadge("danger", "Setup failed", { icon: "circle-alert" }),
 };
 
 export function renderLogin(opts: {
@@ -155,24 +166,24 @@ export function renderHome(
   const setupCard =
     remaining.length === 0
       ? ""
-      : `<div id="finish-setup">${alert("amber", {
+      : `<div id="finish-setup">${dsNotice("warn", {
           title: "Setup is not finished",
           body: `${checklist.length - remaining.length}/${checklist.length} done · ${text(
             remaining[0]!.detail,
           )}`,
           icon: "list-checks",
-          action: `<a class="btn out sm" href="/setup">Continue${icon("arrow-right", "arr")}</a>`,
+          actions: `<a class="btn" href="/setup">Continue</a>`,
         })}</div>`;
   // A repository back in the installation stays off until someone resumes
   // it, so the owner is told here, where the list no longer shows it.
   const returnedCards = returned
     .map(
       (name) =>
-        `<div class="returned">${alert("amber", {
+        `<div class="returned">${dsNotice("warn", {
           title: name,
           body: "This repository is back in the installation. Reviews stay off until you resume them.",
           icon: "refresh-cw",
-          action: `<button class="btn out sm" type="button" data-resume="${text(name)}">Resume reviews</button>`,
+          actions: `<button class="btn" type="button" data-resume="${text(name)}">Resume reviews</button>`,
         })}</div>`,
     )
     .join("");
@@ -200,100 +211,104 @@ document.querySelectorAll("[data-resume]").forEach(function (button) {
       ? filter.status
       : "all";
   const filters = `<div class="filters">
-    <form class="sbox" method="get" action="/" role="search">${icon("search")}<input class="inp" type="search" name="q" value="${text(
-      filter.q,
-    )}" placeholder="Search repositories" aria-label="Search repositories">${
-      current === "all"
-        ? ""
-        : `<input type="hidden" name="status" value="${current}">`
-    }</form>
-    ${segmented([
+    ${dsSearch({
+      action: "/",
+      name: "q",
+      value: filter.q,
+      label: "Search repositories",
+      keep: current === "all" ? {} : { status: current },
+    })}
+    <div class="push">${dsSeg("Show", [
       { label: "All", href: tabHref("all"), on: current === "all" },
       {
         label: "Reviewing",
-        icon: "circle-check",
         href: tabHref("reviewing"),
         on: current === "reviewing",
       },
-      {
-        label: "Paused",
-        icon: "circle-pause",
-        href: tabHref("paused"),
-        on: current === "paused",
-      },
-    ])}
+      { label: "Paused", href: tabHref("paused"), on: current === "paused" },
+    ])}</div>
   </div>`;
+  const subLine = (row: (typeof rows)[number]): string =>
+    row.fromCli
+      ? "Added from CLI"
+      : row.autoOn
+        ? "Automatic review on"
+        : "Automatic review off";
+  const table = dsTable({
+    id: "repos",
+    columns: [
+      { label: "Repository" },
+      { label: "Status" },
+      { label: "Knowledge" },
+      { label: "Reviews (30d)", right: true },
+      { label: "Cost (30d)", right: true },
+    ],
+    rows: rows.map((row) => ({
+      href: `/repos/${row.fullName}`,
+      cells: [
+        dsTitleCell(
+          text(row.fullName),
+          `/repos/${row.fullName}`,
+          text(subLine(row)),
+        ),
+        STATE_BADGE[row.state],
+        row.knowledgeAt
+          ? `<span class="t"><span>${
+              row.knowledge === "Needs update"
+                ? `<span class="nowrap">${dsBadge("warn", row.knowledge)}</span>`
+                : text(row.knowledge)
+            }</span><span class="sub">${when(row.knowledgeAt)}</span></span>`
+          : `<span class="muted">${text(row.knowledge)}</span>`,
+        `<span class="t plain"><span>${text(row.reviews)}</span>${
+          row.failed > 0
+            ? `<span class="sub"><a class="nowrap danger-text" href="${escapeHtml(
+                openFailuresHref(row.fullName),
+              )}">${plural(row.failed, "open failure")}</a></span>`
+            : ""
+        }</span>`,
+        text(row.cost),
+      ],
+    })),
+  });
   const body =
     filter.total === 0
-      ? empty(
-          "No repositories",
-          "Add a repository to generate knowledge and review pull requests.",
-          `<a class="btn primary sm" href="/repos/new">${icon("plus")}Add repository</a>`,
-        )
+      ? dsCard({
+          body: dsEmpty({
+            title: "No repositories",
+            lead: "Add a repository to generate knowledge and review pull requests.",
+            icon: "layout-grid",
+            actions: `<a class="btn pri sm" href="/repos/new">${icon("plus")}Add repository</a>`,
+          }),
+        })
       : rows.length === 0
-        ? `${filters}${empty("No repositories match", "Try another search or tab.")}`
-        : `${filters}<div class="card" data-async>
+        ? `${filters}${dsCard({
+            body: dsEmpty({
+              title: "No repositories match",
+              lead: "Try another search or tab.",
+              icon: "search-x",
+            }),
+          })}`
+        : `${filters}<section class="card" data-async>
     ${skSlot("table")}
-    <div class="bd flush">
-      <table>
-        <thead><tr>
-          <th>Repository</th><th>Status</th><th>Knowledge</th>
-          <th class="num">Reviews (30d)</th><th class="num">Cost (30d)</th><th></th>
-        </tr></thead>
-        <tbody>
-          ${rows
-            .map(
-              (row) =>
-                `<tr>
-            <td><a class="strong" href="/repos/${text(row.fullName)}">${text(row.fullName)}</a><span class="sub">${
-              row.fromCli
-                ? "Added from CLI"
-                : row.autoOn
-                  ? "Automatic review on"
-                  : "Automatic review off"
-            }</span></td>
-            <td>${STATE_BADGE[row.state]}</td>
-            <td>${text(row.knowledge)}${
-              row.knowledgeAt
-                ? `<div class="dim" style="font-size:13px">${when(row.knowledgeAt)}</div>`
-                : ""
-            }</td>
-            <td class="num">${text(row.reviews)}${
-              row.failed > 0
-                ? `<a class="sub fail-link" href="${escapeHtml(
-                    openFailuresHref(row.fullName),
-                  )}">${plural(row.failed, "open failure")}</a>`
-                : ""
-            }</td>
-            <td class="num">${text(row.cost)}</td>
-            <td class="num"><a class="btn out sm" href="/repos/${text(row.fullName)}">Open${icon(
-              "arrow-right",
-              "arr",
-            )}</a></td>
-          </tr>`,
-            )
-            .join("")}
-        </tbody>
-      </table>
-    </div>
-    <div class="ft"><span>Showing ${rows.length} of ${plural(filter.total, "repository", "repositories")}</span></div>
-  </div>`;
+    <div class="card-body flush">${table}</div>
+    <div class="card-foot"><span>Showing ${rows.length} of ${plural(filter.total, "repository", "repositories")}</span></div>
+  </section>`;
   return html(
     layout({
       title: "Repositories · co-maintainer",
       username,
       active: "/",
-      body: `<div class="wrap">
-  <div class="pagehead">
-    <div><h1>Repositories</h1><p class="lead">${text(lead)}</p></div>
-    <div class="actions">${
-      rows.length === 0 ? `<a class="btn" href="/setup">Get started</a>` : ""
-    }<a class="btn primary" href="/repos/new">${icon("plus")}Add repository</a></div>
-  </div>
-  ${setupCard}
-  ${returnedCards}
-  ${body}
-</div>${returnedScript}`,
+      body: `${dsPage(
+        `${dsHead({
+          title: "Repositories",
+          lead,
+          actions: `${
+            rows.length === 0
+              ? `<a class="btn" href="/setup">Get started</a>`
+              : ""
+          }<a class="btn pri" href="/repos/new">${icon("plus")}Add repository</a>`,
+        })}${setupCard}${returnedCards}${body}`,
+      )}${returnedScript}`,
     }),
   );
 }

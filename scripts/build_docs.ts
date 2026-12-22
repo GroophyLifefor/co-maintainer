@@ -3,31 +3,30 @@
  * Run: npm run docs:build
  *
  * Layout for co-maintainer.com:
- *   docs/index.html          the landing page (hand written, not built here)
- *   docs/privacy.html        the privacy page (hand written, not built here)
+ *   docs/index.html          a redirect to the getting started page
+ *   docs/<page>.html         for a page of co-maintainer.com (SITE_PAGES), a
+ *                            redirect to it
  *   docs/docs/<slug>.html    one page per docs/md/<slug>.md
  *   docs/docs/<slug>.md      the Markdown copy of that page
  *   docs/docs/search-index.json  the client-side search rows
  *   docs/<slug>.html         a redirect stub for the old flat address
+ *   docs/blog/, docs/vs/     redirects to the same path on co-maintainer.com
  *   docs/CNAME               the custom domain
- *   docs/sitemap.xml         every page under the apex domain
+ *   docs/sitemap.xml         every page the docs domain lists
  *   docs/llms.txt            the llmstxt.org index
  *   docs/llms-full.txt       every page combined for a model
  *   docs/robots.txt          every crawler allowed, the sitemap announced
- *   docs/index.html          only its `<!-- seo:start -->` block is filled
  *
  * Assets stay at docs/assets/, so a doc page reaches them through `../`.
  */
 import { Marked } from "marked";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, lstatSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, readdirSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   registryToMarkdown,
   visibleCommandNames,
 } from "../src/cli/commands/registry.ts";
-import { indexHtml, postHtml, readPosts } from "./build_blog.ts";
 import { applySchemaBlock } from "../src/extensions/schema.ts";
 import { logo } from "../src/server/logo.ts";
 import { permissionTable, type TableKind } from "../src/github/permissions.ts";
@@ -123,12 +122,25 @@ const NAV: NavSection[] = [
   },
 ];
 
-const ALL_PAGES: NavItem[] = NAV.flatMap((s) => s.items);
+/** The Enterprise Docs: their own page set, reached from the navbar. The left
+ * menu of an Enterprise page lists this group first, then the groups above. */
+const ENTERPRISE_NAV: NavSection = {
+  title: "Enterprise",
+  items: [{ slug: "enterprise", label: "License and modules" }],
+};
+
+const FOSS_PAGES: NavItem[] = NAV.flatMap((s) => s.items);
+const ALL_PAGES: NavItem[] = [...FOSS_PAGES, ...ENTERPRISE_NAV.items];
+
+/** True for a page of the Enterprise Docs. */
+function isEnterprise(slug: string): boolean {
+  return ENTERPRISE_NAV.items.some((item) => item.slug === slug);
+}
 
 /** Which sidebar group and label a slug belongs to, for the search index. */
 const SECTION_OF = new Map<string, string>();
 const LABEL_OF = new Map<string, string>();
-for (const section of NAV) {
+for (const section of [...NAV, ENTERPRISE_NAV]) {
   for (const item of section.items) {
     SECTION_OF.set(item.slug, section.title);
     LABEL_OF.set(item.slug, item.label);
@@ -214,7 +226,7 @@ export function llmsTxt(facts?: string[]): string {
     "",
     ...(facts ?? []),
   ];
-  for (const section of NAV) {
+  for (const section of [...NAV, ENTERPRISE_NAV]) {
     lines.push(`## ${section.title}`, "");
     for (const { slug, label } of section.items) {
       lines.push(`- [${label}](${SITE_ORIGIN}/docs/${slug}.md)`);
@@ -277,14 +289,32 @@ export function applyPermissionBlocks(md: string): string {
 /** The old flat addresses, and where each one points now. `remake` was the
  * name this page had before it was renamed, and its address must keep resolving. */
 export const LEGACY_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
-  ...ALL_PAGES.map(({ slug }) => ({ from: slug, to: slug })),
+  ...FOSS_PAGES.map(({ slug }) => ({ from: slug, to: slug })),
   { from: "remake", to: "sync" },
 ];
 
-/** Pages that left the docs for a hand written page at the site root, like
- * the landing page. Their old `docs/<slug>.html` address stays as a stub that
- * points there, and the sitemap lists the root page instead. */
+/** Pages that left the docs for a page of co-maintainer.com. Their old
+ * `docs/<slug>.html` address stays as a stub that points there. */
 export const MOVED_TO_ROOT: readonly string[] = ["privacy"];
+
+/** Pages that lived at the root of this site and are now served by
+ * co-maintainer.com. Each old address stays as a redirect. */
+export const SITE_PAGES: readonly string[] = [
+  "privacy",
+  "trust",
+  "why-should-i-choose-it",
+  "vs/coderabbit",
+];
+
+/** The blog left this repository for co-maintainer.com. Each old address
+ * under `docs/blog/` stays as a redirect to the same path there. */
+export const BLOG_PAGES: readonly string[] = [
+  "index",
+  "ai-code-review-learns-from-past-pr-reviews",
+  "ai-code-review-without-sending-code-to-a-vendor",
+  "github-app-ai-review-own-api-key",
+  "self-hosted-ai-code-review",
+];
 
 /** A doc page reaches the shared assets through this prefix. */
 const ASSET_PREFIX = "../assets/";
@@ -691,15 +721,19 @@ const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden=
   <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
 </svg>`;
 
-/** The navbar: the brand, Docs, and the Ctrl K search. The Enterprise Docs link
- * comes with the Enterprise Docs page, not before it. */
-function navBar(): string {
+/** The navbar: the brand, Docs, Enterprise Docs and the Ctrl K search. The link
+ * of the edition the open page belongs to is marked. */
+function navBar(activeSlug: string): string {
+  const enterprise = isEnterprise(activeSlug);
+  const docs = enterprise ? "" : ' aria-current="page"';
+  const ee = enterprise ? ' aria-current="page"' : "";
   return `<header class="nav" id="nav">
 <div class="w">
   <a class="brand" href="${HOME_HREF}"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
-    <a href="getting-started.html" aria-current="page">Docs</a>
+    <a href="getting-started.html"${docs}>Docs</a>
+    <a href="enterprise.html"${ee}>Enterprise Docs</a>
   </nav>
   <div class="right">
     <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
@@ -710,17 +744,20 @@ function navBar(): string {
 
 /** The left menu: every docs page in its group, the open page marked. */
 function sidebarHtml(activeSlug: string): string {
-  const groups = NAV.map((section) => {
-    const items = section.items
-      .map(({ slug, label }) => {
-        const current = slug === activeSlug ? ' aria-current="page"' : "";
-        return `<li><a href="${slug}.html"${current}>${esc(label)}</a></li>`;
-      })
-      .join("\n        ");
-    return `<div class="dc-grp"><p class="dc-side-h">${esc(section.title)}</p><ul>
+  const sections = isEnterprise(activeSlug) ? [ENTERPRISE_NAV, ...NAV] : NAV;
+  const groups = sections
+    .map((section) => {
+      const items = section.items
+        .map(({ slug, label }) => {
+          const current = slug === activeSlug ? ' aria-current="page"' : "";
+          return `<li><a href="${slug}.html"${current}>${esc(label)}</a></li>`;
+        })
+        .join("\n        ");
+      return `<div class="dc-grp"><p class="dc-side-h">${esc(section.title)}</p><ul>
         ${items}
       </ul></div>`;
-  }).join("\n      ");
+    })
+    .join("\n      ");
   return `<nav class="dc-side" id="dc-side" aria-label="Documentation">
     <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
     <div class="dc-side-list" id="dc-side-list">
@@ -765,7 +802,7 @@ export function docPageShell(
     },
   }).replaceAll("<", "\\u003c");
   return `<!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en"${isEnterprise(activeSlug) ? ' data-edition="enterprise"' : ""} data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -792,7 +829,7 @@ export function docPageShell(
 </head>
 <body class="dc-app">
 ${SPRITE}
-${navBar()}
+${navBar(activeSlug)}
 <main class="w pg-main">
 <div class="dc">
   ${sidebarHtml(activeSlug)}
@@ -812,47 +849,64 @@ ${CMDK}
 </html>`;
 }
 
-/** The redirect stub that now lives at an old flat address. It carries a meta
- * refresh for people, a canonical link for crawlers, and a visible link so a
- * reader without either still finds the page. */
-export function redirectStub(from: string, to: string): string {
-  const target = `docs/${to}.html`;
+/** A redirect page. GitHub Pages cannot answer 301, so it carries a meta
+ * refresh, a `location.replace` that keeps the query and the anchor of the old
+ * address, a canonical link for crawlers, and a visible link so a reader
+ * without either still finds the page. */
+function stubPage(options: {
+  title: string;
+  description: string;
+  target: string;
+  canonical: string;
+  text: string;
+}): string {
+  const { title, description, target, canonical, text } = options;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Moved · co-maintainer docs</title>
-  <meta name="description" content="This co-maintainer docs page moved to ${SITE_ORIGIN}/${target}.">
+  <title>${title}</title>
+  <meta name="description" content="${description}">
   <meta name="robots" content="noindex">
+  <script>location.replace(${JSON.stringify(target)} + location.search + location.hash)</script>
   <meta http-equiv="refresh" content="0; url=${target}">
-  <link rel="canonical" href="${SITE_ORIGIN}/${target}">
+  <link rel="canonical" href="${canonical}">
 </head>
 <body>
-  <p>This page moved to <a href="${target}">${target}</a>.</p>
+  <p>This page moved to <a href="${target}">${text}</a>.</p>
 </body>
 </html>`;
 }
 
-/** The stub left at `docs/<slug>.html` for a page in MOVED_TO_ROOT. It sits in
- * the docs folder, so it reaches the root page through `../`. */
-export function movedToRootStub(slug: string): string {
-  const target = `../${slug}.html`;
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Moved · co-maintainer</title>
-  <meta name="description" content="This co-maintainer page moved to ${SITE_ORIGIN}/${slug}.html.">
-  <meta name="robots" content="noindex">
-  <meta http-equiv="refresh" content="0; url=${target}">
-  <link rel="canonical" href="${SITE_ORIGIN}/${slug}.html">
-</head>
-<body>
-  <p>This page moved to <a href="${target}">${slug}.html</a>.</p>
-</body>
-</html>`;
+/** The redirect stub that now lives at an old flat address. */
+export function redirectStub(to: string): string {
+  const target = `docs/${to}.html`;
+  const canonical = `${DOCS_ORIGIN}/${target}`;
+  return stubPage({
+    title: "Moved · co-maintainer docs",
+    description: `This co-maintainer docs page moved to ${canonical}.`,
+    target,
+    canonical,
+    text: target,
+  });
+}
+
+/** The stub left for a page co-maintainer.com serves now: at the root of this
+ * site, and at `docs/<slug>.html` for a page in MOVED_TO_ROOT. */
+export function sitePageStub(slug: string): string {
+  return movedStub(`${SITE_ORIGIN}/${slug}.html`);
+}
+
+/** The redirect to one address of co-maintainer.com. */
+export function movedStub(target: string): string {
+  return stubPage({
+    title: "Moved · co-maintainer",
+    description: `This co-maintainer page moved to ${target}.`,
+    target,
+    canonical: target,
+    text: target,
+  });
 }
 
 /** Hand written pages outside the docs, besides the ones in `MOVED_TO_ROOT`,
@@ -863,8 +917,8 @@ export const HAND_PAGES: readonly string[] = [
   "why-should-i-choose-it",
 ];
 
-/** Every indexable address, for sitemap.xml: the landing page, the hand
- * written root pages, then every doc page. `lastmod` names the date a page's
+/** Every indexable address, for sitemap.xml: the landing page (left out with
+ * `landing: false`), the hand written root pages, then every doc page. `lastmod` names the date a page's
  * source last changed, by its path under `docs/` (`index.html`,
  * `privacy.html`, `md/init.md`), and an entry without one has no date. */
 export function sitemapXml(
@@ -872,10 +926,11 @@ export function sitemapXml(
   rootPages: readonly string[] = [],
   lastmod: (source: string) => string | undefined = () => undefined,
   blogPages: ReadonlyArray<{ path: string; date?: string }> = [],
+  { landing = true }: { landing?: boolean } = {},
 ): string {
-  const urls: Array<{ url: string; source: string }> = [
-    { url: `${SITE_ORIGIN}/`, source: "index.html" },
-  ];
+  const urls: Array<{ url: string; source: string }> = landing
+    ? [{ url: `${SITE_ORIGIN}/`, source: "index.html" }]
+    : [];
   for (const page of rootPages) {
     urls.push({ url: `${SITE_ORIGIN}/${page}.html`, source: `${page}.html` });
   }
@@ -1135,119 +1190,55 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   await writeTextFile(new URL("robots.txt", out), robotsTxt());
   log("wrote robots.txt");
 
-  // The landing page is hand written. Only its marked block is filled here,
-  // and an output folder without it (a test build) is left alone.
-  const landing = new URL("index.html", out);
-  if (await exists(landing)) {
-    const html = await readTextFile(landing);
-    const filled = applyLandingSeo(html, facts);
-    if (filled !== html) {
-      await writeTextFile(landing, filled);
-      log("wrote index.html (seo block)");
-    }
-  }
+  // The root of the docs site opens the first docs page.
+  await writeTextFile(
+    new URL("index.html", out),
+    redirectStub("getting-started"),
+  );
+  log("wrote index.html (redirect to docs/getting-started.html)");
 
   for (const { from, to } of LEGACY_REDIRECTS) {
-    await writeTextFile(new URL(`${from}.html`, out), redirectStub(from, to));
+    await writeTextFile(new URL(`${from}.html`, out), redirectStub(to));
     log(`wrote ${from}.html (redirect to docs/${to}.html)`);
   }
 
-  for (const slug of MOVED_TO_ROOT) {
-    await writeTextFile(
-      new URL(`${slug}.html`, pagesDir),
-      movedToRootStub(slug),
-    );
-    log(`wrote docs/${slug}.html (redirect to ${slug}.html)`);
+  await mkdir(new URL("vs/", out), { recursive: true });
+  for (const slug of SITE_PAGES) {
+    await writeTextFile(new URL(`${slug}.html`, out), sitePageStub(slug));
+    log(`wrote ${slug}.html (redirect to ${SITE_ORIGIN})`);
   }
 
-  // The blog: blog/*.md becomes docs/blog/<slug>.html and a list page. A
-  // post's date is that of its own file, the list page takes the newest.
-  const repoRoot = fileURLToPath(new URL("../", import.meta.url));
-  const posts = await readPosts(
-    new URL("../blog/", import.meta.url),
-    (source) => gitLastModified(repoRoot, source),
-    SITE_ORIGIN,
-  );
-  const blogPages: Array<{ path: string; date?: string }> = [];
-  // A deleted post must not stay served: drop every generated page that no
-  // current post owns, and the whole folder when no post is left.
-  const blogOut = new URL("blog/", out);
-  const blogDir = fileURLToPath(blogOut);
-  let blogIsLink = false;
-  try {
-    blogIsLink = lstatSync(blogDir).isSymbolicLink();
-  } catch {
-    blogIsLink = false;
+  for (const slug of MOVED_TO_ROOT) {
+    await writeTextFile(new URL(`${slug}.html`, pagesDir), sitePageStub(slug));
+    log(`wrote docs/${slug}.html (redirect to ${SITE_ORIGIN})`);
   }
-  if (blogIsLink) {
-    throw new Error("docs/blog is a symlink, refusing to clean through it");
-  }
-  if (posts.length === 0) {
-    rmSync(blogDir, { recursive: true, force: true });
-  } else {
-    const keep = new Set(["index.html", ...posts.map((p) => `${p.slug}.html`)]);
-    let existing: string[] = [];
-    try {
-      existing = readdirSync(blogDir);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      existing = [];
-    }
-    // Names are joined as plain path segments, never parsed as a URL, so an
-    // odd file name cannot point the removal at a parent folder.
-    for (const name of existing) {
-      if (name.endsWith(".html") && !keep.has(name)) {
-        rmSync(join(blogDir, name), { force: true });
-        log(`removed blog/${name}`);
-      }
-    }
-  }
-  if (posts.length > 0) {
-    await mkdir(new URL("blog/", out), { recursive: true });
+
+  // The list page's address there is the folder, `blog/`.
+  await mkdir(new URL("blog/", out), { recursive: true });
+  for (const slug of BLOG_PAGES) {
+    const path = slug === "index" ? "blog/" : `blog/${slug}.html`;
     await writeTextFile(
-      new URL("blog/index.html", out),
-      indexHtml(posts, SITE_ORIGIN),
+      new URL(`blog/${slug}.html`, out),
+      movedStub(`${SITE_ORIGIN}/${path}`),
     );
-    log("wrote blog/index.html");
-    const newest = posts
-      .map((post) => post.modified)
-      .sort()
-      .pop();
-    blogPages.push({ path: "blog/", date: newest });
-    for (const post of posts) {
-      await writeTextFile(
-        new URL(`blog/${post.slug}.html`, out),
-        await postHtml(post, SITE_ORIGIN),
-      );
-      log(`wrote blog/${post.slug}.html`);
-      blogPages.push({
-        path: `blog/${post.slug}.html`,
-        date: post.modified,
-      });
-    }
+    log(`wrote blog/${slug}.html (redirect to ${SITE_ORIGIN})`);
   }
 
   await writeTextFile(
     new URL("sitemap.xml", out),
     sitemapXml(
       ALL_PAGES.map(({ slug }) => slug),
-      [...MOVED_TO_ROOT, ...HAND_PAGES],
+      // HAND_PAGES also feeds the sitemap of co-maintainer.com. The ones that
+      // are only redirects here are not listed.
+      HAND_PAGES.filter((page) => !SITE_PAGES.includes(page)),
       // Dates come from the sources in the repository's docs/ folder, also
       // for a test build, which writes elsewhere.
       (source) => gitLastModified(fileURLToPath(DEFAULT_OUT), source),
-      blogPages,
+      [],
+      { landing: false },
     ),
   );
   log("wrote sitemap.xml");
-}
-
-async function exists(url: URL): Promise<boolean> {
-  try {
-    await stat(url);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 const invokedDirectly =

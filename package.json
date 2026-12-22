@@ -1,6 +1,6 @@
 {
   "name": "co-maintainer",
-  "version": "0.7.56",
+  "version": "0.7.57",
   "description": "An open source PR reviewer that learns how your repository is reviewed from its code and past PR reviews, then reviews like that, on your own model key.",
   "keywords": [
     "ai",
@@ -54,6 +54,7 @@
     "punctuation": "node scripts/punctuation.ts",
     "ds:selftest:docs": "node scripts/ds/selftest-docs.mjs",
     "ds:docs": "node scripts/ds/run_docs.mjs",
+    "ds:panel": "node scripts/ds_panel.ts",
     "dev": "node --watch main.ts",
     "probe": "node main.ts probe",
     "init": "node main.ts init",

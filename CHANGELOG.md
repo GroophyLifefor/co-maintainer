@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.57] - 2026-12-21
+
+### Added
+
+- **An Enterprise docs page.** The docs now have an Enterprise page that covers the license, the license states, the modules, the changed Enterprise files, the audit log and PostgreSQL, and every docs page links to it from the navbar.
+
+### Changed
+
+- **docs.co-maintainer.com opens on the getting started page.** The old front page is gone. The old privacy, trust and "why should I choose it" addresses now lead to the same pages on co-maintainer.com, and the blog links in the docs point there too.
+- **Repositories, adding a repository and the repository pages use the new design.** The repository list (search, Reviewing and Paused filters, status, knowledge, reviews and cost), the add repository plan, the seven tabs of a repository (Overview, Pull requests, Findings, Knowledge, Remote reviews, Pushes, Settings) and every field of the repository settings now use the same cards, tables, tabs and fields as the site. Everything that could be done before can still be done: the same buttons, filters, saves and addresses.
+- **The pull request page, Activity and the job page use the new design.** The pull request page (findings by round with Close and Reopen, review history, Review again, a note when the last review failed), the Activity list (running jobs, filters, Retry, Dismiss, bulk actions, skipped pull requests), the job page with its live log and Stop, and the Findings list now use the same cards, tables and badges as the site. Everything that could be done before can still be done.
+- **Canceling the Close prompt on a finding leaves it open.** Before, Cancel in the "Why is this finding closed?" question still closed the finding with an empty reason.
+
 ## [0.7.56] - 2026-12-19
 
 ### Changed

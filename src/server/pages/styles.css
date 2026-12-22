@@ -493,7 +493,8 @@ textarea {
 .markdown h1,
 .markdown h2,
 .markdown h3 {
-  font-size: 15px;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 .markdown ul,
@@ -503,17 +504,18 @@ textarea {
 
 .markdown pre {
   overflow-x: auto;
-  padding: 10px 12px;
-  border-radius: 4px;
+  overflow-wrap: anywhere;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   font-family: var(--mono);
   font-size: 13px;
-  white-space: pre;
+  white-space: pre-wrap;
 }
 
 .markdown code {
-  padding: 1px 4px;
-  border-radius: 3px;
+  padding: 0 4px;
+  border-radius: var(--r-sm);
   background: var(--surface-2);
 }
 
@@ -655,33 +657,6 @@ button,
 .fail p {
   margin: 0;
   flex: 1;
-}
-
-.secret {
-  margin: 0 0 16px;
-  padding: 12px 14px;
-  background: var(--warn-soft);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  font-size: 13px;
-}
-
-.secret b {
-  display: block;
-  margin-bottom: 8px;
-}
-
-.secret-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.secret-row code {
-  flex: 1;
-  min-width: 220px;
-  word-break: break-all;
 }
 
 .sk-slot {
@@ -2020,7 +1995,7 @@ svg.ic {
 
 .app .finding p,
 .focus .finding p {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
 }
 
 /* empty state + doc */
@@ -2740,7 +2715,7 @@ svg.ic {
 
 .app .rv-code {
   margin: 8px 0;
-  padding: 10px;
+  padding: 8px;
   border-radius: 6px;
   background: var(--code-bg);
   color: var(--code-fg);
@@ -2808,6 +2783,22 @@ svg.ic {
 .ds .secret .val,
 .ds :not(pre) > code {
   white-space: nowrap;
+}
+/* A value that is only read, not typed: a path, an id, a command in a table. It wraps
+   anywhere so a narrow screen never scrolls sideways. */
+.ds code.copy-val {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ds details.plain > code,
+.ds .tbl td > code.copy-val {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ds .tbl td {
+  min-width: 0;
 }
 .ds .fields > *,
 .ds .card-body > *,
@@ -3010,7 +3001,7 @@ svg.ic {
 }
 .ds .btn.ghost:hover {
   background: var(--hover);
-  border-color: transparent;
+  border-color: var(--line-2);
 }
 .ds .btn[aria-disabled="true"],
 .ds .btn:disabled {
@@ -3514,6 +3505,1320 @@ svg.ic {
 }
 .ds .card-body > .btn {
   justify-self: start;
+}
+
+/* ---- components (.ds): page content (tables, tabs, stats, lists, filters), copied from the design files' foss.css ---- */
+
+.ds code,
+.ds kbd,
+.ds .mono {
+  font-family: var(--font-code);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  font-weight: 400;
+}
+.ds :not(pre) > code,
+.ds .secret .val {
+  white-space: nowrap;
+}
+.ds .hint code,
+.ds .cap code {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+.ds .btn,
+.ds .item,
+.ds .logo,
+.ds .stat,
+.ds .menu a,
+.ds .pal-list a,
+.ds .set-results a,
+.ds .steps a,
+.ds .crumbs a,
+.ds .fail-link,
+.ds .tbl .t > a:first-child,
+.ds .list .grow > a:first-child,
+.ds .card-head h2 > a,
+.ds .acct {
+  text-decoration: none;
+}
+.ds .btn:hover,
+.ds .item:hover,
+.ds .logo:hover,
+.ds .stat:hover,
+.ds .menu a:hover,
+.ds .pal-list a:hover,
+.ds .set-results a:hover,
+.ds .steps a:hover,
+.ds .crumbs a:hover,
+.ds .tbl .t > a:first-child:hover,
+.ds .list .grow > a:first-child:hover,
+.ds .card-head h2 > a:hover {
+  text-decoration: none;
+}
+.ds .crumbs a:hover,
+.ds .fail-link:hover {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.ds .list .grow > a:first-child,
+.ds .card-head h2 > a {
+  color: var(--text);
+}
+.ds .list .grow > a:first-child:hover,
+.ds .card-head h2 > a:hover {
+  color: var(--accent-strong);
+}
+.ds .main {
+  min-width: 0;
+}
+.ds .page {
+  max-width: none;
+  margin: 0;
+  padding: var(--sp-8) var(--sp-6) var(--sp-16);
+  display: grid;
+  gap: var(--sp-6);
+  align-content: start;
+}
+.ds .grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-6);
+}
+.ds .grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.ds .grid-3:not(:has(> .stat)) {
+  gap: var(--sp-6);
+}
+.ds .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.ds .section-title h2 {
+  font: 600 var(--fs-title) / var(--lh-title) var(--font-text);
+}
+.ds .stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.ds .stat {
+  display: grid;
+  gap: var(--sp-1);
+  align-content: start;
+  padding: var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  color: var(--text);
+  min-width: 0;
+}
+.ds a.stat:hover {
+  border-color: var(--line-2);
+  background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+  text-decoration: none;
+  color: var(--text);
+}
+.ds .stat .k {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  color: var(--text-2);
+  font: 500 var(--fs-caption) / var(--lh-caption) var(--font-text);
+}
+.ds .stat .v {
+  font: 700 var(--fs-number) / var(--lh-number) var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.ds .stat .s {
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.ds .stat .s .up {
+  color: var(--danger);
+}
+.ds .stat .s .down {
+  color: var(--ok);
+}
+.ds .sev {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-full);
+  font: 500 var(--fs-caption) / var(--lh-caption) var(--font-text);
+  white-space: nowrap;
+  border: 1px solid var(--line-2);
+  color: var(--text-2);
+  background: var(--surface);
+}
+.ds .sev.p0,
+.ds .sev.p1 {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.ds .sev.p2 {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds .spin use {
+    animation: none;
+  }
+}
+.ds .tbl-wrap {
+  min-width: 0;
+}
+.ds .tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.ds .tbl th {
+  padding: var(--sp-2) var(--sp-4);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: 500 var(--fs-caption) / var(--lh-caption) var(--font-text);
+  text-align: start;
+  white-space: nowrap;
+}
+.ds .card > .tbl-wrap:first-child .tbl thead th:first-child,
+.ds .card-body.flush > .tbl-wrap:first-child .tbl thead th:first-child {
+  border-start-start-radius: var(--r-lg);
+}
+.ds .card > .tbl-wrap:first-child .tbl thead th:last-child,
+.ds .card-body.flush > .tbl-wrap:first-child .tbl thead th:last-child {
+  border-start-end-radius: var(--r-lg);
+}
+.ds .tbl td {
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+.ds .tbl .r {
+  text-align: end;
+}
+.ds .tbl td.r {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ds .tbl .w-act {
+  width: 1%;
+  white-space: nowrap;
+}
+.ds .tbl .chk {
+  width: 1%;
+  padding-inline-end: 0;
+}
+.ds .tbl tbody tr[data-href] {
+  cursor: pointer;
+}
+.ds .tbl tbody tr[data-href]:hover,
+.ds .tbl tbody tr.kb-focus {
+  background: var(--hover);
+}
+.ds .tbl tbody tr.selected {
+  background: var(--accent-soft);
+}
+.ds .tbl .t {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+.ds .tbl .t > :first-child {
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ds .stack {
+  display: grid;
+  justify-items: start;
+  gap: var(--sp-1);
+}
+.ds .tbl .t > a:first-child:hover {
+  color: var(--accent-strong);
+}
+.ds .tbl .t .sub,
+.ds .tbl .num .sub,
+.ds .tbl td.r .sub {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+.ds .tbl .t .sub a {
+  color: var(--accent);
+}
+.ds .tbl .t .sub a:hover {
+  color: var(--accent-strong);
+}
+.ds .tbl .t .sub a.danger-text,
+.ds .tbl .t a.danger-text {
+  color: var(--danger);
+}
+.ds .tbl .t.plain > :first-child {
+  font-weight: 400;
+}
+.ds .tbl code {
+  white-space: nowrap;
+}
+.ds .tbl .row-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+.ds .tbl tr.settled td {
+  color: var(--text-2);
+}
+.ds .tbl tr.empty-row td {
+  padding: var(--sp-8) var(--sp-4);
+  text-align: center;
+  color: var(--text-2);
+  cursor: default;
+}
+.ds .tbl tr.empty-row:hover {
+  background: none;
+}
+.ds .empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-8) var(--sp-4);
+  text-align: center;
+}
+.ds .empty .empty-t {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ds .empty .ic {
+  color: var(--text-3);
+}
+.ds .empty b {
+  font-weight: 600;
+}
+.ds .empty p {
+  color: var(--text-2);
+  max-width: 52ch;
+}
+.ds .pager {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ds .dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-6);
+}
+.ds .dl dt {
+  color: var(--text-2);
+}
+.ds .dl dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds .dl dd > code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ds .list {
+  display: grid;
+}
+.ds .list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.ds .list > li:first-child {
+  border-top: 0;
+}
+.ds .list > li .grow {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.ds .list > li .grow .sub {
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.ds .list > li[data-href] {
+  cursor: pointer;
+}
+.ds .list > li[data-href]:hover {
+  background: var(--hover);
+}
+.ds .filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ds .filters .search {
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+.ds .filters .push {
+  margin-inline-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+.ds .search {
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 32px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+}
+.ds .search:hover {
+  border-color: var(--text-3);
+}
+.ds .search .ic {
+  position: absolute;
+  top: 7px;
+  left: var(--sp-3);
+  color: var(--text-3);
+  pointer-events: none;
+}
+.ds .search input {
+  display: block;
+  width: 100%;
+  height: 30px;
+  padding: 0 var(--sp-3) 0 var(--sp-8);
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.ds .search input:focus-visible {
+  outline-offset: 2px;
+}
+.ds .search input::placeholder {
+  color: var(--text-3);
+}
+.ds .seg {
+  justify-self: start;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ds .seg button,
+.ds .seg a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: 32px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text-2);
+  font: 500 var(--fs-small) / var(--lh-small) var(--font-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ds .seg button:hover,
+.ds .seg a:hover {
+  color: var(--text);
+  border-color: var(--line-2);
+  text-decoration: none;
+}
+.ds .seg [aria-pressed="true"],
+.ds .seg [aria-checked="true"],
+.ds .seg [aria-pressed="true"]:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+.ds .seg .n {
+  color: var(--text-3);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+}
+.ds .seg.wrap {
+  flex-wrap: wrap;
+}
+.ds .bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+.ds .bulk .cnt {
+  margin-inline-end: auto;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+}
+.ds .field > label,
+.ds .field > .lbl,
+.ds .fieldset > legend {
+  color: var(--text-2);
+  font: 500 var(--fs-caption) / var(--lh-caption) var(--font-text);
+}
+.ds .cli {
+  display: grid;
+  gap: var(--sp-1);
+}
+.ds .cli .nw {
+  white-space: nowrap;
+}
+.ds .cli-l {
+  color: var(--text-3);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+.ds .inherit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--text-3);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+.ds .inherit .link-btn {
+  font-size: var(--fs-caption);
+}
+.ds .checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+}
+.ds .check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  cursor: pointer;
+  min-width: 0;
+}
+.ds .check input {
+  margin: 0;
+  flex: none;
+}
+.ds .check .txt {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+.ds .check .txt b {
+  font-weight: 500;
+}
+.ds .check .txt span {
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-compact);
+}
+.ds .choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-6);
+}
+.ds .choice {
+  position: relative;
+  display: grid;
+  gap: var(--sp-1);
+  align-content: start;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+.ds .choice:hover {
+  border-color: var(--text-3);
+}
+.ds .choice {
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: var(--sp-2);
+}
+.ds .choice input {
+  grid-row: 1 / span 2;
+}
+.ds .choice b {
+  font-weight: 500;
+}
+.ds .choice span {
+  grid-column: 2;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-compact);
+}
+.ds .choice:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.ds .preview {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.ds .preview .k {
+  color: var(--text-2);
+  font: 500 var(--fs-caption) / var(--lh-caption) var(--font-text);
+}
+.ds .preview ul {
+  display: grid;
+  gap: var(--sp-1);
+}
+.ds .preview li {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+}
+.ds .preview li b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 24px;
+  text-align: end;
+}
+.ds .locked {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  color: var(--warn);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+.ds .code-block {
+  position: relative;
+  display: block;
+  padding: var(--sp-3) var(--sp-4);
+  padding-inline-end: var(--sp-16);
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.ds .code-wrap {
+  position: relative;
+  min-width: 0;
+}
+.ds .code-wrap .copy {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+}
+.ds details.fold {
+  border-top: 1px solid var(--line);
+}
+.ds details.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  padding: var(--sp-3) var(--sp-4);
+  cursor: pointer;
+  list-style: none;
+  font-weight: 500;
+}
+.ds details.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.ds details.fold > summary .ic {
+  color: var(--text-2);
+  transition: transform var(--fast) var(--ease);
+}
+.ds details.fold[open] > summary .ic.chev {
+  transform: rotate(90deg);
+}
+.ds details.fold > summary .sum {
+  display: grid;
+  min-width: 0;
+}
+.ds details.fold > summary .sub {
+  color: var(--text-2);
+  font-weight: 400;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.ds details.fold > .fold-body {
+  padding: 0 var(--sp-4) var(--sp-4);
+  display: grid;
+  gap: var(--sp-4);
+}
+.ds details.plain > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  cursor: pointer;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  list-style: none;
+}
+.ds details.plain > summary::-webkit-details-marker {
+  display: none;
+}
+.ds details.plain > summary:hover {
+  color: var(--text);
+}
+.ds details.plain[open] > summary .ic {
+  transform: rotate(90deg);
+}
+.ds details.plain > :not(summary) {
+  margin-top: var(--sp-2);
+}
+.ds .jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.ds .rule {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.ds .rule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.ds .rule-head b {
+  font-weight: 500;
+}
+.ds .rule .fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+}
+.ds .steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.ds .steps a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 32px;
+  padding: 0 var(--sp-3) 0 var(--sp-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  color: var(--text-2);
+  background: var(--surface);
+  white-space: nowrap;
+  font-size: var(--fs-small);
+}
+.ds .steps a:hover {
+  color: var(--text);
+  text-decoration: none;
+  border-color: var(--line-2);
+}
+.ds .steps a .n {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+}
+.ds .steps a.done .n {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.ds .steps a[aria-current="step"] {
+  border-color: var(--accent);
+  color: var(--text);
+  background: var(--accent-soft);
+}
+.ds .split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+.ds .gh-comment {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.ds .gh-comment .who {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ds .gh-comment .f {
+  display: grid;
+  gap: var(--sp-1);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+.ds .diagram {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  color: var(--text-2);
+}
+.ds .stages {
+  display: grid;
+  gap: var(--sp-2);
+}
+.ds .stages li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.ds .stages li.now {
+  padding-top: 0;
+}
+.ds .stages li.done .ic {
+  color: var(--ok);
+}
+.ds .stages li.now .ic {
+  color: var(--accent);
+}
+.ds .stages li.wait {
+  color: var(--text-3);
+}
+.ds .stages li .txt {
+  display: grid;
+  gap: var(--sp-1);
+  flex: 1;
+  min-width: 0;
+}
+.ds .stages li .txt span {
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.ds .bar {
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--surface-2);
+  overflow: hidden;
+  max-width: 320px;
+}
+.ds .bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--r-full);
+}
+.ds .log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.ds .log-head h2 {
+  font: 600 var(--fs-title) / var(--lh-title) var(--font-text);
+  margin-inline-end: auto;
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.ds .log {
+  max-height: 420px;
+  overflow-y: auto;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-text);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  border-end-start-radius: var(--r-lg);
+  border-end-end-radius: var(--r-lg);
+}
+.ds .log p {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-3);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.ds .log p time {
+  font-variant-numeric: tabular-nums;
+}
+.ds .log p time {
+  color: var(--text-3);
+}
+.ds .log p span {
+  overflow-wrap: anywhere;
+}
+.ds .log p.dim span {
+  color: var(--text-2);
+}
+.ds .log p.ok span {
+  color: var(--ok);
+}
+.ds .log p.warn span {
+  color: var(--warn);
+}
+.ds .log p.error span {
+  color: var(--danger);
+}
+.ds .finding {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+.ds .finding:first-child {
+  border-top: 0;
+}
+.ds .finding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ds .finding-head b {
+  font-weight: 600;
+}
+.ds .finding .where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+.ds .finding .body {
+  color: var(--text);
+  max-width: 80ch;
+  display: grid;
+  gap: var(--sp-2);
+}
+.ds .finding .body pre {
+  padding: var(--sp-3);
+  background: var(--surface-2);
+  border-radius: var(--r-md);
+  overflow-x: auto;
+}
+.ds .round > summary {
+  justify-content: flex-start;
+}
+.ds .round > summary .sp {
+  margin-inline-start: auto;
+}
+.ds .bars {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 30), minmax(0, 1fr));
+  align-items: end;
+  gap: var(--sp-1);
+  height: 160px;
+  padding: 0 var(--sp-4);
+}
+.ds .bars.dense {
+  gap: 1px;
+}
+.ds .bars i {
+  display: block;
+  width: 100%;
+  max-width: 24px;
+  justify-self: center;
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  background: var(--accent);
+  min-height: 2px;
+}
+.ds .bars i:hover {
+  background: var(--accent-strong);
+}
+.ds .bars-axis {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--sp-2) var(--sp-4) 0;
+  color: var(--text-3);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+}
+.ds .meter {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ds .meter .bar {
+  flex: 1;
+  max-width: 120px;
+}
+.ds .tabs {
+  display: flex;
+  gap: var(--sp-1);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ds .tabs::-webkit-scrollbar {
+  display: none;
+}
+.ds .tabs [role="tab"] {
+  transition: color var(--fast) var(--ease);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-2);
+  font: 500 var(--fs-small) / var(--lh-small) var(--font-text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ds .tabs [role="tab"]:hover {
+  color: var(--text);
+}
+.ds .tabs [role="tab"][aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+.ds .tabs [role="tab"] .n {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.ds .tabs [role="tab"]:focus-visible {
+  outline-offset: -2px;
+}
+.ds .panel {
+  display: grid;
+  gap: var(--sp-6);
+  align-content: start;
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .ds .grid-2,
+  .ds .fields,
+  .ds .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ds .grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ds .rule .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .ds .page {
+    padding: var(--sp-6) var(--sp-4) var(--sp-12);
+    gap: var(--sp-4);
+  }
+  .ds .tabs {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .ds .panel {
+    gap: var(--sp-4);
+  }
+  .ds .head-block {
+    gap: var(--sp-3);
+  }
+  .ds .page-head {
+    gap: var(--sp-3);
+  }
+  .ds .page-head > div:first-child {
+    flex-basis: 100%;
+  }
+  .ds .page-head .actions {
+    justify-content: flex-start;
+    flex: 1 1 100%;
+  }
+  .ds .card-head {
+    padding: var(--sp-3);
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  .ds .card-head .actions {
+    justify-content: flex-start;
+  }
+  .ds .card-body {
+    padding: 0 var(--sp-3) var(--sp-3);
+    gap: var(--sp-3);
+  }
+  .ds .card-foot {
+    padding: var(--sp-3);
+    flex-wrap: wrap;
+  }
+  .ds .cards,
+  .ds .grid-2,
+  .ds .grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-4);
+  }
+  .ds .stats,
+  .ds .grid-3:has(> .stat) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+  .ds .stat {
+    padding: var(--sp-3);
+  }
+  .ds .fields,
+  .ds .fields.one,
+  .ds .rule .fields,
+  .ds .split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+  }
+  .ds .choices {
+    gap: var(--sp-4);
+  }
+  .ds .filters .search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .ds .filters .push {
+    margin-inline-start: 0;
+    justify-content: flex-start;
+  }
+  .ds .save-bar {
+    flex-wrap: wrap;
+    bottom: var(--sp-2);
+  }
+  .ds .notice {
+    flex-wrap: wrap;
+  }
+  .ds .notice .actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    padding-inline-start: var(--sp-6);
+  }
+  .ds .list > li {
+    padding: var(--sp-3);
+    flex-wrap: wrap;
+  }
+  .ds details.fold > summary {
+    padding: var(--sp-3);
+  }
+  .ds details.fold > .fold-body {
+    padding: 0 var(--sp-3) var(--sp-3);
+    gap: var(--sp-3);
+  }
+  .ds .finding {
+    padding: var(--sp-3);
+  }
+  .ds .log-head {
+    padding: var(--sp-3);
+  }
+  .ds .log {
+    padding: var(--sp-3);
+  }
+  .ds .log p {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .ds .bars {
+    gap: var(--sp-1);
+    padding: 0 var(--sp-3);
+  }
+  .ds .bars.dense {
+    gap: 1px;
+  }
+  .ds .bulk {
+    padding: var(--sp-3);
+  }
+  .ds .field .row {
+    flex-wrap: wrap;
+  }
+  .ds .field .row .inp {
+    flex: 1 1 100%;
+  }
+  .ds .secret .val,
+  .ds .finding .where > code {
+    flex: 1 1 100%;
+  }
+  .ds .actions.full > .btn {
+    flex: 1 1 100%;
+  }
+}
+
+.danger-text {
+  color: var(--danger);
+}
+
+.ds .actions.start {
+  justify-content: flex-start;
+}
+
+.ds .add-rule {
+  margin-top: var(--sp-3);
+}
+
+.ds .facts {
+  display: grid;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+}
+
+.ds .facts li {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.ds .facts li::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  margin-top: var(--sp-2);
+  flex: none;
+  border-radius: var(--r-full);
+  background: var(--text-3);
+}
+
+.ds .contents {
+  display: contents;
+}
+
+.ds .log.boxed {
+  border-radius: var(--r-md);
+}
+
+.ds .bulk.top {
+  border-top: 0;
+}
+
+.ds .filters .push.start {
+  margin-inline-start: 0;
+}
+
+.ds details.fold.first {
+  border-top: 0;
+}
+
+.ds details.fold > .fold-body.flush {
+  padding: 0;
+  gap: 0;
+}
+
+.ds .diagram text {
+  font: 400 var(--fs-caption) / var(--lh-caption) var(--font-text);
+}
+
+.ds .day-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sp-1) var(--sp-6);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+}
+
+.ds .day-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+@media (max-width: 1100px) {
+  .ds .tbl thead {
+    display: none;
+  }
+  .ds .tbl,
+  .ds .tbl tbody,
+  .ds .tbl tr,
+  .ds .tbl td {
+    display: block;
+    width: 100%;
+  }
+  .ds .tbl tr {
+    padding: var(--sp-3);
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: var(--sp-2);
+  }
+  .ds .tbl tbody tr:first-child {
+    border-top: 0;
+  }
+  .ds .tbl td {
+    padding: 0;
+    border: 0;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: var(--sp-3);
+    align-items: start;
+  }
+  .ds .tbl td::before {
+    content: attr(data-label);
+    padding-top: var(--sp-0-5);
+    color: var(--text-2);
+    font: 500 var(--fs-caption) / var(--lh-caption) var(--font-text);
+  }
+  .ds .tbl td.first,
+  .ds .tbl td.w-act,
+  .ds .tbl td.chk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds .tbl td.wide-cell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-1);
+  }
+  .ds .tbl td.first::before,
+  .ds .tbl td.w-act::before,
+  .ds .tbl td.chk::before,
+  .ds .tbl td[data-label=""]::before {
+    display: none;
+  }
+  .ds .tbl td.r {
+    text-align: start;
+  }
+  .ds .tbl td > .sev,
+  .ds .tbl td > .badge {
+    justify-self: start;
+  }
+  .ds .tbl .row-acts {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .ds .tbl tr.empty-row td {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--sp-6) 0;
+  }
+  .ds .tbl tr.empty-row td::before {
+    display: none;
+  }
+  .ds .tbl td.chk {
+    position: absolute;
+    width: auto;
+    right: var(--sp-3);
+  }
+  .ds .tbl tr:has(td.chk) {
+    position: relative;
+  }
 }
 
 /* ---- shell: after the components, it names things they style ---- */
@@ -4277,4 +5582,146 @@ dialog.dlg::backdrop {
 
 .app .wrap > .ds > .head-block {
   margin-bottom: var(--sp-6);
+}
+
+/* Names the old page rules also use (.seg, .pager, .stats, input widths): the rebuilt pages
+   take their look from the components above, so the old values are set back. Goes with the old pages. */
+.ds .tabs a,
+.ds .seg a,
+.ds .pager a,
+.ds a.stat,
+.ds a.btn {
+  text-decoration: none;
+}
+.ds .seg {
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+.ds .pager {
+  padding: 0;
+  border: 0;
+}
+.ds .stats {
+  margin-bottom: 0;
+}
+.ds .filters .inp {
+  width: auto;
+}
+.ds .filters .search-form {
+  flex: 1 1 240px;
+  max-width: 360px;
+  min-width: 0;
+}
+.ds .field .row,
+.ds .field .row:not(:last-child) {
+  padding: 0;
+  border: 0;
+}
+.ds .btn.danger {
+  background: var(--surface);
+}
+.ds .cli code,
+.ds .hint code,
+.ds .toggle-row .txt code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ds .speedrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+.ds .speedrow .seg {
+  flex: 1 1 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.ds input:focus,
+.ds select:focus,
+.ds textarea:focus {
+  box-shadow: none;
+}
+.ds .search input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ds .search,
+.ds label.search {
+  margin: 0;
+}
+.ds .inp:disabled {
+  opacity: 1;
+}
+.ds a.stat:focus-visible {
+  box-shadow: none;
+}
+.ds .stat .k .ic {
+  width: 16px;
+  height: 16px;
+}
+.ds .tabs {
+  margin-bottom: 0;
+}
+.ds .stat .v a,
+.ds .stat .s a {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.ds .stat .v a:hover,
+.ds .stat .s a:hover {
+  text-decoration-thickness: 2px;
+}
+.ds label {
+  margin-bottom: 0;
+}
+.ds .kbbar {
+  row-gap: var(--sp-2);
+}
+.ds .kbbar span {
+  line-height: var(--lh-caption);
+}
+.ds .check input:focus-visible,
+.ds .choice input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ds .tbl .chk input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The mark on an Activity row that finished with a problem. */
+.ds .warn-mark {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-inline-start: var(--sp-2);
+  color: var(--warn);
+}
+/* The shared spinner turns the whole icon. Inside .ds only its glyph turns,
+   so the icon keeps its box. */
+.ds .spin {
+  animation: none;
+}
+.app main:has(> .ds > .page) {
+  padding: 0;
+}
+.ds .finding,
+.ds .finding .body,
+.ds .finding .body > * {
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .ds .tbl td,
+  .ds .tbl td.r {
+    white-space: normal;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ds .tbl td .nowrap {
+    white-space: normal;
+  }
 }

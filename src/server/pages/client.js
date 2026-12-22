@@ -319,6 +319,17 @@ function logLevelClass(level) {
     : "info";
 }
 
+/** The badge tone of a log panel's state: run and paused are plain. */
+function logTone(state) {
+  return state === "failed"
+    ? "danger"
+    : state === "warn"
+      ? "warn"
+      : state === "done"
+        ? "ok"
+        : "";
+}
+
 function logClock(at) {
   const date = new Date(at);
   if (isNaN(date.getTime())) return "--:--:--";
@@ -335,10 +346,10 @@ function startLogPanel(panel) {
   if (!log) return;
   const jump = panel.querySelector("[data-log-jump]");
   const jumpN = jump && jump.querySelector("span");
-  const count = panel.querySelector(".cnt");
+  const count = panel.querySelector("[data-log-count]");
   const pause = panel.querySelector("[data-log-pause]");
   const clear = panel.querySelector("[data-log-clear]");
-  const status = panel.querySelector(".st");
+  const status = panel.querySelector("[data-log-state]");
   const errorBox = panel.querySelector("[data-log-error]");
   const id = panel.getAttribute("data-job") || panel.getAttribute("data-log");
   let live = panel.getAttribute("data-live") === "1";
@@ -352,7 +363,7 @@ function startLogPanel(panel) {
       : baseStatus === "Not posted" || baseStatus === "Canceled"
         ? "warn"
         : "done";
-  let lines = log.querySelectorAll(".line").length;
+  let lines = log.querySelectorAll("p[data-seq]").length;
   let empty = log.querySelector(".log-empty");
   let pending = 0;
   let paused = false;
@@ -365,9 +376,11 @@ function startLogPanel(panel) {
   function showEmpty() {
     if (empty) return;
     empty = document.createElement("p");
-    empty.className = "log-empty";
-    empty.textContent =
+    empty.className = "log-empty dim";
+    const note = document.createElement("span");
+    note.textContent =
       "No log lines yet. New lines appear here as the job runs.";
+    empty.appendChild(note);
     log.appendChild(empty);
   }
 
@@ -412,14 +425,13 @@ function startLogPanel(panel) {
   function add(line) {
     if (!line || typeof line.seq !== "number" || line.seq <= lastSeq) return;
     const wasAtBottom = atBottom();
-    const el = document.createElement("div");
-    el.className = "line lv-" + logLevelClass(line.level);
+    const el = document.createElement("p");
+    const level = logLevelClass(line.level);
+    el.className = level === "info" ? "" : level;
     el.setAttribute("data-seq", String(line.seq));
-    const t = document.createElement("span");
-    t.className = "t";
+    const t = document.createElement("time");
     t.textContent = logClock(line.at);
     const m = document.createElement("span");
-    m.className = "msg";
     m.textContent = String(line.message || "");
     el.appendChild(t);
     el.appendChild(m);
@@ -486,7 +498,7 @@ function startLogPanel(panel) {
     // A finished log stops growing, so Clear goes away with the job.
     if (clear) clear.hidden = true;
     if (!paused && status) {
-      status.className = "st " + baseClass;
+      status.className = "badge " + logTone(baseClass);
       status.textContent = baseStatus;
     }
     clearError();
@@ -591,7 +603,7 @@ function startLogPanel(panel) {
       paused = !paused;
       pause.textContent = paused ? "Resume" : "Pause";
       if (status) {
-        status.className = "st " + (paused ? "paused" : baseClass);
+        status.className = "badge " + logTone(paused ? "paused" : baseClass);
         status.textContent = paused ? "Paused" : baseStatus;
       }
       if (!paused) flush();
@@ -1100,6 +1112,26 @@ function startListKeys() {
   });
 }
 
+/** A table row or list row with `data-href` opens that address on a click
+ * anywhere in it, except on a link, a button or a field, which keep their own
+ * action. A selection in the row is left alone. */
+function startRowLinks() {
+  document.addEventListener("click", function (event) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest("a, button, input, select, textarea, label, summary"))
+      return;
+    const row = target.closest("tr[data-href], li[data-href]");
+    if (!row) return;
+    const selection = window.getSelection();
+    if (selection && selection.toString()) return;
+    location.href = row.getAttribute("data-href");
+  });
+}
+
 function startLogPanels() {
   const panels = document.querySelectorAll("[data-log]");
   for (let index = 0; index < panels.length; index++) {
@@ -1342,6 +1374,7 @@ document.addEventListener("DOMContentLoaded", function () {
   startWhatsNew();
   startBulkSelect();
   startListKeys();
+  startRowLinks();
   startSettingsSearch();
   startSaveState();
   jumpToSetting();
@@ -1350,8 +1383,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const btn =
       ev.target && ev.target.closest ? ev.target.closest("[data-copy]") : null;
     if (!btn) return;
-    const box = btn.closest(".code");
-    const span = box && box.querySelector("span:not(.lbl)");
+    const box = btn.closest(".code, .code-wrap");
+    const span =
+      box &&
+      (box.querySelector("pre.code-block") ||
+        box.querySelector("span:not(.lbl)"));
     if (!span) return;
     ev.preventDefault();
     copyText(
@@ -1391,6 +1427,15 @@ document.addEventListener("DOMContentLoaded", function () {
         toast("Copy failed. Select the text and copy it by hand.");
       },
     );
+  });
+
+  // A filter select with `data-autosubmit` applies as soon as it changes.
+  document.addEventListener("change", function (ev) {
+    const select =
+      ev.target && ev.target.closest
+        ? ev.target.closest("select[data-autosubmit]")
+        : null;
+    if (select && select.form) select.form.submit();
   });
 
   document.addEventListener("click", function (ev) {

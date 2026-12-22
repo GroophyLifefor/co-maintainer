@@ -19,98 +19,23 @@
  * CI runs this only on the ubuntu job (`npx playwright install --with-deps
  * chromium`). The Windows test job does not pay for a browser.
  */
-import { createServer } from "node:net";
 import { join } from "node:path";
 import { chromium } from "playwright";
-import { openAppDb, closeAppDb } from "../src/store/app_db.ts";
 import { readConfig, writeRepoConfig, writeUserConfig } from "../src/config.ts";
 import { parseRemakeCron } from "../src/services/remake_cron.ts";
-import { activateRepo, markKnowledgeBuilt } from "../src/store/repos.ts";
-import { insertReview, setReviewStatus } from "../src/store/reviews.ts";
-import { KNOWN_COST } from "../src/testing/fixtures/cost.ts";
-import { insertFinding } from "../src/store/findings.ts";
-import { insertJob, setJobStatus } from "../src/store/jobs.ts";
-import { appendLog } from "../src/store/job_logs.ts";
-import { upsertDrift } from "../src/store/drift.ts";
-import { recordDelivery } from "../src/store/deliveries.ts";
-import {
-  commandSpawn,
-  makeTempDir,
-  mkdir,
-  remove,
-  setEnv,
-  stat,
-  writeTextFile,
-} from "../src/util/runtime.ts";
-import { cacheGet, cacheSet } from "../src/store/cache_db.ts";
-import { Database } from "../src/store/sqlite.ts";
-import { runtimeExecPath, runtimeRunArgs } from "../src/testing/runtime.ts";
+import { stat } from "../src/util/runtime.ts";
+import { cacheGet } from "../src/store/cache_db.ts";
 import { VERSION } from "../src/version.ts";
-
-const PASSWORD = "dashboard-smoke-pass";
-const REPO = "acme/widgets";
-const RUN_JOB = "job-live-smoke";
-// punctuation: code, a line of source code sent to the dashboard as a long code sample
-const LONG_CODE = `const veryLong = "${"x".repeat(300)}";`;
-const GUIDE = [
-  "# Review guide",
-  "",
-  "Keep **helpers** honest.",
-  "",
-  "## Rules",
-  "",
-  "- Match nodes by `id`.",
-  "- Add a test for every change.",
-  "",
-  "```ts",
-  LONG_CODE,
-  "```",
-  "",
-].join("\n");
-
-const PAGES = [
-  "/",
-  "/setup",
-  "/setup?step=look",
-  "/repos/new",
-  "/activity",
-  "/activity?status=failed",
-  "/activity?status=failed&settled=1",
-  "/activity?kind=review&q=widgets&from=2000-01-01",
-  "/activity?own=1",
-  "/findings",
-  "/findings?state=all&severity=P1",
-  "/analytics",
-  "/usage?range=90d&repo=acme%2Fwidgets&author=octocat",
-  "/settings",
-  "/activity/job-fail",
-  "/activity/job-rev",
-  "/__ui",
-];
-
-const REPO_PAGES = [
-  `/repos/${REPO}`,
-  `/repos/${REPO}/pulls`,
-  `/repos/${REPO}/pulls/7`,
-  `/repos/${REPO}/findings`,
-  `/repos/${REPO}/findings?state=all&pr=7&q=a`,
-  `/repos/${REPO}/knowledge`,
-  `/repos/${REPO}/settings`,
-  `/repos/${REPO}/remote`,
-  `/repos/${REPO}/pushes`,
-];
-
-const SETTINGS_PAGES = [
-  "/settings/ai",
-  "/settings/github",
-  "/settings/defaults",
-  "/settings/remote",
-  "/settings/server",
-  "/settings/sign-in",
-  "/settings/audit",
-  "/settings/audit?kind=settings",
-  "/settings/danger",
-];
+import {
+  GUIDE,
+  PASSWORD,
+  REPO,
+  PAGES,
+  REPO_PAGES,
+  SETTINGS_PAGES,
+  createSamplePanel,
+  RUN_JOB,
+} from "./sample_panel.ts";
 
 /** App pages, minus the debug component gallery, which has its own layout. */
 const SHELL_PAGES = PAGES.filter((path) => path !== "/__ui");
@@ -139,285 +64,13 @@ type Issue = {
   text: string;
 };
 
-/** A free port for `serve`, so parallel runs and a busy machine never collide. */
-function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = createServer();
-    probe.on("error", reject);
-    probe.listen(0, "127.0.0.1", () => {
-      const address = probe.address();
-      const port = typeof address === "object" && address ? address.port : 0;
-      probe.close(() => resolve(port));
-    });
-  });
-}
-
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Kills `serve` and waits for it to actually exit, at most once. `serve`
- * only stops on a signal, so `output()` before a kill would wait forever,
- * this is what makes the error path report instead of hang. The collected
- * output is cached because `output()` is not idempotent: a second call
- * registers fresh listeners on a child that already closed and never
- * settles. */
-async function stopServe(): Promise<void> {
-  if (!serve || serveStopped) return;
-  serveStopped = true;
-  serve.kill("SIGTERM");
-  serveOutput = await serve.output().catch(() => undefined);
-}
-
-async function waitForServer(url: string, timeoutMs: number): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(url, { redirect: "manual" });
-      if (response.status < 500) return;
-    } catch {
-      // not listening yet
-    }
-    await sleep(200);
-  }
-  throw new Error(`serve did not come up at ${url} within ${timeoutMs}ms`);
-}
-
-/** Every knob `serve` reads for where it keeps state, pointed at the sandbox
- * so the smoke can never touch the machine's real config or databases. */
-function sandboxEnv(sandbox: string): Record<string, string | undefined> {
-  return {
-    ...process.env,
-    CM_CONFIG_PATH: join(sandbox, "config.json"),
-    CM_REPOS_DIR: join(sandbox, "repos"),
-    CM_APP_DB: join(sandbox, "app.db"),
-    CM_CLONES_DIR: join(sandbox, "clones"),
-    APPDATA: join(sandbox, "appdata"),
-    LOCALAPPDATA: join(sandbox, "localappdata"),
-    XDG_CONFIG_HOME: join(sandbox, "config"),
-    XDG_CACHE_HOME: join(sandbox, "cache"),
-    XDG_DATA_HOME: join(sandbox, "data"),
-    GIT_CONFIG_COUNT: "1",
-    GIT_CONFIG_KEY_0: "core.longpaths",
-    GIT_CONFIG_VALUE_0: "true",
-  };
-}
-
-async function seed(): Promise<void> {
-  activateRepo(REPO, 9);
-  markKnowledgeBuilt(REPO, "abc");
-  await cacheSet("state", REPO, "{}");
-  await cacheSet("cost", `${REPO}:smoke`, "{}");
-  upsertDrift({
-    repo: REPO,
-    as_of: new Date().toISOString(),
-    prs_since: 2,
-    prs_updated: 1,
-    commits_since: 4,
-    files_changed: 3,
-  });
-  // Terminal states only: a queued job would be picked up by serve's worker
-  // loop and reach for GitHub and an AI provider.
-  insertJob({ id: "job-fail", type: "remake", repo: REPO });
-  setJobStatus("job-fail", "failed", {
-    error:
-      "Error: remake requires a previous init or remake for this repository",
-  });
-  insertJob({ id: "job-rev", type: "review", repo: REPO, prNumber: 7 });
-  setJobStatus("job-rev", "done");
-  // A review that posted but could not update its check run: the job page
-  // warns and its Activity row carries a mark.
-  appendLog(
-    "job-rev",
-    "warn",
-    "GitHub Check Run update failed: Error: GitHub 404 Not Found",
-  );
-  appendLog("job-rev", "info", "posted review 4242");
-  insertReview({
-    id: "rev-old",
-    repo: REPO,
-    prNumber: 7,
-    jobId: "job-old",
-    headSha: "oldhead",
-    baseSha: "cafebabe",
-    scope: "whole-pr",
-    model: "fake",
-    round: 1,
-  });
-  setReviewStatus("rev-old", "posted", {
-    findings_count: 1,
-    ...KNOWN_COST(0.01),
-  });
-  insertFinding({
-    id: "f-old",
-    reviewId: "rev-old",
-    severity: "P1",
-    path: "src/legacy.ts",
-    lineFrom: 9,
-    lineTo: 9,
-    title: "old finding",
-    bodyMd: "This finding belongs to an earlier review.",
-  });
-  insertReview({
-    id: "rev-1",
-    repo: REPO,
-    prNumber: 7,
-    jobId: "job-rev",
-    headSha: "deadbeef",
-    baseSha: "cafebabe",
-    scope: "whole-pr",
-    model: "fake",
-    round: 2,
-  });
-  setReviewStatus("rev-1", "posted", {
-    findings_count: 1,
-    ...KNOWN_COST(0.02),
-    tokens_in: 12000,
-    tokens_out: 3400,
-    duration_ms: 90000,
-  });
-  insertFinding({
-    id: "f-1",
-    reviewId: "rev-1",
-    severity: "P2",
-    path: "src/app.ts",
-    lineFrom: 4,
-    lineTo: 4,
-    title: "unused value",
-    bodyMd: "Use the argument or drop it.",
-    firstSeenReviewId: "rev-0",
-  });
-  // A real free model: cost is known and genuinely $0, unlike the two rounds
-  // below whose cost never got recorded. Both must stay visually distinct:
-  // "$0.00" here, "unknown" there, never the other way round.
-  insertReview({
-    id: "rev-free",
-    repo: REPO,
-    prNumber: 7,
-    jobId: "job-free",
-    headSha: "f0f0f0f",
-    baseSha: "cafebabe",
-    scope: "whole-pr",
-    model: "fake",
-    round: 3,
-  });
-  setReviewStatus("rev-free", "posted", {
-    findings_count: 0,
-    ...KNOWN_COST(0),
-  });
-  insertReview({
-    id: "rev-unknown",
-    repo: REPO,
-    prNumber: 7,
-    jobId: "job-unknown",
-    headSha: "abcabc1",
-    baseSha: "cafebabe",
-    scope: "whole-pr",
-    model: "fake",
-    round: 4,
-  });
-  setReviewStatus("rev-unknown", "posted", {
-    findings_count: 0,
-    cost_status: "unknown",
-    cost_note: "provider_did_not_report",
-  });
-  recordDelivery({
-    deliveryId: "d-1",
-    event: "pull_request",
-    action: "opened",
-    repo: REPO,
-    prNumber: 8,
-    outcome: "skipped",
-    reason: "draft",
-  });
-  recordDelivery({
-    deliveryId: "d-2",
-    event: "pull_request",
-    action: "opened",
-    repo: REPO,
-    prNumber: 9,
-    outcome: "skipped",
-    reason: "Rule 3 (trusted author): waiting for a maintainer request.",
-  });
-}
-
-const sandbox = await makeTempDir({ prefix: "cm-dashboard-smoke-" });
-const env = sandboxEnv(sandbox);
-let serve: ReturnType<typeof commandSpawn> | undefined;
-let serveStopped = false;
-let serveOutput:
-  | Awaited<ReturnType<ReturnType<typeof commandSpawn>["output"]>>
-  | undefined;
-
-// The child gets the sandbox env, and this process needs it too for the
-// in-process seeding below to land in the same files.
-for (const [name, value] of Object.entries(env)) {
-  if (value !== undefined) setEnv(name, value);
-}
-
-/** A direct connection to the sandbox database. `openAppDb()` cannot be used
- * here: `serve` owns the pid lock for as long as it runs. */
-function sandboxDatabase(): Database {
-  const path = env.CM_APP_DB;
-  if (!path) throw new Error("the sandbox app.db path is missing");
-  return new Database(path);
-}
-
-function insertRunningJob(): void {
-  const db = sandboxDatabase();
-  try {
-    const now = new Date().toISOString();
-    db.prepare(
-      `INSERT INTO jobs
-         (id, type, repo, pr_number, status, args, created_at, started_at)
-       VALUES (?, ?, ?, ?, 'running', ?, ?, ?)`,
-    ).run(
-      RUN_JOB,
-      "remake",
-      REPO,
-      null,
-      JSON.stringify({
-        stages: [
-          { name: "Read code", state: "done", detail: "112 files" },
-          {
-            name: "Read pull requests",
-            state: "current",
-            detail: "31 of 50",
-            percent: 62,
-          },
-          { name: "Extract facts", state: "pending" },
-          { name: "Write the guides", state: "pending" },
-        ],
-        spent: 0.008,
-        estimate: 0.05,
-      }),
-      now,
-      now,
-    );
-    const samples = [
-      ["info", "read code · 112 files"],
-      ["dim", "fetch PR 1/36 · download diff"],
-      ["ok", "fetch PR 20/36 done · 2 comments · 1 review"],
-      ["warn", "fetch PR 35/50 skipped: diff too large"],
-      ["error", "ai synth_guide failed · retrying once"],
-    ] as const;
-    for (let index = 0; index < 45; index++) {
-      const sample = samples[index % samples.length]!;
-      db.prepare(
-        `INSERT INTO job_logs (job_id, seq, at, level, message)
-         VALUES (?, ?, ?, ?, ?)`,
-      ).run(
-        RUN_JOB,
-        index + 1,
-        new Date(Date.now() - (45 - index) * 1000).toISOString(),
-        sample[0],
-        `${sample[1]} · line ${index + 1}`,
-      );
-    }
-  } finally {
-    db.close();
-  }
-}
+const sample = await createSamplePanel("cm-dashboard-smoke-");
+const env = sample.env;
+const sandboxDatabase = sample.database;
 
 function finishRunningJob(): void {
   const db = sandboxDatabase();
@@ -490,10 +143,10 @@ async function checkRepoSettingsVision(
     page.locator(
       `xpath=//*[text()[contains(.,"${label}")]]/following::div[contains(@class,"seg")][1]`,
     );
-  const selectedClass = async (
+  const isPressed = async (
     locator: import("playwright").Locator,
-  ): Promise<string> =>
-    (await locator.getAttribute("class").catch(() => "")) ?? "";
+  ): Promise<boolean> =>
+    (await locator.getAttribute("aria-pressed").catch(() => null)) === "true";
 
   await writeUserConfig({
     auth: "gh",
@@ -526,7 +179,7 @@ async function checkRepoSettingsVision(
     add("the Speed card has no GitHub concurrency segment");
   } else {
     const selected = await ghSeg
-      .locator("button.on")
+      .locator('button[aria-pressed="true"]')
       .first()
       .innerText()
       .catch(() => "");
@@ -538,7 +191,7 @@ async function checkRepoSettingsVision(
     add("the Speed card has no AI concurrency segment");
   } else {
     const selected = await aiSeg
-      .locator("button.on")
+      .locator('button[aria-pressed="true"]')
       .first()
       .innerText()
       .catch(() => "");
@@ -596,7 +249,7 @@ async function checkRepoSettingsVision(
     await open();
     if ((await ghSeg.count()) > 0) {
       const selected = await ghSeg
-        .locator("button.on")
+        .locator('button[aria-pressed="true"]')
         .first()
         .innerText()
         .catch(() => "");
@@ -673,9 +326,7 @@ async function checkRepoSettingsVision(
           name: "Weekly",
           exact: true,
         });
-        if (
-          !(await selectedClass(selectedWeekly)).split(/\s+/).includes("on")
-        ) {
+        if (!(await isPressed(selectedWeekly))) {
           add("the saved Weekly schedule is not selected after reload");
         }
       }
@@ -695,7 +346,7 @@ async function checkRepoSettingsVision(
     if ((await severity.count()) === 0) {
       add("blocking has no Severity is Critical or High choice");
     }
-    if (!text.includes("--review-blocking=model|severity")) {
+    if (!(await page.content()).includes("--review-blocking=model|severity")) {
       add("blocking has no --review-blocking=model|severity hint");
     }
     if ((await severity.count()) === 1) {
@@ -718,7 +369,7 @@ async function checkRepoSettingsVision(
         name: "Severity is Critical or High",
         exact: true,
       });
-    if (!(await selectedClass(selectedSeverity)).split(/\s+/).includes("on")) {
+    if (!(await isPressed(selectedSeverity))) {
       add("the saved severity blocking mode is not selected after reload");
     }
   }
@@ -774,7 +425,7 @@ async function checkRepoSettingsVision(
     'label:has-text("Trusted authors") input[type="radio"]:checked',
   );
   const checkedButton = reloadedPolicy.locator(
-    'button.on:has-text("Trusted authors")',
+    'button[aria-pressed="true"]:has-text("Trusted authors")',
   );
   if (
     (await checkedRadio.count()) === 0 &&
@@ -826,31 +477,7 @@ async function checkRepoSettingsVision(
 }
 
 try {
-  await mkdir(`${env.CM_REPOS_DIR}/${REPO}`, { recursive: true });
-  await writeTextFile(`${env.CM_REPOS_DIR}/${REPO}/PR_REVIEW_GUIDE.md`, GUIDE);
-  await writeUserConfig({ auth: "gh", ai: "none" });
-  await openAppDb();
-  try {
-    await seed();
-  } finally {
-    await closeAppDb();
-  }
-
-  const port = await freePort();
-  const base = `http://127.0.0.1:${port}`;
-  serve = commandSpawn(runtimeExecPath(), {
-    args: runtimeRunArgs("main.ts", [
-      "serve",
-      `--port=${port}`,
-      `--password=${PASSWORD}`,
-      "--debug",
-    ]),
-    cwd: join(import.meta.dirname, ".."),
-    env,
-    stdout: "piped",
-    stderr: "piped",
-  });
-  await waitForServer(`${base}/login`, 60_000);
+  const base = await sample.start();
   console.log(`serve up on ${base}`);
 
   const browser = await chromium.launch();
@@ -1211,8 +838,8 @@ try {
     // and the Findings list never scroll sideways.
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const [path, selector] of [
-      ["/usage", ".cols.c11 > .card:nth-child(2) .bd"],
-      [`/repos/${REPO}/findings?state=all`, ".card .bd.flush"],
+      ["/usage", ".usage-pair > .card:first-child .card-body"],
+      [`/repos/${REPO}/findings?state=all`, ".card .card-body.flush"],
     ] as const) {
       await page.goto(`${base}${path}`, { waitUntil: "load" });
       await sleep(150);
@@ -1256,7 +883,7 @@ try {
     const expectedDataDir = join(env.XDG_CACHE_HOME ?? "", "co-maintainer");
     for (const [label, value] of [
       ["Version", VERSION],
-      ["Port", String(port)],
+      ["Port", new URL(base).port],
       ["Behind a proxy", "No"],
       ["Data", expectedDataDir],
     ] as const) {
@@ -1275,12 +902,7 @@ try {
         });
       }
     }
-    for (const id of [
-      "max-jobs",
-      "remote-timeout",
-      "remote-per-token",
-      "remote-tool-chars",
-    ]) {
+    for (const id of ["max-jobs", "queue-age", "remote-tool-chars"]) {
       if ((await page.locator(`#${id}`).count()) !== 1) {
         issues.push({
           path: "/settings/server",
@@ -1378,7 +1000,7 @@ try {
         text: "the document is not rendered as markdown",
       });
     }
-    if (docState.heading !== "Rules") {
+    if (docState.heading !== "Review guide") {
       issues.push({
         path: docPath,
         kind: "text",
@@ -1578,11 +1200,11 @@ try {
       issues.push({ path: "/__ui", kind: "text", text: spriteProblem });
     }
     const theme = await page.evaluate(() => {
-      const dark = document.querySelector("[data-theme=dark]");
-      return {
-        light: getComputedStyle(document.body).backgroundColor,
-        dark: dark ? getComputedStyle(dark).backgroundColor : "",
-      };
+      const light = getComputedStyle(document.body).backgroundColor;
+      document.documentElement.dataset.theme = "dark";
+      const dark = getComputedStyle(document.body).backgroundColor;
+      document.documentElement.dataset.theme = "light";
+      return { light, dark };
     });
     if (!theme.light || theme.light === theme.dark) {
       issues.push({
@@ -1603,8 +1225,8 @@ try {
       });
     } else {
       const codeText = await codeCopy.evaluate((button) => {
-        const box = button.closest(".code");
-        return box?.querySelector("span:not(.lbl)")?.textContent ?? "";
+        const box = button.closest(".code-wrap");
+        return box?.querySelector("code")?.textContent ?? "";
       });
       await page.evaluate(() => {
         (window as unknown as Record<string, string>).__copied = "";
@@ -1817,9 +1439,10 @@ try {
         `the default policy description did not update: ${described}`,
       );
     }
-    await page.click("#save-def");
+    await page.click("#save-def-policy");
     await page.waitForFunction(
-      () => !document.querySelector("#save-def")?.hasAttribute("disabled"),
+      () =>
+        !document.querySelector("#save-def-policy")?.hasAttribute("disabled"),
       null,
       { timeout: 5000 },
     );
@@ -1918,11 +1541,15 @@ try {
         },
       });
     });
-    const estimateLists = await page.locator("#plan dl.estimate").count();
-    if (estimateLists !== 2) {
+    const estimateStats = await page.locator("#plan .stat").count();
+    if (estimateStats !== 3) {
       throw new Error(
-        `expected the recommended and faster estimates, found ${estimateLists}`,
+        `expected the time, GitHub and cost figures of the plan, found ${estimateStats}`,
       );
+    }
+    const planText = await page.locator("#plan").innerText();
+    if (!planText.includes("29m-48m") || !planText.includes("$0.11-$0.19")) {
+      throw new Error("the faster estimate is missing");
     }
     if (
       !(await page.locator("#plan").innerText()).includes("--max-pr-months=3")
@@ -1939,6 +1566,27 @@ try {
     }
     for (const problem of await controlIssues("#plan")) {
       issues.push({ path: "/repos/new", kind: "text", text: problem });
+    }
+    // The command lines of the plan are long, so on a phone they must wrap and not push the page sideways.
+    const viewBefore = page.viewportSize();
+    await page.setViewportSize({ width: 375, height: 900 });
+    const planOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    if (process.env.SMOKE_SHOTS) {
+      await page.setViewportSize({ width: 375, height: 1500 });
+      await page.locator("#plan").scrollIntoViewIfNeeded();
+      await page.waitForTimeout(800); // the menu drawer finishes sliding out
+      await page.screenshot({
+        path: join(process.env.SMOKE_SHOTS, "repos_new_plan-light-375.png"),
+      });
+      await page.setViewportSize({ width: 375, height: 900 });
+    }
+    if (viewBefore) await page.setViewportSize(viewBefore);
+    if (planOverflow > 0) {
+      throw new Error(
+        `the plan on Add repository scrolls sideways at 375 px by ${planOverflow} px`,
+      );
     }
     console.log("add repository policy choice works");
 
@@ -2044,7 +1692,10 @@ try {
     await page.goto(`${base}/repos/${REPO}/pulls`, { waitUntil: "load" });
     await Promise.all([
       page.waitForURL(/\/pulls\/7$/, { timeout: 5_000 }),
-      page.locator('tr[data-href$="/pulls/7"] td.muted').first().click(),
+      page
+        .locator('tr[data-href$="/pulls/7"] td[data-label="Last reviewed"]')
+        .first()
+        .click(),
     ]);
     console.log("activity actions and list shortcuts work");
 
@@ -2083,15 +1734,17 @@ try {
     // The setup wizard's last step: the preview follows the options.
     await page.goto(`${base}/setup?step=look`, { waitUntil: "load" });
     await page.check('input[name="blocking"][value="severity"]');
-    await page.check('input[name="refs"][value="on"]');
+    await page.selectOption("#look-refs", "on");
     const shown = await page
-      .locator("#rv-preview .rv-h:visible")
+      .locator("#rv-preview .f:visible .finding-head")
       .first()
       .textContent();
-    if (!shown?.includes("[P1 · blocking]")) {
+    if (!shown?.includes("Blocking") || shown.includes("Not blocking")) {
       throw new Error(`the preview did not follow the blocking rule: ${shown}`);
     }
-    if (!(await page.locator("#rv-preview .rv-refs:visible").count())) {
+    if (
+      !(await page.locator('#rv-preview [data-when-refs="on"]:visible').count())
+    ) {
       throw new Error("the preview did not show the references");
     }
     await Promise.all([
@@ -2103,24 +1756,24 @@ try {
     // --- Job page and live log panel: append-only, selection, tail, jump,
     // pause/resume, clear, level colors, themes and overflow. These checks are
     // red until `renderJob` renders the live panel and the client wires it.
-    insertRunningJob();
+    sample.insertRunningJob();
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${base}/activity/${RUN_JOB}`, { waitUntil: "load" });
     await sleep(500);
 
-    const panel = page.locator(".logpanel");
+    const panel = page.locator("[data-log]");
     if ((await panel.count()) !== 1) {
       throw new Error("the running job page has no log panel");
     }
     const log = panel.locator(".log");
-    const logLines = log.locator(".line");
+    const logLines = log.locator("p[data-seq]");
     const lineCount = (): Promise<number> => logLines.count();
     const waitForMessage = async (message: string): Promise<void> => {
       try {
         await page.waitForFunction(
           (wanted) =>
             Array.from(
-              document.querySelectorAll(".logpanel .log .line .msg"),
+              document.querySelectorAll("[data-log] .log p[data-seq] span"),
             ).some((node) => node.textContent === wanted),
           message,
           { timeout: 8000 },
@@ -2138,10 +1791,10 @@ try {
     }
     const firstLine = await logLines.first().evaluate((line) => ({
       className: line.className,
-      timestamp: line.querySelector(".t")?.textContent ?? "",
-      message: line.querySelector(".msg")?.textContent ?? "",
+      timestamp: line.querySelector("time")?.textContent ?? "",
+      message: line.querySelector("span")?.textContent ?? "",
     }));
-    if (!/^line lv-(info|dim|ok|warn|error)$/.test(firstLine.className)) {
+    if (!/^(dim|ok|warn|error)?$/.test(firstLine.className)) {
       throw new Error(`a log line has no level class: ${firstLine.className}`);
     }
     if (!/\d{2}:\d{2}:\d{2}/.test(firstLine.timestamp)) {
@@ -2153,11 +1806,7 @@ try {
       throw new Error("a log line has no message");
     }
     const levels = await logLines.evaluateAll((lines) =>
-      Array.from(
-        new Set(
-          lines.map((line) => line.className.match(/lv-(\w+)/)?.[1] ?? ""),
-        ),
-      ),
+      Array.from(new Set(lines.map((line) => line.className || "info"))),
     );
     for (const level of ["info", "dim", "ok", "warn", "error"]) {
       if (!levels.includes(level)) {
@@ -2168,9 +1817,11 @@ try {
     const levelColors = await page.evaluate(() => {
       const found: Record<string, string> = {};
       for (const level of ["info", "dim", "ok", "warn", "error"]) {
-        const line = document.querySelector(`.logpanel .log .line.lv-${level}`);
+        const line = document.querySelector(
+          `[data-log] .log p${level === "info" ? ":not([class])" : `.${level}`}`,
+        );
         if (!line) continue;
-        const message = line.querySelector(".msg") ?? line;
+        const message = line.querySelector("span") ?? line;
         found[level] = getComputedStyle(message).color;
       }
       return found;
@@ -2189,7 +1840,7 @@ try {
     await page.evaluate(() => {
       (window as unknown as Record<string, string>).__logMarker = "kept";
       document
-        .querySelectorAll(".logpanel .log .line")
+        .querySelectorAll("[data-log] .log p[data-seq]")
         .forEach((line) => line.setAttribute("data-smoke-old", "1"));
     });
     const appendedMessage = `appended without reload ${Date.now()}`;
@@ -2206,7 +1857,7 @@ try {
       throw new Error("the page reloaded when a log line arrived");
     }
     const oldNodes = await page
-      .locator(".logpanel .log .line[data-smoke-old]")
+      .locator("[data-log] .log p[data-seq][data-smoke-old]")
       .count();
     if (oldNodes !== initialCount) {
       throw new Error(
@@ -2215,7 +1866,9 @@ try {
     }
 
     const selectedText = await page.evaluate(() => {
-      const message = document.querySelector(".logpanel .log .line .msg");
+      const message = document.querySelector(
+        "[data-log] .log p[data-seq] span",
+      );
       if (!message || !message.firstChild) return "";
       const range = document.createRange();
       range.selectNodeContents(message.firstChild);
@@ -2239,12 +1892,12 @@ try {
 
     const atBottom = (): Promise<boolean> =>
       page.evaluate(() => {
-        const box = document.querySelector(".logpanel .log");
+        const box = document.querySelector("[data-log] .log");
         if (!box) return false;
         return box.scrollTop + box.clientHeight >= box.scrollHeight - 4;
       });
     await page.evaluate(() => {
-      const box = document.querySelector(".logpanel .log");
+      const box = document.querySelector("[data-log] .log");
       if (box) box.scrollTop = box.scrollHeight;
     });
     await sleep(100);
@@ -2256,21 +1909,21 @@ try {
     }
 
     await page.evaluate(() => {
-      const box = document.querySelector(".logpanel .log");
+      const box = document.querySelector("[data-log] .log");
       if (!box) return;
       box.scrollTop = 0;
       box.dispatchEvent(new Event("scroll", { bubbles: true }));
     });
     await sleep(150);
     const scrollBefore = await page.evaluate(
-      () => document.querySelector(".logpanel .log")?.scrollTop ?? 0,
+      () => document.querySelector("[data-log] .log")?.scrollTop ?? 0,
     );
     const scrolledUpMessage = `stays put ${Date.now()}`;
     appendRunningLog("info", scrolledUpMessage);
     await waitForMessage(scrolledUpMessage);
     await sleep(300);
     const scrollAfter = await page.evaluate(
-      () => document.querySelector(".logpanel .log")?.scrollTop ?? 0,
+      () => document.querySelector("[data-log] .log")?.scrollTop ?? 0,
     );
     if (Math.abs(scrollAfter - scrollBefore) > 4) {
       throw new Error(
@@ -2361,16 +2014,16 @@ try {
           const dark = Math.min(first, second);
           return (light + 0.05) / (dark + 0.05);
         };
-        const panel = document.querySelector(".logpanel .log");
+        const panel = document.querySelector("[data-log] .log");
         if (!panel) return {};
         const background = getComputedStyle(panel).backgroundColor;
         const out: Record<string, number> = {};
         for (const level of ["info", "dim", "ok", "warn", "error"]) {
           const line = document.querySelector(
-            `.logpanel .log .line.lv-${level}`,
+            `[data-log] .log p${level === "info" ? ":not([class])" : `.${level}`}`,
           );
           if (!line) continue;
-          const message = line.querySelector(".msg") ?? line;
+          const message = line.querySelector("span") ?? line;
           out[level] = ratio(getComputedStyle(message).color, background);
         }
         return out;
@@ -2434,7 +2087,7 @@ try {
     try {
       await page.waitForFunction(
         () => {
-          const items = Array.from(document.querySelectorAll(".timeline li"));
+          const items = Array.from(document.querySelectorAll(".stages li"));
           const extract = items.find((item) =>
             (item.textContent ?? "").includes("Extract facts"),
           );
@@ -2506,7 +2159,7 @@ try {
     try {
       await page.waitForFunction(
         () => {
-          const panel = document.querySelector(".logpanel");
+          const panel = document.querySelector("[data-log]");
           return Boolean(
             panel &&
             /connection (lost|error|problem)|could not (connect|refresh)|reconnecting/i.test(
@@ -2532,7 +2185,7 @@ try {
     await page.goto(jobUrl, { waitUntil: "load" });
     await sleep(300);
     const keyboardScroll = await page.evaluate(() => {
-      const log = document.querySelector(".logpanel .log");
+      const log = document.querySelector("[data-log] .log");
       if (!log) return { focusable: false, scrolled: false };
       const focusable = (log as HTMLElement).tabIndex >= 0;
       (log as HTMLElement).focus();
@@ -2547,13 +2200,13 @@ try {
       });
     }
     const scrollBeforeKey = await page.evaluate(
-      () => document.querySelector(".logpanel .log")?.scrollTop ?? 0,
+      () => document.querySelector("[data-log] .log")?.scrollTop ?? 0,
     );
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await sleep(100);
     const scrollAfterKey = await page.evaluate(
-      () => document.querySelector(".logpanel .log")?.scrollTop ?? 0,
+      () => document.querySelector("[data-log] .log")?.scrollTop ?? 0,
     );
     if (scrollAfterKey <= scrollBeforeKey) {
       issues.push({
@@ -2799,14 +2452,22 @@ try {
       for (const path of [...SHELL_PAGES, ...SETTINGS_PAGES, ...REPO_PAGES]) {
         await page.goto(`${base}${path}`, { waitUntil: "load" });
         await sleep(120);
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
-        );
+        const { overflow, culprits } = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+          culprits: [...document.querySelectorAll("body *")]
+            .filter(
+              (node) =>
+                node.getBoundingClientRect().right > innerWidth ||
+                node.scrollWidth > node.clientWidth + 1,
+            )
+            .slice(-4)
+            .map((node) => `${node.tagName.toLowerCase()}.${node.className}`),
+        }));
         if (overflow > 1) {
           issues.push({
             path,
             kind: "text",
-            text: `horizontal overflow at ${width}px: ${overflow}px`,
+            text: `horizontal overflow at ${width}px: ${overflow}px (${culprits.join(", ")})`,
           });
         }
       }
@@ -3227,16 +2888,12 @@ try {
 
   console.log("dashboard smoke ok");
 } catch (error) {
-  await stopServe();
-  if (serveOutput) {
-    // `stopServe` already awaited the child and cached the buffers.
-    const stdout = new TextDecoder().decode(serveOutput.stdout);
-    const stderr = new TextDecoder().decode(serveOutput.stderr);
-    console.error(`--- serve stdout ---\n${stdout}`);
-    console.error(`--- serve stderr ---\n${stderr}`);
+  const output = await sample.stop();
+  if (output) {
+    console.error(`--- serve stdout ---\n${output.stdout}`);
+    console.error(`--- serve stderr ---\n${output.stderr}`);
   }
   throw error;
 } finally {
-  await stopServe();
-  await remove(sandbox, { recursive: true }).catch(() => {});
+  await sample.close();
 }

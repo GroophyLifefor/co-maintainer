@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 40
     steps:
       # Full history: the docs build reads page dates from `git log`, and a one
-      # commit checkout makes every blog page read as changed today.
+      # commit checkout makes every page read as changed today.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -110,10 +110,44 @@ jobs:
       - name: Docs audit can fail
         run: npm run ds:selftest:docs
 
+  # Which design audits a pull request needs. `docs-design` and `panel-design`
+  # are skipped only when this job ran and said "false": on a push, a manual
+  # run, a pull request into main, or when this job fails, they run.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs: ${{ steps.paths.outputs.docs }}
+      panel: ${{ steps.paths.outputs.panel }}
+    steps:
+      # Depth 2: the merge commit of the pull request and both of its parents.
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        with:
+          fetch-depth: 2
+      - name: Changed paths
+        id: paths
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        run: |
+          set -euo pipefail
+          git rev-parse --verify --quiet HEAD^2 > /dev/null
+          # --no-renames lists a moved file under its old path too.
+          files="$(git diff --no-renames --name-only HEAD^1 HEAD)"
+          test -n "$files"
+          both='^scripts/ds/|^package(-lock)?\.json$|^\.github/workflows/ci\.yml$'
+          docs=false
+          panel=false
+          if grep -qE "$both|^docs/" <<< "$files"; then docs=true; fi
+          if grep -qE "$both|^src/server/pages/|^scripts/(ds_panel|sample_panel)\.ts$" <<< "$files"; then panel=true; fi
+          echo "docs=$docs" | tee -a "$GITHUB_OUTPUT"
+          echo "panel=$panel" | tee -a "$GITHUB_OUTPUT"
+
   # The documentation pages against the design system, as committed in docs/: the docs rules (scripts/ds/check-docs.mjs)
-  # and every audit of the site job, on the pages built from docs/md/. Each audit prints "27 pages checked". A red audit,
-  # or one that looked at no page, fails the job. Its own job: 27 pages in Chrome take longer than the site's.
+  # and every audit of the site job, on the pages built from docs/md/. Each audit prints "28 pages checked". A red audit,
+  # or one that looked at no page, fails the job. Its own job: 28 pages in Chrome take longer than the site's.
   docs-design:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.docs != 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -129,6 +163,27 @@ jobs:
         run: google-chrome --version
       - name: Docs audits
         run: npm run ds:docs
+
+  # Every design audit on every page of the panel, started with sample data (scripts/ds_panel.ts). Its own job: some
+  # forty pages and every control on them, clicked in Chrome, take minutes.
+  panel-design:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.panel != 'false') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Chrome
+        run: google-chrome --version
+      - name: Panel audits
+        run: npm run ds:panel
 
   # A real PostgreSQL next to the checks, on every pull request, so the day the
   # product talks to PostgreSQL its tests have a server that is already

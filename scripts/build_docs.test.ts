@@ -1,7 +1,6 @@
 /** The doc site layout.
  *
- * co-maintainer.com is one origin. The landing page stays at the root and the
- * pages move under `/docs/`, so the site has a single identity and the old flat
+ * The pages live under `/docs/`. The root of the docs site and the old flat
  * addresses keep working through a redirect stub. This builds the site into a
  * temp directory and checks what a broken build would break silently: every
  * page carries a description and a canonical link, every old address is a stub
@@ -25,6 +24,7 @@ import { permissionTable, type TableKind } from "../src/github/permissions.ts";
 import { visibleCommandNames } from "../src/cli/commands/registry.ts";
 import {
   applyPermissionBlocks,
+  BLOG_PAGES,
   buildDocs,
   copySiteAssets,
   markdownToHtml,
@@ -34,6 +34,7 @@ import {
   DOCS_ORIGIN,
   LEGACY_REDIRECTS,
   MOVED_TO_ROOT,
+  SITE_PAGES,
   LLMS_SUMMARY,
   SITE_ORIGIN,
   sitemapXml,
@@ -41,7 +42,6 @@ import {
   faqEntries,
   faqJsonLd,
   gitLastModified,
-  HAND_PAGES,
   llmsFacts,
   llmsTxt,
   robotsTxt,
@@ -66,18 +66,6 @@ async function copyStatic(from: string, to: string): Promise<void> {
 async function buildInto(): Promise<string> {
   const outDir = await makeTempDir({ prefix: "cm-docs-" });
   try {
-    // The hand written root pages are not built, so copy them like the
-    // assets.
-    for (const page of [
-      "index.html",
-      "privacy.html",
-      "trust.html",
-      "why-should-i-choose-it.html",
-      "vs/coderabbit.html",
-    ]) {
-      await mkdir(dirname(join(outDir, page)), { recursive: true });
-      await writeFile(join(outDir, page), await readFile(join(docsRoot, page)));
-    }
     await copyStatic(join(docsRoot, "assets"), join(outDir, "assets"));
     await buildDocs({
       outDir: new URL(`file://${outDir.replaceAll("\\", "/")}/`),
@@ -144,6 +132,33 @@ async function deadLinks(
   return missing;
 }
 
+test("every page links Enterprise Docs, and only the Enterprise page is the Enterprise edition", async () => {
+  const outDir = await buildInto();
+  try {
+    for (const page of await htmlFiles(join(outDir, "docs"))) {
+      const html = await readTextFile(page);
+      if (html.includes('http-equiv="refresh"')) continue;
+      const name = basename(page);
+      if (!html.includes('<a href="enterprise.html"')) {
+        throw new Error(`${name} has no Enterprise Docs link in the navbar`);
+      }
+      const enterprise = name === "enterprise.html";
+      if (html.includes('data-edition="enterprise"') !== enterprise) {
+        throw new Error(`${name} has the wrong edition`);
+      }
+      const current =
+        /<a href="(\S+?)" aria-current="page">(Docs|Enterprise Docs)</.exec(
+          html,
+        );
+      if (current?.[2] !== (enterprise ? "Enterprise Docs" : "Docs")) {
+        throw new Error(`${name} marks the wrong navbar link as open`);
+      }
+    }
+  } finally {
+    await remove(outDir, { recursive: true });
+  }
+});
+
 test("every page is written under docs/ with a description and canonical", async () => {
   const outDir = await buildInto();
   try {
@@ -153,8 +168,8 @@ test("every page is written under docs/ with a description and canonical", async
       const html = await readTextFile(page);
       if (!html.includes('http-equiv="refresh"')) pages.push({ page, html });
     }
-    if (pages.length !== 27) {
-      throw new Error(`expected 27 doc pages, found ${pages.length}`);
+    if (pages.length !== 28) {
+      throw new Error(`expected 28 doc pages, found ${pages.length}`);
     }
     for (const { page, html } of pages) {
       if (!html.includes('name="description"')) {
@@ -202,8 +217,11 @@ test("CNAME and sitemap are written", async () => {
       throw new Error(`CNAME was "${cname.trim()}", wanted ${CNAME}`);
     }
     const sitemap = await readTextFile(join(outDir, "sitemap.xml"));
-    if (!sitemap.includes(`${SITE_ORIGIN}/`)) {
-      throw new Error("sitemap does not list the landing page");
+    // An address that only redirects is not listed.
+    for (const gone of ["/", ...SITE_PAGES.map((slug) => `/${slug}.html`)]) {
+      if (sitemap.includes(`<loc>${SITE_ORIGIN}${gone}</loc>`)) {
+        throw new Error(`sitemap lists the redirect ${gone}`);
+      }
     }
     if (!sitemap.includes(`${DOCS_ORIGIN}/docs/getting-started.html`)) {
       throw new Error("sitemap does not list a doc page on the docs domain");
@@ -228,7 +246,7 @@ test("every old flat address redirects to its new page", async () => {
       if (!html.includes(`url=docs/${to}.html`)) {
         throw new Error(`${from}.html does not refresh to docs/${to}.html`);
       }
-      if (!html.includes(`${SITE_ORIGIN}/docs/${to}.html`)) {
+      if (!html.includes(`href="${DOCS_ORIGIN}/docs/${to}.html"`)) {
         throw new Error(`${from}.html has no canonical to docs/${to}.html`);
       }
       if (!html.includes(`href="docs/${to}.html"`)) {
@@ -240,14 +258,38 @@ test("every old flat address redirects to its new page", async () => {
     if (!remake.includes("url=docs/sync.html")) {
       throw new Error("remake.html does not point at the sync page");
     }
-    // A page that moved to the site root keeps its old docs address.
-    for (const slug of MOVED_TO_ROOT) {
-      const stub = await readTextFile(join(outDir, "docs", `${slug}.html`));
-      if (!stub.includes(`url=../${slug}.html`)) {
-        throw new Error(`docs/${slug}.html does not point at ${slug}.html`);
-      }
-      if (!stub.includes(`${SITE_ORIGIN}/${slug}.html`)) {
-        throw new Error(`docs/${slug}.html has no canonical to ${slug}.html`);
+    // The root of the docs site and the pages co-maintainer.com serves now.
+    const expected: Array<[string, string, string]> = [
+      [
+        "index.html",
+        "docs/getting-started.html",
+        `${DOCS_ORIGIN}/docs/getting-started.html`,
+      ],
+      ...[
+        ...SITE_PAGES.map((slug) => [`${slug}.html`, slug]),
+        ...MOVED_TO_ROOT.map((slug) => [`docs/${slug}.html`, slug]),
+      ].map(([file, slug]): [string, string, string] => {
+        const url = `${SITE_ORIGIN}/${slug}.html`;
+        return [file, url, url];
+      }),
+      ...BLOG_PAGES.map((slug): [string, string, string] => {
+        const path = slug === "index" ? "blog/" : `blog/${slug}.html`;
+        const url = `${SITE_ORIGIN}/${path}`;
+        return [`blog/${slug}.html`, url, url];
+      }),
+    ];
+    for (const [file, target, canonical] of expected) {
+      const stub = await readTextFile(join(outDir, file));
+      // punctuation: code, the stub's script and refresh tag need a semicolon
+      for (const want of [
+        `<script>location.replace("${target}" + location.search + location.hash)</script>`,
+        `content="0; url=${target}"`,
+        `<link rel="canonical" href="${canonical}">`,
+        `<a href="${target}">`,
+      ]) {
+        if (!stub.includes(want)) {
+          throw new Error(`${file} lacks ${want}`);
+        }
       }
     }
   } finally {
@@ -280,8 +322,7 @@ test("no page repeats a heading id", async () => {
 test("no internal link in the built site is dead", async () => {
   const outDir = await buildInto();
   try {
-    // The temp build holds the landing page, the assets, every doc page, and
-    // every stub, so all internal links resolve inside it.
+    // The temp build holds the assets, every doc page, and every stub, so all internal links resolve inside it.
     const files = await htmlFiles(outDir);
     const missing = await deadLinks(outDir, files);
     if (missing.length > 0) {
@@ -417,18 +458,6 @@ test("the landing page's marked block gets canonical, Open Graph, Twitter and JS
   }
 });
 
-test("the landing page in the repository has its block filled for the released version", async () => {
-  const html = readFileSync(join(projectRoot, "docs", "index.html"), "utf8");
-  const { version } = siteFacts(
-    readFileSync(join(projectRoot, "CHANGELOG.md"), "utf8"),
-  );
-  if (!html.includes(`"softwareVersion":"${version}"`)) {
-    throw new Error(
-      `docs/index.html does not state ${version}. Run npm run docs:build.`,
-    );
-  }
-});
-
 test("the init, sync and probe pages have a few words after their name in the title", async () => {
   const outDir = await buildInto();
   try {
@@ -474,92 +503,6 @@ test("the landing FAQ's JSON-LD holds each question with its answer, without the
   }
   if (faqJsonLd("<main></main>") !== "") {
     throw new Error("a page without questions got FAQ JSON-LD");
-  }
-});
-
-test("the landing page in the repository has its FAQ questions in its JSON-LD", () => {
-  const html = readFileSync(join(projectRoot, "docs", "index.html"), "utf8");
-  const questions = html.match(/<summary>/g)?.length ?? 0;
-  const ld = /"@type":"FAQPage"[\s\S]*?<\/script>/.exec(html)?.[0] ?? "";
-  const named = ld.match(/"@type":"Question"/g)?.length ?? 0;
-  if (questions === 0 || named !== questions) {
-    throw new Error(
-      `${named} JSON-LD questions for ${questions} on the page. Run npm run docs:build.`,
-    );
-  }
-});
-
-/** The links of the `<nav>` inside a page's `<header>` or `<footer>`, as
- * `text -> address`, with each address resolved against the page's own, so
- * `privacy.html` on the landing page and `../privacy.html` on a vs page are
- * the same link. */
-function navLinks(
-  html: string,
-  tag: "header" | "footer",
-  page: string,
-): string[] {
-  const block =
-    new RegExp(`<${tag}[\\s>][\\s\\S]*?</${tag}>`).exec(html)?.[0] ?? "";
-  const nav = /<nav>([\s\S]*?)<\/nav>/.exec(block)?.[1] ?? "";
-  return [...nav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map(
-    ([, href, text]) =>
-      `${text!.replace(/<[^>]+>/g, "").trim()} -> ${new URL(href!, `${SITE_ORIGIN}/${page}`).href}`,
-  );
-}
-
-test("every hand written page has the landing page's header and footer links, and links home", () => {
-  const read = (page: string) =>
-    readFileSync(join(projectRoot, "docs", page), "utf8");
-  const landing = read("index.html");
-  const want = {
-    header: navLinks(landing, "header", "index.html"),
-    footer: navLinks(landing, "footer", "index.html"),
-  };
-  if (want.header.length === 0 || want.footer.length === 0) {
-    throw new Error("the landing page has no header or footer links");
-  }
-  for (const page of [
-    ...MOVED_TO_ROOT.map((slug) => `${slug}.html`),
-    ...HAND_PAGES.map((path) => `${path}.html`),
-  ]) {
-    const html = read(page);
-    for (const tag of ["header", "footer"] as const) {
-      const got = navLinks(html, tag, page);
-      if (JSON.stringify(got) !== JSON.stringify(want[tag])) {
-        throw new Error(
-          `${page} ${tag} links differ from the landing page.\n` +
-            `landing: ${want[tag].join(" | ")}\n${page}: ${got.join(" | ")}\n` +
-            "See Site pages in CONTRIBUTING.md.",
-        );
-      }
-    }
-    const header = /<header[\s>][\s\S]*?<\/header>/.exec(html)?.[0] ?? "";
-    const home = [...header.matchAll(/href="([^"]+)"/g)].some(
-      ([, href]) =>
-        !href!.startsWith("#") &&
-        new URL(href!, `${SITE_ORIGIN}/${page}`).href.replace(
-          /index\.html$/,
-          "",
-        ) === `${SITE_ORIGIN}/`,
-    );
-    if (!home) throw new Error(`${page}: the header logo does not link home`);
-  }
-});
-
-test("no hand written page ships a draft or demo note", () => {
-  for (const page of [
-    "index.html",
-    ...MOVED_TO_ROOT.map((slug) => `${slug}.html`),
-    ...HAND_PAGES.map((path) => `${path}.html`),
-  ]) {
-    const html = readFileSync(join(projectRoot, "docs", page), "utf8");
-    const found =
-      /demo for review|not published|draft for review|demo-note/i.exec(html);
-    if (found) {
-      throw new Error(
-        `${page} still has "${found[0]}". See Site pages in CONTRIBUTING.md.`,
-      );
-    }
   }
 });
 
@@ -696,30 +639,6 @@ test("the permission tables in the docs come from the code", async () => {
   }
 });
 
-test("the landing page carries the live stats hooks", async () => {
-  const html = await readTextFile(join(docsRoot, "index.html"));
-  for (const needle of [
-    'id="home-stats"',
-    'data-stat="stars"',
-    'data-stat="downloads"',
-    "https://api.github.com/repos/GroophyLifefor/co-maintainer",
-    "https://api.npmjs.org/downloads/point/last-month/co-maintainer",
-  ]) {
-    if (!html.includes(needle)) {
-      throw new Error(`the landing page lost ${needle}`);
-    }
-  }
-  const allowed = [
-    "https://umami.ordu.dev/script.js",
-    "https://umami.ordu.dev/recorder.js",
-  ];
-  for (const [, src] of html.matchAll(/<script[^>]+src=["']?([^"'\s>]+)/g)) {
-    if (!allowed.includes(src)) {
-      throw new Error(`the landing page must not load ${src}`);
-    }
-  }
-});
-
 test("llms.txt lists every page and llms-full.txt inlines them", async () => {
   const outDir = await buildInto();
   try {
@@ -758,6 +677,7 @@ test("llms.txt lists every page and llms-full.txt inlines them", async () => {
       "cost",
       "load-test",
       "troubleshooting",
+      "enterprise",
     ];
     for (const slug of slugs) {
       if (!llms.includes(`(${SITE_ORIGIN}/docs/${slug}.md)`)) {
@@ -815,44 +735,6 @@ test("each page has a .md copy beside its .html", async () => {
     }
   } finally {
     await remove(outDir, { recursive: true });
-  }
-});
-
-test("a stale generated blog page is removed when its post is gone", async () => {
-  const outDir = await buildInto();
-  try {
-    const blog = join(outDir, "blog");
-    await writeFile(join(blog, "deleted-post.html"), new Uint8Array([120]));
-    await buildDocs({
-      outDir: new URL(`file://${outDir.replaceAll("\\", "/")}/`),
-      fetchAssets: false,
-      quiet: true,
-    });
-    if (existsSync(join(blog, "deleted-post.html")))
-      throw new Error("a deleted post's page was left on disk");
-    if (!existsSync(join(blog, "index.html")))
-      throw new Error("the list page was removed with the stale page");
-  } finally {
-    await remove(outDir, { recursive: true }).catch(() => {});
-  }
-});
-
-test("removing stale blog pages never touches anything outside docs/blog", async () => {
-  const outDir = await buildInto();
-  try {
-    const blog = join(outDir, "blog");
-    await writeFile(join(blog, "%2e%2e.html"), new Uint8Array([120]));
-    await buildDocs({
-      outDir: new URL(`file://${outDir.replaceAll("\\", "/")}/`),
-      fetchAssets: false,
-      quiet: true,
-    });
-    if (existsSync(join(blog, "%2e%2e.html")))
-      throw new Error("the odd stale page was left on disk");
-    if (!existsSync(join(outDir, "index.html")))
-      throw new Error("a stale page name removed a file outside the blog");
-  } finally {
-    await remove(outDir, { recursive: true }).catch(() => {});
   }
 });
 

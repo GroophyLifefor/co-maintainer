@@ -174,7 +174,7 @@ function between(html: string, start: string, ends: string[]): string {
 function segmentAfter(html: string, marker: string): string | undefined {
   const from = html.indexOf(marker);
   if (from === -1) return undefined;
-  const match = /<div class="seg"[^>]*>([\s\S]*?)<\/div>/.exec(
+  const match = /<div class="seg[^"]*"[^>]*>([\s\S]*?)<\/div>/.exec(
     html.slice(from + marker.length),
   );
   return match?.[1];
@@ -183,9 +183,7 @@ function segmentAfter(html: string, marker: string): string | undefined {
 function selectedNumber(segment: string | undefined): number | undefined {
   if (!segment) return undefined;
   const match =
-    /<button[^>]*class="[^"]*\bon\b[^"]*"[^>]*>([\s\S]*?)<\/button>/.exec(
-      segment,
-    );
+    /<button[^>]*aria-pressed="true"[^>]*>([\s\S]*?)<\/button>/.exec(segment);
   if (!match) return undefined;
   const number = /(\d+)/.exec(stripTags(match[1]!));
   return number ? Number(number[1]) : undefined;
@@ -219,7 +217,7 @@ function hasSelectedChoice(html: string, label: string): boolean {
     return true;
   }
   return new RegExp(
-    `<button[^>]*class="[^"]*\\bon\\b[^"]*"[^>]*>[\\s\\S]{0,400}?${escaped}[\\s\\S]{0,400}?</button>`,
+    `<button[^>]*aria-pressed="true"[^>]*>[\\s\\S]{0,400}?${escaped}[\\s\\S]{0,400}?</button>`,
     "i",
   ).test(html);
 }

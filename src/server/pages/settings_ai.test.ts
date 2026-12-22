@@ -77,31 +77,27 @@ test("a saved key is shown masked with a Replace button, never in full", async (
   if (html.includes(KEY) || html.includes("abcdef0123456789")) {
     throw new Error("the saved key leaked into the page");
   }
-  if (
-    !html.includes(
-      '<span class="inp key-mask tnum">sk-or-v1-••••••••428</span>',
-    )
-  ) {
+  if (!html.includes('<span class="val mono">sk-or-v1-••••••••428</span>')) {
     throw new Error("no masked key");
   }
   if (
-    !/<button type="button" class="btn gh sm" id="replace-key">Replace<\/button>/.test(
+    !/<button type="button" class="btn sm" id="replace-key">Replace<\/button>/.test(
       html,
     )
   ) {
     throw new Error("no Replace button");
   }
-  if (!/<input id="token" type="password"[^>]*hidden/.test(html)) {
+  if (!/<input class="inp" id="token" type="password"[^>]*hidden/.test(html)) {
     throw new Error("the key input is not hidden behind Replace");
   }
 });
 
 test("with no saved key the key input is shown and there is nothing to replace", async () => {
   const html = await aiPage({ ai: "openrouter" });
-  if (html.includes('id="replace-key"') || html.includes("key-mask")) {
+  if (html.includes('id="replace-key"') || html.includes('class="secret"')) {
     throw new Error("an empty key offered Replace");
   }
-  if (/<input id="token" type="password"[^>]*hidden/.test(html)) {
+  if (/<input class="inp" id="token" type="password"[^>]*hidden/.test(html)) {
     throw new Error("the key input is hidden with no key saved");
   }
 });
@@ -120,7 +116,7 @@ test("each field names its CLI equivalent", async () => {
     "--high-model=…",
     "--low-model=…",
   ]) {
-    if (!html.includes(`<div class="cli"><code>${flag}</code>`)) {
+    if (!html.includes(`<code class="copy-val">${flag}</code>`)) {
       throw new Error(`no CLI hint ${flag}`);
     }
   }

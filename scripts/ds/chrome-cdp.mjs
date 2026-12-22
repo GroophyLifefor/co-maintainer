@@ -16,12 +16,7 @@ import { spawn } from "node:child_process";
 
 /** What the site still serves in its old design: pages, folders and files, as paths under the root, that the audits
  *  leave alone until the redesign replaces them. Take a path off this list when its page is redesigned. */
-export const LEGACY = new Set([
-  "why-should-i-choose-it.html",
-  "vs",
-  "blog",
-  "assets/blog.css",
-]);
+export const LEGACY = new Set(["why-should-i-choose-it.html", "vs", "blog"]);
 const legacy = (root, file) => {
   const rel = path.relative(root, file).split(path.sep).join("/");
   return [...LEGACY].some((l) => rel === l || rel.startsWith(`${l}/`));

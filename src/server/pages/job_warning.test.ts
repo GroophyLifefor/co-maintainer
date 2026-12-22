@@ -67,7 +67,7 @@ test("a finished job with a check run failure shows the banner and its Activity 
       "GitHub Check Run update failed: Error: GitHub 404 Not Found",
     );
     const page = (await get("/activity/job-ok")).html;
-    assert.ok(page.includes(`class="notice warn job-warning" role="alert"`));
+    assert.ok(page.includes(`class="notice warn job-warning" role="status"`));
     assert.ok(page.includes("Checks permission"));
     assert.ok(page.includes(`href="/settings/github"`));
     const activity = (await get("/activity")).html;
@@ -85,9 +85,7 @@ test("the job page links the pull request page and the review posted on GitHub",
     appendLog("job-ok", "info", "posted review 9001");
     const page = (await get("/activity/job-ok")).html;
     assert.ok(
-      page.includes(
-        `href="/repos/${REPO}/pulls/136#round-3">Pull request page</a>`,
-      ),
+      page.includes(`href="/repos/${REPO}/pulls/136#round-3">Pull request</a>`),
     );
     assert.ok(
       page.includes(

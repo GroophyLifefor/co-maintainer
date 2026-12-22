@@ -450,8 +450,8 @@ export default defineFlow({
           );
           return response ? await response.text() : "";
         });
-        const highTag = /<input id="high"[^>]*>/.exec(page)?.[0] ?? "";
-        const lowTag = /<input id="low"[^>]*>/.exec(page)?.[0] ?? "";
+        const highTag = /<input[^>]*id="high"[^>]*>/.exec(page)?.[0] ?? "";
+        const lowTag = /<input[^>]*id="low"[^>]*>/.exec(page)?.[0] ?? "";
         sim.state.locks = {
           highLocked:
             highTag.includes("disabled") &&

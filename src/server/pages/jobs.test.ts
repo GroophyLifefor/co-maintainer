@@ -95,7 +95,7 @@ async function jobPage(
 }
 
 function assertLogPanel(html: string, live: boolean, status?: string): void {
-  if (!html.includes('class="logpanel"')) {
+  if (!html.includes('data-log="')) {
     throw new Error("the job page has no log panel root");
   }
   if (!html.includes(`data-live="${live ? "1" : "0"}"`)) {
@@ -104,14 +104,16 @@ function assertLogPanel(html: string, live: boolean, status?: string): void {
   if (status && !html.includes(`data-status="${status}"`)) {
     throw new Error(`the log panel is missing data-status="${status}"`);
   }
-  if (!/<span class="t">\d{2}:\d{2}:\d{2}<\/span>/.test(html)) {
+  if (!/<time>\d{2}:\d{2}:\d{2}<\/time>/.test(html)) {
     throw new Error("the log panel has no clock timestamp on its lines");
   }
 }
 
 function assertLevels(html: string, levels: string[]): void {
   for (const level of levels) {
-    if (!html.includes(`line lv-${level}`)) {
+    const mark =
+      level === "info" ? "<p data-seq" : `<p class="${level}" data-seq`;
+    if (!html.includes(mark)) {
       throw new Error(`the log panel has no ${level} line class`);
     }
   }
@@ -500,7 +502,7 @@ test("running job page with no log lines says the log is empty", async () => {
     const html = await jobPage(app, cookie, "job-empty-log");
     const visible = visibleText(html);
 
-    if (!html.includes('class="logpanel"')) {
+    if (!html.includes('data-log="')) {
       throw new Error("the job page has no log panel root");
     }
     if (!html.includes('data-live="1"')) {
@@ -555,7 +557,8 @@ test("log panel reports its line count as a status", async () => {
       ["info", "first line"],
       ["warn", "second line"],
     ]);
-    const countTag = html.match(/<span class="cnt"[^>]*>/)?.[0] ?? "";
+    const countTag =
+      html.match(/<span class="hint" data-log-count[^>]*>/)?.[0] ?? "";
     if (!/role="status"/.test(countTag)) {
       throw new Error("the line count is not a status for screen readers");
     }

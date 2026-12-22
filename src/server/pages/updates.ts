@@ -2,7 +2,8 @@
  * Server settings page. Both read `updateNotice`, which never waits on the
  * network. */
 import { escapeHtml, text, when } from "./layout.ts";
-import { alert, codeBlock } from "./ui.ts";
+import { dsCode, dsNotice } from "./ds.ts";
+import { settingsCard } from "./settings_ui.ts";
 import type { UpdateNotice } from "../../services/update_check.ts";
 
 const RELEASES = "https://github.com/GroophyLifefor/co-maintainer/releases";
@@ -26,10 +27,11 @@ export function updatesCard(notice: UpdateNotice): string {
     // a newer release. It says how a self-hosted server updates instead.
     body = `<p>This server does not check for a newer version, so it never calls out. A host that sets <code>CM_UPDATE_URL</code> gets the check and an Update button.</p>
       <p>To update a self-hosted Docker server, pull the new image and start the container again on the same volume, with the options you started it with:</p>
-      ${codeBlock({ code: DOCKER_UPDATE })}
-      <p class="muted">Installed with npm: <code>npm install -g co-maintainer@latest</code>, then restart <code>serve</code>. See every release on <a href="${RELEASES}" target="_blank" rel="noopener">GitHub</a>.</p>`;
+      ${dsCode(DOCKER_UPDATE)}
+      <p>Installed with npm, install the new version, then restart <code>serve</code>. See every release on <a href="${RELEASES}" target="_blank" rel="noopener">GitHub</a>.</p>
+      ${dsCode("npm install -g co-maintainer@latest")}`;
   } else if (notice.update?.status === "requested") {
-    body = `${alert("sky", {
+    body = `${dsNotice("info", {
       title: `Updating to ${notice.update.target}`,
       body: `Asked ${when(notice.update.startedAt)}. The host restarts this instance on the new image. This page reloads when ${text(
         notice.update.target,
@@ -39,7 +41,7 @@ export function updatesCard(notice: UpdateNotice): string {
   } else {
     const failed =
       notice.update?.status === "failed"
-        ? alert("red", {
+        ? dsNotice("danger", {
             title: `The update to ${notice.update.target} did not start`,
             body: text(
               notice.update.message ?? "The update endpoint refused it.",
@@ -55,17 +57,14 @@ export function updatesCard(notice: UpdateNotice): string {
             ? ` <a href="${escapeHtml(notice.notesUrl)}" target="_blank" rel="noopener">Release notes</a>`
             : ""
         }</p>
-        <p class="muted">${checked} The host restarts this instance on the new image.</p>
-        <button class="primary" type="button" id="start-update" data-version="${escapeHtml(
+        <p class="hint body">${checked} The host restarts this instance on the new image.</p>
+        <button class="btn pri" type="button" id="start-update" data-version="${escapeHtml(
           notice.latest,
         )}">Update to ${text(notice.latest)}</button>`
       : `${failed}<p>This instance runs ${text(notice.running)}, the latest release we know of.</p>
-        <p class="muted">${checked} The check runs at most once a day.</p>`;
+        <p class="hint body">${checked} The check runs at most once a day.</p>`;
   }
-  return `<div class="card" id="updates" data-async>
-      <div class="hd"><h2>Updates</h2></div>
-      <div class="bd">${body}</div>
-    </div>`;
+  return settingsCard({ id: "updates", title: "Updates", body });
 }
 
 /** Starts the update, then waits on `/api/health` until the new version
