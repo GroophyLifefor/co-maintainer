@@ -194,7 +194,7 @@ test("every built post page has the head, JSON-LD and links the blog promises", 
   }
 });
 
-test("blog pages share the landing page's header and footer links", () => {
+test("blog pages share the comparison page's header and footer links", () => {
   const nav = (html: string, tag: string, page: string) => {
     const block =
       new RegExp(`<${tag}[\\s>][\\s\\S]*?</${tag}>`).exec(html)?.[0] ?? "";
@@ -206,7 +206,8 @@ test("blog pages share the landing page's header and footer links", () => {
         `${text!.replace(/<[^>]+>/g, "").trim()} -> ${new URL(href!, `${SITE_ORIGIN}/${page}`).href}`,
     );
   };
-  const landing = readFileSync(join(docs, "index.html"), "utf8");
+  const reference = "vs/coderabbit.html";
+  const want = readFileSync(join(docs, reference), "utf8");
   const pages = [
     "blog/index.html",
     ...posts.map((p) => `blog/${p.replace(/\.md$/, ".html")}`),
@@ -214,12 +215,15 @@ test("blog pages share the landing page's header and footer links", () => {
   for (const page of pages) {
     const html = readFileSync(join(docs, page), "utf8");
     for (const tag of ["header", "footer"]) {
-      const want = nav(landing, tag, "index.html");
+      const expected = nav(want, tag, reference);
       const got = nav(html, tag, page);
-      if (JSON.stringify(got) !== JSON.stringify(want)) {
+      if (expected.length === 0) {
+        throw new Error(`${reference} has no ${tag} links`);
+      }
+      if (JSON.stringify(got) !== JSON.stringify(expected)) {
         throw new Error(
-          `${page} ${tag} links differ from the landing page.\n` +
-            `landing: ${want.join(" | ")}\n${page}: ${got.join(" | ")}`,
+          `${page} ${tag} links differ from ${reference}.\n` +
+            `${reference}: ${expected.join(" | ")}\n${page}: ${got.join(" | ")}`,
         );
       }
     }
