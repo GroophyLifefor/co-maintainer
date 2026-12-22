@@ -90,6 +90,12 @@ function summaryHtml(mode: ReviewBlocking): string {
   }</p>`;
 }
 
+const DIAGRAM_SOURCE: Record<string, string> = {
+  mermaid: "```mermaid\nflowchart LR\n  request --> readEntry --> cache\n```",
+  plantuml:
+    "```plantuml\n@startuml\nrequest -> readEntry\nreadEntry -> cache\n@enduml\n```",
+};
+
 const DIAGRAM_NOTE: Record<string, string> = {
   mermaid: "Mermaid: GitHub draws it from the text in the comment.",
   plantuml: "PlantUML: the comment holds a PlantUML block.",
@@ -140,7 +146,11 @@ function lookBody(blocking: ReviewBlocking | undefined): string {
         ${Object.entries(DIAGRAM_NOTE)
           .map(
             ([value, note]) =>
-              `<p class="hint" data-when-diagram="${value}">${text(note)}</p>`,
+              `<div data-when-diagram="${value}"><p class="hint">${text(note)}</p>${
+                DIAGRAM_SOURCE[value]
+                  ? `<pre class="rv-code">${text(DIAGRAM_SOURCE[value])}</pre>`
+                  : ""
+              }</div>`,
           )
           .join("")}
         <div class="filters"><div class="push start"><span class="hint">Only in this preview. Set it per repository in the repository settings, under Review tools and limits:</span>${select(
