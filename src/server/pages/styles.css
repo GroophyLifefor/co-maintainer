@@ -3756,7 +3756,9 @@ svg.ic {
 .ds .tbl .t > a:first-child:hover {
   color: var(--accent-strong);
 }
-.ds .tbl .t .sub {
+.ds .tbl .t .sub,
+.ds .tbl .num .sub {
+  display: block;
   color: var(--text-2);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
@@ -4434,11 +4436,14 @@ svg.ic {
 }
 .ds .bars {
   display: grid;
-  grid-template-columns: repeat(30, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 30), minmax(0, 1fr));
   align-items: end;
   gap: var(--sp-1);
   height: 160px;
   padding: 0 var(--sp-4);
+}
+.ds .bars.dense {
+  gap: 1px;
 }
 .ds .bars i {
   display: block;
@@ -4642,6 +4647,9 @@ svg.ic {
   .ds .bars {
     gap: var(--sp-1);
     padding: 0 var(--sp-3);
+  }
+  .ds .bars.dense {
+    gap: 1px;
   }
   .ds .bulk {
     padding: var(--sp-3);

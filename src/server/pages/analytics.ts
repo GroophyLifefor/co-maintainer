@@ -2,11 +2,8 @@ import { listActivity } from "../../store/activity.ts";
 import { openFailureWindow } from "../../services/open_failures.ts";
 import { getRepo } from "../../store/repos.ts";
 import {
-  bars,
   count,
-  delta,
   duration,
-  empty,
   escapeHtml,
   html,
   layout,
@@ -16,7 +13,21 @@ import {
 } from "./layout.ts";
 import { costTotalParts, formatCostCell, formatCostTotal } from "./cost.ts";
 import type { statsForRange } from "../../services/dashboard.ts";
-import { icon, pageHeader, segmented, statCard } from "./ui.ts";
+import { icon } from "./ui.ts";
+import {
+  dsCard,
+  dsEmpty,
+  dsHead,
+  dsList,
+  dsPage,
+  dsSelect,
+  dsSeg,
+  dsSeverity,
+  dsStat,
+  dsStats,
+  dsTable,
+  dsTitleCell,
+} from "./ds.ts";
 import { findingsHref } from "./findings.ts";
 import { severityName } from "./finding_bits.ts";
 import { usageHref, type UsageQuery } from "./usage_query.ts";
@@ -37,27 +48,39 @@ function usageFilters(
     const current = query[name];
     const options =
       current && !values.includes(current) ? [current, ...values] : values;
-    return `<select class="inp" name="${name}" aria-label="${label}" style="width:auto" data-usage-filter>
-      <option value="">${all}</option>
-      ${options
-        .map(
-          (value) =>
-            `<option value="${escapeHtml(value)}"${
-              value === current ? " selected" : ""
-            }>${text(value)}</option>`,
-        )
-        .join("")}
-    </select>`;
+    return dsSelect({
+      name,
+      label,
+      value: current ?? "",
+      options: [
+        { value: "", label: all },
+        ...options.map((value) => ({ value, label: value })),
+      ],
+    });
   };
   return `<form class="filters" method="get" action="/usage" id="usage-filters">
     <input type="hidden" name="range" value="${query.range}">
-    ${select("repo", "Repository", "All repositories", choices.repos)}
-    ${select("author", "Author", "All authors", choices.authors)}
-    <noscript><button type="submit" class="btn out sm">Filter</button></noscript>
-    <a class="btn out sm" href="${escapeHtml(
+    <div class="push start">
+      ${select("repo", "Repository", "All repositories", choices.repos)}
+      ${select("author", "Author", "All authors", choices.authors)}
+      <noscript><button type="submit" class="btn sm">Filter</button></noscript>
+    </div>
+    <div class="push"><a class="btn" href="${escapeHtml(
       usageHref(query, {}, "/usage/export.csv"),
-    )}" download>${icon("download")}Export CSV</a>
+    )}" download>${icon("download")}Export CSV</a></div>
   </form>`;
+}
+
+/** How a figure moved against the window before it. `worse` says which way
+ * is bad: more cost is, more findings is only a fact. */
+function change(
+  value: number | undefined,
+  days: number,
+  worse: "up" | "none",
+): string {
+  if (value === undefined || value === 0) return "";
+  const cls = worse === "none" ? "" : value > 0 ? "up" : "down";
+  return `<span${cls ? ` class="${cls}"` : ""}>${value > 0 ? "+" : ""}${value}% vs previous ${days} days</span>`;
 }
 
 export function renderAnalytics(
@@ -165,143 +188,170 @@ export function renderAnalytics(
       formatCostCell(kind("local")),
     ],
   ];
-  const byKind = `<table>
-        <thead><tr><th>Kind</th><th class="num">Runs</th><th class="num">Cost</th></tr></thead>
-        <tbody>
-          ${kindRows
-            .map(
-              ([label, runs, cost]) =>
-                `<tr><td>${text(label)}</td><td class="num">${runs}</td><td class="num">${cost}</td></tr>`,
-            )
-            .join("")}
-        </tbody>
-      </table>`;
+  const byKind = dsTable({
+    id: "u-kind",
+    columns: [
+      { label: "Kind" },
+      { label: "Runs", right: true },
+      { label: "Cost", right: true },
+    ],
+    rows: kindRows.map(([label, runs, cost]) => ({
+      cells: [
+        text(label),
+        `<span class="num">${runs}</span>`,
+        `<span class="num">${cost}</span>`,
+      ],
+    })),
+  });
   const totalFindings = data.bySeverity.reduce(
     (sum, row) => sum + row.findings,
     0,
   );
+  const repoName = (repo: string) => {
+    const known = getRepo(repo);
+    if (known?.active === 1) return dsTitleCell(text(repo), `/repos/${repo}`);
+    return dsTitleCell(
+      text(repo),
+      undefined,
+      known ? "Removed" : "Not on the dashboard",
+    );
+  };
   const byRepo =
     data.byRepo.length === 0
-      ? empty("No usage yet", "Cost and findings show up after reviews run.")
-      : `<table>
-        <thead><tr><th>Repository</th><th class="num">Pull requests</th><th class="num">Findings</th>
-          <th class="num">Per pull request</th><th class="num">Tokens</th>
-          <th class="num">Average review</th><th class="num">Cost</th></tr></thead>
-        <tbody>
-          ${data.byRepo
-            .map(
-              (row) =>
-                `<tr><td>${
-                  getRepo(row.repo)?.active === 1
-                    ? `<a href="/repos/${text(row.repo)}">${text(row.repo)}</a>`
-                    : getRepo(row.repo)
-                      ? `${text(row.repo)} <span class="muted">(removed)</span>`
-                      : `${text(row.repo)} <span class="muted">(not on the dashboard)</span>`
-                }</td>
-            <td class="num">${row.pullRequests}</td>
-            <td class="num">${row.findings}</td>
-            <td class="num">${
-              row.pullRequests
-                ? (row.findings / row.pullRequests).toFixed(1)
-                : "0"
-            }</td>
-            <td class="num">${count(row.tokensIn + row.tokensOut)}</td>
-            <td class="num">${duration(row.avgDurationMs)}</td>
-            <td class="num">${formatCostCell(row)}</td></tr>`,
-            )
-            .join("")}
-        </tbody>
-      </table>`;
+      ? dsEmpty({
+          title: "No usage yet",
+          lead: "Cost and findings show up after reviews run.",
+          icon: "inbox",
+        })
+      : dsTable({
+          id: "u-repo",
+          columns: [
+            { label: "Repository" },
+            { label: "Pull requests", right: true },
+            { label: "Findings", right: true },
+            { label: "Per pull request", right: true },
+            { label: "Tokens", right: true },
+            { label: "Average review", right: true },
+            { label: "Cost", right: true },
+          ],
+          rows: data.byRepo.map((row) => ({
+            href:
+              getRepo(row.repo)?.active === 1
+                ? `/repos/${row.repo}`
+                : undefined,
+            cells: [
+              repoName(row.repo),
+              `<span class="num">${row.pullRequests}</span>`,
+              `<span class="num">${row.findings}</span>`,
+              `<span class="num">${
+                row.pullRequests
+                  ? (row.findings / row.pullRequests).toFixed(1)
+                  : "0"
+              }</span>`,
+              `<span class="num">${count(row.tokensIn + row.tokensOut)}</span>`,
+              `<span class="num">${duration(row.avgDurationMs)}</span>`,
+              `<span class="num">${formatCostCell(row)}</span>`,
+            ],
+          })),
+        });
+  const perReview = (row: (typeof data.byModel)[number]) =>
+    row.knownCount
+      ? `${money(row.cost / row.knownCount)} per review`
+      : row.unknownCount
+        ? "unknown per review"
+        : `${money(0)} per review`;
   const byModel =
     data.byModel.length === 0
-      ? empty("No models yet", "Each review records the model that wrote it.")
-      : // Four columns, each figure with its detail on a second line, so the
-        // table fits its half of the row at desktop width without scrolling.
-        `<table class="fit">
-        <thead><tr><th>Model</th><th class="num">Reviews</th><th class="num">Tokens</th>
-          <th class="num">Cost</th></tr></thead>
-        <tbody>
-          ${data.byModel
-            .map(
-              (row) =>
-                `<tr><td class="wrap">${text(row.model)}<span class="sub">${text(
-                  `${duration(row.avgDurationMs)} average`,
-                )}</span></td>
-            <td class="num">${row.reviews}</td>
-            <td class="num">${count(row.tokensIn)} in<span class="sub">${count(
-              row.tokensOut,
-            )} out</span></td>
-            <td class="num">${formatCostCell(row)}<span class="sub">${text(
-              row.knownCount
-                ? `${money(row.cost / row.knownCount)} per review`
-                : row.unknownCount
-                  ? "unknown per review"
-                  : `${money(0)} per review`,
-            )}</span></td></tr>`,
-            )
-            .join("")}
-        </tbody>
-      </table>`;
+      ? dsEmpty({
+          title: "No models yet",
+          lead: "Each review records the model that wrote it.",
+          icon: "inbox",
+        })
+      : dsTable({
+          id: "u-model",
+          columns: [
+            { label: "Model" },
+            { label: "Reviews", right: true },
+            { label: "Tokens", right: true },
+            { label: "Cost", right: true },
+          ],
+          rows: data.byModel.map((row) => ({
+            cells: [
+              dsTitleCell(
+                `<code>${text(row.model)}</code>`,
+                undefined,
+                text(
+                  `${duration(row.avgDurationMs)} average · ${perReview(row)}`,
+                ),
+              ),
+              `<span class="num">${row.reviews}</span>`,
+              `<span class="num">${count(row.tokensIn)} in<span class="sub">${count(row.tokensOut)} out</span></span>`,
+              `<span class="num">${formatCostCell(row)}<span class="sub">${text(perReview(row))}</span></span>`,
+            ],
+          })),
+        });
   const byRemoteToken =
     (data.byRemoteToken ?? []).length === 0
-      ? empty("No remote reviews yet", {
-          html: `Usage from <a href="/settings/remote">CLI tokens</a> appears here.`,
+      ? dsEmpty({
+          title: "No remote reviews yet",
+          leadHtml: `Usage from <a href="/settings/remote">CLI tokens</a> appears here.`,
+          icon: "inbox",
         })
-      : `<table>
-        <thead><tr><th>Token</th><th class="num">Reviews</th><th class="num">Findings</th>
-          <th class="num">Cost</th></tr></thead>
-        <tbody>
-          ${(data.byRemoteToken ?? [])
-            .map(
-              (row) =>
-                `<tr><td>${text(row.tokenName)}</td>
-            <td class="num">${row.reviews}</td>
-            <td class="num">${row.findings}</td>
-            <td class="num">${formatCostCell(row)}</td></tr>`,
-            )
-            .join("")}
-        </tbody>
-      </table>`;
+      : dsTable({
+          id: "u-tok",
+          columns: [
+            { label: "Token" },
+            { label: "Reviews", right: true },
+            { label: "Findings", right: true },
+            { label: "Cost", right: true },
+          ],
+          rows: (data.byRemoteToken ?? []).map((row) => ({
+            cells: [
+              text(row.tokenName),
+              `<span class="num">${row.reviews}</span>`,
+              `<span class="num">${row.findings}</span>`,
+              `<span class="num">${formatCostCell(row)}</span>`,
+            ],
+          })),
+        });
   const bySeverity =
     data.bySeverity.length === 0
-      ? empty(
-          "No findings yet",
-          "Severity shows how much of the noise matters.",
-        )
-      : `<table>
-        <thead><tr><th>Severity</th><th class="num">Findings</th><th class="num">Share</th>
-          <th class="num">Posted</th><th class="num">Raised again</th></tr></thead>
-        <tbody>
-          ${data.bySeverity
-            .map(
-              (row) =>
-                `<tr><td><a href="${escapeHtml(
-                  findingsHref(query.repo, {
-                    severity: row.severity,
-                    state: "all",
-                    days: data.days,
-                    author: query.author,
-                  }),
-                )}">${text(row.severity)} ${text(severityName(row.severity))}</a></td>
-            <td class="num"><a href="${escapeHtml(
-              findingsHref(query.repo, {
-                severity: row.severity,
-                state: "all",
-                days: data.days,
-                author: query.author,
-              }),
-            )}">${row.findings}</a></td>
-            <td class="num">${
-              totalFindings
-                ? Math.round((row.findings / totalFindings) * 100)
-                : 0
-            }%</td>
-            <td class="num">${row.posted}</td>
-            <td class="num">${row.repeats}</td></tr>`,
-            )
-            .join("")}
-        </tbody>
-      </table>`;
+      ? dsEmpty({
+          title: "No findings yet",
+          lead: "Severity shows how much of the noise matters.",
+          icon: "inbox",
+        })
+      : dsTable({
+          id: "u-sev",
+          columns: [
+            { label: "Severity" },
+            { label: "Findings", right: true },
+            { label: "Share", right: true },
+            { label: "Posted", right: true },
+            { label: "Raised again", right: true },
+          ],
+          rows: data.bySeverity.map((row) => {
+            const href = findingsHref(query.repo, {
+              severity: row.severity,
+              state: "all",
+              days: data.days,
+              author: query.author,
+            });
+            return {
+              cells: [
+                `<a href="${escapeHtml(href)}">${dsSeverity(row.severity, severityName(row.severity))}</a>`,
+                `<a class="num" href="${escapeHtml(href)}">${row.findings}</a>`,
+                `<span class="num">${
+                  totalFindings
+                    ? Math.round((row.findings / totalFindings) * 100)
+                    : 0
+                }%</span>`,
+                `<span class="num">${row.posted}</span>`,
+                `<span class="num">${row.repeats}</span>`,
+              ],
+            };
+          }),
+        });
   const busiest = data.byDay.reduce(
     (best, row) => (row.cost > best.cost ? row : best),
     {
@@ -316,149 +366,185 @@ export function renderAnalytics(
       byokUnknownCount: 0,
     },
   );
+  /** An ISO day as the page words it: Nov 23. */
+  const dayLabel = (day: string) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+  const maxCost = Math.max(...data.byDay.map((row) => row.cost), 0);
+  const perDay =
+    data.byDay.length === 0
+      ? ""
+      : `<div class="bars${data.byDay.length > 45 ? " dense" : ""}" role="img" style="--n:${data.byDay.length}" aria-label="${escapeHtml(
+          `Cost per day, ${dayLabel(data.byDay[0]!.day)} to ${dayLabel(data.byDay[data.byDay.length - 1]!.day)}`,
+        )}">${data.byDay
+          .map(
+            (row) =>
+              `<i style="height:${
+                maxCost > 0 ? Math.round((row.cost / maxCost) * 100) : 0
+              }%" title="${escapeHtml(
+                `${dayLabel(row.day)} ${formatCostTotal(row)} over ${plural(row.reviews, "review")}`,
+              )}"></i>`,
+          )
+          .join("")}</div><div class="bars-axis"><span>${text(
+          dayLabel(data.byDay[0]!.day),
+        )}</span><span>${text(
+          dayLabel(data.byDay[Math.floor((data.byDay.length - 1) / 2)]!.day),
+        )}</span><span>${text(dayLabel(data.byDay[data.byDay.length - 1]!.day))}</span></div>`;
+  const costDays = data.byDay.filter(
+    (row) => row.cost > 0 || row.unknownCount > 0,
+  );
+  const dayList = costDays.length
+    ? `<details class="plain"><summary>${icon("chevron-right")}Days with a cost (${costDays.length})</summary><ul class="day-list">${[
+        ...costDays,
+      ]
+        .reverse()
+        .map(
+          (row) =>
+            `<li><span>${text(dayLabel(row.day))}</span><span class="num">${formatCostTotal(row)}</span></li>`,
+        )
+        .join("")}</ul></details>`
+    : "";
+  const emptyLooks = dsEmpty({
+    title: "Nothing stands out",
+    lead: "Failed jobs will be listed here.",
+    icon: "circle-check",
+  });
   const looks =
     failed.length === 0
-      ? empty("Nothing stands out", "Failed jobs will be listed here.")
-      : failed
-          .map(
-            (job) =>
-              `<div class="notice bad worth-item" data-worth-id="${text(
-                job.id,
-              )}" style="margin-bottom:12px">
-        <div class="txt"><b>${text(job.repo)}</b>. ${text(job.type)} failed${
-          job.error ? `. ${text(job.error)}` : ""
-        }.</div>
-        <a class="btn" href="/activity/${text(job.id)}">See why</a>
-        <button class="dismiss-worth" type="button" data-dismiss-worth="${text(
-          job.key,
-        )}" aria-label="Dismiss">×</button>
-      </div>`,
-          )
-          .join("");
+      ? emptyLooks
+      : dsList(
+          failed.map((job) => ({
+            attrs: `data-worth-id="${text(job.id)}"`,
+            title: `<b>${text(job.repo)}</b>: ${text(job.type)} failed`,
+            sub: job.error ? text(job.error) : undefined,
+            end: `<a class="btn sm" href="/activity/${text(job.id)}">See why</a><button type="button" class="btn sm" data-dismiss-worth="${text(
+              job.key,
+            )}">Dismiss</button>`,
+          })),
+        );
+  const lead = [
+    `Last ${data.days} days`,
+    query.repo ? query.repo : "",
+    query.author ? `pull requests by ${query.author}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const failedHref = `/activity?${new URLSearchParams({
+    ...(query.repo ? { repo: query.repo } : {}),
+    status: "failed",
+    settled: "1",
+    kind: "review",
+    from: fromDay,
+  }).toString()}`;
+  const reviewsSub = [
+    plural(data.totals.pullRequests, "pull request"),
+    // Every failed attempt of the range, dismissed ones too. Activity has no
+    // author filter, so with one set the figure stays text.
+    data.totals.failed > 0
+      ? query.author
+        ? plural(data.totals.failed, "failed attempt")
+        : `<a href="${escapeHtml(failedHref)}">${plural(data.totals.failed, "failed attempt")}</a>`
+      : "",
+    data.totals.notPosted > 0 ? `${data.totals.notPosted} not posted` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const spentSub = [
+    spentParts.note ? text(spentParts.note) : "",
+    `${plural(count(data.totals.tokensIn + data.totals.tokensOut), "token")} · ${count(
+      data.totals.tokensIn,
+    )} in and ${count(data.totals.tokensOut)} out`,
+    change(data.change.cost, data.days, "up"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return html(
     layout({
       title: "Usage · co-maintainer",
       username,
       active: "/usage",
-      body: `<div class="wrap">
-  ${pageHeader({
-    title: "Usage",
-    lead: [
-      `Last ${data.days} days`,
-      query.repo ? query.repo : "",
-      query.author ? `pull requests by ${query.author}` : "",
-    ]
-      .filter(Boolean)
-      .join(" · "),
-    actions: segmented(
-      (["7d", "30d", "90d"] as const).map((value) => ({
-        label: value,
-        href: usageHref(query, { range: value }),
-        on: value === current,
-      })),
-    ),
-  })}
-  ${usageFilters(query, data.choices)}
-  <div class="stats">
-    ${statCard({
-      label: "Spent",
-      value: text(spentParts.value),
-      hint: `${spentParts.note ? `${text(spentParts.note)}<br>` : ""}${plural(count(data.totals.tokensIn + data.totals.tokensOut), "token")} · ${count(
-        data.totals.tokensIn,
-      )} in and ${count(data.totals.tokensOut)} out${delta(data.change.cost, data.days, true)}`,
-      icon: "coins",
-    })}
-    ${statCard({
-      label: "Reviews",
-      value: String(data.totals.completed),
-      hint: [
-        plural(data.totals.pullRequests, "pull request"),
-        // Every failed attempt of the range, dismissed ones too. Activity
-        // has no author filter, so with one set the figure stays text.
-        data.totals.failed > 0
-          ? query.author
-            ? plural(data.totals.failed, "failed attempt")
-            : `<a href="${escapeHtml(
-                `/activity?${new URLSearchParams({
-                  ...(query.repo ? { repo: query.repo } : {}),
-                  status: "failed",
-                  settled: "1",
-                  kind: "review",
-                  from: fromDay,
-                }).toString()}`,
-              )}">${plural(data.totals.failed, "failed attempt")}</a>`
-          : "",
-        data.totals.notPosted > 0 ? `${data.totals.notPosted} not posted` : "",
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      icon: "git-pull-request",
-    })}
-    ${statCard({
-      label: "Findings",
-      // Counted the way the Findings list counts, so the number opens a list
-      // with exactly that many findings.
-      value: `<a href="${escapeHtml(
-        findingsHref(query.repo, {
-          state: "all",
-          days: data.days,
-          author: query.author,
-        }),
-      )}">${totalFindings}</a>`,
-      hint: delta(data.change.findings, data.days) || undefined,
-      icon: "flag",
-    })}
-    ${statCard({
-      label: "Avg. review",
-      value: duration(data.totals.avgDurationMs),
-      icon: "timer",
-    })}
-  </div>
-  <div class="cols c11">
-    <div class="card">
-      <div class="hd"><h2>By kind</h2></div>
-      <div class="bd flush">${byKind}</div>
-    </div>
-    <div class="card">
-      <div class="hd"><h2>By model</h2></div>
-      <div class="bd flush">${byModel}</div>
-    </div>
-  </div>
-  <div class="card">
-    <div class="hd"><h2>Cost per day</h2></div>
-    <div class="bd">
-      ${bars(
-        data.byDay.map((row) => ({
-          label: `${row.day} ${formatCostTotal(row)} over ${plural(row.reviews, "review")}`,
-          value: row.cost,
-        })),
+      body: `${dsPage(
+        `${dsHead({
+          title: "Usage",
+          lead,
+          actions: dsSeg(
+            "Period",
+            (["7d", "30d", "90d"] as const).map((value) => ({
+              label: `${value.slice(0, -1)} days`,
+              href: usageHref(query, { range: value }),
+              on: value === current,
+            })),
+          ),
+        })}${usageFilters(query, data.choices)}${dsStats([
+          dsStat({
+            label: "Spent",
+            value: spentParts.value,
+            sub: spentSub,
+            icon: "coins",
+          }),
+          dsStat({
+            label: "Reviews",
+            value: String(data.totals.completed),
+            sub: reviewsSub,
+            icon: "git-pull-request",
+          }),
+          dsStat({
+            label: "Findings",
+            // Counted the way the Findings list counts, so the number opens a
+            // list with exactly that many findings.
+            value: String(totalFindings),
+            sub: change(data.change.findings, data.days, "none") || undefined,
+            icon: "flag",
+            href: findingsHref(query.repo, {
+              state: "all",
+              days: data.days,
+              author: query.author,
+            }),
+          }),
+          dsStat({
+            label: "Avg. review",
+            value: duration(data.totals.avgDurationMs),
+            icon: "timer",
+          }),
+        ])}${dsCard({
+          title: "Cost per day",
+          lead:
+            busiest.cost > 0 || busiest.unknownCount > 0
+              ? `Busiest day was ${dayLabel(busiest.day)} at ${formatCostTotal(busiest)}. Days without a job show no bar.`
+              : "No spend in this range",
+          body: `${perDay}${dayList}`,
+        })}<div class="grid-2 usage-pair">${dsCard({
+          title: "By model",
+          body: byModel,
+          flush: true,
+        })}${dsCard({
+          title: "Findings by severity",
+          body: bySeverity,
+          flush: true,
+        })}</div>${dsCard({ title: "By kind", body: byKind, flush: true })}${dsCard(
+          {
+            title: "By repository",
+            body: byRepo,
+            flush: true,
+          },
+        )}${dsCard({
+          title: "By remote token",
+          lead: "Reviews run with co-maintainer review --remote.",
+          body: byRemoteToken,
+          flush: true,
+        })}${dsCard({
+          title: "Worth a look",
+          lead: `Failures of the last ${data.days} days that nobody dismissed.`,
+          body: looks,
+          flush: true,
+          id: "worth-a-look",
+        })}`,
       )}
-      <p class="muted" style="margin:10px 0 0">${
-        busiest.cost > 0 || busiest.unknownCount > 0
-          ? `Busiest day was ${text(busiest.day)} at ${formatCostTotal(busiest)}`
-          : "No spend in this range"
-      }</p>
-    </div>
-  </div>
-  <div class="card">
-    <div class="hd"><h2>By repository</h2></div>
-    <div class="bd flush">${byRepo}</div>
-  </div>
-  <div class="card">
-    <div class="hd"><h2>By remote token</h2></div>
-    <div class="bd flush">${byRemoteToken}</div>
-  </div>
-  <div class="card">
-    <div class="hd"><h2>Findings by severity</h2></div>
-    <div class="bd flush">${bySeverity}</div>
-  </div>
-  <div class="card" id="worth-a-look">
-    <div class="hd"><h2>Worth a look</h2></div>
-    <div class="bd">${looks}</div>
-  </div>
-</div>
 <script>
-document.querySelectorAll("[data-usage-filter]").forEach(function(select) {
+document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
   select.addEventListener("change", function() {
     select.form.submit();
   });
@@ -466,6 +552,7 @@ document.querySelectorAll("[data-usage-filter]").forEach(function(select) {
 (function() {
   // Dismissing here is the same dismiss the Activity list does, so the
   // failure leaves the menu badge and the failed list too.
+  var emptyHtml = ${JSON.stringify(emptyLooks).replace(/</g, "\\u003c")};
   document.addEventListener("click", async function(event) {
     var button = event.target.closest("[data-dismiss-worth]");
     if (!button) return;
@@ -475,7 +562,7 @@ document.querySelectorAll("[data-usage-filter]").forEach(function(select) {
     try {
       var response = await fetch("/api/activity/dismiss", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-requested-with": "fetch" },
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
         body: JSON.stringify({ keys: [key] })
       });
       if (!response.ok) throw new Error(String(response.status));
@@ -486,8 +573,7 @@ document.querySelectorAll("[data-usage-filter]").forEach(function(select) {
     var item = button.closest("[data-worth-id]");
     if (item) item.remove();
     if (!document.querySelector("[data-worth-id]")) {
-      document.querySelector("#worth-a-look .bd").textContent =
-        "Nothing stands out.";
+      document.querySelector("#worth-a-look .card-body").innerHTML = emptyHtml;
     }
   });
 })();

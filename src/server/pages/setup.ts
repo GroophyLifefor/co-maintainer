@@ -3,7 +3,16 @@
  * menu count, then one optional step shows how a review comment looks. Each
  * step is its own URL, `?step=<id>`, so Back and Next are plain links. */
 import { escapeHtml, html, layout, text } from "./layout.ts";
-import { badge, icon } from "./ui.ts";
+import { icon } from "./ui.ts";
+import { severityName } from "./finding_bits.ts";
+import {
+  dsBadge,
+  dsCard,
+  dsChoices,
+  dsHead,
+  dsPage,
+  dsSeverity,
+} from "./ds.ts";
 import type { SetupItem } from "../../services/setup_checklist.ts";
 import { isBlocking, type ReviewBlocking } from "../../review/blocking.ts";
 
@@ -49,7 +58,7 @@ const SAMPLE = [
   },
 ];
 
-/** One finding as the review comment heads it, for one blocking rule. */
+/** One finding of the preview, for one blocking rule. */
 function findingHtml(
   finding: (typeof SAMPLE)[number],
   mode: ReviewBlocking,
@@ -58,13 +67,14 @@ function findingHtml(
     severity: finding.severity,
     text: `[${finding.severity} · ${finding.label}]`,
   });
-  return `<div class="rv-finding when-${mode}">
-    <p class="rv-h"><b>[${finding.severity} · ${blocks ? "blocking" : "non-blocking"}]</b> <code>${text(
-      finding.path,
-    )}</code>: <code>${text(finding.symbol)}</code></p>
-    <p><b>${text(finding.title)}</b></p>
-    <p>${text(finding.body)}</p>
-    <p class="rv-refs muted">References: ${text(finding.reference)}</p>
+  return `<div class="f" data-when-blocking="${mode}">
+    <div class="finding-head">${dsSeverity(finding.severity, severityName(finding.severity))}${dsBadge(
+      blocks ? "danger" : "",
+      blocks ? "Blocking" : "Not blocking",
+    )}<b>${text(finding.title)}</b></div>
+    <code>${text(finding.path)}: ${text(finding.symbol)}</code>
+    <p class="hint body">${text(finding.body)}</p>
+    <p class="hint" data-when-refs="on">${text(finding.reference)}</p>
   </div>`;
 }
 
@@ -75,81 +85,105 @@ function summaryHtml(mode: ReviewBlocking): string {
       text: `[${finding.severity} · ${finding.label}]`,
     }),
   ).length;
-  return `<p class="when-${mode}">Summary: 2 new findings, ${blocking} blocking. ${
+  return `<p data-when-blocking="${mode}">Summary: 2 new findings, ${blocking} blocking. ${
     blocking > 0 ? "Changes requested." : "No blocking findings."
   }</p>`;
 }
+
+const DIAGRAM_NOTE: Record<string, string> = {
+  mermaid: "Mermaid: GitHub draws it from the text in the comment.",
+  plantuml: "PlantUML: the comment holds a PlantUML block.",
+  "plantuml-server":
+    "PlantUML server: the comment links an image from a PlantUML server.",
+};
 
 /** A review comment that follows the options as they change. Every variant
  * is in the page, the options only switch which one shows. */
 function lookBody(blocking: ReviewBlocking | undefined): string {
   const current = blocking ?? "model";
-  const option = (
-    name: string,
-    value: string,
-    label: string,
-    hint: string,
-    on: boolean,
-  ) =>
-    `<label class="wz-choice"><input type="radio" name="${name}" value="${value}"${
-      on ? " checked" : ""
-    } data-look="${name}"> <span><b>${text(label)}</b><span class="muted">${text(hint)}</span></span></label>`;
-  const diagram = {
-    mermaid: `<pre class="rv-code when-mermaid">\`\`\`mermaid
-flowchart LR
-  request --> readEntry --> cache
-\`\`\`</pre>`,
-    plantuml: `<pre class="rv-code when-plantuml">\`\`\`plantuml
-@startuml
-request -> readEntry
-readEntry -> cache
-@enduml
-\`\`\`</pre>`,
-    server: `<p class="rv-code when-plantuml-server">A diagram image from the PlantUML server, linked in the comment.</p>`,
-  };
-  return `<div class="wz-look">
-    <div class="wz-options">
-      <fieldset>
-        <legend>Blocking rule</legend>
-        ${option("blocking", "model", "The model decides", "The model labels each finding. A P0 always blocks.", current === "model")}
-        ${option("blocking", "severity", "By severity", "P0 and P1 block, P2 and P3 never do, whatever the model said.", current === "severity")}
-      </fieldset>
-      <fieldset>
-        <legend>Diagram language</legend>
-        ${option("diagram", "mermaid", "Mermaid", "GitHub draws it in the comment.", true)}
-        ${option("diagram", "plantuml", "PlantUML", "A PlantUML block.", false)}
-        ${option("diagram", "plantuml-server", "PlantUML server", "An image link from a PlantUML server.", false)}
-        <p class="hint">The preview only. Set it per repository in its Repository settings, under Review tools and limits, or with <span class="mono">set --repo</span>.</p>
-      </fieldset>
-      <fieldset>
-        <legend>References in the comment</legend>
-        ${option("refs", "off", "Leave them out", "They stay on the dashboard.", true)}
-        ${option("refs", "on", "Show them", "Each finding names the rule it rests on.", false)}
-        <p class="hint">The preview only. Set it per repository in its Repository settings, under Review tools and limits, or with <span class="mono">set --repo</span>.</p>
-      </fieldset>
-      <button class="primary" type="button" id="save-look">Save blocking rule</button>
-    </div>
-    <div class="rv-preview" id="rv-preview" data-blocking="${current}" data-diagram="mermaid" data-refs="off" aria-live="polite">
-      <div class="rv-head">${icon("message-square-text")}<b>co-maintainer</b> <span class="muted">reviewed this pull request</span></div>
-      <div class="rv-body">
+  const refsOptions = [
+    ["off", "Without references"],
+    ["on", "With references"],
+  ];
+  const select = (id: string, label: string, options: string[][]) =>
+    `<label class="sr" for="${id}">${text(label)}</label><select class="inp" id="${id}" data-look="${id.replace("look-", "")}">${options
+      .map(
+        ([value, name], index) =>
+          `<option value="${value}"${index === 0 ? " selected" : ""}>${text(name)}</option>`,
+      )
+      .join("")}</select>`;
+  return `<form class="setup-look" novalidate>
+    <div class="split">
+      ${dsChoices({
+        name: "blocking",
+        legend: "When a finding blocks the merge",
+        value: current,
+        options: [
+          {
+            value: "model",
+            label: "The model decides",
+            hint: "The model labels each finding. A P0 always blocks.",
+          },
+          {
+            value: "severity",
+            label: "By severity",
+            hint: "P0 and P1 block, P2 and P3 never do, whatever the model said.",
+          },
+        ],
+        attrs: 'data-look="blocking"',
+      })}
+      <div class="gh-comment" id="rv-preview" aria-label="Preview of a review comment" aria-live="polite">
+        <div class="who"><span class="av" aria-hidden="true">CO</span><b>co-maintainer</b><span class="hint">reviewed this pull request</span></div>
         ${summaryHtml("model")}${summaryHtml("severity")}
         ${SAMPLE.map((finding) => findingHtml(finding, "model") + findingHtml(finding, "severity")).join("")}
-        <p class="muted">How the change moves through the code:</p>
-        ${diagram.mermaid}${diagram.plantuml}${diagram.server}
+        <svg class="diagram" viewBox="0 0 320 64" role="img" aria-label="Diagram: a request reads the cache entry"><g fill="none" stroke="currentColor" stroke-width="1"><rect x="4" y="16" width="80" height="32" rx="6"/><rect x="120" y="16" width="80" height="32" rx="6"/><rect x="236" y="16" width="80" height="32" rx="6"/><path d="M84 32h36M200 32h36"/></g><g fill="currentColor" text-anchor="middle"><text x="44" y="36">request</text><text x="160" y="36">readEntry</text><text x="276" y="36">cache</text></g></svg>
+        ${Object.entries(DIAGRAM_NOTE)
+          .map(
+            ([value, note]) =>
+              `<p class="hint" data-when-diagram="${value}">${text(note)}</p>`,
+          )
+          .join("")}
+        <div class="filters"><div class="push start"><span class="hint">Only in this preview. Set it per repository in the repository settings, under Review tools and limits:</span>${select(
+          "look-diagram",
+          "Diagram language, preview only",
+          [
+            ["mermaid", "Mermaid diagrams"],
+            ["plantuml", "PlantUML diagrams"],
+            ["plantuml-server", "PlantUML server diagrams"],
+          ],
+        )}${select("look-refs", "References in the comment, preview only", refsOptions)}</div></div>
       </div>
     </div>
-  </div>`;
+  </form>`;
 }
 
 const LOOK_SCRIPT = `
 (function() {
-  var preview = document.getElementById("rv-preview");
-  if (!preview) return;
-  document.querySelectorAll("[data-look]").forEach(function(input) {
-    input.addEventListener("change", function() {
-      preview.setAttribute("data-" + input.getAttribute("data-look"), input.value);
+  var form = document.querySelector(".setup-look");
+  if (!form) return;
+  var state = {
+    blocking: form.querySelector('input[name="blocking"]:checked').value,
+    diagram: "mermaid",
+    refs: "off"
+  };
+  function show() {
+    form.querySelectorAll("[data-when-blocking],[data-when-diagram],[data-when-refs]").forEach(function(el) {
+      var hide = false;
+      ["blocking", "diagram", "refs"].forEach(function(name) {
+        var want = el.getAttribute("data-when-" + name);
+        if (want !== null && want !== state[name]) hide = true;
+      });
+      el.hidden = hide;
     });
+  }
+  form.addEventListener("change", function(event) {
+    var input = event.target;
+    var name = input.getAttribute && input.getAttribute("data-look");
+    if (!name) return;
+    state[name] = input.value;
+    show();
   });
+  show();
   document.getElementById("save-look").addEventListener("click", function() {
     var btn = this;
     var card = btn.closest("[data-async]");
@@ -176,61 +210,59 @@ export function renderSetup(
   const at = asked >= 0 ? asked : firstOpen >= 0 ? firstOpen : steps.length - 1;
   const step = steps[at]!;
   const href = (index: number) => `/setup?step=${steps[index]!.id}`;
-  const progress = `<ol class="wz-progress" aria-label="Setup steps">${steps
+  const progress = `<nav class="steps" aria-label="Setup steps">${steps
     .map(
       (item, index) =>
-        `<li class="${item.done ? "done" : ""}${index === at ? " on" : ""}"><a href="${href(
-          index,
-        )}"${index === at ? ` aria-current="step"` : ""}><span class="n">${
-          item.done ? "✓" : index + 1
-        }</span><span class="l">${text(item.title)}${
-          item.optional ? `<span class="muted"> (optional)</span>` : ""
-        }</span></a></li>`,
+        `<a href="${href(index)}"${item.done ? ` class="done"` : ""}${
+          index === at ? ` aria-current="step"` : ""
+        }><span class="n">${item.done ? icon("check") : index + 1}</span>${text(
+          item.title,
+        )}${item.optional ? ` <span class="hint">(optional)</span>` : ""}</a>`,
     )
-    .join("")}</ol>`;
+    .join("")}</nav>`;
   const status = step.done
-    ? badge("emerald", "Done", { icon: "circle-check" })
+    ? dsBadge("ok", "Done", { icon: "circle-check" })
     : step.optional
-      ? badge("neutral", "Optional")
-      : badge("amber", "To do");
-  const body =
-    step.id === LOOK_STEP
-      ? lookBody(opts.blocking)
-      : `<p class="lead">${text(step.detail)}</p>
-      <p><a class="btn${step.done ? " out" : " primary"}" href="${escapeHtml(step.href)}">${
-        step.done ? "Change" : text(step.linkLabel)
-      }${icon("arrow-right", "arr")}</a></p>${
-        step.done
-          ? `<p class="muted">This step is done. Go on to the next one or change it.</p>`
-          : `<p class="muted">Come back here when it is done, or skip it for now.</p>`
-      }`;
+      ? dsBadge("", "Optional")
+      : dsBadge("warn", "To do");
   const back =
     at > 0
-      ? `<a class="btn out" href="${href(at - 1)}" rel="prev">Back</a>`
-      : `<button class="btn out" type="button" disabled>Back</button>`;
+      ? `<a class="btn" href="${href(at - 1)}" rel="prev">Back</a>`
+      : `<button class="btn" type="button" disabled>Back</button>`;
   const next =
     at < steps.length - 1
-      ? `<a class="btn${step.done || step.optional ? " primary" : ""}" href="${href(
+      ? `<a class="btn${step.done || step.optional ? " pri" : ""}" href="${href(
           at + 1,
         )}" rel="next">${step.done || step.optional ? "Next" : "Skip for now"}</a>`
-      : `<a class="btn primary" href="/">Finish</a>`;
+      : `<a class="btn pri" href="/">Finish</a>`;
+  const body =
+    step.id === LOOK_STEP
+      ? `${lookBody(opts.blocking)}<div class="actions start">${back}<button class="btn" type="button" id="save-look">Save blocking rule</button>${next}</div>`
+      : `<p class="hint body">${
+          step.done
+            ? "This step is done. Go on to the next one or change it."
+            : "Come back here when it is done, or skip it for now."
+        }</p><div class="actions start">${back}<a class="btn${step.done ? "" : " pri"}" href="${escapeHtml(
+          step.href,
+        )}">${step.done ? "Change" : text(step.linkLabel)}</a>${next}</div>`;
   return html(
     layout({
-      title: "Get started · co-maintainer",
+      title: "Setup · co-maintainer",
       username,
       active: "/setup",
-      body: `<div class="wrap${step.id === LOOK_STEP ? "" : " narrow"}">
-  <div class="pagehead">
-    <div><h1>${allDone ? "All set" : "Get started"}</h1>
-      <p class="lead">${doneCount} of ${checklist.length} done · step ${at + 1} of ${steps.length}</p></div>
-  </div>
-  ${progress}
-  <div class="card wz-step" data-async data-step="${escapeHtml(step.id)}">
-    <div class="hd"><h2>${text(step.title)}</h2>${status}</div>
-    <div class="bd">${body}</div>
-    <div class="ft wz-nav">${back}<span class="sp"></span>${next}</div>
-  </div>
-</div>${step.id === LOOK_STEP ? `<script>${LOOK_SCRIPT}</script>` : ""}`,
+      body: `${dsPage(
+        `${dsHead({
+          title: "Setup",
+          lead: `${allDone ? "All set. " : ""}${doneCount} of ${checklist.length} done · step ${at + 1} of ${steps.length}`,
+        })}${progress}<div data-async data-step="${escapeHtml(step.id)}">${dsCard(
+          {
+            title: `${at + 1}. ${step.title}`,
+            lead: step.detail,
+            actions: status,
+            body,
+          },
+        )}</div>`,
+      )}${step.id === LOOK_STEP ? `<script>${LOOK_SCRIPT}</script>` : ""}`,
     }),
   );
 }

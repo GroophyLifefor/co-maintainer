@@ -92,7 +92,7 @@ test("Usage filters by repository and by author, and the links keep them", async
     // The findings count opens the list with the same author.
     assert.ok(
       ada.includes(
-        `<a href="/findings?state=all&amp;days=30&amp;author=ada">1</a>`,
+        `<a href="/findings?state=all&amp;days=30&amp;author=ada" class="stat">`,
       ),
     );
     const findings = (await get("/findings?state=all&days=30&author=ada")).html;
