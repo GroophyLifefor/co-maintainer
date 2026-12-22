@@ -60,6 +60,9 @@ async function assertPagesAnswer(base: string, cookie: string): Promise<void> {
   }
 }
 
+// Made before the Chrome folder, so a failure here leaves none behind.
+const panel = await createSamplePanel("cm-ds-panel-");
+
 let audits: ChildProcess | undefined;
 /** The audits' temp folder. Every Chrome they start keeps its profile here, and
  * a Chrome child that writes late leaves it behind, so it is deleted here. */
@@ -127,8 +130,6 @@ function runAudits(
     });
   });
 }
-
-const panel = await createSamplePanel("cm-ds-panel-");
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
