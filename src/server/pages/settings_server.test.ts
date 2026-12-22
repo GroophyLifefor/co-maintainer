@@ -315,7 +315,7 @@ test("the server page shows the live version, port, trust-proxy state and data d
   }
 });
 
-test("the server page still renders the job queue, remote timeout, per-token limit and tool-output limit", async () => {
+test("the server and remote pages still render the job queue, remote timeout, per-token limit and tool-output limit", async () => {
   await withEnv(async () => {
     await writeUserConfig({
       maxConcurrentJobs: 4,
@@ -333,7 +333,10 @@ test("the server page still renders the job queue, remote timeout, per-token lim
         headers: { cookie },
       }),
     );
-    const html = await response.text();
+    const remote = await app.fetch(
+      new Request("http://localhost/settings/remote", { headers: { cookie } }),
+    );
+    const html = `${await response.text()}${await remote.text()}`;
     const expected: Array<[string, string]> = [
       ["max-jobs", "4"],
       ["remote-timeout", "9"],
@@ -428,7 +431,10 @@ test("an invalid server limit is rejected by the API and a valid save round-trip
         headers: { cookie },
       }),
     );
-    const afterHtml = await after.text();
+    const afterRemote = await app.fetch(
+      new Request("http://localhost/settings/remote", { headers: { cookie } }),
+    );
+    const afterHtml = `${await after.text()}${await afterRemote.text()}`;
     for (const [id, value] of [
       ["max-jobs", "7"],
       ["remote-timeout", "11"],
@@ -519,9 +525,10 @@ test("the global reasoning effort is chosen on the AI page, checked, and cleared
           new Request("http://localhost/settings/ai", { headers: { cookie } }),
         )
       ).text();
-      const select = /<select id="reasoning-effort">([\s\S]*?)<\/select>/.exec(
-        html,
-      )?.[1];
+      const select =
+        /<select class="inp" id="reasoning-effort">([\s\S]*?)<\/select>/.exec(
+          html,
+        )?.[1];
       return /<option value="([^"]+)" selected>/.exec(select ?? "")?.[1];
     };
 
