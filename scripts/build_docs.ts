@@ -10,6 +10,7 @@
  *   docs/docs/<slug>.md      the Markdown copy of that page
  *   docs/docs/search-index.json  the client-side search rows
  *   docs/<slug>.html         a redirect stub for the old flat address
+ *   docs/blog/, docs/vs/     redirects to the same path on co-maintainer.com
  *   docs/CNAME               the custom domain
  *   docs/sitemap.xml         every page the docs domain lists
  *   docs/llms.txt            the llmstxt.org index
@@ -20,14 +21,12 @@
  */
 import { Marked } from "marked";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, lstatSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, readdirSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   registryToMarkdown,
   visibleCommandNames,
 } from "../src/cli/commands/registry.ts";
-import { indexHtml, postHtml, readPosts } from "./build_blog.ts";
 import { applySchemaBlock } from "../src/extensions/schema.ts";
 import { logo } from "../src/server/logo.ts";
 import { permissionTable, type TableKind } from "../src/github/permissions.ts";
@@ -304,6 +303,17 @@ export const SITE_PAGES: readonly string[] = [
   "privacy",
   "trust",
   "why-should-i-choose-it",
+  "vs/coderabbit",
+];
+
+/** The blog left this repository for co-maintainer.com. Each old address
+ * under `docs/blog/` stays as a redirect to the same path there. */
+export const BLOG_PAGES: readonly string[] = [
+  "index",
+  "ai-code-review-learns-from-past-pr-reviews",
+  "ai-code-review-without-sending-code-to-a-vendor",
+  "github-app-ai-review-own-api-key",
+  "self-hosted-ai-code-review",
 ];
 
 /** A doc page reaches the shared assets through this prefix. */
@@ -885,7 +895,11 @@ export function redirectStub(to: string): string {
 /** The stub left for a page co-maintainer.com serves now: at the root of this
  * site, and at `docs/<slug>.html` for a page in MOVED_TO_ROOT. */
 export function sitePageStub(slug: string): string {
-  const target = `${SITE_ORIGIN}/${slug}.html`;
+  return movedStub(`${SITE_ORIGIN}/${slug}.html`);
+}
+
+/** The redirect to one address of co-maintainer.com. */
+export function movedStub(target: string): string {
   return stubPage({
     title: "Moved · co-maintainer",
     description: `This co-maintainer page moved to ${target}.`,
@@ -1188,6 +1202,7 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     log(`wrote ${from}.html (redirect to docs/${to}.html)`);
   }
 
+  await mkdir(new URL("vs/", out), { recursive: true });
   for (const slug of SITE_PAGES) {
     await writeTextFile(new URL(`${slug}.html`, out), sitePageStub(slug));
     log(`wrote ${slug}.html (redirect to ${SITE_ORIGIN})`);
@@ -1198,71 +1213,15 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     log(`wrote docs/${slug}.html (redirect to ${SITE_ORIGIN})`);
   }
 
-  // The blog: blog/*.md becomes docs/blog/<slug>.html and a list page. A
-  // post's date is that of its own file, the list page takes the newest.
-  const repoRoot = fileURLToPath(new URL("../", import.meta.url));
-  const posts = await readPosts(
-    new URL("../blog/", import.meta.url),
-    (source) => gitLastModified(repoRoot, source),
-    SITE_ORIGIN,
-  );
-  const blogPages: Array<{ path: string; date?: string }> = [];
-  // A deleted post must not stay served: drop every generated page that no
-  // current post owns, and the whole folder when no post is left.
-  const blogOut = new URL("blog/", out);
-  const blogDir = fileURLToPath(blogOut);
-  let blogIsLink = false;
-  try {
-    blogIsLink = lstatSync(blogDir).isSymbolicLink();
-  } catch {
-    blogIsLink = false;
-  }
-  if (blogIsLink) {
-    throw new Error("docs/blog is a symlink, refusing to clean through it");
-  }
-  if (posts.length === 0) {
-    rmSync(blogDir, { recursive: true, force: true });
-  } else {
-    const keep = new Set(["index.html", ...posts.map((p) => `${p.slug}.html`)]);
-    let existing: string[] = [];
-    try {
-      existing = readdirSync(blogDir);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      existing = [];
-    }
-    // Names are joined as plain path segments, never parsed as a URL, so an
-    // odd file name cannot point the removal at a parent folder.
-    for (const name of existing) {
-      if (name.endsWith(".html") && !keep.has(name)) {
-        rmSync(join(blogDir, name), { force: true });
-        log(`removed blog/${name}`);
-      }
-    }
-  }
-  if (posts.length > 0) {
-    await mkdir(new URL("blog/", out), { recursive: true });
+  // The list page's address there is the folder, `blog/`.
+  await mkdir(new URL("blog/", out), { recursive: true });
+  for (const slug of BLOG_PAGES) {
+    const path = slug === "index" ? "blog/" : `blog/${slug}.html`;
     await writeTextFile(
-      new URL("blog/index.html", out),
-      indexHtml(posts, SITE_ORIGIN),
+      new URL(`blog/${slug}.html`, out),
+      movedStub(`${SITE_ORIGIN}/${path}`),
     );
-    log("wrote blog/index.html");
-    const newest = posts
-      .map((post) => post.modified)
-      .sort()
-      .pop();
-    blogPages.push({ path: "blog/", date: newest });
-    for (const post of posts) {
-      await writeTextFile(
-        new URL(`blog/${post.slug}.html`, out),
-        await postHtml(post, SITE_ORIGIN),
-      );
-      log(`wrote blog/${post.slug}.html`);
-      blogPages.push({
-        path: `blog/${post.slug}.html`,
-        date: post.modified,
-      });
-    }
+    log(`wrote blog/${slug}.html (redirect to ${SITE_ORIGIN})`);
   }
 
   await writeTextFile(
@@ -1275,7 +1234,7 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
       // Dates come from the sources in the repository's docs/ folder, also
       // for a test build, which writes elsewhere.
       (source) => gitLastModified(fileURLToPath(DEFAULT_OUT), source),
-      blogPages,
+      [],
       { landing: false },
     ),
   );

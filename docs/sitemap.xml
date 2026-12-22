@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://co-maintainer.com/vs/coderabbit.html</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://docs.co-maintainer.com/docs/getting-started.html</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://docs.co-maintainer.com/docs/probe.html</loc><lastmod>2026-12-04</lastmod></url>
   <url><loc>https://docs.co-maintainer.com/docs/init.html</loc><lastmod>2026-12-22</lastmod></url>
@@ -29,9 +28,4 @@
   <url><loc>https://docs.co-maintainer.com/docs/load-test.html</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://docs.co-maintainer.com/docs/troubleshooting.html</loc><lastmod>2026-11-27</lastmod></url>
   <url><loc>https://docs.co-maintainer.com/docs/enterprise.html</loc><lastmod>2026-12-21</lastmod></url>
-  <url><loc>https://co-maintainer.com/blog/</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://co-maintainer.com/blog/ai-code-review-without-sending-code-to-a-vendor.html</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://co-maintainer.com/blog/github-app-ai-review-own-api-key.html</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://co-maintainer.com/blog/ai-code-review-learns-from-past-pr-reviews.html</loc><lastmod>2026-12-04</lastmod></url>
-  <url><loc>https://co-maintainer.com/blog/self-hosted-ai-code-review.html</loc><lastmod>2026-12-15</lastmod></url>
 </urlset>

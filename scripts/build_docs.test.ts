@@ -24,6 +24,7 @@ import { permissionTable, type TableKind } from "../src/github/permissions.ts";
 import { visibleCommandNames } from "../src/cli/commands/registry.ts";
 import {
   applyPermissionBlocks,
+  BLOG_PAGES,
   buildDocs,
   copySiteAssets,
   markdownToHtml,
@@ -66,11 +67,6 @@ async function copyStatic(from: string, to: string): Promise<void> {
 async function buildInto(): Promise<string> {
   const outDir = await makeTempDir({ prefix: "cm-docs-" });
   try {
-    // The hand written pages are not built, so copy them like the assets.
-    for (const page of ["vs/coderabbit.html"]) {
-      await mkdir(dirname(join(outDir, page)), { recursive: true });
-      await writeFile(join(outDir, page), await readFile(join(docsRoot, page)));
-    }
     await copyStatic(join(docsRoot, "assets"), join(outDir, "assets"));
     await buildDocs({
       outDir: new URL(`file://${outDir.replaceAll("\\", "/")}/`),
@@ -277,6 +273,11 @@ test("every old flat address redirects to its new page", async () => {
         const url = `${SITE_ORIGIN}/${slug}.html`;
         return [file, url, url];
       }),
+      ...BLOG_PAGES.map((slug): [string, string, string] => {
+        const path = slug === "index" ? "blog/" : `blog/${slug}.html`;
+        const url = `${SITE_ORIGIN}/${path}`;
+        return [`blog/${slug}.html`, url, url];
+      }),
     ];
     for (const [file, target, canonical] of expected) {
       const stub = await readTextFile(join(outDir, file));
@@ -322,8 +323,7 @@ test("no page repeats a heading id", async () => {
 test("no internal link in the built site is dead", async () => {
   const outDir = await buildInto();
   try {
-    // The temp build holds the hand written page, the assets, every doc page, and
-    // every stub, so all internal links resolve inside it.
+    // The temp build holds the assets, every doc page, and every stub, so all internal links resolve inside it.
     const files = await htmlFiles(outDir);
     const missing = await deadLinks(outDir, files);
     if (missing.length > 0) {
@@ -504,60 +504,6 @@ test("the landing FAQ's JSON-LD holds each question with its answer, without the
   }
   if (faqJsonLd("<main></main>") !== "") {
     throw new Error("a page without questions got FAQ JSON-LD");
-  }
-});
-
-/** The links of the `<nav>` inside a page's `<header>` or `<footer>`, as
- * `text -> address`, with each address resolved against the page's own, so
- * `../privacy.html` and `../../privacy.html` compare as the pages they open. */
-function navLinks(
-  html: string,
-  tag: "header" | "footer",
-  page: string,
-): string[] {
-  const block =
-    new RegExp(`<${tag}[\\s>][\\s\\S]*?</${tag}>`).exec(html)?.[0] ?? "";
-  const nav = /<nav>([\s\S]*?)<\/nav>/.exec(block)?.[1] ?? "";
-  return [...nav.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)].map(
-    ([, href, text]) =>
-      `${text!.replace(/<[^>]+>/g, "").trim()} -> ${new URL(href!, `${SITE_ORIGIN}/${page}`).href}`,
-  );
-}
-
-test("every hand written page has header and footer links, and links home", () => {
-  // Redirect stubs are not hand written pages.
-  for (const path of HAND_PAGES.filter((page) => !SITE_PAGES.includes(page))) {
-    const page = `${path}.html`;
-    const html = readFileSync(join(projectRoot, "docs", page), "utf8");
-    for (const tag of ["header", "footer"] as const) {
-      if (navLinks(html, tag, page).length === 0) {
-        throw new Error(`${page} has no ${tag} links`);
-      }
-    }
-    const header = /<header[\s>][\s\S]*?<\/header>/.exec(html)?.[0] ?? "";
-    const home = [...header.matchAll(/href="([^"]+)"/g)].some(
-      ([, href]) =>
-        !href!.startsWith("#") &&
-        new URL(href!, `${SITE_ORIGIN}/${page}`).href.replace(
-          /index\.html$/,
-          "",
-        ) === `${SITE_ORIGIN}/`,
-    );
-    if (!home) throw new Error(`${page}: the header logo does not link home`);
-  }
-});
-
-test("no hand written page ships a draft or demo note", () => {
-  for (const path of HAND_PAGES.filter((page) => !SITE_PAGES.includes(page))) {
-    const page = `${path}.html`;
-    const html = readFileSync(join(projectRoot, "docs", page), "utf8");
-    const found =
-      /demo for review|not published|draft for review|demo-note/i.exec(html);
-    if (found) {
-      throw new Error(
-        `${page} still has "${found[0]}". See Site pages in CONTRIBUTING.md.`,
-      );
-    }
   }
 });
 
@@ -790,44 +736,6 @@ test("each page has a .md copy beside its .html", async () => {
     }
   } finally {
     await remove(outDir, { recursive: true });
-  }
-});
-
-test("a stale generated blog page is removed when its post is gone", async () => {
-  const outDir = await buildInto();
-  try {
-    const blog = join(outDir, "blog");
-    await writeFile(join(blog, "deleted-post.html"), new Uint8Array([120]));
-    await buildDocs({
-      outDir: new URL(`file://${outDir.replaceAll("\\", "/")}/`),
-      fetchAssets: false,
-      quiet: true,
-    });
-    if (existsSync(join(blog, "deleted-post.html")))
-      throw new Error("a deleted post's page was left on disk");
-    if (!existsSync(join(blog, "index.html")))
-      throw new Error("the list page was removed with the stale page");
-  } finally {
-    await remove(outDir, { recursive: true }).catch(() => {});
-  }
-});
-
-test("removing stale blog pages never touches anything outside docs/blog", async () => {
-  const outDir = await buildInto();
-  try {
-    const blog = join(outDir, "blog");
-    await writeFile(join(blog, "%2e%2e.html"), new Uint8Array([120]));
-    await buildDocs({
-      outDir: new URL(`file://${outDir.replaceAll("\\", "/")}/`),
-      fetchAssets: false,
-      quiet: true,
-    });
-    if (existsSync(join(blog, "%2e%2e.html")))
-      throw new Error("the odd stale page was left on disk");
-    if (!existsSync(join(outDir, "index.html")))
-      throw new Error("a stale page name removed a file outside the blog");
-  } finally {
-    await remove(outDir, { recursive: true }).catch(() => {});
   }
 });
 
