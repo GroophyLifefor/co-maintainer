@@ -185,7 +185,7 @@ test("after the default model changes, a failed row and the bulk bar also offer 
       );
       assert.ok(
         html.includes(
-          `data-bulk-action="retry-default" disabled>Retry with vendor/model-b</button>`,
+          `data-bulk-action="retry-default" disabled aria-label="Retry the selected rows with vendor/model-b">Retry with vendor/model-b</button>`,
         ),
         "no bulk retry with the new model",
       );

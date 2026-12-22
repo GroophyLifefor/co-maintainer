@@ -123,10 +123,10 @@ test("every finding has its own state badge, a closed one says why", async () =>
       html.indexOf('id="round-2"'),
       html.indexOf('id="round-1"'),
     );
-    const items = round2.split('class="finding"').slice(1);
+    const items = round2.split('class="finding" id=').slice(1);
     assert.equal(items.length, 3);
     for (const item of items) {
-      assert.match(item, /class="badge b-(am|ne)">(Open|Closed)</);
+      assert.match(item, /class="badge">(Open|Closed)</);
     }
     assert.match(round2, /Withdrawn, the bot agreed it was wrong/);
     assert.match(round2, />Fixed</);
@@ -154,8 +154,8 @@ test("rounds and findings have anchors, and the Reviews rows open the job log", 
   await withDashboard(async (get) => {
     seed();
     const { html } = await get(`/repos/${REPO}/pulls/136`);
-    assert.match(html, /<details id="round-2" open/);
-    assert.match(html, /<details id="round-1"/);
+    assert.match(html, /<details class="fold round first" id="round-2" open/);
+    assert.match(html, /<details class="fold round" id="round-1"/);
     assert.match(html, /id="finding-f1b"/);
     assert.match(html, /<tr data-href="\/activity\/job-r2"/);
     assert.match(html, /<a href="\/activity\/job-r1"[^>]*>Round 1<\/a>/);

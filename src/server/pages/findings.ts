@@ -21,6 +21,8 @@ import {
 } from "./ds.ts";
 import {
   displayTitle,
+  FINDING_ACTIONS_SCRIPT,
+  findingActionButton,
   findingAnchor,
   locationLink,
   severityName,
@@ -91,14 +93,9 @@ function subjectLabel(row: FindingListRow): string {
 /** Close or Reopen, for review findings. An extension's finding is closed by
  * the extension itself. */
 function findingAction(row: FindingListRow, source?: FindingSource): string {
-  if (source === "extension") return "";
-  if (row.state !== "closed") {
-    return `<button type="button" class="btn sm" data-finding="${escapeHtml(row.id)}" data-finding-action="close">Close</button>`;
-  }
-  if (row.close_reason === "dismissed" || row.close_reason === "withdrawn") {
-    return `<button type="button" class="btn sm" data-finding="${escapeHtml(row.id)}" data-finding-action="reopen">Reopen</button>`;
-  }
-  return "";
+  return source === "extension"
+    ? ""
+    : findingActionButton(row.id, row.state, row.close_reason);
 }
 
 /** The store filter for a query. `repo` comes from the page for the
@@ -418,35 +415,7 @@ export function renderFindings(
 document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
   select.addEventListener("change", function() { select.form.submit(); });
 });
-// Close a finding as accepted risk or will not fix, or open it again. The
-// reason goes to the audit log.
-document.querySelectorAll("[data-finding-action]").forEach(function(button) {
-  button.addEventListener("click", async function(event) {
-    event.stopPropagation();
-    var action = button.getAttribute("data-finding-action");
-    var reason = "";
-    if (action === "close") {
-      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "") || "";
-    }
-    button.disabled = true;
-    try {
-      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
-        body: JSON.stringify({ action: action, reason: reason })
-      });
-      if (!response.ok) {
-        var body = await response.json().catch(function() { return {}; });
-        window.alert((body.error && body.error.message) || "Not saved.");
-        button.disabled = false;
-        return;
-      }
-      location.reload();
-    } catch (_) {
-      button.disabled = false;
-    }
-  });
-});
+${FINDING_ACTIONS_SCRIPT}
 </script>`,
     }),
   );

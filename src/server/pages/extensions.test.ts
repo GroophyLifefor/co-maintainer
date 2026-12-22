@@ -65,7 +65,8 @@ test("results show their outcome, reasons, media, findings and markdown", () => 
   const html = renderExtensionResults(report);
   for (const needle of [
     "<b>qa-vision</b>",
-    "request_changes · $0.42",
+    "request_changes",
+    "$0.42",
     '<a href="https://cdn.test/main.mp4"',
     "cases: 4",
     "[P2 · blocking]",

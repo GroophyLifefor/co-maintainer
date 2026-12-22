@@ -6,6 +6,7 @@ import {
   type ResolvedReference,
 } from "../../review/references.ts";
 import { text } from "./layout.ts";
+import { icon } from "./ui.ts";
 
 /** Only GitHub links are made clickable. Anything else is plain text. */
 function linked(label: string, url: string | undefined): string {
@@ -74,9 +75,12 @@ export function referenceCount(references: ResolvedReference[]): number {
 export function referencesHtml(stored: string | null | undefined): string {
   const references = parseStoredReferences(stored);
   if (references.length === 0) return "";
-  return `<details style="margin-top:8px"><summary class="muted" style="font-size:13px;cursor:pointer">${text(
+  return `<details class="plain"><summary>${icon("chevron-right")}${text(
     `References (${referenceCount(references)})`,
-  )}</summary><ul style="margin:6px 0 0 18px;font-size:13px">${references
-    .map((reference) => `<li>${referenceItem(reference)}</li>`)
+  )}</summary><ul class="list">${references
+    .map(
+      (reference) =>
+        `<li><span class="grow">${referenceItem(reference)}</span></li>`,
+    )
     .join("")}</ul></details>`;
 }

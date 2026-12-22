@@ -8,7 +8,18 @@ import {
   text,
   when,
 } from "./layout.ts";
-import { crumb, icon, pageHeader } from "./ui.ts";
+import { icon } from "./ui.ts";
+import {
+  type DsTone,
+  dsBadge,
+  dsCard,
+  dsDl,
+  dsHead,
+  dsNotice,
+  dsPage,
+  dsStat,
+  dsStats,
+} from "./ds.ts";
 import { cancelReasonText, jobKindText } from "./activity_words.ts";
 import { readConfig, resolveAppPrivateKey } from "../../config.ts";
 import { getLogsSince } from "../../services/jobs.ts";
@@ -55,29 +66,32 @@ function jobTitle(job: JobRow): string {
   return `${kind} · ${job.repo.split("/").pop() ?? job.repo}`;
 }
 
+/** The badge of a job's state. A failed job links to its log. */
 export function jobStatus(job: JobRow): string {
-  if (job.status === "done") return `<span class="st ok">Done</span>`;
-  if (job.status === "failed") {
-    return `<a class="st err" href="/activity/${text(job.id)}">Failed</a>`;
-  }
+  if (job.status === "done") return dsBadge("ok", "Done");
+  if (job.status === "failed") return dsBadge("danger", "Failed");
   if (job.status === "canceled") {
-    const detail = job.cancel_reason
-      ? ` title="${text(cancelReasonText(job.cancel_reason))}"`
-      : "";
-    return `<span class="st warn"${detail}>Canceled</span>`;
+    return `<span class="badge warn"${
+      job.cancel_reason
+        ? ` title="${text(cancelReasonText(job.cancel_reason))}"`
+        : ""
+    }>Canceled</span>`;
   }
-  if (job.status === "queued") return `<span class="st run">Queued</span>`;
-  return `<span class="st run">${text(job.status)}</span>`;
+  if (job.status === "queued") return dsBadge("", "Queued");
+  return dsBadge("", job.status === "running" ? "Running" : job.status, {
+    icon: job.status === "running" ? "loader" : undefined,
+    spin: true,
+  });
 }
 
 function logBlock(logs: JobLogRow[], emptyText: string): string {
-  return `<div class="log">${
+  return `<div class="log boxed">${
     logs
       .map(
         (line) =>
-          `<span class="t">${when(line.at)}</span>  ${text(line.message)}`,
+          `<p${logClass(line.level)}><time>${clock(line.at)}</time><span>${text(line.message)}</span></p>`,
       )
-      .join("\n") || text(emptyText)
+      .join("") || `<p class="dim"><span>${text(emptyText)}</span></p>`
   }</div>`;
 }
 
@@ -237,11 +251,17 @@ function logLevel(level: string): string {
     : "info";
 }
 
+/** The class attribute of a log line: a plain line has none. */
+function logClass(level: string): string {
+  const name = logLevel(level);
+  return name === "info" ? "" : ` class="${name}"`;
+}
+
 function logLines(logs: JobLogRow[]): string {
   return logs
     .map(
       (line) =>
-        `<div class="line lv-${logLevel(line.level)}" data-seq="${line.seq}"><span class="t">${clock(line.at)}</span><span class="msg">${text(line.message)}</span></div>`,
+        `<p${logClass(line.level)} data-seq="${line.seq}"><time>${clock(line.at)}</time><span>${text(line.message)}</span></p>`,
     )
     .join("");
 }
@@ -251,25 +271,25 @@ function logPanel(
   logs: JobLogRow[],
   live: boolean,
   status: string,
-  kind: string,
+  tone: DsTone,
 ): string {
   const count = `${logs.length} line${logs.length === 1 ? "" : "s"}`;
   const lastSeq = logs.length ? logs[logs.length - 1]!.seq : 0;
   const emptyLog =
     logs.length === 0
-      ? `<p class="log-empty">No log lines yet. New lines appear here as the job runs.</p>`
+      ? `<p class="log-empty dim"><span>No log lines yet. New lines appear here as the job runs.</span></p>`
       : "";
-  return `<div class="logpanel" data-log="${text(job.id)}" data-job="${text(job.id)}" data-live="${live ? "1" : "0"}" data-status="${text(status)}" data-seq="${lastSeq}">
-    <div class="lhd"><span class="st ${kind}">${text(status)}</span><h3>Log</h3><span class="cnt" role="status" aria-live="polite">${count}</span><button class="btn out" type="button" data-log-pause>Pause</button>${
+  return `<section class="card" data-log="${text(job.id)}" data-job="${text(job.id)}" data-live="${live ? "1" : "0"}" data-status="${text(status)}" data-seq="${lastSeq}">
+    <div class="log-head"><h2>Log</h2><span class="hint" data-log-count role="status" aria-live="polite">${count}</span><span class="badge${tone ? ` ${tone}` : ""}" data-log-state>${text(status)}</span><button class="btn sm" type="button" data-log-pause>Pause</button>${
       // Clear empties the view of a log that keeps growing. A finished log
       // has nothing more to wait for, so it has no Clear.
       live
-        ? `<button class="btn out" type="button" data-log-clear>Clear</button>`
+        ? `<button class="btn sm" type="button" data-log-clear>Clear</button>`
         : ""
-    }</div>
-    <div class="logerr" data-log-error hidden></div>
-    <div class="logwrap"><div class="log" tabindex="0" role="log" aria-live="off">${logLines(logs)}${emptyLog}</div><button class="jump" type="button" data-log-jump hidden>Jump to latest <span></span></button></div>
-  </div>`;
+    }<button class="btn sm" type="button" data-log-jump hidden>Jump to latest <span></span></button></div>
+    <p class="hint warn" data-log-error hidden></p>
+    <div class="log" tabindex="0" role="log" aria-label="Log lines" aria-live="off">${logLines(logs)}${emptyLog}</div>
+  </section>`;
 }
 
 function stagesBlock(stages: Stage[]): string {
@@ -281,8 +301,8 @@ function stagesBlock(stages: Stage[]): string {
       )
         ? stage.state
         : "pending";
-      const tone =
-        state === "done" ? "b-em" : state === "current" ? "b-sky" : "";
+      const cls =
+        state === "done" ? "done" : state === "current" ? "now" : "wait";
       const mark =
         state === "done"
           ? icon("check")
@@ -292,19 +312,15 @@ function stagesBlock(stages: Stage[]): string {
       const percent =
         stage.percent === undefined
           ? ""
-          : `<div class="prog" style="margin-top:6px"><i style="width:${Math.max(
+          : `<span class="bar"><i style="width: ${Math.max(
               0,
               Math.min(100, stage.percent),
-            )}%"></i></div>`;
-      const detail = stage.detail
-        ? `<div class="muted" style="font-size:13px">${text(stage.detail)}</div>`
-        : "";
-      return `<li data-stage-state="${state}"><span class="ic ${tone}">${mark}</span><div style="flex:1;min-width:0"><div class="${
-        state === "pending" ? "muted" : "strong"
-      }">${text(stage.name)}</div>${detail}${percent}</div></li>`;
+            )}%"></i></span>`;
+      const detail = stage.detail ? `<span>${text(stage.detail)}</span>` : "";
+      return `<li class="${cls}" data-stage-state="${state}">${mark}<span class="txt"><b>${text(stage.name)}</b>${detail}${percent}</span></li>`;
     })
     .join("");
-  return `<ul class="timeline">${rows}</ul>`;
+  return `<ol class="stages">${rows}</ol>`;
 }
 
 function runningBody(
@@ -320,21 +336,21 @@ function runningBody(
       ? ""
       : `${money(spent)}${estimate === undefined ? "" : ` of ~${money(estimate)}`}`;
   const details = [
-    spentText
-      ? `<div><dt>Spent so far</dt><dd class="tnum">${spentText}</dd></div>`
-      : "",
+    spentText ? { k: "Spent so far", v: text(spentText) } : undefined,
     seconds.length
-      ? `<div><dt>Estimated time</dt><dd>${minutesRange(seconds)} left</dd></div>`
+      ? { k: "Estimated time", v: `${minutesRange(seconds)} left` }
+      : undefined,
+  ].filter((row): row is { k: string; v: string } => Boolean(row));
+  const stages = stagesBlock(stagesOf(args));
+  const progress = [
+    stages ? dsCard({ title: "Progress", body: stages }) : "",
+    details.length
+      ? dsCard({ title: "Cost and time", body: dsDl(details) })
       : "",
   ].join("");
-  return `<div class="card"><div class="bd">
-    <div class="notice bad" data-job-refresh-error hidden></div>
-    <div data-job-progress>
-      ${stagesBlock(stagesOf(args))}
-      ${details ? `<dl class="dl" style="margin-top:8px">${details}</dl>` : ""}
-    </div>
-    ${logPanel(job, logs, true, job.status === "queued" ? "Queued" : "Running", "run")}
-  </div></div>`;
+  return `<p class="hint warn" data-job-refresh-error hidden></p>
+    <div class="grid-2" data-job-progress>${progress}</div>
+    ${logPanel(job, logs, true, job.status === "queued" ? "Queued" : "Running", "")}`;
 }
 
 function producedOf(
@@ -399,9 +415,9 @@ function doneBody(
   const seconds = estimateSeconds(args);
   const usd = estimateUsd(args);
   const tookDetail = seconds.length
-    ? `estimate was ${minutesRange(seconds)}`
+    ? `The estimate was ${minutesRange(seconds)}`
     : "";
-  const costDetail = usd.length ? `estimate was ${moneyRange(usd)}` : "";
+  const costDetail = usd.length ? `The estimate was ${moneyRange(usd)}` : "";
   const providedNext = asString(args.nextAction);
   const promisedAutomatic =
     providedNext !== undefined &&
@@ -414,34 +430,41 @@ function doneBody(
       : (providedNext ?? defaultNextAction(job, appConfigured));
   const appLink =
     !appConfigured && (job.type === "init" || job.type === "remake")
-      ? `<a class="btn out" href="/settings/github">Connect the GitHub App</a>`
+      ? `<a class="btn" href="/settings/github">Connect the GitHub App</a>`
       : "";
   // A review found findings, and the count opens them on the PR page. A
   // setup job learned knowledge.
-  const producedValue = review
-    ? `<a href="${escapeHtml(reviewResultHref(review))}">${text(produced.label)}</a>`
-    : text(produced.label);
-  return `<div class="stats three">
-    <div class="stat"><div class="top">${review ? "Found" : "Learned"}</div><div class="v">${producedValue}</div><div class="h">${text(produced.detail)}</div></div>
-    <div class="stat"><div class="top">Took</div><div class="v tnum">${jobDuration(
-      durationMs,
-    )}</div><div class="h">${text(tookDetail)}</div></div>
-    <div class="stat"><div class="top">Cost</div><div class="v tnum">${
-      cost === undefined ? "unknown" : money(cost)
-    }</div><div class="h">${text(costDetail)}</div></div>
-  </div>
-  <div class="card"><div class="bd">
-    <h2>Next</h2>
-    <p>${text(next)}</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-      <a class="btn primary" href="/repos/${text(
-        job.repo,
-      )}/knowledge">See the guides</a>
-      <a class="btn out" href="/repos/${text(job.repo)}/pulls">Review an open PR</a>
-      ${appLink}
-    </div>
-    ${logPanel(job, logs, false, "Done", "done")}
-  </div></div>`;
+  const stats = dsStats([
+    dsStat({
+      label: review ? "Found" : "Learned",
+      value: produced.label,
+      sub: text(produced.detail),
+      icon: review ? "flag" : "book-open",
+      href: review ? reviewResultHref(review) : undefined,
+    }),
+    dsStat({
+      label: "Took",
+      value: jobDuration(durationMs),
+      sub: text(tookDetail),
+      icon: "timer",
+    }),
+    dsStat({
+      label: "Cost",
+      value: cost === undefined ? "unknown" : money(cost),
+      sub: text(costDetail),
+      icon: "wallet",
+    }),
+  ]).replace('class="stats"', 'class="grid-3"');
+  const nextCard =
+    job.type === "init" || job.type === "remake"
+      ? dsCard({
+          title: "Next",
+          body: `<p>${text(next)}</p><div class="actions"><a class="btn pri" href="/repos/${text(
+            job.repo,
+          )}/knowledge">See the guides</a><a class="btn" href="/repos/${text(job.repo)}/pulls">Review an open PR</a>${appLink}</div>`,
+        })
+      : "";
+  return `${stats}${nextCard}${logPanel(job, logs, false, "Done", "ok")}`;
 }
 
 function noteStatus(review: ReviewRow | undefined): string {
@@ -491,27 +514,21 @@ function failedBody(
   const cost = jobCost(args, review, job.id);
   const explanation = failureExplanation(job.error);
   const rows = [
-    provider ? `<div><dt>Provider</dt><dd>${text(provider)}</dd></div>` : "",
-    model ? `<div><dt>Model</dt><dd>${text(model)}</dd></div>` : "",
-    note ? `<div><dt>Pull request note</dt><dd>${text(note)}</dd></div>` : "",
+    provider ? { k: "Provider", v: text(provider) } : undefined,
+    model ? { k: "Model", v: `<code>${text(model)}</code>` } : undefined,
+    note ? { k: "Pull request note", v: text(note) } : undefined,
     durationMs !== undefined
-      ? `<div><dt>Duration</dt><dd class="tnum">${jobDuration(
-          durationMs,
-        )}</dd></div>`
-      : "",
-    cost !== undefined
-      ? `<div><dt>Cost</dt><dd class="tnum">${money(cost)}</dd></div>`
-      : "",
-  ].join("");
-  return `<div class="card"><div class="bd">
-    ${rows ? `<dl class="dl">${rows}</dl>` : ""}
-    ${
-      explanation
-        ? `<div class="notice bad"><div class="txt">${text(explanation)}</div></div>`
-        : ""
-    }
-    ${logPanel(job, logs, false, "Failed", "failed")}
-  </div></div>`;
+      ? { k: "Duration", v: text(jobDuration(durationMs)) }
+      : undefined,
+    cost !== undefined ? { k: "Cost", v: text(money(cost)) } : undefined,
+  ].filter((row): row is { k: string; v: string } => Boolean(row));
+  return `${
+    rows.length ? dsCard({ title: "What happened", body: dsDl(rows) }) : ""
+  }${
+    explanation
+      ? dsNotice("danger", { title: "Why it failed", body: text(explanation) })
+      : ""
+  }${logPanel(job, logs, false, "Failed", "danger")}`;
 }
 
 function otherBody(job: JobRow, logs: JobLogRow[]): string {
@@ -521,30 +538,25 @@ function otherBody(job: JobRow, logs: JobLogRow[]): string {
       : job.status === "queued"
         ? "Queued"
         : job.status;
-  const kind = job.status === "canceled" ? "warn" : "run";
-  return `<div class="card"><div class="bd">${logPanel(
+  return logPanel(
     job,
     logs,
     false,
     status,
-    kind,
-  )}</div></div>`;
+    job.status === "canceled" ? "warn" : "",
+  );
 }
 
 export function liveCard(job: JobRow): string {
   const logs = getLogsSince(job.id).slice(-24);
-  return `<div class="card" data-async>
+  const queued = job.status === "queued";
+  return `<section class="card" data-async>
     ${skSlot()}
-    <div class="hd">
-      <span class="st run">${text(job.status === "queued" ? "Queued" : "Running")}</span>
-      <h2><a href="/activity/${text(job.id)}">${text(jobLabel(job))} ${text(job.repo)}</a></h2>
-      <span class="muted" style="margin-left:auto;font-size:13px">${when(
-        job.started_at ?? job.created_at,
-      )}</span>
-      <button class="btn sm" data-cancel="${text(job.id)}">Stop</button>
-    </div>
-    <div class="bd">${logBlock(logs, "Waiting for log lines.")}</div>
-  </div>`;
+    <div class="card-head"><div><h2>${jobStatus(job)}<a href="/activity/${text(job.id)}">${text(jobLabel(job))} ${text(job.repo)}</a></h2><p>${queued ? "Queued" : "Started"} ${when(
+      job.started_at ?? job.created_at,
+    )}</p></div><div class="actions"><button class="btn sm" type="button" data-cancel="${text(job.id)}">${queued ? "Cancel" : "Stop"}</button></div></div>
+    <div class="card-body">${logBlock(logs, "Waiting for log lines.")}</div>
+  </section>`;
 }
 
 /** Where a review's result opens: the round on the PR page, or the tab that
@@ -582,12 +594,12 @@ function jobLinks(
   logs: JobLogRow[],
 ): string {
   if (!job.pr_number) return "";
-  const page = `<a class="btn out" href="/repos/${text(job.repo)}/pulls/${job.pr_number}${
+  const page = `<a class="btn" href="/repos/${text(job.repo)}/pulls/${job.pr_number}${
     review ? `#round-${review.round}` : ""
-  }">Pull request page</a>`;
+  }">Pull request</a>`;
   const posted = postedReviewId(review, logs);
   const github = posted
-    ? `<a class="btn out" href="https://github.com/${text(job.repo)}/pull/${job.pr_number}#pullrequestreview-${text(
+    ? `<a class="btn" href="https://github.com/${text(job.repo)}/pull/${job.pr_number}#pullrequestreview-${text(
         posted,
       )}" target="_blank" rel="noopener">${icon("external-link")}Review on GitHub</a>`
     : "";
@@ -597,17 +609,18 @@ function jobLinks(
 /** One banner per problem a finished job logged, with the fix. */
 function warningBanners(warnings: JobWarning[]): string {
   return warnings
-    .map(
-      (warning) =>
-        `<div class="notice warn job-warning" role="alert">${icon(
-          "triangle-alert",
-        )}<div class="txt"><b>Finished with a problem.</b> ${text(
-          warning.problem,
-        )} ${text(warning.fix)}</div>${
-          warning.fixHref
-            ? `<a class="btn out sm" href="${escapeHtml(warning.fixHref)}">Open the GitHub settings</a>`
-            : ""
-        }</div>`,
+    .map((warning) =>
+      dsNotice("warn", {
+        title: "Finished with a problem.",
+        body: `${text(warning.problem)} ${text(warning.fix)}`,
+        icon: "triangle-alert",
+        actions: warning.fixHref
+          ? `<a class="btn" href="${escapeHtml(warning.fixHref)}">Open the GitHub settings</a>`
+          : "",
+      }).replace(
+        '<div class="notice warn"',
+        '<div class="notice warn job-warning"',
+      ),
     )
     .join("");
 }
@@ -630,39 +643,43 @@ export function renderJob(
   const live = job.status === "queued" || job.status === "running";
   const failed = job.status === "failed";
   const error = job.error
-    ? `<div class="notice bad"><div class="txt">${text(job.error)}</div></div>`
+    ? dsNotice("danger", { title: "The job failed", body: text(job.error) })
     : "";
   const canceled =
     job.status === "canceled" && job.cancel_reason
-      ? `<div class="notice warn"><div class="txt">${text(
-          cancelReasonText(job.cancel_reason),
-        )}</div></div>`
+      ? dsNotice("info", {
+          title: cancelReasonText(job.cancel_reason),
+          icon: "info",
+        })
       : "";
   // A queued job has not started a step yet: it waits, and can be cancelled
   // outright rather than stopped after a step.
   const queued = job.status === "queued";
   const stop = live
-    ? `<button class="btn out" type="button" data-cancel="${text(job.id)}">${icon(
+    ? `<button class="btn" type="button" data-cancel="${text(job.id)}">${icon(
         "square",
       )}${queued ? "Cancel" : "Stop after this step"}</button>`
     : "";
   const left = live ? minutesRange(estimateSeconds(args)) : "";
+  const stateBadge = jobStatus(job);
   const lead = queued
-    ? `Queued ${when(job.created_at)} · waiting for a worker`
+    ? `${stateBadge} Queued ${when(job.created_at)} · waiting for a worker`
     : live
-      ? `Started ${when(job.started_at ?? job.created_at)}${left ? ` · about ${left} left` : ""}`
-      : `<a href="/repos/${text(job.repo)}">${text(job.repo)}</a> · ${text(job.status)}`;
+      ? `${stateBadge} Started ${when(job.started_at ?? job.created_at)}${left ? ` · about ${left} left` : ""}`
+      : `<a href="/repos/${text(job.repo)}">${text(job.repo)}</a> · ${stateBadge} ${when(
+          job.finished_at ?? job.started_at ?? job.created_at,
+        )}`;
   const retryModel = failedModel(args, review);
   let retry = "";
   if (failed && (job.type === "init" || job.type === "remake")) {
-    retry = `<button class="primary" type="button" data-post="/api/repos/${text(
+    retry = `<button class="btn pri" type="button" data-post="/api/repos/${text(
       job.repo,
     )}/remake">Retry</button>`;
   } else if (failed && job.type === "review" && job.pr_number) {
     // The model travels with the retry, so a config change since the
     // failure does not swap it for another one.
     const reviewUrl = `/api/repos/${text(job.repo)}/pulls/${job.pr_number}/review`;
-    retry = `<button class="primary" type="button" data-post="${reviewUrl}"${
+    retry = `<button class="btn pri" type="button" data-post="${reviewUrl}"${
       retryModel
         ? ` data-body="${text(JSON.stringify({ model: retryModel }))}"`
         : ""
@@ -673,13 +690,13 @@ export function renderJob(
     // the same thing.
     const configured = readConfig().highModel;
     if (retryModel && configured && configured !== retryModel) {
-      retry += `<button class="btn out" type="button" data-post="${reviewUrl}">Retry with ${text(
+      retry += `<button class="btn" type="button" data-post="${reviewUrl}">Retry with ${text(
         configured,
       )}</button>`;
     }
   }
   const changeModel = failed
-    ? `<a class="btn out" href="/settings/ai">Change default model</a>`
+    ? `<a class="btn" href="/settings/ai">Change default model</a>`
     : "";
   const links = jobLinks(job, review, logs);
   const warnings =
@@ -699,24 +716,19 @@ export function renderJob(
       title: `${jobLabel(job)} · co-maintainer`,
       username,
       active: "/activity",
-      body: `<div class="wrap narrow" id="activity-root">
-  ${pageHeader({
-    title: jobTitle(job),
-    leadHtml: lead,
-    crumb: crumb([
-      { label: "Activity", href: "/activity" },
-      { label: jobLabel(job) },
-    ]),
-    actions: `${stop}${retry}${changeModel}${links}`,
-  })}
-  ${warnings}${error}${canceled}
-  <div data-async>
-    ${skSlot()}
-    ${waitNotice}
-    ${body}
-    ${waitDetails}
-  </div>
-</div>`,
+      body: dsPage(
+        `${dsHead({
+          title: jobTitle(job),
+          leadHtml: lead,
+          crumbs: [
+            { label: "Activity", href: "/activity" },
+            { label: jobLabel(job) },
+          ],
+          actions: `${stop}${retry}${changeModel}${links}`,
+          actionsFull: failed,
+        })}${warnings}${error}${canceled}${waitNotice}${body}${waitDetails}`,
+        `id="activity-root"`,
+      ),
     }),
   );
 }
