@@ -42,7 +42,6 @@ import {
   faqEntries,
   faqJsonLd,
   gitLastModified,
-  HAND_PAGES,
   llmsFacts,
   llmsTxt,
   robotsTxt,
