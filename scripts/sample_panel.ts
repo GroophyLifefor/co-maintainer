@@ -306,7 +306,8 @@ export async function createSamplePanel(prefix: string) {
   }
   let serve: ReturnType<typeof commandSpawn> | undefined;
   let finished:
-    ReturnType<ReturnType<typeof commandSpawn>["output"]> | undefined;
+    | ReturnType<ReturnType<typeof commandSpawn>["output"]>
+    | undefined;
 
   const start = async (): Promise<string> => {
     await mkdir(`${env.CM_REPOS_DIR}/${REPO}`, { recursive: true });
