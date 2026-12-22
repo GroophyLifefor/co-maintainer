@@ -1,4 +1,6 @@
 import { escapeHtml, text, when } from "./layout.ts";
+import { icon } from "./ui.ts";
+import { dsCard, dsTable } from "./ds.ts";
 import type {
   RateLimitWait,
   RateLimitWaitSummary,
@@ -70,30 +72,35 @@ export function rateLimitWaitNotice(
 ): string {
   if (waits.length === 0) return "";
   const sentences = groupWaits(waits).map(groupSentence).join(" ");
-  return `<div class="notice warn" data-rate-limit-waits>
-    <div class="txt"><b>${text(title)}</b>
-      <div>${escapeHtml(sentences)}</div>
-      <div class="muted">${text(rateLimitWaitSummaryLine(summary))}</div>
-    </div>
-  </div>`;
+  return `<div class="notice warn" role="status" data-rate-limit-waits>${icon(
+    "triangle-alert",
+  )}<div class="txt"><b>${text(title)}</b><p>${escapeHtml(sentences)}</p><p class="hint">${text(
+    rateLimitWaitSummaryLine(summary),
+  )}</p></div></div>`;
 }
 
 export function rateLimitWaitDetails(waits: RateLimitWait[]): string {
   if (waits.length === 0) return "";
-  const rows = waits
-    .map(
-      (wait) => `<tr>
-      <td>${text(rateLimitServiceLabel(wait.service))}</td>
-      <td>${text(wait.stage)}</td>
-      <td class="muted">${text(wait.reason)}</td>
-      <td class="num">${text(secondsLabel(wait.seconds))}</td>
-      <td class="muted">${when(wait.at)}</td>
-    </tr>`,
-    )
-    .join("");
-  return `<div class="card"><div class="hd"><h2>Waits in this job</h2></div>
-    <div class="bd flush"><table>
-      <thead><tr><th>Service</th><th>Stage</th><th>Reason</th><th class="num">Waited</th><th>When</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table></div></div>`;
+  return dsCard({
+    title: "Waits in this job",
+    flush: true,
+    body: dsTable({
+      columns: [
+        { label: "Service" },
+        { label: "Stage" },
+        { label: "Reason" },
+        { label: "Waited", right: true },
+        { label: "When" },
+      ],
+      rows: waits.map((wait) => ({
+        cells: [
+          text(rateLimitServiceLabel(wait.service)),
+          text(wait.stage),
+          text(wait.reason),
+          text(secondsLabel(wait.seconds)),
+          `<span class="nowrap muted">${when(wait.at)}</span>`,
+        ],
+      })),
+    }),
+  });
 }

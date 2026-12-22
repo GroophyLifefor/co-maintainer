@@ -3,6 +3,7 @@
  * dashboard always keeps even when the GitHub review dropped it for length.
  * Management stays in the CLI. */
 import { markdown, money, text } from "./layout.ts";
+import { icon } from "./ui.ts";
 import { locationOf } from "../../extensions/render_cli.ts";
 import {
   effectiveBlocking,
@@ -28,66 +29,59 @@ function safeLink(url: string, label: string): string {
 export function extensionCostNote(report: ExtensionReport): string {
   const cost = extensionsCostUsd(report);
   return cost > 0
-    ? `<div class="muted" style="font-size:12px">incl. ${money(cost)} extensions</div>`
+    ? `<span class="sub">incl. ${money(cost)} extensions</span>`
     : "";
 }
 
+/** One block per extension result, in the same frame as a finding. */
 export function renderExtensionResults(report: ExtensionReport): string {
   if (report.results.length === 0) return "";
-  const blocks = report.results.map((result) => {
-    const findings = report.findings.filter(
-      (row) => row.extensionId === result.name,
-    );
-    const head = `<div style="margin-bottom:6px"><b>${text(result.name)}</b>
-      <span class="muted"> · ${text(outcome(result))}${
+  return report.results
+    .map((result) => {
+      const findings = report.findings.filter(
+        (row) => row.extensionId === result.name,
+      );
+      const cost =
         result.usage?.costUsd !== undefined
-          ? ` · ${money(result.usage.costUsd)}`
-          : ""
-      }</span></div>`;
-    const reason = result.reason
-      ? `<div class="muted" style="font-size:13px;margin-bottom:8px">${text(result.reason)}</div>`
-      : "";
-    const media = result.data.media.length
-      ? `<div style="font-size:13px;margin-bottom:8px">${result.data.media
-          .map((item) => `${text(item.kind)} ${safeLink(item.url, item.label)}`)
-          .join(" · ")}</div>`
-      : "";
-    const metrics = result.data.metrics.length
-      ? `<div class="muted" style="font-size:13px;margin-bottom:8px">${result.data.metrics
-          .map(
-            (metric) =>
-              `${text(metric.name)}: ${text(metric.value)}${metric.unit ? ` ${text(metric.unit)}` : ""}`,
-          )
-          .join(" · ")}</div>`
-      : "";
-    const list = findings.length
-      ? `<ul style="margin:0 0 8px 18px;padding:0">${findings
-          .map((row) => {
-            const where = locationOf(row);
-            return `<li><span style="font-size:12px">[${text(row.severity)} · ${
-              effectiveBlocking(report, row) ? "blocking" : "non-blocking"
-            }]</span> ${text(row.title)}${
-              where
-                ? ` <span class="mono muted" style="font-size:12px">${text(where)}</span>`
-                : ""
-            } <span class="muted" style="font-size:12px">${text(
-              row.state === "open" ? "still open" : row.state,
-            )}</span></li>`;
-          })
-          .join("")}</ul>`
-      : "";
-    const body = result.markdown.trim() ? markdown(result.markdown) : "";
-    const details = result.details
-      ? `<details style="margin-top:6px"><summary class="muted" style="cursor:pointer;font-size:13px">Output</summary>
-          <pre class="mono" style="white-space:pre-wrap;font-size:12px;max-height:320px;overflow:auto">${text(result.details)}</pre></details>`
-      : "";
-    return `<div style="padding:10px 0;border-top:1px solid var(--border2)">${head}${reason}${media}${metrics}${list}${body}${details}</div>`;
-  });
-  const cost = extensionsCostUsd(report);
-  return `<div style="margin-top:12px">
-    <div class="muted" style="font-size:13px;font-weight:600;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em">Extensions${
-      cost > 0 ? ` · ${money(cost)}` : ""
-    }</div>
-    ${blocks.join("")}
-  </div>`;
+          ? `<span class="hint">${money(result.usage.costUsd)}</span>`
+          : "";
+      const reason = result.reason ? ` · ${text(result.reason)}` : "";
+      const media = result.data.media.length
+        ? `<p class="hint body">${result.data.media
+            .map(
+              (item) => `${text(item.kind)} ${safeLink(item.url, item.label)}`,
+            )
+            .join(" · ")}</p>`
+        : "";
+      const metrics = result.data.metrics.length
+        ? `<p class="hint body">${result.data.metrics
+            .map(
+              (metric) =>
+                `${text(metric.name)}: ${text(metric.value)}${metric.unit ? ` ${text(metric.unit)}` : ""}`,
+            )
+            .join(" · ")}</p>`
+        : "";
+      const list = findings.length
+        ? `<ul class="list">${findings
+            .map((row) => {
+              const where = locationOf(row);
+              return `<li><span class="grow">[${text(row.severity)} · ${
+                effectiveBlocking(report, row) ? "blocking" : "non-blocking"
+              }] ${text(row.title)}${
+                where ? ` <code>${text(where)}</code>` : ""
+              }</span><span class="hint">${text(
+                row.state === "open" ? "still open" : row.state,
+              )}</span></li>`;
+            })
+            .join("")}</ul>`
+        : "";
+      const body = result.markdown.trim()
+        ? `<div class="body">${markdown(result.markdown)}</div>`
+        : "";
+      const details = result.details
+        ? `<details class="plain"><summary>${icon("chevron-right")}Output</summary><pre class="code-block">${text(result.details)}</pre></details>`
+        : "";
+      return `<div class="finding"><div class="finding-head"><b>${text(result.name)}</b>${cost}</div><p class="hint body">${text(outcome(result))}${reason}</p>${media}${metrics}${list}${body}${details}</div>`;
+    })
+    .join("");
 }

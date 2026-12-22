@@ -1,17 +1,20 @@
 /** The Activity page: what runs now, every job and review that ran, and
  * what was skipped. A review is one row, the job that ran it and the result
  * it wrote together. */
-import {
-  empty,
-  escapeHtml,
-  html,
-  layout,
-  plural,
-  text,
-  when,
-} from "./layout.ts";
+import { escapeHtml, html, layout, plural, text, when } from "./layout.ts";
 import { formatCost } from "./cost.ts";
-import { badge, icon, segmented, shortcutsBar } from "./ui.ts";
+import { icon, shortcutsBar } from "./ui.ts";
+import {
+  dsBadge,
+  dsCard,
+  dsEmpty,
+  dsHead,
+  dsNotice,
+  dsPage,
+  dsSelect,
+  dsSeg,
+  dsTable,
+} from "./ds.ts";
 import { readConfig } from "../../config.ts";
 import {
   failureExplanation,
@@ -81,18 +84,16 @@ function resultCell(row: ActivityRow): string {
     return `<span class="muted">${job?.status === "queued" ? "Waiting for a worker" : "In progress"}</span>`;
   }
   if (row.state === "failed") {
-    return `<span class="muted">${text(failedReason(row))}</span>`;
+    return `<span class="t"><span class="danger-text">${text(failedReason(row))}</span></span>`;
   }
   if (row.state === "canceled") {
     return `<span class="muted">${text(cancelReasonText(job?.cancel_reason))}</span>`;
   }
   if (review) {
-    if (review.status === "not_posted") {
-      return `<span class="st warn">Not posted</span>`;
-    }
-    return `<a class="st ok" href="${escapeHtml(
-      reviewResultHref(review),
-    )}">${plural(review.findings_count, "finding")}</a>`;
+    if (review.status === "not_posted") return dsBadge("warn", "Not posted");
+    return `<a href="${escapeHtml(reviewResultHref(review))}">${text(
+      plural(review.findings_count, "finding"),
+    )}</a>`;
   }
   if (job) {
     const detail = jobDetailText(job);
@@ -109,25 +110,25 @@ function resultCell(row: ActivityRow): string {
 
 function statusCell(row: ActivityRow): string {
   if (row.job) {
-    if (row.state === "skipped") return `<span class="st ok">Skipped</span>`;
+    if (row.state === "skipped") return dsBadge("", "Skipped");
     if (row.state === "failed" && row.job.status !== "failed") {
-      return `<a class="st err" href="/activity/${text(row.job.id)}">Failed</a>`;
+      return dsBadge("danger", "Failed");
     }
     return jobStatus(row.job);
   }
-  if (row.state === "failed") return `<span class="st err">Failed</span>`;
-  if (row.state === "canceled") return `<span class="st warn">Canceled</span>`;
-  return `<span class="st ok">Done</span>`;
+  if (row.state === "failed") return dsBadge("danger", "Failed");
+  if (row.state === "canceled") return dsBadge("warn", "Canceled");
+  return dsBadge("ok", "Done");
 }
 
 function subjectCell(row: ActivityRow): string {
   const repo = row.job?.repo ?? row.review?.repo ?? "";
   const pr = row.job?.pr_number ?? row.review?.pr_number ?? null;
-  const repoLink = `<a href="/repos/${text(repo)}">${text(repo)}</a>`;
-  if (!pr) return repoLink;
-  return `${repoLink} <a href="/repos/${text(repo)}/pulls/${pr}">#${pr}</a>${
-    row.title ? `<span class="sub">${text(row.title)}</span>` : ""
-  }`;
+  const repoLink = `<a class="nowrap" href="/repos/${text(repo)}">${text(repo)}</a>`;
+  if (!pr) return `<span class="t">${repoLink}</span>`;
+  return `<span class="t">${repoLink}<span class="sub"><a href="/repos/${text(repo)}/pulls/${pr}">#${pr}</a>${
+    row.title ? ` ${text(row.title)}` : ""
+  }</span></span>`;
 }
 
 /** The request a Retry button sends, the same one the job page sends. */
@@ -157,10 +158,10 @@ function isOpenFailure(row: ActivityRow): boolean {
 function settledMark(row: ActivityRow): string {
   if (row.state !== "failed") return "";
   if (row.job?.resolved_by ?? row.review?.resolved_by) {
-    return ` ${badge("emerald", "Resolved by a later review")}`;
+    return ` ${dsBadge("ok", "Resolved by a later review")}`;
   }
   if (row.job?.seen_at ?? row.review?.seen_at) {
-    return ` ${badge("neutral", "Dismissed")}`;
+    return ` ${dsBadge("", "Dismissed")}`;
   }
   return "";
 }
@@ -169,7 +170,7 @@ function activityRow(
   row: ActivityRow,
   warning: string | undefined,
   configured: string | undefined,
-): string {
+): { cells: string[]; href: string; attrs: string } {
   const { job, review } = row;
   // Every row opens its log. A review whose job row is gone has no log left,
   // so it opens its result.
@@ -202,54 +203,54 @@ function activityRow(
         }>Retry</button>`
       : "",
     retry && newModel
-      ? `<button class="btn out sm" type="button" data-post="${escapeHtml(retry.url)}" data-body="{}" data-next="here">Retry with ${text(
+      ? `<button class="btn sm" type="button" data-post="${escapeHtml(retry.url)}" data-body="{}" data-next="here">Retry with ${text(
           newModel,
         )}</button>`
       : "",
     open
-      ? `<button class="btn out sm" type="button" data-post="/api/activity/dismiss" data-body="${escapeHtml(
+      ? `<button class="btn sm" type="button" data-post="/api/activity/dismiss" data-body="${escapeHtml(
           JSON.stringify({ keys: [row.key] }),
         )}" data-next="here">Dismiss</button>`
       : "",
   ].join("");
-  return `<tr data-href="${escapeHtml(href)}" data-key="${escapeHtml(row.key)}"${
-    open ? ` data-dismiss="1"` : ""
-  }${retry ? ` data-retry="1"` : ""}>
-    <td class="sel"><input type="checkbox" data-select aria-label="${escapeHtml(
-      `Select ${label}`,
-    )}"></td>
-    <td class="nowrap"><a class="strong" href="${escapeHtml(href)}">${text(label)}</a></td>
-    <td class="nowrap">${subjectCell(row)}</td>
-    <td class="wrap">${resultCell(row)}${settledMark(row)}</td>
-    <td class="num">${review ? formatCost(review) : ""}</td>
-    <td class="muted nowrap">${when(row.at)}</td>
-    <td>${statusCell(row)}${
-      warning
-        ? `<span class="warn-mark" role="img" aria-label="${escapeHtml(
-            `Finished with a problem: ${warning}`,
-          )}" title="${escapeHtml(`Finished with a problem: ${warning}`)}">${icon("triangle-alert")}</span>`
-        : ""
-    }</td>
-    <td class="row-acts">${actions}</td>
-  </tr>`;
+  return {
+    href,
+    attrs: `data-key="${escapeHtml(row.key)}"${open ? ` data-dismiss="1"` : ""}${
+      retry ? ` data-retry="1"` : ""
+    }`,
+    cells: [
+      `<input type="checkbox" data-select aria-label="${escapeHtml(`Select ${label}`)}">`,
+      `<span class="t"><a href="${escapeHtml(href)}"><span class="nowrap">${text(label)}</span></a></span>`,
+      subjectCell(row),
+      `${resultCell(row)}${settledMark(row)}`,
+      review ? formatCost(review) : "",
+      `<span class="nowrap muted">${when(row.at)}</span>`,
+      `${statusCell(row)}${
+        warning
+          ? ` <span class="warn-mark" role="img" aria-label="${escapeHtml(
+              `Finished with a problem: ${warning}`,
+            )}" title="${escapeHtml(`Finished with a problem: ${warning}`)}">${icon("triangle-alert")}</span>`
+          : ""
+      }`,
+      `<div class="row-acts">${actions}</div>`,
+    ],
+  };
 }
 
 function pager(feed: ReturnType<typeof activityFeed>, query: ActivityQuery) {
   const start = (feed.page - 1) * feed.per + 1;
   const end = Math.min(feed.page * feed.per, feed.total);
-  return `<div class="pager"><span>${
+  return `<span>${
     feed.total === 0 ? "0 of 0" : `${start}-${end} of ${feed.total}`
-  }</span><span class="sp"></span>
-    ${
-      feed.page > 1
-        ? `<a class="btn sm" href="${escapeHtml(activityHref(query, { page: feed.page - 1 }))}">Previous</a>`
-        : `<button class="btn sm" disabled>Previous</button>`
-    }
-    ${
-      end < feed.total
-        ? `<a class="btn sm" href="${escapeHtml(activityHref(query, { page: feed.page + 1 }))}">Next</a>`
-        : `<button class="btn sm" disabled>Next</button>`
-    }</div>`;
+  }</span><div class="pager">${
+    feed.page > 1
+      ? `<a class="btn sm" href="${escapeHtml(activityHref(query, { page: feed.page - 1 }))}">Previous</a>`
+      : `<button class="btn sm" type="button" disabled>Previous</button>`
+  }${
+    end < feed.total
+      ? `<a class="btn sm" href="${escapeHtml(activityHref(query, { page: feed.page + 1 }))}">Next</a>`
+      : `<button class="btn sm" type="button" disabled>Next</button>`
+  }</div>`;
 }
 
 /** What GitHub event a skipped row was, for a row with no pull request. */
@@ -300,20 +301,18 @@ export function skipGroups(
   return { groups, ownHidden };
 }
 
-/** What a skipped row was about. A row with no repository says why it has
- * none instead of showing an empty cell. */
 function skipSubject(row: DeliveryRow): string {
   const event = EVENT_WORDS[row.event] ?? row.event.replace(/_/g, " ");
   if (!row.repo) {
     const why = row.event.startsWith("installation")
       ? "about the whole installation, not one repository"
       : "GitHub sent no repository with it";
-    return `${text(event)}<span class="sub">${text(`No repository: ${why}`)}</span>`;
+    return `<span class="t"><span>${text(event)}</span><span class="sub">${text(`No repository: ${why}`)}</span></span>`;
   }
-  const repoLink = `<a href="/repos/${text(row.repo)}">${text(row.repo)}</a>`;
+  const repoLink = `<a class="nowrap" href="/repos/${text(row.repo)}">${text(row.repo)}</a>`;
   return row.pr_number
-    ? `${repoLink} <a href="/repos/${text(row.repo)}/pulls/${row.pr_number}">#${row.pr_number}</a>`
-    : `${repoLink}<span class="sub">${text(event)}</span>`;
+    ? `<span class="t">${repoLink}<span class="sub"><a href="/repos/${text(row.repo)}/pulls/${row.pr_number}">#${row.pr_number}</a></span></span>`
+    : `<span class="t">${repoLink}<span class="sub">${text(event)}</span></span>`;
 }
 
 function skippedCard(
@@ -321,45 +320,56 @@ function skippedCard(
   query: ActivityQuery,
 ): string {
   const { groups, ownHidden } = skipGroups(skipped, { own: query.own });
-  const rows = groups
-    .slice(0, 20)
-    .map(({ row, count }) => {
-      const label = `${row.repo ?? ""}${row.pr_number ? ` #${row.pr_number}` : ""}`;
-      // A pull request waiting for a request is one click from a review, and
-      // the person on the dashboard is already allowed to ask.
-      const action =
-        row.repo && row.pr_number && isWaitingForRequest(row.reason)
-          ? `<button class="btn sm" type="button" data-post="/api/repos/${text(row.repo)}/pulls/${row.pr_number}/review" aria-label="Review ${text(label)} now">Review now</button>`
-          : "";
-      const times = count > 1 ? ` ${badge("neutral", `${count} times`)}` : "";
-      return `<tr><td class="wrap">${skipSubject(row)}</td>
-        <td class="muted wrap">${text(reasonText(row.reason, row.outcome))}${times}</td>
-        <td class="muted" style="width:120px">${when(row.received_at)}</td>
-        <td style="width:110px;text-align:right">${action}</td></tr>`;
-    })
-    .join("");
+  const rows = groups.slice(0, 20).map(({ row, count }) => {
+    const label = `${row.repo ?? ""}${row.pr_number ? ` #${row.pr_number}` : ""}`;
+    // A pull request waiting for a request is one click from a review, and
+    // the person on the dashboard is already allowed to ask.
+    const action =
+      row.repo && row.pr_number && isWaitingForRequest(row.reason)
+        ? `<button class="btn sm" type="button" data-post="/api/repos/${text(row.repo)}/pulls/${row.pr_number}/review" aria-label="Review ${text(label)} now">Review now</button>`
+        : "";
+    const times = count > 1 ? dsBadge("", `${count} times`) : "";
+    return {
+      cells: [
+        skipSubject(row),
+        `<span class="stack">${text(reasonText(row.reason, row.outcome))}${times}</span>`,
+        `<span class="nowrap muted">${when(row.received_at)}</span>`,
+        `<div class="row-acts">${action}</div>`,
+      ],
+    };
+  });
   const ownToggle =
     ownHidden > 0 || query.own
-      ? `<a class="btn out sm" href="${escapeHtml(
+      ? `<a class="btn sm" href="${escapeHtml(
           activityHref(query, { own: query.own ? undefined : 1 }),
         )}">${
           query.own ? "Hide own comments" : `Show own comments (${ownHidden})`
         }</a>`
       : "";
-  return `<div class="card">
-    <div class="hd"><h2>Pull requests we skipped</h2>
-      <span class="muted" style="margin-left:auto;font-size:13px">Why nothing happened</span>${ownToggle}</div>
-    <div class="bd flush">${
-      rows
-        ? `<table class="fit"><thead><tr><th>What</th><th>Reason</th><th>When</th><th aria-label="Action"></th></tr></thead><tbody>${rows}</tbody></table>`
-        : empty(
-            "No skips recorded",
-            ownHidden
-              ? "Only the bot's own comments were skipped. They are hidden."
-              : "Skipped pull request deliveries appear here.",
-          )
-    }</div>
-  </div>`;
+  return dsCard({
+    title: "Pull requests we skipped",
+    lead: "Why nothing happened on a pull request. Repeated skips of the same pull request are counted, not listed again.",
+    actions: ownToggle,
+    flush: true,
+    body: rows.length
+      ? dsTable({
+          id: "skips",
+          columns: [
+            { label: "What" },
+            { label: "Reason" },
+            { label: "When" },
+            { label: "Actions", action: true },
+          ],
+          rows,
+        })
+      : dsEmpty({
+          title: "No skips recorded",
+          lead: ownHidden
+            ? "Only the bot's own comments were skipped. They are hidden."
+            : "Skipped pull request deliveries appear here.",
+          icon: "circle-check",
+        }),
+  });
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -370,52 +380,22 @@ const STATUS_LABELS: Record<string, string> = {
   skipped: "Skipped",
 };
 
-/** The search box, the repository, PR and date fields, the status and kind
- * chips, and one chip per active value that takes it off again. */
+/** The search box, the status segments, the kind, repository, PR and date
+ * fields, and one chip per active value that takes it off again. */
 function filtersBlock(query: ActivityQuery, repos: string[]): string {
-  const statusChips = segmented([
+  const status = dsSeg("Status", [
     {
       label: "All",
       href: activityHref(query, { status: undefined }),
       on: !query.status,
     },
-    ...Object.entries(STATUS_LABELS).map(([status, label]) => ({
+    ...Object.entries(STATUS_LABELS).map(([value, label]) => ({
       label,
-      href: activityHref(query, { status }),
-      on: query.status === status,
-    })),
-  ]);
-  const kindChips = segmented([
-    {
-      label: "Every kind",
-      href: activityHref(query, { kind: undefined }),
-      on: !query.kind,
-    },
-    ...ACTIVITY_KINDS.map((kind) => ({
-      label: kind.label,
-      href: activityHref(query, { kind: kind.id }),
-      on: query.kind === kind.id,
+      href: activityHref(query, { status: value }),
+      on: query.status === value,
     })),
   ]);
   const choices = [...new Set([...repos, ...(query.repo ? [query.repo] : [])])];
-  const repoSelect = `<select class="inp" name="repo" aria-label="Repository" style="width:auto">
-      <option value="">All repositories</option>
-      ${choices
-        .map(
-          (name) =>
-            `<option value="${escapeHtml(name)}"${
-              name === query.repo ? " selected" : ""
-            }>${text(name)}</option>`,
-        )
-        .join("")}
-    </select>`;
-  const hidden = (["status", "kind"] as const)
-    .map((name) =>
-      query[name]
-        ? `<input type="hidden" name="${name}" value="${escapeHtml(query[name])}">`
-        : "",
-    )
-    .join("");
   const active: { label: string; drop: keyof ActivityQuery }[] = [];
   if (query.repo) active.push({ label: query.repo, drop: "repo" });
   if (query.pr) active.push({ label: `PR #${query.pr}`, drop: "pr" });
@@ -423,32 +403,56 @@ function filtersBlock(query: ActivityQuery, repos: string[]): string {
   if (query.to) active.push({ label: `To ${query.to}`, drop: "to" });
   if (query.q) active.push({ label: `Search: ${query.q}`, drop: "q" });
   const chips = active.length
-    ? `<div class="chips">${active
+    ? `<div class="filters">${active
         .map(
           (chip) =>
-            `<a class="chip" href="${escapeHtml(
+            `<a class="badge" href="${escapeHtml(
               activityHref(query, { [chip.drop]: undefined }),
             )}" aria-label="${escapeHtml(`Remove ${chip.label}`)}">${text(
               chip.label,
-            )}${icon("circle-x")}</a>`,
+            )}${icon("x")}</a>`,
         )
         .join("")}</div>`
     : "";
+  const hidden = query.status
+    ? `<input type="hidden" name="status" value="${escapeHtml(query.status)}">`
+    : "";
   return `<form class="filters" method="get" action="/activity" role="search" id="activity-filters">
-    <div class="sbox">${icon("search")}<input class="inp" type="search" name="q" value="${escapeHtml(
+    <label class="search"><span class="sr">Search repository, pull request title and error</span>${icon("search")}<input type="search" name="q" value="${escapeHtml(
       query.q ?? "",
-    )}" placeholder="Search repository, title, error" aria-label="Search repository, pull request title and error" data-kb-search></div>
-    ${repoSelect}
-    <input class="inp" type="number" min="1" step="1" name="pr" value="${
-      query.pr ?? ""
-    }" placeholder="PR" aria-label="Pull request number" style="width:90px">
-    <label class="inline-lbl">From <input class="inp" type="date" name="from" value="${escapeHtml(query.from ?? "")}" style="width:auto"></label>
-    <label class="inline-lbl">To <input class="inp" type="date" name="to" value="${escapeHtml(query.to ?? "")}" style="width:auto"></label>
-    ${hidden}
-    <button type="submit" class="btn out sm">Filter</button>
+    )}" placeholder="Search repository, title, error" autocomplete="off" data-kb-search></label>
+    <div class="push">
+      ${status}
+      ${dsSelect({
+        name: "kind",
+        label: "Kind",
+        value: query.kind ?? "",
+        options: [
+          { value: "", label: "Every kind" },
+          ...ACTIVITY_KINDS.map((kind) => ({
+            value: kind.id,
+            label: kind.label,
+          })),
+        ],
+      })}
+      ${dsSelect({
+        name: "repo",
+        label: "Repository",
+        value: query.repo ?? "",
+        options: [
+          { value: "", label: "All repositories" },
+          ...choices.map((name) => ({ value: name, label: name })),
+        ],
+      })}
+      <label class="sr" for="f-pr">Pull request number</label><input class="inp" id="f-pr" type="text" inputmode="numeric" name="pr" value="${
+        query.pr ?? ""
+      }" placeholder="PR" size="5">
+      <label class="sr" for="f-from">From</label><input class="inp" id="f-from" type="date" name="from" value="${escapeHtml(query.from ?? "")}">
+      <label class="sr" for="f-to">To</label><input class="inp" id="f-to" type="date" name="to" value="${escapeHtml(query.to ?? "")}">
+      ${hidden}
+      <button type="submit" class="btn">Filter</button>
+    </div>
   </form>
-  <div class="filters">${statusChips}</div>
-  <div class="filters">${kindChips}</div>
   ${chips}`;
 }
 
@@ -463,35 +467,57 @@ export function renderActivity(
   stamp = "",
 ): Response {
   const filtered = isFiltered(query);
-  const live = running.map(liveCard).join("");
+  const live = running.length
+    ? `<div class="cards">${running.map(liveCard).join("")}</div>`
+    : "";
   const configured = readConfig().highModel || undefined;
   const recent =
     feed.items.length === 0
       ? filtered
-        ? empty(
-            "Nothing matches",
-            "No job or review fits this filter.",
-            `<a class="btn out sm" href="/activity">Show all</a>`,
-          )
-        : empty("Nothing yet", "Jobs and reviews will show up here.")
-      : `<table class="fit" data-kb-list>
-        <thead><tr><th class="sel"><input type="checkbox" data-select-all aria-label="Select every row on this page"></th><th>What</th><th>Repository</th><th>Result</th><th class="num">Cost</th><th>When</th><th>Status</th><th aria-label="Actions"></th></tr></thead>
-        <tbody>${feed.items
-          .map((row) =>
+        ? dsEmpty({
+            title: "Nothing matches",
+            lead: "No job or review fits this filter.",
+            icon: "search-x",
+            actions: `<a class="btn sm" href="/activity">Show all</a>`,
+          })
+        : dsEmpty({
+            title: "Nothing yet",
+            lead: "Jobs and reviews will show up here.",
+            icon: "activity",
+          })
+      : dsTable({
+          attrs: "data-kb-list",
+          columns: [
+            {
+              label: "Select",
+              check: true,
+              headHtml: `<label class="sr" for="pick-all">Select every row on this page</label><input type="checkbox" id="pick-all" data-select-all>`,
+            },
+            { label: "What" },
+            { label: "Repository" },
+            { label: "Result" },
+            { label: "Cost", right: true },
+            { label: "When" },
+            { label: "Status" },
+            { label: "Actions", action: true },
+          ],
+          rows: feed.items.map((row) =>
             activityRow(
               row,
               row.job ? feed.warnings[row.job.id] : undefined,
               configured,
             ),
-          )
-          .join("")}</tbody>
-      </table>
-      ${pager(feed, query)}`;
+          ),
+        });
   const filterNotice = filtered
-    ? `<div class="notice info"><div class="txt">Showing ${plural(
-        feed.total,
-        query.status === "failed" ? "failure" : "row",
-      )} that ${feed.total === 1 ? "fits" : "fit"} this filter.</div><a class="btn out sm" href="/activity">Show all</a></div>`
+    ? dsNotice("info", {
+        title: `Showing ${plural(
+          feed.total,
+          query.status === "failed" ? "failure" : "row",
+        )} that ${feed.total === 1 ? "fits" : "fit"} this filter.`,
+        icon: "info",
+        actions: `<a class="btn sm" href="/activity">Show all</a>`,
+      })
     : "";
   // The failed list shows what still needs a look. Dismissed and resolved
   // failures stay in the history, one click away.
@@ -499,17 +525,17 @@ export function renderActivity(
     query.status === "failed"
       ? `<div class="filters failed-tools">${
           query.settled
-            ? `<a class="btn out sm" href="${escapeHtml(
+            ? `<a class="btn sm" href="${escapeHtml(
                 activityHref(query, { settled: undefined }),
               )}">Hide dismissed and resolved</a>`
             : feed.settled > 0
-              ? `<a class="btn out sm" href="${escapeHtml(
+              ? `<a class="btn sm" href="${escapeHtml(
                   activityHref(query, { settled: 1 }),
                 )}">Show dismissed and resolved (${feed.settled})</a>`
               : ""
         }${
           !query.settled && feed.total > 0
-            ? `<button class="btn out sm" type="button" data-post="/api/activity/dismiss" data-body="${escapeHtml(
+            ? `<button class="btn sm" type="button" data-post="/api/activity/dismiss" data-body="${escapeHtml(
                 JSON.stringify(
                   query.repo ? { all: true, repo: query.repo } : { all: true },
                 ),
@@ -519,47 +545,36 @@ export function renderActivity(
             : ""
         }</div>`
       : "";
+  const bulk = feed.items.length
+    ? `<div class="bulk top" data-bulk role="group" aria-label="Actions on the selected rows">
+        <span class="cnt" data-bulk-count role="status">None selected</span>
+        <button class="btn sm" type="button" data-bulk-action="retry" disabled aria-label="Retry the selected rows" title="Each review retries with the model it failed with">Retry</button>${
+          configured
+            ? `
+        <button class="btn sm" type="button" data-bulk-action="retry-default" disabled aria-label="${escapeHtml(`Retry the selected rows with ${configured}`)}">Retry with ${text(configured)}</button>`
+            : ""
+        }
+        <button class="btn sm" type="button" data-bulk-action="dismiss" disabled aria-label="Dismiss the selected rows">Dismiss</button>
+      </div>`
+    : "";
   return html(
     layout({
       title: "Activity · co-maintainer",
       username,
       active: "/activity",
-      body: `<div class="wrap" id="activity-root" data-stamp="${escapeHtml(stamp)}">
-  <div class="pagehead">
-    <div><h1>Activity</h1>
-      <p class="lead">What is running now and what happened recently.</p></div>
-  </div>
-  ${live}
-  ${filtersBlock(query, repos)}
-  ${filterNotice}
-  ${failedTools}
-  <div class="card">
-    <div class="hd"><h2>Recent</h2>${
-      feed.items.length
-        ? `<div class="bulk" data-bulk role="group" aria-label="Actions on the selected rows">
-        <span class="muted" data-bulk-count role="status">None selected</span>
-        <button class="btn sm" type="button" data-bulk-action="retry" disabled title="Each review retries with the model it failed with">Retry</button>${
-          configured
-            ? `
-        <button class="btn out sm" type="button" data-bulk-action="retry-default" disabled>Retry with ${text(configured)}</button>`
-            : ""
-        }
-        <button class="btn out sm" type="button" data-bulk-action="dismiss" disabled>Dismiss</button>
-      </div>`
-        : ""
-    }</div>
-    <div class="bd flush">${recent}</div>
-  </div>
-  ${skippedCard(skipped, query)}
-</div>
-${feed.items.length ? shortcutsBar({ select: true }) : ""}
-<script>
-document.addEventListener("click", function(event) {
-  const row = event.target.closest("#activity-root tr[data-href]");
-  if (!row || event.target.closest("a, button, input, label")) return;
-  location.href = row.getAttribute("data-href");
-});
-</script>`,
+      body: dsPage(
+        `${dsHead({
+          title: "Activity",
+          lead: "What is running now and what happened recently. The list updates on its own.",
+        })}${live}<div class="section-title"><h2>Recent</h2></div>${filtersBlock(query, repos)}${filterNotice}${failedTools}${dsCard(
+          {
+            flush: true,
+            body: `${bulk}${recent}`,
+            foot: feed.items.length ? pager(feed, query) : undefined,
+          },
+        )}${skippedCard(skipped, query)}${feed.items.length ? shortcutsBar({ select: true }) : ""}`,
+        `id="activity-root" data-stamp="${escapeHtml(stamp)}"`,
+      ),
     }),
   );
 }
