@@ -116,7 +116,7 @@ test("each field names its CLI equivalent", async () => {
     "--high-model=…",
     "--low-model=…",
   ]) {
-    if (!html.includes(`<code>${flag}</code>`)) {
+    if (!html.includes(`<code class="copy-val">${flag}</code>`)) {
       throw new Error(`no CLI hint ${flag}`);
     }
   }

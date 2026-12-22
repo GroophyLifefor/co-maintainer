@@ -5,6 +5,7 @@ import { sprite } from "./icons.ts";
 import { VERSION } from "../../version.ts";
 import type { NavCounts } from "../../services/nav_counts.ts";
 import { SETTINGS_INDEX } from "./settings_index.ts";
+import { dsHead, dsPage } from "./ds.ts";
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? "").replace(
@@ -100,7 +101,8 @@ export function markdown(value: unknown): string {
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
     if (heading) {
       flushText();
-      const level = heading[1].length;
+      // The page already has its one title, so a `#` in the document is an h2.
+      const level = Math.max(2, heading[1].length);
       blocks.push(`<h${level}>${markdownInline(heading[2])}</h${level}>`);
       continue;
     }
@@ -545,13 +547,13 @@ export function notFound(
       title: "Page not found · co-maintainer",
       username,
       active,
-      body: `<div class="wrap">
-  <div class="pagehead"><div><h1>Page not found</h1>
-    <p class="lead">${text(message)}</p></div></div>
-  <div class="card"><div class="bd">
-    <a class="btn primary" href="/">Back to repositories</a>
-  </div></div>
-</div>`,
+      body: dsPage(
+        dsHead({
+          title: "Page not found",
+          lead: message,
+          actions: `<a class="btn pri" href="/">Back to repositories</a>`,
+        }),
+      ),
     }),
     404,
   );
