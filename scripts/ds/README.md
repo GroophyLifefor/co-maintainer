@@ -21,6 +21,11 @@ sign-in page signed out, then stops the server and deletes its folder. It exits 
 page, or the panel did not start. It needs `npm ci` and Chrome, takes several minutes, and is the `panel-design` job in CI.
 A new panel page goes into a list in `sample_panel.ts`.
 
+On a pull request, `panel-design` runs only when it changes `src/server/pages/`, `scripts/ds/`, `scripts/ds_panel.ts`,
+`scripts/sample_panel.ts`, `package.json`, `package-lock.json` or `.github/workflows/ci.yml`, and `docs-design` only when
+it changes `docs/`, `scripts/ds/`, `package.json`, `package-lock.json` or the workflow. The `changes` job decides. On a
+pull request into `main`, on a push and on a manual run, both always run, and they also run when `changes` fails.
+
 ## Other roots
 
 `--root` (or `SITE_ROOT`) is a folder, or the address of a running server. A folder is searched for every `.html`

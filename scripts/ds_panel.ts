@@ -7,7 +7,7 @@
  * the server and deletes its folder, whether the audits passed or not. It
  * needs `npm ci` and Chrome (`google-chrome`, or `CHROME_BIN`).
  */
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,8 +30,10 @@ async function signIn(base: string): Promise<string> {
     body: new URLSearchParams({ password: PASSWORD }),
     redirect: "manual",
   });
-  const cookie = response.headers.getSetCookie()[0]?.split(";")[0];
-  if (!cookie?.startsWith("cm=")) {
+  const cookie = /^cm=[^\x3b]*/.exec(
+    response.headers.getSetCookie()[0] ?? "",
+  )?.[0];
+  if (!cookie) {
     throw new Error(`sign-in failed with ${response.status}`);
   }
   return cookie;
@@ -72,6 +74,9 @@ function cleanAudits(): void {
     } catch {
       // nothing left in the group
     }
+  } else if (audits?.pid && audits.exitCode === null) {
+    // Windows has no process groups, so the tree is ended by its root.
+    spawnSync("taskkill", ["/pid", String(audits.pid), "/t", "/f"]);
   }
   rmSync(chromeTmp, {
     recursive: true,
