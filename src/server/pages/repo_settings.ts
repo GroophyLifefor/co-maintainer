@@ -1,5 +1,12 @@
 import { html, layout, skSlot, text } from "./layout.ts";
 import { SAVE_STATE, icon } from "./ui.ts";
+import {
+  cliFold,
+  fld,
+  saveButton,
+  settingsCard,
+  toggle,
+} from "./settings_ui.ts";
 import { dsBadge, dsPage, dsRepoHead } from "./ds.ts";
 import type { RepoRow } from "../../store/rows.ts";
 import {
@@ -131,42 +138,6 @@ function warningBox(kind: string, message: string): string {
   return `<p class="hint warn" data-warn="${kind}">${text(message)}</p>`;
 }
 
-/** The CLI flag that sets the same thing, folded away so a long one never
- * pushes a narrow screen. `code` is pre-escaped. */
-function cliFold(code: string): string {
-  return `<details class="plain"><summary>${icon("chevron-right")}CLI equivalent</summary><code>${code}</code></details>`;
-}
-
-/** A labelled control with an optional hint and the CLI flag that sets the
- * same thing. `control` is pre-escaped. */
-function fld(opts: {
-  id: string;
-  label: string;
-  control: string;
-  hint?: string;
-  cli?: string;
-  wide?: boolean;
-}): string {
-  return `<div class="field${opts.wide ? " wide" : ""}"><label for="${opts.id}">${opts.label}</label>${opts.control}${
-    opts.hint ? `<p class="hint">${opts.hint}</p>` : ""
-  }${opts.cli ? cliFold(opts.cli) : ""}</div>`;
-}
-
-/** A switch with its label and an optional line under it. */
-function toggle(opts: {
-  id: string;
-  label: string;
-  checked: boolean;
-  desc?: string;
-  cli?: string;
-}): string {
-  return `<div class="toggle-row wide"><input type="checkbox" role="switch" class="switch" id="${opts.id}"${
-    opts.checked ? " checked" : ""
-  }><div class="txt"><label for="${opts.id}">${opts.label}</label>${
-    opts.desc ? `<span>${opts.desc}</span>` : ""
-  }${opts.cli ? cliFold(opts.cli) : ""}</div></div>`;
-}
-
 /** A segmented choice made of buttons, the pressed one carries
  * `aria-pressed`. */
 function seg(opts: {
@@ -184,28 +155,6 @@ function seg(opts: {
     )
     .join("")}</div>`;
 }
-
-/** One settings card: a title, a lead, an optional badge, the fields and a
- * Save button in the foot. */
-function settingsCard(opts: {
-  id?: string;
-  title: string;
-  lead?: string;
-  badge?: string;
-  body: string;
-  save?: string;
-}): string {
-  return `<section class="card" data-async${opts.id ? ` id="${opts.id}"` : ""}>${skSlot()}<div class="card-head"><div><h2>${text(
-    opts.title,
-  )}</h2>${opts.lead ? `<p>${opts.lead}</p>` : ""}</div>${
-    opts.badge ? `<div class="actions">${opts.badge}</div>` : ""
-  }</div><div class="card-body">${opts.body}</div>${
-    opts.save ? `<div class="card-foot">${opts.save}</div>` : ""
-  }</section>`;
-}
-
-const saveButton = (id: string, label = "Save"): string =>
-  `<button type="button" class="btn pri" id="${id}">${label}</button>`;
 
 export function renderRepoSettings(
   username: string,

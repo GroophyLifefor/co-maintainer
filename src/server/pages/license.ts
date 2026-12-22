@@ -3,7 +3,8 @@
  * than the one in use is shown with what it takes away and loads only after a
  * second, deliberate click. */
 import { escapeHtml, html, layout, text } from "./layout.ts";
-import { alert, badge, card, dl, pageHeader } from "./ui.ts";
+import { dsBadge, dsDl, dsHead, dsNotice, dsPage, type DsTone } from "./ds.ts";
+import { fld, settingsCard } from "./settings_ui.ts";
 import type { LicenseView } from "../../../ee/license/view.ts";
 
 const SCRIPT = `
@@ -14,7 +15,7 @@ var confirmBox = document.getElementById("license-confirm");
 var pending = "";
 function show(message, tone) {
   result.textContent = message;
-  result.setAttribute("data-tone", tone);
+  result.className = tone === "error" ? "err" : "hint body";
 }
 async function send(confirm) {
   var body = { text: pending || field.value };
@@ -56,49 +57,68 @@ document.getElementById("license-confirm-cancel").addEventListener("click", func
 });
 `;
 
+const TONE: Record<LicenseView["tone"], DsTone> = {
+  emerald: "ok",
+  amber: "warn",
+  red: "danger",
+  sky: "info",
+  neutral: "",
+};
+
 export function renderLicense(
   username: string,
   view: LicenseView,
   installId: string,
 ): Response {
-  const status = card(
-    `<div class="sec"><h2>${text(view.headline)} ${badge(view.tone, view.label)}</h2>
-    <p>${text(view.body)}</p>
-    ${view.notes.map((note) => `<p class="muted">${text(note)}</p>`).join("")}
-    ${dl([
+  const status = settingsCard({
+    id: "license-status",
+    title: view.headline,
+    async: false,
+    badge: dsBadge(TONE[view.tone], view.label),
+    body: `<p>${text(view.body)}</p>${view.notes
+      .map((note) => `<p class="hint body">${text(note)}</p>`)
+      .join("")}${dsDl([
       {
         k: "Installation id",
-        v: `<code>${escapeHtml(installId)}</code>`,
+        v: `<code class="copy-val">${escapeHtml(installId)}</code>`,
       },
-    ])}</div>`,
-  );
-  const form = card(
-    `<form id="license-form" class="sec">
-      <h2>Load a license file</h2>
-      <p class="muted">Paste the text of the file, or run <code>co-maintainer set --license=FILE</code> on the server. A file that does not verify is refused and the one in use stays.</p>
-      <textarea class="inp" id="license-text" name="text" rows="4" required spellcheck="false" autocomplete="off" aria-label="License file text"></textarea>
-      <p id="license-result" role="status" class="muted"></p>
-      <button type="submit" class="btn pri">Load license</button>
+    ])}`,
+  });
+  const form = settingsCard({
+    id: "license-load",
+    title: "Load a license file",
+    lead: `Paste the text of the file, or run <code>co-maintainer set --license=FILE</code> on the server. A file that does not verify is refused and the one in use stays.`,
+    async: false,
+    body: `<form id="license-form" class="fields one" novalidate>
+      ${fld({
+        id: "license-text",
+        label: "License",
+        control: `<textarea class="inp mono" id="license-text" name="text" rows="6" required spellcheck="false" autocomplete="off" placeholder="-----BEGIN CO-MAINTAINER LICENSE-----"></textarea>`,
+      })}
+      <p id="license-result" role="status" class="hint body"></p>
+      <div><button type="submit" class="btn pri">Load license</button></div>
     </form>
-    <div id="license-confirm" class="sec" hidden>
-      ${alert("amber", {
+    <div id="license-confirm" hidden>
+      ${dsNotice("warn", {
         title: "This file gives less than the license in use",
         body: "It would change the following. Nothing has changed yet.",
       })}
-      <ul id="license-reductions"></ul>
-      <button type="button" class="btn pri" id="license-confirm-go">Load it anyway</button>
-      <button type="button" class="btn out" id="license-confirm-cancel">Cancel</button>
+      <ul id="license-reductions" class="facts hint body"></ul>
+      <div class="actions start"><button type="button" class="btn pri" id="license-confirm-go">Load it anyway</button><button type="button" class="btn" id="license-confirm-cancel">Cancel</button></div>
     </div>`,
-  );
+  });
   return html(
     layout({
       title: "License",
       username,
       active: "/settings/license",
-      body: `<div class="wrap">${pageHeader({
-        title: "License",
-        lead: "What this installation is licensed for. Reviews run in every state.",
-      })}${status}${form}</div><script>${SCRIPT}</script>`,
+      body: `${dsPage(
+        `${dsHead({
+          title: "License",
+          lead: "What this installation is licensed for. Reviews run in every state.",
+          crumbs: [{ label: "Settings" }, { label: "License" }],
+        })}<div class="cards">${status}${form}</div>`,
+      )}<script>${SCRIPT}</script>`,
     }),
   );
 }

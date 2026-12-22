@@ -657,33 +657,6 @@ button,
   flex: 1;
 }
 
-.secret {
-  margin: 0 0 16px;
-  padding: 12px 14px;
-  background: var(--warn-soft);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  font-size: 13px;
-}
-
-.secret b {
-  display: block;
-  margin-bottom: 8px;
-}
-
-.secret-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.secret-row code {
-  flex: 1;
-  min-width: 220px;
-  word-break: break-all;
-}
-
 .sk-slot {
   display: none;
   padding: 18px;
@@ -2808,6 +2781,22 @@ svg.ic {
 .ds .secret .val,
 .ds :not(pre) > code {
   white-space: nowrap;
+}
+/* A value that is only read, not typed: a path, an id, a command in a table. It wraps
+   anywhere so a narrow screen never scrolls sideways. */
+.ds code.copy-val {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ds details.plain > code,
+.ds .tbl td > code.copy-val {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ds .tbl td {
+  min-width: 0;
 }
 .ds .fields > *,
 .ds .card-body > *,

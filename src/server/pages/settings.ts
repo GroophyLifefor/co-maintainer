@@ -6,7 +6,19 @@ import {
   readRegistrations,
 } from "../../extensions/registry.ts";
 import { html, layout, skSlot, text } from "./layout.ts";
-import { SAVE_STATE, pageHead } from "./ui.ts";
+import { SAVE_STATE } from "./ui.ts";
+import {
+  dsBadge,
+  dsCode,
+  dsDl,
+  dsEmpty,
+  dsHead,
+  dsNotice,
+  dsPage,
+  dsTable,
+  dsTitleCell,
+} from "./ds.ts";
+import { fld, saveButton, settingsCard } from "./settings_ui.ts";
 import { UPDATES_SCRIPT, updatesCard } from "./updates.ts";
 import { updateNotice } from "../../services/update_check.ts";
 import type { UserConfig } from "../../config.ts";
@@ -102,284 +114,6 @@ function maskKey(key: string): string {
   return `${prefix}••••••••${key.slice(-3)}`;
 }
 
-function aiCard(config: UserConfig): string {
-  const aiOk = aiConfigured(config);
-  const aiLock = envLockOf(config, "ai");
-  const highLock = envLockOf(config, "highModel");
-  const lowLock = envLockOf(config, "lowModel");
-  return `<div class="card" id="ai" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>Models and API key</h2>
-        <span class="st ${aiOk ? "ok" : "warn"}" style="margin-left:auto">${
-          aiOk ? "Configured" : "Not set"
-        }</span></div>
-      <div class="bd">
-        <div class="field"><label for="ai-provider">Provider</label>
-          <select id="ai-provider"${lockAttr(aiLock)}>
-            <option value="none"${
-              !config.ai || config.ai === "none" ? " selected" : ""
-            }>None</option>
-            <option value="openrouter"${
-              config.ai === "openrouter" ? " selected" : ""
-            }>OpenRouter</option>
-            <option value="openai"${
-              config.ai === "openai" ? " selected" : ""
-            }>OpenAI</option>
-            <option value="anthropic"${
-              config.ai === "anthropic" ? " selected" : ""
-            }>Anthropic</option>
-            <option value="opencode-zen"${
-              config.ai === "opencode-zen" ? " selected" : ""
-            }>OpenCode Zen</option>
-            <option value="opencode-go"${
-              config.ai === "opencode-go" ? " selected" : ""
-            }>OpenCode Go</option>
-            <option value="openai-compatible"${
-              config.ai === "openai-compatible" ? " selected" : ""
-            }>OpenAI-compatible server</option>
-          </select>
-        ${lockHint(aiLock)}
-        <div class="cli"><code>--ai=${text(config.ai ?? "none")}</code></div></div>
-        <div class="field"><label for="ai-base-url">Base URL</label>
-          <input id="ai-base-url" type="url" value="${text(config.aiBaseUrl ?? "")}" placeholder="https://your-resource.openai.azure.com/openai/v1">
-          <div class="hint">For an OpenAI-compatible server: Azure OpenAI, Amazon Bedrock, Gemini or a local server such as Ollama. A new address drops the saved key unless you enter one with it.</div>
-          <div class="cli"><code>--ai-base-url=URL</code></div></div>
-        <div class="field"><label for="token">API key</label>${
-          config.token
-            ? `<div class="actions-row"><span class="inp key-mask tnum">${text(
-                maskKey(config.token),
-              )}</span><button type="button" class="btn gh sm" id="replace-key">Replace</button>${clearButton("token", "Remove")}</div>`
-            : ""
-        }
-          <input id="token" type="password" placeholder="${
-            config.token ? "Paste the new key" : "Paste the API key"
-          }"${config.token ? " hidden" : ""}>
-          <div class="hint">${keyHint(config)}</div>
-          <div class="cli"><code>--ai-key=…</code></div></div>
-        <div class="two" style="max-width:none">
-          <div class="field"><label for="high">Review model</label>
-            <input id="high" value="${text(config.highModel ?? "")}"${lockAttr(highLock)}>
-            ${lockHint(highLock)}
-            <div class="hint">Writes reviews and synthesizes the guides. High model in the CLI.</div>
-            <div class="cli"><code>--high-model=…</code></div></div>
-          <div class="field"><label for="low">Extraction model</label>
-            <input id="low" value="${text(config.lowModel ?? "")}"${lockAttr(lowLock)}>
-            ${lockHint(lowLock)}
-            <div class="hint">Extracts facts from history during init and sync. A cheap model is enough. Low model in the CLI.</div>
-            <div class="cli"><code>--low-model=…</code></div></div>
-        </div>
-        <div class="field"><label for="ai-timeout">AI request timeout (minutes)</label>
-          <input id="ai-timeout" value="${text(
-            config.aiTimeoutMinutes ?? "",
-          )}" placeholder="${DEFAULT_AI_TIMEOUT_MINUTES}">
-          <div class="hint">How long one AI request may wait for the provider before it fails. Leave blank for ${DEFAULT_AI_TIMEOUT_MINUTES} minutes.</div></div>
-        <div class="field"><label for="reasoning-effort">Reasoning effort</label>
-          <select id="reasoning-effort">${GLOBAL_REASONING_EFFORTS.map(
-            (level) =>
-              `<option value="${level}"${
-                level === globalReasoningEffort(config) ? " selected" : ""
-              }>${level}</option>`,
-          ).join("")}</select>
-          <div class="hint">How much the model reasons in every AI job: reviews, replies, guides and fact extraction. Unset means ${DEFAULT_GLOBAL_REASONING_EFFORT}. "default" sends no reasoning field and leaves it to the provider, for a model that refuses the field. A provider that refuses a level gets one retry without it.</div>
-          <div class="cli"><code>--global-reasoning-effort=…</code></div></div>
-      </div>
-      <div class="ft"><button class="primary" id="save-ai">Save</button></div>
-    </div>`;
-}
-
-function githubCards(
-  config: UserConfig,
-  webhookUrl: string,
-  host: string,
-  webhookLockedBy?: string,
-): string {
-  const ghOk = Boolean(
-    config.auth === "gh" || (config.auth === "pat" && config.githubPat),
-  );
-  const appOk = Boolean(config.githubAppId && resolveAppPrivateKey(config));
-  const manifestBlock = manifestBlockedReason(webhookUrl);
-  return `<div class="card" id="github" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>GitHub</h2>
-        <span class="st ${ghOk ? "ok" : "warn"}" style="margin-left:auto">${
-          ghOk ? "Configured" : "Not set"
-        }</span></div>
-      <div class="bd">
-        <div class="field"><label>Access</label>
-          <select id="auth">
-            <option value="gh"${config.auth !== "pat" ? " selected" : ""}>gh CLI</option>
-            <option value="pat"${
-              config.auth === "pat" ? " selected" : ""
-            }>Personal access token</option>
-          </select></div>
-        <div class="field"><label>Personal access token</label>
-          <input id="pat" type="password" placeholder="Leave blank to keep the current token">
-          ${config.githubPat ? clearButton("githubPat", "Remove the saved token") : ""}
-          <div class="hint">Read-only is enough. <a href="https://co-maintainer.com/docs/authentication.html" target="_blank" rel="noopener">Which permissions to grant</a></div></div>
-      </div>
-      <div class="ft"><button class="primary" id="save-gh">Save</button></div>
-    </div>
-    <div class="card" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>GitHub App</h2>
-        <span class="st ${appOk ? "ok" : "warn"}" style="margin-left:auto">${
-          appOk ? "Configured" : "Not set"
-        }</span></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 16px">Needed to post reviews on pull requests. <a href="https://co-maintainer.com/docs/github-app.html#permissions" target="_blank" rel="noopener">Permissions it needs</a></p>
-        <div style="margin:0 0 16px">
-          <div class="two" style="max-width:none;margin:0 0 12px">
-            <div class="field"><label>App name</label>
-              <input id="app-name" value="${text(defaultAppName(host))}">
-              <div class="hint">Must be unique on GitHub. Editable.</div></div>
-          </div>
-          <button class="btn" id="create-app">Create GitHub App</button>
-          <div class="hint" style="margin:6px 0 0">${
-            manifestBlock
-              ? `${text(manifestBlock)}`
-              : "Opens GitHub, then fills App ID, private key, webhook secret, and OAuth below for you."
-          }</div>
-        </div>
-        <div class="two" style="max-width:none">
-          <div class="field"><label>App ID</label>
-            <input id="app-id" value="${text(config.githubAppId ?? "")}"></div>
-          <div class="field"><label>Webhook address</label>
-            <input id="webhook-url" value="${text(webhookUrl)}"${lockAttr(webhookLockedBy)}>
-            ${lockHint(webhookLockedBy)}
-            <div class="hint">Public URL GitHub uses to send webhook events</div></div>
-        </div>
-        <div class="field wide"><label>Private key</label>
-          <textarea id="app-key" class="mono pem" rows="8" spellcheck="false"
-            autocomplete="off" autocapitalize="off"
-            placeholder="-----BEGIN RSA PRIVATE KEY-----
-...
------END RSA PRIVATE KEY-----
-Leave blank to keep the current key"></textarea>
-          ${config.githubAppPrivateKey ? clearButton("githubAppPrivateKey", "Remove the saved key") : ""}</div>
-        <div class="field"><label>Webhook secret</label>
-          <input id="hook-secret" type="password" placeholder="Leave blank to keep the current secret">
-          ${config.githubWebhookSecret ? clearButton("githubWebhookSecret", "Remove the saved secret") : ""}</div>
-      </div>
-      <div class="ft"><button class="primary" id="save-app">Save</button></div>
-    </div>`;
-}
-
-function extensionsCard(config: UserConfig): string {
-  if (extensionsDisabled()) {
-    return `<div class="card" id="extensions">
-      <div class="hd"><h2>Extensions</h2></div>
-      <div class="bd"><p class="muted">${text(DISABLED_MESSAGE)}</p></div>
-    </div>`;
-  }
-  const rows = readRegistrations(config, () => {});
-  const list =
-    rows.length === 0
-      ? `<p class="muted">No extension is registered.</p>`
-      : `<table class="tbl"><thead><tr><th>Name</th><th>Command</th><th>Repositories</th><th>Runs</th><th></th></tr></thead><tbody>${rows
-          .map(
-            (row) => `<tr data-ext="${text(row.name)}">
-              <td><b>${text(row.name)}</b>${row.disabled ? ' <span class="st warn">Disabled</span>' : ""}</td>
-              <td class="mono" style="word-break:break-all">${text(row.command)}</td>
-              <td>${text(row.repos)}</td>
-              <td>${text((row.reviewTypes ?? ["all"]).join(", "))}${row.runAfter ? ` · after ${text(row.runAfter)}` : ""} · ${text(formatTimeout(row.timeoutSeconds))}</td>
-              <td style="white-space:nowrap"><button type="button" class="btn sm" data-ext-toggle="${row.disabled ? "enable" : "disable"}">${row.disabled ? "Enable" : "Disable"}</button>
-                <button type="button" class="btn gh sm" data-ext-remove>Remove</button></td>
-            </tr>`,
-          )
-          .join("")}</tbody></table>`;
-  return `<div class="card" id="extensions" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>Extensions</h2></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 14px">Commands that run around every review and add their findings to it. See <a href="https://co-maintainer.com/docs/extensions.html" target="_blank" rel="noopener">Extensions</a>.</p>
-        ${list}
-        <h3 style="margin-top:22px">Register an extension</h3>
-        <div class="two" style="max-width:none">
-          <div class="field"><label for="ext-name">Name</label><input id="ext-name" placeholder="qa-vision">
-            <div class="cli"><code>--name=…</code></div></div>
-          <div class="field"><label for="ext-repos">Repositories</label><input id="ext-repos" placeholder="*">
-            <div class="cli"><code>--repos=…</code></div></div>
-          <div class="field"><label for="ext-types">Review types</label><input id="ext-types" placeholder="all, or local,pr,remote">
-            <div class="cli"><code>--review-types=…</code></div></div>
-          <div class="field"><label for="ext-run-after">Run after</label><input id="ext-run-after" placeholder="an extension name, or review">
-            <div class="cli"><code>--run-after=…</code></div></div>
-          <div class="field"><label for="ext-timeout">Timeout</label><input id="ext-timeout" placeholder="10m">
-            <div class="cli"><code>--timeout=…</code></div></div>
-        </div>
-        <div class="field wide"><label for="ext-command">Command</label>
-          <input id="ext-command" class="mono" placeholder="/usr/bin/node /opt/check.mjs {{details_path}}">
-          <div class="hint warn">The command runs on this server as the user that runs serve, and can read every file that user can, config.json included.</div>
-          <div class="cli"><code>--command=…</code></div></div>
-      </div>
-      <div class="ft"><button class="primary" id="ext-register">Register</button></div>
-    </div>`;
-}
-
-function defaultsCard(config: UserConfig): string {
-  return `<div class="card" id="defaults" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>Defaults for new repositories</h2></div>
-      <div class="bd">
-        <div class="two" style="max-width:none">
-          <div class="field"><label>Months of pull requests</label>
-            <input id="def-months" value="${text(config.defaults?.maxPrMonths ?? "")}">
-            <div class="cli"><code>--max-pr-months=…</code></div></div>
-          <div class="field"><label>Commits</label>
-            <input id="def-commits" value="${text(config.defaults?.maxCommits ?? "")}">
-            <div class="cli"><code>--max-commits=…</code></div></div>
-          <div class="field"><label>Max lines per pull request</label>
-            <input id="def-lines" value="${text(
-              config.defaults?.maxPullRequestChangeLines ?? "",
-            )}">
-            <div class="cli"><code>--max-pull-request-change-lines=…</code></div></div>
-        </div>
-        <div class="field wide" style="margin-top:18px">
-          <label for="def-policy">Who gets a review</label>
-          <select id="def-policy">
-            <option value=""${config.reviewPolicy === undefined ? " selected" : ""}>Everyone except drafts and bots (the simple switches)</option>
-            ${TEMPLATE_INFO.map(
-              (item) =>
-                `<option value="${text(item.name)}"${config.reviewPolicy === item.name ? " selected" : ""}>${text(item.label)}</option>`,
-            ).join("")}
-            ${
-              typeof config.reviewPolicy === "object"
-                ? `<option value="__custom" selected>Custom rules from a file</option>`
-                : ""
-            }
-          </select>
-          <div class="hint" id="def-policy-desc">${text(
-            typeof config.reviewPolicy === "string"
-              ? (TEMPLATE_INFO.find((item) => item.name === config.reviewPolicy)
-                  ?.description ?? "")
-              : "",
-          )}</div>
-          <div class="hint">New repositories start with this. Each repository can change it in its own settings. Custom rules are set with <span class="mono">co-maintainer set --review-policy-file=policy.json</span>.</div>
-        </div>
-        <div class="field wide" style="margin-top:18px">
-          <label for="def-blocking">A finding blocks the pull request when</label>
-          <select id="def-blocking"${lockAttr(envLockOf(config, "reviewBlocking"))}>
-            <option value="model"${(config.reviewBlocking ?? "model") === "model" ? " selected" : ""}>The model says so</option>
-            <option value="severity"${config.reviewBlocking === "severity" ? " selected" : ""}>Severity is Critical or High</option>
-          </select>
-          ${lockHint(envLockOf(config, "reviewBlocking"))}
-          <div class="hint">Every repository uses this unless its own settings choose another rule.</div>
-          <div class="cli"><code>--review-blocking=${text(config.reviewBlocking ?? "model")}</code></div>
-        </div>
-        <div class="field wide" style="margin-top:18px">
-          <label for="def-review-event">How the review is posted</label>
-          <select id="def-review-event">
-            <option value="auto"${config.reviewEvent === "comment" || config.reviewEvent === "auto-forks" ? "" : " selected"}>Approve, or request changes when a finding blocks (comment only on pull requests from forks)</option>
-            <option value="auto-forks"${config.reviewEvent === "auto-forks" ? " selected" : ""}>Approve, or request changes when a finding blocks, forks included</option>
-            <option value="comment"${config.reviewEvent === "comment" ? " selected" : ""}>Comment only, people decide the merge</option>
-          </select>
-          <div class="hint">Every repository uses this unless its own settings choose another.</div>
-          <div class="cli"><code>--review-event=${text(config.reviewEvent ?? "auto")}</code></div>
-        </div>
-      </div>
-      <div class="ft"><button class="primary" id="save-def">Save</button></div>
-    </div>`;
-}
-
 export type RuntimeInfo = {
   port?: number;
   trustProxy?: boolean;
@@ -409,103 +143,450 @@ function lockAttr(name: string | undefined): string {
 
 function lockHint(name: string | undefined): string {
   return name
-    ? `<div class="hint warn">Set by <code>${text(name)}</code> on the server, which wins over this field. Remove it there to edit here.</div>`
+    ? `<p class="hint warn">Set by <code>${text(name)}</code> on the server, which wins over this field. Remove it there to edit here.</p>`
     : "";
+}
+
+function aiCards(config: UserConfig): string {
+  const aiOk = aiConfigured(config);
+  const aiLock = envLockOf(config, "ai");
+  const highLock = envLockOf(config, "highModel");
+  const lowLock = envLockOf(config, "lowModel");
+  const providers: [string, string][] = [
+    ["none", "None"],
+    ["openrouter", "OpenRouter"],
+    ["openai", "OpenAI"],
+    ["anthropic", "Anthropic"],
+    ["opencode-zen", "OpenCode Zen"],
+    ["opencode-go", "OpenCode Go"],
+    ["openai-compatible", "OpenAI-compatible server"],
+  ];
+  const current = config.ai ?? "none";
+  const key = config.token
+    ? `<div class="secret" id="key-saved"><span class="val mono">${text(
+        maskKey(config.token),
+      )}</span><button type="button" class="btn sm" id="replace-key">Replace</button>${clearButton("token", "Remove")}</div>
+        <input class="inp" id="token" type="password" placeholder="Paste the new key" autocomplete="off" hidden>`
+    : `<input class="inp" id="token" type="password" placeholder="Paste the API key" autocomplete="off">`;
+  const provider = settingsCard({
+    id: "ai",
+    title: "Provider and key",
+    lead: "Every review, setup and sync calls this provider with this key.",
+    badge: dsBadge(aiOk ? "ok" : "warn", aiOk ? "Configured" : "Not set"),
+    body: `<div class="fields">
+      ${fld({
+        id: "ai-provider",
+        label: "Provider",
+        control: `<select class="inp" id="ai-provider"${lockAttr(aiLock)}>${providers
+          .map(
+            ([value, label]) =>
+              `<option value="${value}"${value === current ? " selected" : ""}>${label}</option>`,
+          )
+          .join("")}</select>${lockHint(aiLock)}`,
+        cli: `--ai=${text(current)}`,
+      })}
+      ${fld({
+        id: "token",
+        label: "API key",
+        control: key,
+        hint: text(keyHint(config)),
+        cli: "--ai-key=…",
+      })}
+      ${fld({
+        id: "ai-base-url",
+        label: "Base URL",
+        wide: true,
+        control: `<input class="inp mono" id="ai-base-url" type="url" value="${text(config.aiBaseUrl ?? "")}" placeholder="https://your-resource.openai.azure.com/openai/v1" autocomplete="off" spellcheck="false">`,
+        hint: "For an OpenAI-compatible server: Azure OpenAI, Amazon Bedrock, Gemini or a local server such as Ollama. A new address drops the saved key unless you enter one with it.",
+        cli: "--ai-base-url=URL",
+      })}
+    </div>`,
+    save: saveButton("save-ai"),
+  });
+  const models = settingsCard({
+    id: "ai-models",
+    title: "Models",
+    lead: "Type any model ID your provider accepts.",
+    body: `<div class="fields">
+      ${fld({
+        id: "high",
+        label: "Review model",
+        control: `<input class="inp mono" id="high" value="${text(config.highModel ?? "")}"${lockAttr(highLock)} autocomplete="off" spellcheck="false">${lockHint(highLock)}`,
+        hint: "Writes reviews and synthesizes the guides. High model in the CLI.",
+        cli: "--high-model=…",
+      })}
+      ${fld({
+        id: "low",
+        label: "Extraction model",
+        control: `<input class="inp mono" id="low" value="${text(config.lowModel ?? "")}"${lockAttr(lowLock)} autocomplete="off" spellcheck="false">${lockHint(lowLock)}`,
+        hint: "Extracts facts from history during init and sync. A cheap model is enough. Low model in the CLI.",
+        cli: "--low-model=…",
+      })}
+      ${fld({
+        id: "reasoning-effort",
+        label: "Reasoning effort",
+        control: `<select class="inp" id="reasoning-effort">${GLOBAL_REASONING_EFFORTS.map(
+          (level) =>
+            `<option value="${level}"${
+              level === globalReasoningEffort(config) ? " selected" : ""
+            }>${level}</option>`,
+        ).join("")}</select>`,
+        hint: `How much the model reasons in every AI job: reviews, replies, guides and fact extraction. Unset means ${DEFAULT_GLOBAL_REASONING_EFFORT}. "default" sends no reasoning field and leaves it to the provider, for a model that refuses the field. A provider that refuses a level gets one retry without it.`,
+        cli: "--global-reasoning-effort=…",
+      })}
+      ${fld({
+        id: "ai-timeout",
+        label: `AI request timeout <span class="dim">(minutes)</span>`,
+        control: `<input class="inp" id="ai-timeout" value="${text(config.aiTimeoutMinutes ?? "")}" placeholder="${DEFAULT_AI_TIMEOUT_MINUTES}" autocomplete="off" spellcheck="false">`,
+        hint: `How long one AI request may wait for the provider before it fails. Leave blank for ${DEFAULT_AI_TIMEOUT_MINUTES} minutes.`,
+      })}
+    </div>`,
+    save: saveButton("save-ai-models"),
+  });
+  return `<div class="cards">${provider}${models}</div>`;
+}
+
+/** A saved secret shown as its mask with Replace and Remove, and the field to
+ * type a new one stays hidden until Replace. With nothing saved, only the
+ * field. `input` is pre-escaped and carries the field's id. */
+function secretField(opts: {
+  id: string;
+  label: string;
+  saved: boolean;
+  mask: string;
+  clear: string;
+  input: string;
+  hint: string;
+}): string {
+  return fld({
+    id: opts.id,
+    label: opts.label,
+    hint: opts.hint,
+    control: opts.saved
+      ? `<div class="secret" data-secret><span class="val mono">${opts.mask}</span><button type="button" class="btn sm" data-replace>Replace</button>${clearButton(opts.clear, "Remove")}</div><div data-secret-edit hidden>${opts.input}</div>`
+      : opts.input,
+  });
+}
+
+function githubCards(
+  config: UserConfig,
+  webhookUrl: string,
+  host: string,
+  webhookLockedBy?: string,
+): string {
+  const ghOk = Boolean(
+    config.auth === "gh" || (config.auth === "pat" && config.githubPat),
+  );
+  const appOk = Boolean(config.githubAppId && resolveAppPrivateKey(config));
+  const manifestBlock = manifestBlockedReason(webhookUrl);
+  const access = settingsCard({
+    id: "github",
+    title: "GitHub access",
+    lead: "How co-maintainer reads repositories and pull requests.",
+    badge: dsBadge(ghOk ? "ok" : "warn", ghOk ? "Configured" : "Not set"),
+    body: `<div class="fields">
+      ${fld({
+        id: "auth",
+        label: "Access",
+        control: `<select class="inp" id="auth"><option value="gh"${config.auth !== "pat" ? " selected" : ""}>gh CLI</option><option value="pat"${config.auth === "pat" ? " selected" : ""}>Personal access token</option></select>`,
+      })}
+      ${secretField({
+        id: "pat",
+        label: "Personal access token",
+        saved: Boolean(config.githubPat),
+        mask: "••••••••",
+        clear: "githubPat",
+        input: `<input class="inp" id="pat" type="password" placeholder="Paste the token" autocomplete="off" spellcheck="false">`,
+        hint: `Read-only is enough. <a href="https://co-maintainer.com/docs/authentication.html" target="_blank" rel="noopener">Which permissions to grant</a>`,
+      })}
+    </div>`,
+    save: saveButton("save-gh"),
+  });
+  const app = settingsCard({
+    id: "github-app",
+    title: "GitHub App",
+    lead: `Posts reviews on pull requests and receives webhooks. <a href="https://co-maintainer.com/docs/github-app.html#permissions" target="_blank" rel="noopener">Permissions it needs</a>`,
+    badge: dsBadge(appOk ? "ok" : "warn", appOk ? "Configured" : "Not set"),
+    body: `<div class="fields">
+      ${fld({
+        id: "app-id",
+        label: "App ID",
+        control: `<input class="inp mono" id="app-id" value="${text(config.githubAppId ?? "")}" autocomplete="off" spellcheck="false">`,
+      })}
+      ${fld({
+        id: "webhook-url",
+        label: "Webhook address",
+        control: `<input class="inp mono" id="webhook-url" value="${text(webhookUrl)}"${lockAttr(webhookLockedBy)} autocomplete="off" spellcheck="false">${lockHint(webhookLockedBy)}`,
+        hint: "The public address GitHub sends webhook events to.",
+      })}
+      ${secretField({
+        id: "app-key",
+        label: "Private key",
+        saved: Boolean(config.githubAppPrivateKey),
+        mask: "Saved on this server",
+        clear: "githubAppPrivateKey",
+        input: `<textarea class="inp mono" id="app-key" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="-----BEGIN RSA PRIVATE KEY-----&#10;…&#10;-----END RSA PRIVATE KEY-----"></textarea>`,
+        hint: "The .pem file GitHub gave when the App was created.",
+      })}
+      ${secretField({
+        id: "hook-secret",
+        label: "Webhook secret",
+        saved: Boolean(config.githubWebhookSecret),
+        mask: "••••••••",
+        clear: "githubWebhookSecret",
+        input: `<input class="inp" id="hook-secret" type="password" placeholder="Paste the new value" autocomplete="off">`,
+        hint: "Must match the secret in the App settings on GitHub, or every event is refused.",
+      })}
+    </div>`,
+    save: saveButton("save-app"),
+  });
+  const create = `<section class="card"><details class="fold first"><summary><span class="sum"><span>Create a new GitHub App</span><span class="sub">${text(
+    manifestBlock ??
+      "Opens GitHub, then fills App ID, private key, webhook secret and OAuth in for you.",
+  )}</span></span></summary><div class="fold-body"><div class="fields one">
+      ${fld({
+        id: "app-name",
+        label: "App name",
+        control: `<input class="inp mono" id="app-name" value="${text(defaultAppName(host))}" autocomplete="off" spellcheck="false">`,
+        hint: "Must be unique on GitHub. Editable.",
+      })}
+      <div><button type="button" class="btn" id="create-app">Create GitHub App</button></div>
+    </div></div></details></section>`;
+  return `<div class="cards">${access}${app}${create}</div>`;
+}
+
+function extensionsCard(config: UserConfig): string {
+  if (extensionsDisabled()) {
+    return `<div class="cards">${settingsCard({
+      id: "extensions",
+      title: "Extensions",
+      async: false,
+      body: `<p class="hint body">${text(DISABLED_MESSAGE)}</p>`,
+    })}</div>`;
+  }
+  const rows = readRegistrations(config, () => {});
+  const list = dsTable({
+    id: "ext",
+    columns: [
+      { label: "Name" },
+      { label: "Command" },
+      { label: "Repositories" },
+      { label: "Runs" },
+      { label: "Actions", action: true },
+    ],
+    rows: rows.map((row) => ({
+      attrs: `data-ext="${text(row.name)}"`,
+      cells: [
+        dsTitleCell(
+          `${text(row.name)}${row.disabled ? ` ${dsBadge("warn", "Disabled")}` : ""}`,
+        ),
+        `<code class="copy-val">${text(row.command)}</code>`,
+        text(row.repos),
+        `<span class="muted">${text(
+          `${(row.reviewTypes ?? ["all"]).join(", ")}${row.runAfter ? ` · after ${row.runAfter}` : ""} · ${formatTimeout(row.timeoutSeconds)}`,
+        )}</span>`,
+        `<div class="row-acts"><button type="button" class="btn sm" data-ext-toggle="${row.disabled ? "enable" : "disable"}">${row.disabled ? "Enable" : "Disable"}</button><button type="button" class="btn sm danger" data-ext-remove>Remove</button></div>`,
+      ],
+    })),
+  });
+  const registered = settingsCard({
+    id: "extensions",
+    title: "Registered extensions",
+    lead: `Commands that run around every review and add their findings to it. See <a href="https://co-maintainer.com/docs/extensions.html" target="_blank" rel="noopener">Extensions</a>.`,
+    flush: rows.length > 0,
+    body:
+      rows.length === 0
+        ? dsEmpty({ title: "No extension is registered" })
+        : list,
+  });
+  const register = settingsCard({
+    id: "ext-register-card",
+    title: "Register an extension",
+    body: `${dsNotice("warn", {
+      title: "The command runs as the user that runs the server",
+      body: "It can read every file that user can read, config.json included. Register only commands you trust.",
+    })}<div class="fields">
+      ${fld({ id: "ext-name", label: "Name", control: `<input class="inp" id="ext-name" placeholder="qa-vision" autocomplete="off" spellcheck="false">`, cli: "--name=…" })}
+      ${fld({ id: "ext-timeout", label: "Timeout", control: `<input class="inp" id="ext-timeout" placeholder="10m" autocomplete="off" spellcheck="false">`, hint: "For example <code>90s</code> or <code>10m</code>.", cli: "--timeout=…" })}
+      ${fld({ id: "ext-command", label: "Command", wide: true, control: `<input class="inp mono" id="ext-command" placeholder="/usr/bin/node /opt/check.mjs {{details_path}}" autocomplete="off" spellcheck="false">`, cli: "--command=…" })}
+      ${fld({ id: "ext-repos", label: "Repositories", control: `<input class="inp" id="ext-repos" placeholder="*" autocomplete="off" spellcheck="false">`, cli: "--repos=…" })}
+      ${fld({ id: "ext-types", label: "Review types", control: `<input class="inp" id="ext-types" placeholder="all, or local,pr,remote" autocomplete="off" spellcheck="false">`, cli: "--review-types=…" })}
+      ${fld({ id: "ext-run-after", label: "Run after", control: `<input class="inp" id="ext-run-after" placeholder="an extension name, or review" autocomplete="off" spellcheck="false">`, cli: "--run-after=…" })}
+    </div>`,
+    save: saveButton("ext-register", "Register"),
+  });
+  return `<div class="cards">${registered}${register}</div>`;
+}
+
+function defaultsCards(config: UserConfig): string {
+  const blockLock = envLockOf(config, "reviewBlocking");
+  const policy = settingsCard({
+    id: "defaults",
+    title: "Defaults for new repositories",
+    lead: "New repositories start with these. Each repository can change them in its own settings.",
+    body: `<div class="fields">
+      ${fld({
+        id: "def-policy",
+        label: "Who gets a review",
+        wide: true,
+        control: `<select class="inp" id="def-policy">
+            <option value=""${config.reviewPolicy === undefined ? " selected" : ""}>Everyone except drafts and bots (the simple switches)</option>
+            ${TEMPLATE_INFO.map(
+              (item) =>
+                `<option value="${text(item.name)}"${config.reviewPolicy === item.name ? " selected" : ""}>${text(item.label)}</option>`,
+            ).join("")}
+            ${
+              typeof config.reviewPolicy === "object"
+                ? `<option value="__custom" selected>Custom rules from a file</option>`
+                : ""
+            }
+          </select>${dsCode("co-maintainer set --review-policy-file=policy.json")}`,
+        hint: `<span id="def-policy-desc">${text(
+          typeof config.reviewPolicy === "string"
+            ? (TEMPLATE_INFO.find((item) => item.name === config.reviewPolicy)
+                ?.description ?? "")
+            : "",
+        )}</span> Custom rules come from a file.`,
+      })}
+      ${fld({
+        id: "def-blocking",
+        label: "A finding blocks the pull request when",
+        control: `<select class="inp" id="def-blocking"${lockAttr(blockLock)}>
+            <option value="model"${(config.reviewBlocking ?? "model") === "model" ? " selected" : ""}>The model says so</option>
+            <option value="severity"${config.reviewBlocking === "severity" ? " selected" : ""}>Severity is Critical or High</option>
+          </select>${lockHint(blockLock)}`,
+        hint: "Every repository uses this unless its own settings choose another rule.",
+        cli: `--review-blocking=${text(config.reviewBlocking ?? "model")}`,
+      })}
+      ${fld({
+        id: "def-review-event",
+        label: "How the review is posted",
+        control: `<select class="inp" id="def-review-event">
+            <option value="auto"${config.reviewEvent === "comment" || config.reviewEvent === "auto-forks" ? "" : " selected"}>Approve, or request changes when a finding blocks (comment only on pull requests from forks)</option>
+            <option value="auto-forks"${config.reviewEvent === "auto-forks" ? " selected" : ""}>Approve, or request changes when a finding blocks, forks included</option>
+            <option value="comment"${config.reviewEvent === "comment" ? " selected" : ""}>Comment only, people decide the merge</option>
+          </select>`,
+        hint: "Every repository uses this unless its own settings choose another.",
+        cli: `--review-event=${text(config.reviewEvent ?? "auto")}`,
+      })}
+    </div>`,
+    save: saveButton("save-def-policy"),
+  });
+  const reads = settingsCard({
+    id: "defaults-reads",
+    title: "What knowledge reads",
+    lead: "How much history setup and sync read for a new repository. More history learns more rules and costs more, once.",
+    body: `<div class="fields">
+      ${fld({ id: "def-months", label: "Months of pull requests", control: `<input class="inp" id="def-months" value="${text(config.defaults?.maxPrMonths ?? "")}" autocomplete="off" spellcheck="false">`, cli: "--max-pr-months=…" })}
+      ${fld({ id: "def-commits", label: "Commits", control: `<input class="inp" id="def-commits" value="${text(config.defaults?.maxCommits ?? "")}" autocomplete="off" spellcheck="false">`, cli: "--max-commits=…" })}
+      ${fld({ id: "def-lines", label: "Max lines per pull request", control: `<input class="inp" id="def-lines" value="${text(config.defaults?.maxPullRequestChangeLines ?? "")}" autocomplete="off" spellcheck="false">`, cli: "--max-pull-request-change-lines=…" })}
+    </div>`,
+    save: saveButton("save-def"),
+  });
+  return `<div class="cards">${policy}${reads}</div>`;
 }
 
 function runtimeCard(runtime: RuntimeInfo): string {
   const port = runtime.port === undefined ? "unknown" : String(runtime.port);
-  return `<div class="card" id="runtime">
-      <div class="hd"><h2>This server</h2></div>
-      <div class="bd">
-        <dl class="dl">
-          <div><dt>Version</dt><dd>${text(VERSION)}</dd></div>
-          <div><dt>Port</dt><dd>${text(port)}</dd></div>
-          <div><dt>Behind a proxy</dt><dd>${runtime.trustProxy ? "Yes" : "No"}</dd></div>
-          <div><dt>Data</dt><dd class="mono">${text(appDbDir())}</dd></div>
-        </dl>
-      </div>
-    </div>`;
+  return settingsCard({
+    id: "runtime",
+    title: "This server",
+    async: false,
+    body: dsDl([
+      { k: "Version", v: text(VERSION) },
+      { k: "Port", v: text(port) },
+      { k: "Behind a proxy", v: runtime.trustProxy ? "Yes" : "No" },
+      { k: "Data", v: `<code class="copy-val">${text(appDbDir())}</code>` },
+      {
+        k: "Source",
+        v: `<a href="${SOURCE_URL}" target="_blank" rel="noopener">${text(SOURCE_URL.replace("https://", ""))}</a>`,
+      },
+      { k: "Developed by", v: "Murat Kirazkaya" },
+    ]),
+  });
 }
 
-function serverCard(config: UserConfig, runtime: RuntimeInfo): string {
-  return `${runtimeCard(runtime)}${updatesCard(updateNotice())}<div class="card" id="server" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>Job queue</h2></div>
-      <div class="bd">
-        <div class="field"><label>Max concurrent jobs</label>
-          <input id="max-jobs" value="${text(
-            config.maxConcurrentJobs ?? "",
-          )}" placeholder="No limit">
-          <div class="hint">Cap how many background jobs run at once across init, sync, and review. Leave blank for no limit.</div></div>
-        <div class="field" style="margin-top:16px"><label>Queue age limit (minutes)</label>
-          <input id="queue-age" value="${text(
-            config.queueMaxAgeMinutes ?? "",
-          )}" placeholder="1440">
-          <div class="hint">A review that waited in the queue longer than this is skipped, and the pull request gets a note saying so. Leave blank for 1440 (24 hours). Values under 60 count as 60.</div></div>
-        <div class="field" style="margin-top:16px"><label>Content writes per hour</label>
-          <input id="content-writes" value="${text(
-            config.contentWritesPerHour ?? "",
-          )}" placeholder="450">
-          <div class="hint">How many reviews and comments one GitHub installation may post in an hour. GitHub allows 500, so more than 500 counts as 500. Leave blank for 450.</div></div>
-        <div class="two" style="max-width:none;margin-top:16px">
-          <div class="field"><label>Remote sync timeout (seconds)</label>
-            <input id="remote-timeout" value="${text(
-              config.remoteSyncTimeoutSeconds ?? "",
-            )}" placeholder="10"></div>
-          <div class="field"><label>Max remote reviews per token</label>
-            <input id="remote-per-token" value="${text(
-              config.maxConcurrentRemoteReviewsPerToken ?? "",
-            )}" placeholder="No limit"></div>
-          <div class="field"><label>Max tool output chars</label>
-            <input id="remote-tool-chars" value="${text(
-              config.remoteToolOutputMaxChars ?? "",
-            )}" placeholder="500000"></div>
-        </div>
-      </div>
-      <div class="ft"><button class="primary" id="save-server">Save</button></div>
-    </div>`;
+function serverCards(config: UserConfig, runtime: RuntimeInfo): string {
+  const queue = settingsCard({
+    id: "server",
+    title: "Job queue",
+    lead: "How much background work runs at once, and how fast it writes to GitHub.",
+    body: `<div class="fields">
+      ${fld({ id: "max-jobs", label: "Max concurrent jobs", control: `<input class="inp" id="max-jobs" value="${text(config.maxConcurrentJobs ?? "")}" placeholder="No limit" autocomplete="off" spellcheck="false">`, hint: "Setup, sync and review jobs at once, across all repositories. Leave blank for no limit." })}
+      ${fld({ id: "queue-age", label: `Queue age limit <span class="dim">(minutes)</span>`, control: `<input class="inp" id="queue-age" value="${text(config.queueMaxAgeMinutes ?? "")}" placeholder="1440" autocomplete="off" spellcheck="false">`, hint: "A review that waited in the queue longer than this is skipped, and the pull request gets a note saying so. Leave blank for 1440 (24 hours). Values under 60 count as 60." })}
+      ${fld({ id: "content-writes", label: "Content writes per hour", control: `<input class="inp" id="content-writes" value="${text(config.contentWritesPerHour ?? "")}" placeholder="450" autocomplete="off" spellcheck="false">`, hint: "How many reviews and comments one GitHub installation may post in an hour. GitHub allows 500, so more than 500 counts as 500. Leave blank for 450." })}
+      ${fld({ id: "remote-tool-chars", label: `Max tool output <span class="dim">(characters)</span>`, control: `<input class="inp" id="remote-tool-chars" value="${text(config.remoteToolOutputMaxChars ?? "")}" placeholder="500000" autocomplete="off" spellcheck="false">`, hint: "What one tool call of a remote review may return. Leave blank for 500000." })}
+    </div>`,
+    save: saveButton("save-server"),
+  });
+  return `<div class="cards">${runtimeCard(runtime)}${updatesCard(updateNotice())}${queue}</div>`;
 }
 
-function remoteCard(config: UserConfig): string {
-  return `<div class="card" id="remote" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>Remote review tokens</h2></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 16px">Bearer tokens for <code>co-maintainer review --remote</code>. The secret is shown once when created. Each token can review and read the guides of <strong>every active repository</strong> on this server, so treat a token as server-wide and revoke a leaked one.</p>
-        <div id="remote-token-secret" class="secret" hidden></div>
-        <div id="remote-token-list" class="muted">Loading…</div>
-        <div class="two" style="max-width:none;margin-top:16px">
-          <div class="field"><label>New token name</label>
-            <input id="remote-token-name" placeholder="e.g. laptop" data-no-dirty></div>
-        </div>
-        <div class="field wide" style="margin-top:16px"><label>Client key policy (BYOK)</label>
-          <select id="remote-byok-policy"${lockAttr(envLockOf(config, "remoteByokPolicy"))}>
-            <option value="off"${
-              (config.remoteByokPolicy ?? "off") === "off" ? " selected" : ""
-            }>off: reject a client key</option>
-            <option value="allow"${
-              config.remoteByokPolicy === "allow" ? " selected" : ""
-            }>allow: accept a client key, fall back to the server key</option>
-            <option value="require"${
-              config.remoteByokPolicy === "require" ? " selected" : ""
-            }>require: a client key is mandatory</option>
-          </select>
-          ${lockHint(envLockOf(config, "remoteByokPolicy"))}
-          <div class="hint">Whether <code>review --remote</code> clients may send their own AI key. The <code>CM_REMOTE_BYOK_POLICY</code> env var overrides this.</div></div>
-      </div>
-      <div class="ft">
-        <button class="primary" id="create-remote-token">Create token</button>
-        <button class="btn" id="save-remote-byok">Save policy</button>
-      </div>
-    </div>`;
+function remoteCards(config: UserConfig): string {
+  const lock = envLockOf(config, "remoteByokPolicy");
+  const byok = config.remoteByokPolicy ?? "off";
+  const tokens = settingsCard({
+    id: "remote",
+    title: "Remote review tokens",
+    lead: `A token lets <code>co-maintainer review --remote</code> run on a laptop or in CI with this server's knowledge and key. Each token can review and read the guides of <b>every active repository</b>, so treat it as server-wide and delete one that leaks.`,
+    flush: true,
+    body: `<div id="remote-token-list" class="tbl-wrap"><p class="hint body">Loading…</p></div>`,
+  });
+  const create = settingsCard({
+    id: "remote-create",
+    title: "Create a token",
+    body: `<div id="remote-token-secret" hidden></div><div class="fields one">
+      ${fld({
+        id: "remote-token-name",
+        label: "Name",
+        control: `<div class="row"><input class="inp" id="remote-token-name" placeholder="For example: laptop" autocomplete="off" data-no-dirty><button type="button" class="btn pri" id="create-remote-token">Create token</button></div>`,
+        hint: "The secret is shown once when the token is created. A name says where the token lives, so you know which one to delete.",
+      })}
+    </div>`,
+  });
+  const policy = settingsCard({
+    id: "remote-policy",
+    title: "Who pays for remote reviews",
+    lead: "A developer can send their own AI key with a remote review.",
+    body: `<div class="fields">
+      ${fld({
+        id: "remote-byok-policy",
+        label: "Client key policy",
+        wide: true,
+        control: `<select class="inp" id="remote-byok-policy"${lockAttr(lock)}>
+            <option value="off"${byok === "off" ? " selected" : ""}>Refuse a client key: this server's key pays</option>
+            <option value="allow"${byok === "allow" ? " selected" : ""}>Accept a client key, fall back to this server's key</option>
+            <option value="require"${byok === "require" ? " selected" : ""}>Require a client key: this server's key never pays</option>
+          </select>${lockHint(lock)}`,
+        hint: "Whether <code>review --remote</code> clients may send their own AI key. The <code>CM_REMOTE_BYOK_POLICY</code> variable on the server wins over this field.",
+      })}
+    </div>`,
+    save: saveButton("save-remote-byok", "Save policy"),
+  });
+  const limits = settingsCard({
+    id: "remote-limits",
+    title: "Limits",
+    lead: "Keep one token from taking every worker.",
+    body: `<div class="fields">
+      ${fld({ id: "remote-per-token", label: "Max remote reviews per token", control: `<input class="inp" id="remote-per-token" value="${text(config.maxConcurrentRemoteReviewsPerToken ?? "")}" placeholder="No limit" autocomplete="off" spellcheck="false">`, hint: "Reviews one token may run at once. Leave blank for no limit." })}
+      ${fld({ id: "remote-timeout", label: `Remote sync timeout <span class="dim">(seconds)</span>`, control: `<input class="inp" id="remote-timeout" value="${text(config.remoteSyncTimeoutSeconds ?? "")}" placeholder="10" autocomplete="off" spellcheck="false">`, hint: "How long a remote review waits for the knowledge to sync before it starts with what it has. Leave blank for 10 seconds." })}
+    </div>`,
+    save: saveButton("save-remote-limits"),
+  });
+  return `<div class="cards">${tokens}${create}${policy}${limits}</div>`;
+}
+
+function dangerCard(): string {
+  return `<div class="cards"><section class="card danger-card" id="danger" data-async>${skSlot()}<div class="card-head"><div><h2>Clear all knowledge</h2><p>Delete the guides and saved settings of every repository on this server.</p></div></div><div class="card-body"><div class="grid-2"><div><b>Deleted</b><ul class="facts hint body"><li>The review guide, detailed guide, codebase notes, repository instructions and contribution skill of every repository</li><li>Their saved repository settings</li></ul></div><div><b>Kept</b><ul class="facts hint body"><li>The repository records, their reviews and costs</li><li>Remote tokens, extensions and these settings</li></ul></div></div>
+      <label class="check"><input type="checkbox" id="clear-all-cache" data-no-dirty><span class="txt"><b>Also delete the cached evidence</b><span>Pull request listings, costs, clones and worktrees. Without them the next sync reads everything from GitHub again.</span></span></label>
+      <div><button type="button" class="btn danger pri" id="clear-all">Clear all knowledge</button></div></div></section></div>`;
 }
 
 function signInCards(config: UserConfig): string {
   const secretHint = config.githubOAuthClientSecret
     ? "Leave blank to keep the saved secret."
     : "From the GitHub App.";
-  return `<div class="ds"><div class="cards">
+  return `<div class="cards">
     <section class="card" id="access" data-async>
       ${skSlot()}
       <div class="card-head"><div><h2>Sign-in methods</h2><p>Turn on one or both. The <code>--disable-auth</code> and <code>--enable-auth</code> flags of <code>co-maintainer serve</code> win for that run.</p></div></div>
@@ -543,37 +624,7 @@ function signInCards(config: UserConfig): string {
       </div></div>
       <div class="card-foot"><span></span><button class="btn pri" id="save-password">Change password</button></div>
     </section>
-  </div></div>`;
-}
-
-function dangerCard(): string {
-  return `<div class="card" id="danger" data-async>
-      ${skSlot()}
-      <div class="hd"><h2>Clear all knowledge</h2></div>
-      <div class="bd">
-        <p class="muted" style="margin:0 0 16px">Delete every repository's guides and saved settings on this server. Repository records, reviews and tokens stay, so this is not an uninstall.</p>
-        <div class="field wide"><label><input type="checkbox" id="clear-all-cache" data-no-dirty> Also delete the cached evidence: pull request listings, costs, clones and worktrees</label></div>
-      </div>
-      <div class="ft"><button id="clear-all" style="color:var(--red)">Clear all knowledge</button></div>
-    </div>`;
-}
-
-function aboutCard(): string {
-  return `<div class="card" id="about">
-      <div class="hd"><h2>About</h2></div>
-      <div class="bd">
-        <table style="margin:-18px -18px 0;width:calc(100% + 36px)">
-          <tbody>
-            <tr><td style="width:200px" class="muted">Version</td>
-              <td>${text(VERSION)}</td></tr>
-            <tr><td class="muted">Repository</td>
-              <td><a href="${SOURCE_URL}">${text(SOURCE_URL.replace("https://", ""))}</a></td></tr>
-            <tr><td class="muted">Developed by</td>
-              <td>Murat Kirazkaya</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>`;
+  </div>`;
 }
 
 function cardForSection(
@@ -585,15 +636,15 @@ function cardForSection(
 ): string {
   switch (section) {
     case "ai":
-      return aiCard(config);
+      return aiCards(config);
     case "github":
       return githubCards(config, webhookUrl, host, runtime.webhookLockedBy);
     case "defaults":
-      return defaultsCard(config);
+      return defaultsCards(config);
     case "remote":
-      return remoteCard(config);
+      return remoteCards(config);
     case "server":
-      return serverCard(config, runtime);
+      return serverCards(config, runtime);
     case "sign-in":
       return signInCards(config);
     case "extensions":
@@ -640,54 +691,72 @@ function showSecret(token) {
   var box = document.getElementById("remote-token-secret");
   box.hidden = false;
   box.replaceChildren();
+  var notice = document.createElement("div");
+  notice.className = "notice ok";
+  notice.setAttribute("role", "status");
+  var txt = document.createElement("div");
+  txt.className = "txt";
   var title = document.createElement("b");
   title.textContent = "Copy this token now. It is not shown again.";
-  var row = document.createElement("div");
-  row.className = "secret-row";
+  var wrap = document.createElement("div");
+  wrap.className = "code-wrap";
+  var pre = document.createElement("pre");
+  pre.className = "code-block";
   var code = document.createElement("code");
   code.textContent = token;
+  pre.appendChild(code);
   var copy = document.createElement("button");
   copy.type = "button";
-  copy.className = "btn sm";
+  copy.className = "btn sm copy";
+  copy.setAttribute("data-copy", "");
   copy.textContent = "Copy";
-  copy.addEventListener("click", async function() {
-    try {
-      await navigator.clipboard.writeText(token);
-      copy.textContent = "Copied";
-    } catch (err) {
-      toast("Copy failed. Select the token and copy it by hand.");
-    }
-  });
+  wrap.appendChild(pre);
+  wrap.appendChild(copy);
+  txt.appendChild(title);
+  txt.appendChild(wrap);
+  var acts = document.createElement("div");
+  acts.className = "actions";
   var dismiss = document.createElement("button");
   dismiss.type = "button";
-  dismiss.className = "btn sm";
+  dismiss.className = "btn";
   dismiss.textContent = "I have saved it";
   dismiss.addEventListener("click", function() {
     box.hidden = true;
     box.replaceChildren();
   });
-  row.appendChild(code);
-  row.appendChild(copy);
-  row.appendChild(dismiss);
-  box.appendChild(title);
-  box.appendChild(row);
+  acts.appendChild(dismiss);
+  notice.appendChild(txt);
+  notice.appendChild(acts);
+  box.appendChild(notice);
 }
+document.querySelectorAll("[data-secret]").forEach(function(box) {
+  var edit = box.parentNode.querySelector("[data-secret-edit]");
+  var replace = box.querySelector("[data-replace]");
+  if (!edit || !replace) return;
+  replace.addEventListener("click", function() {
+    box.hidden = true;
+    edit.hidden = false;
+    var input = edit.querySelector("input, textarea");
+    if (input) input.focus();
+  });
+});
 async function loadRemoteTokens() {
   var el = document.getElementById("remote-token-list");
   if (!el) return;
   try {
     var rows = await api("GET", "/api/remote-tokens");
     if (!rows.length) {
-      el.innerHTML = "<p>No tokens yet.</p>";
+      el.innerHTML = "<div class='empty'><p class='empty-t'><b>No tokens yet</b></p></div>";
       return;
     }
-    el.innerHTML = "<table><thead><tr><th>Name</th><th>Status</th><th class=\\"num\\">Reviews (30d)</th><th class=\\"num\\">Cost (30d)</th><th></th></tr></thead><tbody>" +
+    el.innerHTML = "<table class='tbl'><thead><tr><th scope='col'>Name</th><th scope='col'>Status</th><th scope='col' class='r'>Reviews (30d)</th><th scope='col' class='r'>Cost (30d)</th><th scope='col' class='w-act'><span class='sr'>Actions</span></th></tr></thead><tbody>" +
       rows.map(function(r) {
-        return "<tr><td>" + escHtml(r.name) + "</td><td>" + (r.active ? "Active" : "Inactive") + "</td>" +
-          "<td class=\\"num\\">" + r.reviews30d + "</td><td class=\\"num\\">" + escHtml(r.cost30dLabel) + "</td>" +
-          "<td><button type=\\"button\\" class=\\"btn sm\\" data-token-id=\\"" + escHtml(r.id) + "\\" data-active=\\"" + r.active + "\\">" +
-          (r.active ? "Deactivate" : "Activate") + "</button> " +
-          "<button type=\\"button\\" class=\\"btn sm\\" data-delete-token=\\"" + escHtml(r.id) + "\\">Delete</button></td></tr>";
+        return "<tr data-row><td class='first' data-label='Name'><span class='t'><span>" + escHtml(r.name) + "</span></span></td>" +
+          "<td data-label='Status'><span class='badge" + (r.active ? " ok" : "") + "'>" + (r.active ? "Active" : "Inactive") + "</span></td>" +
+          "<td class='r' data-label='Reviews (30d)'>" + r.reviews30d + "</td><td class='r' data-label='Cost (30d)'>" + escHtml(r.cost30dLabel) + "</td>" +
+          "<td class='w-act' data-label=''><div class='row-acts'><button type='button' class='btn sm' data-token-id='" + escHtml(r.id) + "' data-active='" + r.active + "'>" +
+          (r.active ? "Deactivate" : "Activate") + "</button>" +
+          "<button type='button' class='btn sm danger' data-delete-token='" + escHtml(r.id) + "'>Delete</button></div></td></tr>";
       }).join("") + "</tbody></table>";
     el.querySelectorAll("[data-token-id]").forEach(function(btn) {
       btn.addEventListener("click", function() {
@@ -721,15 +790,19 @@ if (replaceKey) replaceKey.addEventListener("click", function() {
   var input = document.getElementById("token");
   input.hidden = false;
   input.focus();
-  replaceKey.closest(".actions-row").hidden = true;
+  document.getElementById("key-saved").hidden = true;
 });
 document.getElementById("save-ai").addEventListener("click", function() {
-  var timeout = positiveOrNull(document.getElementById("ai-timeout").value.trim(), "AI request timeout");
-  if (!timeout.ok) { fail(this.closest("[data-async]"), timeout.message, function () {}); return; }
   save(this, {
     ai: document.getElementById("ai-provider").value,
     aiBaseUrl: document.getElementById("ai-base-url").value.trim(),
-    token: document.getElementById("token").value,
+    token: document.getElementById("token").value
+  });
+});
+document.getElementById("save-ai-models").addEventListener("click", function() {
+  var timeout = positiveOrNull(document.getElementById("ai-timeout").value.trim(), "AI request timeout");
+  if (!timeout.ok) { fail(this.closest("[data-async]"), timeout.message, function () {}); return; }
+  save(this, {
     highModel: document.getElementById("high").value,
     lowModel: document.getElementById("low").value,
     aiTimeoutMinutes: timeout.value,
@@ -782,45 +855,30 @@ document.getElementById("def-policy").addEventListener("change", function() {
   POLICY_INFO.forEach(function(item) { if (item.name === value) text = item.description; });
   document.getElementById("def-policy-desc").textContent = text;
 });
-document.getElementById("save-def").addEventListener("click", function() {
-  var card = this.closest("[data-async]");
-  var positiveInt = function(id, label) {
-    var v = document.getElementById(id).value.trim();
-    if (v === "") return { ok: true, value: null };
-    var n = Number(v);
-    if (!Number.isInteger(n) || n <= 0) {
-      return { ok: false, message: label + " must be a positive whole number, or blank." };
-    }
-    return { ok: true, value: n };
-  };
-  var months = positiveInt("def-months", "Max PR age (months)");
-  if (!months.ok) {
-    fail(card, months.message, function () {});
-    return;
-  }
-  var commits = positiveInt("def-commits", "Max commits");
-  if (!commits.ok) {
-    fail(card, commits.message, function () {});
-    return;
-  }
-  var lines = positiveInt("def-lines", "Max changed lines");
-  if (!lines.ok) {
-    fail(card, lines.message, function () {});
-    return;
-  }
-  var body = {
-    defaults: {
-      maxPrMonths: months.value,
-      maxCommits: commits.value,
-      maxPullRequestChangeLines: lines.value
-    }
-  };
+document.getElementById("save-def-policy").addEventListener("click", function() {
+  var body = {};
   var policy = document.getElementById("def-policy").value;
   if (policy !== "__custom") body.reviewPolicy = policy === "" ? null : policy;
   var blocking = document.getElementById("def-blocking");
   if (!blocking.disabled) body.reviewBlocking = blocking.value;
   body.reviewEvent = document.getElementById("def-review-event").value;
   save(this, body);
+});
+document.getElementById("save-def").addEventListener("click", function() {
+  var card = this.closest("[data-async]");
+  var months = positiveOrNull(document.getElementById("def-months").value.trim(), "Months of pull requests");
+  if (!months.ok) { fail(card, months.message, function () {}); return; }
+  var commits = positiveOrNull(document.getElementById("def-commits").value.trim(), "Commits");
+  if (!commits.ok) { fail(card, commits.message, function () {}); return; }
+  var lines = positiveOrNull(document.getElementById("def-lines").value.trim(), "Max lines per pull request");
+  if (!lines.ok) { fail(card, lines.message, function () {}); return; }
+  save(this, {
+    defaults: {
+      maxPrMonths: months.value,
+      maxCommits: commits.value,
+      maxPullRequestChangeLines: lines.value
+    }
+  });
 });
 `;
 
@@ -833,18 +891,12 @@ document.getElementById("save-server").addEventListener("click", function() {
   if (!queueAge.ok) { fail(card, queueAge.message, function () {}); return; }
   var contentWrites = positiveOrNull(document.getElementById("content-writes").value.trim(), "Content writes per hour");
   if (!contentWrites.ok) { fail(card, contentWrites.message, function () {}); return; }
-  var timeout = positiveOrNull(document.getElementById("remote-timeout").value.trim(), "Remote sync timeout");
-  if (!timeout.ok) { fail(card, timeout.message, function () {}); return; }
-  var perToken = positiveOrNull(document.getElementById("remote-per-token").value.trim(), "Max remote reviews per token");
-  if (!perToken.ok) { fail(card, perToken.message, function () {}); return; }
-  var toolChars = positiveOrNull(document.getElementById("remote-tool-chars").value.trim(), "Max tool output chars");
+  var toolChars = positiveOrNull(document.getElementById("remote-tool-chars").value.trim(), "Max tool output");
   if (!toolChars.ok) { fail(card, toolChars.message, function () {}); return; }
   save(this, {
     maxConcurrentJobs: jobs.value,
     queueMaxAgeMinutes: queueAge.value,
     contentWritesPerHour: contentWrites.value,
-    remoteSyncTimeoutSeconds: timeout.value,
-    maxConcurrentRemoteReviewsPerToken: perToken.value,
     remoteToolOutputMaxChars: toolChars.value
   });
 });
@@ -868,6 +920,17 @@ document.getElementById("create-remote-token").addEventListener("click", functio
 document.getElementById("save-remote-byok").addEventListener("click", function() {
   save(this, {
     remoteByokPolicy: document.getElementById("remote-byok-policy").value
+  });
+});
+document.getElementById("save-remote-limits").addEventListener("click", function() {
+  var card = this.closest("[data-async]");
+  var perToken = positiveOrNull(document.getElementById("remote-per-token").value.trim(), "Max remote reviews per token");
+  if (!perToken.ok) { fail(card, perToken.message, function () {}); return; }
+  var timeout = positiveOrNull(document.getElementById("remote-timeout").value.trim(), "Remote sync timeout");
+  if (!timeout.ok) { fail(card, timeout.message, function () {}); return; }
+  save(this, {
+    maxConcurrentRemoteReviewsPerToken: perToken.value,
+    remoteSyncTimeoutSeconds: timeout.value
   });
 });
 `;
@@ -922,8 +985,9 @@ const SCRIPT_EXTENSIONS = `
   var card = document.getElementById("extensions");
   if (!card || !document.getElementById("ext-register")) return;
   function call(btn, method, path, body) {
-    saveStarted(card);
-    run(btn, card, async function() {
+    var owner = btn.closest("[data-async]") || card;
+    saveStarted(owner);
+    run(btn, owner, async function() {
       await api(method, path, body);
       location.reload();
     });
@@ -1040,7 +1104,6 @@ function settingsPage(
       cardForSection(section, config, webhookUrl, host, runtime),
     )
     .join("");
-  const about = sections.includes("server") || combined ? aboutCard() : "";
   const fragment = combined
     ? `
 (function() {
@@ -1063,18 +1126,16 @@ function settingsPage(
       title,
       username,
       active,
-      body: `<div class="wrap">
-  ${pageHead({
-    title: heading,
-    lead: combined
-      ? DEFAULT_LEAD
-      : (SECTION_LEAD[sections[0]!] ?? DEFAULT_LEAD),
-    crumbs: ["Settings", heading],
-    actions: SAVE_STATE,
-  })}
-  ${cards}
-  ${about}
-</div>
+      body: `${dsPage(
+        `${dsHead({
+          title: heading,
+          lead: combined
+            ? DEFAULT_LEAD
+            : (SECTION_LEAD[sections[0]!] ?? DEFAULT_LEAD),
+          crumbs: [{ label: "Settings" }, { label: heading }],
+          actions: SAVE_STATE,
+        })}${cards}`,
+      )}
 <script>${script}</script>`,
     }),
   );

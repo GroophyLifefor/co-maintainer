@@ -1273,12 +1273,7 @@ try {
         });
       }
     }
-    for (const id of [
-      "max-jobs",
-      "remote-timeout",
-      "remote-per-token",
-      "remote-tool-chars",
-    ]) {
+    for (const id of ["max-jobs", "queue-age", "remote-tool-chars"]) {
       if ((await page.locator(`#${id}`).count()) !== 1) {
         issues.push({
           path: "/settings/server",
@@ -1815,9 +1810,10 @@ try {
         `the default policy description did not update: ${described}`,
       );
     }
-    await page.click("#save-def");
+    await page.click("#save-def-policy");
     await page.waitForFunction(
-      () => !document.querySelector("#save-def")?.hasAttribute("disabled"),
+      () =>
+        !document.querySelector("#save-def-policy")?.hasAttribute("disabled"),
       null,
       { timeout: 5000 },
     );
