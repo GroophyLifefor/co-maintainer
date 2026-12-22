@@ -306,8 +306,7 @@ export async function createSamplePanel(prefix: string) {
   }
   let serve: ReturnType<typeof commandSpawn> | undefined;
   let finished:
-    | ReturnType<ReturnType<typeof commandSpawn>["output"]>
-    | undefined;
+    ReturnType<ReturnType<typeof commandSpawn>["output"]> | undefined;
 
   const start = async (): Promise<string> => {
     await mkdir(`${env.CM_REPOS_DIR}/${REPO}`, { recursive: true });
@@ -359,7 +358,10 @@ export async function createSamplePanel(prefix: string) {
 
   const close = async (): Promise<void> => {
     await stop();
-    await remove(sandbox, { recursive: true }).catch(() => {});
+    await remove(sandbox, { recursive: true }).catch((error: unknown) => {
+      console.error(`sample folder not removed: ${sandbox}`, error);
+      process.exitCode = 1;
+    });
   };
 
   /** A direct connection to the sandbox database. `openAppDb()` cannot be used

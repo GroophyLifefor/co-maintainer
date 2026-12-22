@@ -60,13 +60,12 @@ async function assertPagesAnswer(base: string, cookie: string): Promise<void> {
   }
 }
 
-// Made before the Chrome folder, so a failure here leaves none behind.
 const panel = await createSamplePanel("cm-ds-panel-");
 
 let audits: ChildProcess | undefined;
 /** The audits' temp folder. Every Chrome they start keeps its profile here, and
  * a Chrome child that writes late leaves it behind, so it is deleted here. */
-const chromeTmp = mkdtempSync(join(tmpdir(), "cm-ds-chrome-"));
+let chromeTmp: string | undefined;
 
 /** Stops what is left of the last audit run, Chrome included, then deletes the
  * temp folder. */
@@ -81,12 +80,23 @@ function cleanAudits(): void {
     // Windows has no process groups, so the tree is ended by its root.
     spawnSync("taskkill", ["/pid", String(audits.pid), "/t", "/f"]);
   }
-  rmSync(chromeTmp, {
-    recursive: true,
-    force: true,
-    maxRetries: 20,
-    retryDelay: 100,
-  });
+  if (chromeTmp) {
+    rmSync(chromeTmp, {
+      recursive: true,
+      force: true,
+      maxRetries: 20,
+      retryDelay: 100,
+    });
+  }
+}
+
+/** The panel is closed even when deleting the Chrome folder fails. */
+async function closeAll(): Promise<void> {
+  try {
+    cleanAudits();
+  } finally {
+    await panel.close();
+  }
 }
 
 /** Not `spawnSync`: this process reads the server's output meanwhile. */
@@ -133,12 +143,12 @@ function runAudits(
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
-    cleanAudits();
-    void panel.close().finally(() => process.exit(1));
+    void closeAll().finally(() => process.exit(1));
   });
 }
 
 try {
+  chromeTmp = mkdtempSync(join(tmpdir(), "cm-ds-chrome-"));
   const base = await panel.start();
   console.log(`serve up on ${base}`);
   panel.insertRunningJob();
@@ -159,6 +169,5 @@ try {
   }
   process.exitCode = 1;
 } finally {
-  cleanAudits();
-  await panel.close();
+  await closeAll();
 }
