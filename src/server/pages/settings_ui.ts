@@ -8,7 +8,7 @@ import { icon } from "./ui.ts";
 /** The CLI flag that sets the same thing, folded away so a long one never
  * pushes a narrow screen. `code` is pre-escaped. */
 export function cliFold(code: string): string {
-  return `<details class="plain"><summary>${icon("chevron-right")}CLI equivalent</summary><code>${code}</code></details>`;
+  return `<details class="plain"><summary>${icon("chevron-right")}CLI equivalent</summary><code class="copy-val">${code}</code></details>`;
 }
 
 /** A labelled control with an optional hint and the CLI flag that sets the

@@ -130,6 +130,25 @@ jobs:
       - name: Docs audits
         run: npm run ds:docs
 
+  # Every design audit on every page of the panel, started with sample data (scripts/ds_panel.ts). Its own job: some
+  # forty pages and every control on them, clicked in Chrome, take minutes.
+  panel-design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Chrome
+        run: google-chrome --version
+      - name: Panel audits
+        run: npm run ds:panel
+
   # A real PostgreSQL next to the checks, on every pull request, so the day the
   # product talks to PostgreSQL its tests have a server that is already
   # proven to come up. Linux only: service containers need Docker.

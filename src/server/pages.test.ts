@@ -1502,12 +1502,8 @@ test("the component gallery is served only in debug mode, behind sign-in", async
     }
     const html = await response.text();
     for (const needle of [
-      "Light theme",
-      "Dark theme",
       '<div class="app">',
-      '<div data-theme="dark"',
-      'id="l-f1"',
-      'id="d-f1"',
+      'id="g-f1"',
       'href="#i-copy"',
       '<symbol id="i-git-pull-request"',
     ]) {

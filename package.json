@@ -54,6 +54,7 @@
     "punctuation": "node scripts/punctuation.ts",
     "ds:selftest:docs": "node scripts/ds/selftest-docs.mjs",
     "ds:docs": "node scripts/ds/run_docs.mjs",
+    "ds:panel": "node scripts/ds_panel.ts",
     "dev": "node --watch main.ts",
     "probe": "node main.ts probe",
     "init": "node main.ts init",
