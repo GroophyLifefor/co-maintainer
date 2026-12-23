@@ -257,29 +257,61 @@ test("review: the human output shows the finding whole too", async () => {
   }
 });
 
-test("review: a non-JSON answer is retried once and still reviewed", async () => {
-  // A provider that ignores `response_format` answers prose instead. The CLI
-  // must ask once more and, when that fails too, fall back to
-  // the legacy parser rather than dropping the review.
-  const root = await makeTempDir({ prefix: "cm-core40-fallback-" });
-  const server = await startFakeOpenRouter("success", {
-    chatContent: () =>
-      "## Findings\n\n### [P2 · non-blocking] `x.ts`: `y`\nLocation: `x.ts:1`\n\nThe prose path still works.\n",
+/** The two ways a model answer fails, and the cause each one names. */
+const FAILED_ANSWERS = [
+  {
+    name: "two answers that are not JSON",
+    cause: "model answer was not valid JSON",
+    reply: {
+      chatContent: () =>
+        "## Findings\n\n### [P2 · non-blocking] `x.ts`: `y`\nLocation: `x.ts:1`\n\nProse.\n",
+    },
+  },
+  {
+    name: "an answer cut off at the token limit",
+    cause: "model answer was cut off at the token limit",
+    reply: { reviewJson: '{"findings":[]}', finishReason: "length" },
+  },
+];
+
+for (const { name, cause, reply } of FAILED_ANSWERS) {
+  test(`review: ${name} exits 3 with the cause`, async () => {
+    const root = await makeTempDir({ prefix: "cm-failed-answer-" });
+    const server = await startFakeOpenRouter("success", reply);
+    try {
+      const repo = "e2e-core40/failed";
+      const worktree = await makeRepo(root, repo);
+      const result = await runReview(root, worktree, repo, server.url, [
+        "--json",
+      ]);
+      if (result.code !== 3) {
+        throw new Error(
+          `exit ${result.code}:\n${result.stdout}${result.stderr}`,
+        );
+      }
+      const body = JSON.parse(result.stdout) as { ok?: boolean };
+      if (body.ok !== false) throw new Error(`ok: ${result.stdout}`);
+      if (!result.stderr.includes(cause)) {
+        throw new Error(`stderr: ${result.stderr}`);
+      }
+    } finally {
+      await server.close();
+      await remove(root, { recursive: true });
+    }
   });
+}
+
+test("review --json: a readable answer with no finding exits 0", async () => {
+  const root = await makeTempDir({ prefix: "cm-clean-answer-" });
+  const server = await startFakeOpenRouter("success");
   try {
-    const repo = "e2e-core40/fallback";
+    const repo = "e2e-core40/clean";
     const worktree = await makeRepo(root, repo);
     const result = await runReview(root, worktree, repo, server.url, [
       "--json",
     ]);
     if (result.code !== 0) {
       throw new Error(`exit ${result.code}:\n${result.stdout}${result.stderr}`);
-    }
-    const body = JSON.parse(result.stdout) as {
-      findings?: { path?: string }[];
-    };
-    if ((body.findings ?? []).length !== 1) {
-      throw new Error(`fallback findings: ${result.stdout}`);
     }
   } finally {
     await server.close();
