@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The logo in the docs opens co-maintainer.com.** Clicking it on any docs or Enterprise docs page went to Getting started. It now opens the landing page, in the same tab.
+- **The product is presented by co-maintainer.** The "Developed by" row on the dashboard Settings page shows co-maintainer, and the README no longer ends with a personal credit line.
 
 ### Fixed
 

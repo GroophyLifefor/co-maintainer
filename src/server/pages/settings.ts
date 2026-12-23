@@ -501,7 +501,7 @@ function runtimeCard(runtime: RuntimeInfo): string {
         k: "Source",
         v: `<a href="${SOURCE_URL}" target="_blank" rel="noopener">${text(SOURCE_URL.replace("https://", ""))}</a>`,
       },
-      { k: "Developed by", v: "Murat Kirazkaya" },
+      { k: "Developed by", v: "co-maintainer" },
     ]),
   });
 }
