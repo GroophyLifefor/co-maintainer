@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.58] - 2026-12-23
+
+### Changed
+
+- **The logo in the docs opens co-maintainer.com.** Clicking it on any docs or Enterprise docs page went to Getting started. It now opens the landing page, in the same tab.
+
 ## [0.7.57] - 2026-12-21
 
 ### Added
