@@ -517,6 +517,18 @@ function isProse(text: string): boolean {
 /** Inline code longer than this does not fit a phone's line, so it may wrap (`copy-val`). */
 const LONG_CODE = 36;
 
+/** In a table cell the columns share one line, so code longer than this may wrap. */
+const LONG_CELL_CODE = 16;
+
+/** Lets the long code of a table cell wrap (`copy-val`), after a slash, an equals sign, a bar or a dot. */
+function wrapCellCode(html: string): string {
+  return html.replace(/<code>([^<]*)<\/code>/g, (match, code: string) =>
+    code.replace(/&[#a-z0-9]+;/gi, "_").length > LONG_CELL_CODE
+      ? `<code class="copy-val">${code.replace(code.includes(" ") ? /([/=|])(?=[^/=|.])/g : /([/=|.])(?=[^/=|.])/g, "$1<wbr>")}</code>`
+      : match,
+  );
+}
+
 /** The arrow `→` in text is an icon with hidden text, never a typed symbol. */
 const ARROW = `<svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span>`;
 
@@ -587,7 +599,7 @@ export function markdownToHtml(md: string): Promise<string> {
               `<tr>${row
                 .map(
                   (cell, i) =>
-                    `<td data-k="${esc(names[i] ?? "")}">${this.parser.parseInline(cell.tokens)}</td>`,
+                    `<td data-k="${esc(names[i] ?? "")}">${wrapCellCode(this.parser.parseInline(cell.tokens))}</td>`,
                 )
                 .join("")}</tr>`,
           )

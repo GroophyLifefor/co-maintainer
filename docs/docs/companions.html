@@ -114,7 +114,7 @@ in <a class="pg-a" href="github-app.html">App review</a> and <a class="pg-a" hre
 </span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> <span class="sh-flag">--remote</span> <span class="sh-flag">--with=../vscode-ext@feature/session-api</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
     <section class="pg-sec tight" aria-labelledby="the-flag"><h2 class="pg-h3" id="the-flag">The flag</h2>
 <div class="pg-tbl"><table aria-label="The flag"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead><tbody>
-<tr><td data-k="Flag"><code>--with=PATH[@BRANCH[...BASE]]</code></td><td data-k="Default">none</td><td data-k="Meaning">A companion checkout. Repeat it for each companion, up to 5</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--with=<wbr>PATH[@BRANCH[...<wbr>BASE]]</code></td><td data-k="Default">none</td><td data-k="Meaning">A companion checkout. Repeat it for each companion, up to 5</td></tr>
 </tbody></table></div>
 <ul class="dc-list">
 <li><strong>Without <code>@BRANCH</code></strong> the companion&#39;s current branch and working tree are
@@ -138,10 +138,10 @@ path whole. Otherwise the text after the last <code>@</code> is the branch.</li>
 </ul>
 <p class="pg-text">Every error is a usage error with exit code 2, before any model call:</p>
 <div class="pg-tbl"><table aria-label="The flag"><thead><tr><th scope="col">Case</th><th scope="col">Message</th></tr></thead><tbody>
-<tr><td data-k="Case">PATH is not a git repository</td><td data-k="Message"><code>--with: PATH is not a git repository</code></td></tr>
+<tr><td data-k="Case">PATH is not a git repository</td><td data-k="Message"><code class="copy-val">--with: PATH is not a git repository</code></td></tr>
 <tr><td data-k="Case">BRANCH does not exist there</td><td data-k="Message"><code class="copy-val">--with: no branch BRANCH in owner/<wbr>repo</code></td></tr>
 <tr><td data-k="Case">PATH is the repository under review</td><td data-k="Message"><code class="copy-val">--with: PATH is the repository under review</code></td></tr>
-<tr><td data-k="Case">More than 5 companions</td><td data-k="Message"><code>--with: at most 5 companions</code></td></tr>
+<tr><td data-k="Case">More than 5 companions</td><td data-k="Message"><code class="copy-val">--with: at most 5 companions</code></td></tr>
 <tr><td data-k="Case">The same repository twice</td><td data-k="Message"><code class="copy-val">--with: owner/<wbr>repo is given more than once</code></td></tr>
 <tr><td data-k="Case">An empty value</td><td data-k="Message"><code class="copy-val">--with: give a path, as --with=<wbr>PATH or --with=<wbr>PATH@BRANCH</code></td></tr>
 </tbody></table></div>

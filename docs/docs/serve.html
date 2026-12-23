@@ -110,7 +110,7 @@ background review jobs, the <a class="pg-a" href="dashboard.html">dashboard</a>,
   browser[Browser] --> dash
   cli[CLI review --remote] --> remote</div></figure>
 <div class="pg-tbl"><table aria-label="What it does"><thead><tr><th scope="col">Piece</th><th scope="col">Role</th></tr></thead><tbody>
-<tr><td data-k="Piece"><code>POST /github/webhook</code></td><td data-k="Role">PR and conversation events enqueue work</td></tr>
+<tr><td data-k="Piece"><code class="copy-val">POST /<wbr>github/<wbr>webhook</code></td><td data-k="Role">PR and conversation events enqueue work</td></tr>
 <tr><td data-k="Piece">Dashboard at <code>/</code></td><td data-k="Role">Per-repo init/sync, settings, activity, credentials</td></tr>
 <tr><td data-k="Piece">Job worker</td><td data-k="Role">Auto PR reviews, setup jobs, conversation replies</td></tr>
 <tr><td data-k="Piece">Remote review</td><td data-k="Role">Shared repo context for laptops without local init</td></tr>
@@ -121,10 +121,10 @@ CLI-only users can ignore <code>serve</code> until they need shared context or a
     <section class="pg-sec tight" aria-labelledby="before-you-run"><h2 class="pg-h3" id="before-you-run">Before you run</h2>
 <div class="pg-tbl"><table aria-label="Before you run"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
 <tr><td data-k="Check"><a class="pg-a" href="getting-started.html#install">Install</a> <code>co-maintainer</code></td><td data-k="Why"><code>serve</code> is a CLI command</td></tr>
-<tr><td data-k="Check">GitHub App (optional at startup)</td><td data-k="Why">Add it later in the dashboard <strong>Settings</strong>, or with <code>co-maintainer set</code> (<a class="pg-a" href="configuration.html">Configuration</a>). Changes apply without a restart. The dashboard can also create it for you (see <a class="pg-a" href="#create-the-app-from-the-dashboard">Create the App from the dashboard</a>)</td></tr>
-<tr><td data-k="Check"><code>--github-webhook-secret=</code> (recommended)</td><td data-k="Why">Verifies webhook payloads</td></tr>
+<tr><td data-k="Check">GitHub App (optional at startup)</td><td data-k="Why">Add it later in the dashboard <strong>Settings</strong>, or with <code class="copy-val">co-maintainer set</code> (<a class="pg-a" href="configuration.html">Configuration</a>). Changes apply without a restart. The dashboard can also create it for you (see <a class="pg-a" href="#create-the-app-from-the-dashboard">Create the App from the dashboard</a>)</td></tr>
+<tr><td data-k="Check"><code class="copy-val">--github-webhook-secret=</code> (recommended)</td><td data-k="Why">Verifies webhook payloads</td></tr>
 <tr><td data-k="Check">AI and GitHub access via dashboard <strong>Get started</strong> (<code>/setup</code>) or <strong>Settings</strong></td><td data-k="Why">Reviews need models and repo access (can finish after first boot)</td></tr>
-<tr><td data-k="Check">Public URL for webhooks (production)</td><td data-k="Why">GitHub must reach <code>POST .../github/webhook</code></td></tr>
+<tr><td data-k="Check">Public URL for webhooks (production)</td><td data-k="Why">GitHub must reach <code class="copy-val">POST .../<wbr>github/<wbr>webhook</code></td></tr>
 <tr><td data-k="Check">Linux or WSL for production</td><td data-k="Why">Other platforms log a warning and continue</td></tr>
 </tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="usage"><h2 class="pg-h3" id="usage">Usage</h2>
@@ -154,14 +154,14 @@ starts keep it.</p></section>
 <div class="pg-tbl"><table aria-label="Parameters"><thead><tr><th scope="col">Flag</th><th scope="col">Meaning</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--port=N</code></td><td data-k="Meaning">HTTP port (required, 1 to 65535)</td></tr>
 <tr><td data-k="Flag"><code>--password=...</code></td><td data-k="Meaning">Replace the stored dashboard password on every start, which signs every session out. A random one is generated on the first start if none exists. Leave it out of a service file and change the password in Settings</td></tr>
-<tr><td data-k="Flag"><code>--webhook-url=...</code></td><td data-k="Meaning">Public webhook URL GitHub should use (also <code>CM_WEBHOOK_URL</code> or saved in Settings)</td></tr>
-<tr><td data-k="Flag"><code>--disable-auth=password</code></td><td data-k="Meaning">Turn off password sign-in for this run</td></tr>
-<tr><td data-k="Flag"><code>--enable-auth=github</code></td><td data-k="Meaning">Turn on GitHub OAuth sign-in for this run</td></tr>
-<tr><td data-k="Flag"><code>--trust-proxy</code></td><td data-k="Meaning">Trust <code>x-forwarded-for</code> and <code>x-forwarded-proto</code> from a reverse proxy in front (also <code>CM_TRUST_PROXY=1</code>, see <a class="pg-a" href="#behind-a-reverse-proxy">Behind a reverse proxy</a>)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--webhook-url=...</code></td><td data-k="Meaning">Public webhook URL GitHub should use (also <code>CM_WEBHOOK_URL</code> or saved in Settings)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--disable-auth=<wbr>password</code></td><td data-k="Meaning">Turn off password sign-in for this run</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--enable-auth=<wbr>github</code></td><td data-k="Meaning">Turn on GitHub OAuth sign-in for this run</td></tr>
+<tr><td data-k="Flag"><code>--trust-proxy</code></td><td data-k="Meaning">Trust <code>x-forwarded-for</code> and <code class="copy-val">x-forwarded-proto</code> from a reverse proxy in front (also <code>CM_TRUST_PROXY=1</code>, see <a class="pg-a" href="#behind-a-reverse-proxy">Behind a reverse proxy</a>)</td></tr>
 <tr><td data-k="Flag"><code>--inject-500</code></td><td data-k="Meaning">Every mutating <code>/api/*</code> call returns 500 (failure UI testing, also <code>CM_INJECT_500=1</code>)</td></tr>
-<tr><td data-k="Flag"><code>CM_REMOTE_BYOK_POLICY</code></td><td data-k="Meaning">Whether a remote review may bring its own AI key: <code>off</code> (the default), <code>allow</code> or <code>require</code>, see <a class="pg-a" href="remote-review.html#your-own-ai-key">your own key</a></td></tr>
-<tr><td data-k="Flag"><code>CM_REMOTE_CLIENT_TOOLS_POLICY</code></td><td data-k="Meaning">Whether a remote review offers the model the tools a client declares, such as its own MCP servers: <code>off</code> (the default) or <code>on</code>, see <a class="pg-a" href="remote-review.html#your-own-mcp-servers-as-client-tools">client tools</a></td></tr>
-<tr><td data-k="Flag"><code>CM_EXTENSIONS_DISABLED</code></td><td data-k="Meaning">1 turns <a class="pg-a" href="extensions.html">extensions</a> off: <code>register</code> refuses and no review runs one. The Cloud image sets it from outside the container</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">CM_REMOTE_BYOK_POLICY</code></td><td data-k="Meaning">Whether a remote review may bring its own AI key: <code>off</code> (the default), <code>allow</code> or <code>require</code>, see <a class="pg-a" href="remote-review.html#your-own-ai-key">your own key</a></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">CM_REMOTE_CLIENT_TOOLS_POLICY</code></td><td data-k="Meaning">Whether a remote review offers the model the tools a client declares, such as its own MCP servers: <code>off</code> (the default) or <code>on</code>, see <a class="pg-a" href="remote-review.html#your-own-mcp-servers-as-client-tools">client tools</a></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">CM_EXTENSIONS_DISABLED</code></td><td data-k="Meaning">1 turns <a class="pg-a" href="extensions.html">extensions</a> off: <code>register</code> refuses and no review runs one. The Cloud image sets it from outside the container</td></tr>
 <tr><td data-k="Flag"><code>CM_MCP_DISABLED</code></td><td data-k="Meaning">1 turns <a class="pg-a" href="review.html#mcp-servers">MCP servers</a> off: <code>set --mcp-config</code> refuses and no review starts one. The Cloud image sets it from outside the container</td></tr>
 <tr><td data-k="Flag"><code>CM_UPDATE_URL</code></td><td data-k="Meaning">The host&#39;s update address. Turns on the daily check for a newer stable release and the dashboard&#39;s <strong>Update</strong> button, which POSTs the target version there. Unset, nothing calls out, see <a class="pg-a" href="dashboard.html#updates">Dashboard: Updates</a></td></tr>
 <tr><td data-k="Flag"><code>CM_LOGIN_HINT</code></td><td data-k="Meaning">Text shown on the sign-in page instead of the default &quot;printed when <code>serve</code> started&quot; line. Useful when a deployment hands out its own password, as the Cloud image does. Escaped as plain text</td></tr>
@@ -226,7 +226,7 @@ App you created yourself.</p>
 <p class="pg-text">The manifest requests only what the code calls:</p>
 <div class="pg-tbl"><table aria-label="Create the App from the dashboard"><thead><tr><th scope="col">Permission</th><th scope="col">Why</th></tr></thead><tbody>
 <tr><td data-k="Permission"><code>contents: read</code></td><td data-k="Why">Read the review guide, file contents, and git trees</td></tr>
-<tr><td data-k="Permission"><code>pull_requests: write</code></td><td data-k="Why">Read a pull request, post reviews and review comments</td></tr>
+<tr><td data-k="Permission"><code class="copy-val">pull_requests: write</code></td><td data-k="Why">Read a pull request, post reviews and review comments</td></tr>
 <tr><td data-k="Permission"><code>issues: write</code></td><td data-k="Why">Post and read issue comments</td></tr>
 <tr><td data-k="Permission"><code>checks: write</code></td><td data-k="Why">Create and update the review check run</td></tr>
 <tr><td data-k="Permission"><code>metadata: read</code></td><td data-k="Why">Required by every App</td></tr>

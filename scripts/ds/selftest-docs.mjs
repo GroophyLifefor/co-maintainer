@@ -429,6 +429,28 @@ for (const id of rules)
 for (const id of covered)
   if (!rules.includes(id))
     wrong.push(`${id}: a fixture for a rule check-docs does not have`);
+// check-mocks must see content a box cuts off (check-cut.mjs): fixtures/cut/hidden is a table its box hides part of,
+// at every width from 768px up, and fixtures/cut/scrolls is the same table in a box that scrolls.
+const cut = (kind) =>
+  spawnSync(
+    process.execPath,
+    [here("check-mocks.mjs"), `--root=${here(`fixtures/cut/${kind}`)}`],
+    { encoding: "utf8" },
+  );
+for (const [kind, want] of [
+  ["hidden", 1],
+  ["scrolls", 0],
+]) {
+  const r = cut(kind);
+  const named = [768, 1280, 1440].every((width) =>
+    new RegExp(
+      `index\\.html at ${width}px under "Exit codes": \\d+px cut off in div\\.pg-tbl`,
+    ).test(r.stdout),
+  );
+  const ok = r.status === want && named === (want === 1);
+  console.log(`${ok ? "ok  " : "FAIL"} cut off content: ${kind} table`);
+  if (!ok) wrong.push(`cut/${kind}\n${r.stdout}${r.stderr}`);
+}
 console.log(
   `\n${rules.length} rules, ${BAD.length} broken pages, ${wrong.length} wrong`,
 );
