@@ -318,8 +318,9 @@ export const BLOG_PAGES: readonly string[] = [
 
 /** A doc page reaches the shared assets through this prefix. */
 const ASSET_PREFIX = "../assets/";
-/** A doc page reaches the landing page through this prefix. */
-const HOME_HREF = "../index.html";
+/** The logo of a doc page opens the landing page, which co-maintainer.com
+ * serves. The root of the docs site only redirects to Getting started. */
+const HOME_HREF = `${SITE_ORIGIN}/`;
 
 export function esc(text: string): string {
   return text.replace(
@@ -741,7 +742,7 @@ function navBar(activeSlug: string): string {
   const ee = enterprise ? ' aria-current="page"' : "";
   return `<header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="${HOME_HREF}"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="${HOME_HREF}" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html"${docs}>Docs</a>
