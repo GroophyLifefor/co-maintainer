@@ -289,7 +289,8 @@ test("each page renders 200 with empty data", async () => {
       )
     ).text();
     if (
-      !settings.includes("Murat Kirazkaya") ||
+      !settings.includes("<dt>Developed by</dt><dd>co-maintainer</dd>") ||
+      /Murat|Kirazkaya/i.test(settings) ||
       !settings.includes("github.com/GroophyLifefor/co-maintainer")
     ) {
       throw new Error("settings about block missing");
