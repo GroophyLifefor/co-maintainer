@@ -134,21 +134,21 @@ API token again if it is not in config or env.</p>
 <tr><td data-k="Flag"><code>--token=...</code></td><td data-k="Meaning">Provider API key</td></tr>
 <tr><td data-k="Flag"><code>--low-model=...</code></td><td data-k="Meaning">Model for extraction steps</td></tr>
 <tr><td data-k="Flag"><code>--high-model=...</code></td><td data-k="Meaning">Model for synthesis steps</td></tr>
-<tr><td data-k="Flag"><code>--include-codebase</code></td><td data-k="Meaning">Include default-branch tree and files</td></tr>
-<tr><td data-k="Flag"><code>--include-pull-requests</code></td><td data-k="Meaning">Include PR metadata and discussions</td></tr>
-<tr><td data-k="Flag"><code>--include-pull-request-changes</code></td><td data-k="Meaning">Include PR diffs</td></tr>
-<tr><td data-k="Flag"><code>--include-commit-history</code></td><td data-k="Meaning">Include commit messages on the default branch</td></tr>
-<tr><td data-k="Flag"><code>--include-how-repo-works</code></td><td data-k="Meaning">Include issues / workflow signals when available</td></tr>
-<tr><td data-k="Flag"><code>--agent-instructions=REGEX</code></td><td data-k="Meaning">Files to read as agent instruction files for <code>INSTRUCTIONS.md</code>. A blank value turns it off. Left out, the last run&#39;s value is kept, see <a class="pg-a" href="init.html#agent-instruction-files">Agent instruction files</a></td></tr>
-<tr><td data-k="Flag"><code>--agent-instructions-max-chars=N</code></td><td data-k="Meaning">Cap on <code>INSTRUCTIONS.md</code> in characters, 0 or below for no limit. Left out, the last run&#39;s value is kept</td></tr>
-<tr><td data-k="Flag"><code>--max-pr-months=N</code></td><td data-k="Meaning">Limit how far back PR history goes</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-codebase</code></td><td data-k="Meaning">Include default-branch tree and files</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-pull-requests</code></td><td data-k="Meaning">Include PR metadata and discussions</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-pull-request-changes</code></td><td data-k="Meaning">Include PR diffs</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-commit-history</code></td><td data-k="Meaning">Include commit messages on the default branch</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-how-repo-works</code></td><td data-k="Meaning">Include issues / workflow signals when available</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--agent-instructions=<wbr>REGEX</code></td><td data-k="Meaning">Files to read as agent instruction files for <code>INSTRUCTIONS.md</code>. A blank value turns it off. Left out, the last run&#39;s value is kept, see <a class="pg-a" href="init.html#agent-instruction-files">Agent instruction files</a></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--agent-instructions-max-chars=<wbr>N</code></td><td data-k="Meaning">Cap on <code>INSTRUCTIONS.md</code> in characters, 0 or below for no limit. Left out, the last run&#39;s value is kept</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--max-pr-months=<wbr>N</code></td><td data-k="Meaning">Limit how far back PR history goes</td></tr>
 <tr><td data-k="Flag"><code>--max-commits=N</code></td><td data-k="Meaning">Limit commits scanned on the default branch</td></tr>
-<tr><td data-k="Flag"><code>--max-pull-request-change-lines=N</code></td><td data-k="Meaning">Skip oversized PR diffs</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--max-pull-request-change-lines=<wbr>N</code></td><td data-k="Meaning">Skip oversized PR diffs</td></tr>
 <tr><td data-k="Flag"><code>--max-comment=N</code></td><td data-k="Meaning">Cap discussion comments kept per pull request</td></tr>
-<tr><td data-k="Flag"><code>--only-request-changed-pr</code></td><td data-k="Meaning">Keep only pull requests with at least one <code>CHANGES_REQUESTED</code> review</td></tr>
-<tr><td data-k="Flag"><code>--pr-state=open,closed,merged</code></td><td data-k="Meaning">Keep a comma-separated subset of <code>open</code>, <code>closed</code>, and <code>merged</code></td></tr>
-<tr><td data-k="Flag"><code>--gh-concurrent=N</code></td><td data-k="Meaning">Parallel GitHub fetches (default 1)</td></tr>
-<tr><td data-k="Flag"><code>--ai-concurrent=N</code></td><td data-k="Meaning">Parallel AI jobs (default 3)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--only-request-changed-pr</code></td><td data-k="Meaning">Keep only pull requests with at least one <code class="copy-val">CHANGES_REQUESTED</code> review</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--pr-state=<wbr>open,closed,merged</code></td><td data-k="Meaning">Keep a comma-separated subset of <code>open</code>, <code>closed</code>, and <code>merged</code></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Meaning">Parallel GitHub fetches (default 1)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Meaning">Parallel AI jobs (default 3)</td></tr>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">One JSON document on stdout, no prompts. Same fields as <a class="pg-a" href="init.html#json-output"><code>init --json</code></a>, with <code>command</code> <code>sync</code></td></tr>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Meaning">Verbose logs on stderr</td></tr>
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Meaning">Print timing per phase</td></tr>

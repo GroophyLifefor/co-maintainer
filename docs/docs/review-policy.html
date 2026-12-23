@@ -135,7 +135,7 @@ conditions all hold decides the action. When no rule holds, the last setting,
 <tr><td data-k="Value"><code>MEMBER</code></td><td data-k="Meaning">Belongs to the organization that owns it</td></tr>
 <tr><td data-k="Value"><code>COLLABORATOR</code></td><td data-k="Meaning">Was invited to the repository</td></tr>
 <tr><td data-k="Value"><code>CONTRIBUTOR</code></td><td data-k="Meaning">Has had a commit merged before</td></tr>
-<tr><td data-k="Value"><code>FIRST_TIME_CONTRIBUTOR</code></td><td data-k="Meaning">First contribution to this repository</td></tr>
+<tr><td data-k="Value"><code class="copy-val">FIRST_TIME_CONTRIBUTOR</code></td><td data-k="Meaning">First contribution to this repository</td></tr>
 <tr><td data-k="Value"><code>FIRST_TIMER</code></td><td data-k="Meaning">First contribution anywhere on GitHub</td></tr>
 <tr><td data-k="Value"><code>NONE</code></td><td data-k="Meaning">No relation</td></tr>
 </tbody></table></div>
@@ -173,9 +173,9 @@ second setting is the one that carries an earlier request forward.</p>
 <p class="pg-text">A review that fails ends its check run as failed, which blocks the merge where
 the check is required. Two comments get past it:</p>
 <div class="pg-tbl"><table aria-label="Asking for a review"><thead><tr><th scope="col">Comment</th><th scope="col">When it works</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><td data-k="Comment"><code>/co-maintainer skip-this-commit</code></td><td data-k="When it works">Only when the review of the latest commit failed</td><td data-k="What it does">A new check run for that commit ends as skipped, and the failed note says the review was skipped. The next commit is reviewed again</td></tr>
-<tr><td data-k="Comment"><code>/co-maintainer skip-this-pr</code></td><td data-k="When it works">Any time</td><td data-k="What it does">Reviews are off for this pull request. A review that is running stops and posts nothing. The current commit and every later one get a check run that ends as skipped</td></tr>
-<tr><td data-k="Comment"><code>/co-maintainer review</code></td><td data-k="When it works">Any time</td><td data-k="What it does">As above. On a pull request turned off with <code>skip-this-pr</code> it also turns reviews back on, and the policy decides what happens next</td></tr>
+<tr><td data-k="Comment"><code class="copy-val">/<wbr>co-maintainer skip-this-commit</code></td><td data-k="When it works">Only when the review of the latest commit failed</td><td data-k="What it does">A new check run for that commit ends as skipped, and the failed note says the review was skipped. The next commit is reviewed again</td></tr>
+<tr><td data-k="Comment"><code class="copy-val">/<wbr>co-maintainer skip-this-pr</code></td><td data-k="When it works">Any time</td><td data-k="What it does">Reviews are off for this pull request. A review that is running stops and posts nothing. The current commit and every later one get a check run that ends as skipped</td></tr>
+<tr><td data-k="Comment"><code class="copy-val">/<wbr>co-maintainer review</code></td><td data-k="When it works">Any time</td><td data-k="What it does">As above. On a pull request turned off with <code>skip-this-pr</code> it also turns reviews back on, and the policy decides what happens next</td></tr>
 </tbody></table></div>
 <p class="pg-text">A skipped check lets a required check pass without claiming a review happened.
 The repository owner may always use the two skip comments. Anyone else only
@@ -280,8 +280,8 @@ their descriptions. The server default is selected, and you decide.</li>
 <div class="pg-tbl"><table aria-label="Set it up"><thead><tr><th scope="col">Field</th><th scope="col">Values</th><th scope="col">Default</th></tr></thead><tbody>
 <tr><td data-k="Field"><code>rules[].action</code> and <code>default</code></td><td data-k="Values"><code>review</code>, <code>on-request</code>, <code>skip</code></td><td data-k="Default"><code>default</code> is <code>review</code></td></tr>
 <tr><td data-k="Field"><code>rules[].when</code></td><td data-k="Values"><code>association</code>, <code>fork</code>, <code>draft</code>, <code>bot</code>, <code>labels</code>, <code>targetBranch</code>, <code>changedLines</code> (<code>min</code>, <code>max</code>)</td><td data-k="Default">No condition matches everything</td></tr>
-<tr><td data-k="Field"><code>requestLabel</code></td><td data-k="Values">Label name</td><td data-k="Default"><code>co-maintainer:review</code></td></tr>
-<tr><td data-k="Field"><code>requestCommand</code></td><td data-k="Values">Text a comment starts with</td><td data-k="Default"><code>/co-maintainer review</code></td></tr>
+<tr><td data-k="Field"><code>requestLabel</code></td><td data-k="Values">Label name</td><td data-k="Default"><code class="copy-val">co-maintainer:review</code></td></tr>
+<tr><td data-k="Field"><code>requestCommand</code></td><td data-k="Values">Text a comment starts with</td><td data-k="Default"><code class="copy-val">/<wbr>co-maintainer review</code></td></tr>
 <tr><td data-k="Field"><code>requesters</code></td><td data-k="Values">Author relations that may ask by comment</td><td data-k="Default"><code>OWNER</code>, <code>MEMBER</code>, <code>COLLABORATOR</code></td></tr>
 <tr><td data-k="Field"><code>skippers</code></td><td data-k="Values">Author relations that may skip a failed review or turn reviews off, besides the owner</td><td data-k="Default">None</td></tr>
 <tr><td data-k="Field"><code>approvalScope</code></td><td data-k="Values"><code>head</code>, <code>pull-request</code></td><td data-k="Default"><code>head</code></td></tr>

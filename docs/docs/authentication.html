@@ -118,8 +118,8 @@ GitHub App are separate mechanisms.</p>
 <div class="pg-tbl"><table aria-label="At a glance"><thead><tr><th scope="col">Surface</th><th scope="col">GitHub identity</th><th scope="col">Configure</th></tr></thead><tbody>
 <tr><td data-k="Surface"><code>probe</code>, <code>init</code>, <code>sync</code></td><td data-k="GitHub identity"><code>gh</code> or PAT</td><td data-k="Configure"><a class="pg-a" href="configuration.html">Configuration</a>, flags, <code>--env</code></td></tr>
 <tr><td data-k="Surface"><code>review</code> (local / remote diff)</td><td data-k="GitHub identity">Same as above for mapping the clone to <code>owner/repo</code></td><td data-k="Configure"><a class="pg-a" href="local-review.html">Local review</a></td></tr>
-<tr><td data-k="Surface"><code>review owner/repo N</code> (PR)</td><td data-k="GitHub identity"><strong><code>gh</code> only</strong></td><td data-k="Configure"><code>gh auth login</code></td></tr>
-<tr><td data-k="Surface"><code>serve</code> webhooks and PR posts</td><td data-k="GitHub identity"><strong>GitHub App</strong></td><td data-k="Configure"><code>set --github-app-id</code> + private key</td></tr>
+<tr><td data-k="Surface"><code class="copy-val">review owner/<wbr>repo N</code> (PR)</td><td data-k="GitHub identity"><strong><code>gh</code> only</strong></td><td data-k="Configure"><code>gh auth login</code></td></tr>
+<tr><td data-k="Surface"><code>serve</code> webhooks and PR posts</td><td data-k="GitHub identity"><strong>GitHub App</strong></td><td data-k="Configure"><code class="copy-val">set --github-app-id</code> + private key</td></tr>
 <tr><td data-k="Surface">Dashboard browser session</td><td data-k="GitHub identity">Password and/or GitHub OAuth user</td><td data-k="Configure"><a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code></a></td></tr>
 </tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="cli-authgh-default"><h2 class="pg-h3" id="cli-authgh-default">CLI: <code>--auth=gh</code> (default)</h2>
@@ -209,7 +209,7 @@ It only gates access to the dashboard and Settings.</p>
     <section class="pg-sec tight" aria-labelledby="troubleshooting"><h2 class="pg-h3" id="troubleshooting">Troubleshooting</h2>
 <div class="pg-tbl"><table aria-label="Troubleshooting"><thead><tr><th scope="col">Symptom</th><th scope="col">Likely fix</th></tr></thead><tbody>
 <tr><td data-k="Symptom"><code>probe</code> / <code>init</code> cannot see a private repo</td><td data-k="Likely fix"><code>gh auth login</code>, or a token with the permissions above and that repository selected</td></tr>
-<tr><td data-k="Symptom"><code>GitHub refused ...</code> with a permission name</td><td data-k="Likely fix">Grant that permission, the message names it</td></tr>
+<tr><td data-k="Symptom"><code class="copy-val">GitHub refused ...</code> with a permission name</td><td data-k="Likely fix">Grant that permission, the message names it</td></tr>
 <tr><td data-k="Symptom">PR review says gh only</td><td data-k="Likely fix">Run <code>gh auth login</code>, drop <code>--auth=pat</code> for that command</td></tr>
 <tr><td data-k="Symptom">Webhook works but no review posted</td><td data-k="Likely fix">Finish dashboard <strong>Setup</strong>, repo <strong>init</strong>, auto-review on</td></tr>
 <tr><td data-k="Symptom">Settings save returns 422</td><td data-k="Likely fix">Token or App key missing GitHub scopes</td></tr>
