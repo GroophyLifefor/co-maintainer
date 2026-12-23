@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A table wider than its box</title>
+    <style>
+      .pg-tbl {
+        max-width: 320px;
+        overflow-x: hidden;
+      }
+      td {
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Exit codes</h2>
+    <div class="pg-tbl">
+      <table>
+        <tr>
+          <td>the first column of a row that does not wrap</td>
+          <td>the second column, which the box cannot hold</td>
+        </tr>
+      </table>
+    </div>
+  </body>
+</html>

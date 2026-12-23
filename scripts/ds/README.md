@@ -42,7 +42,10 @@ and an empty folder must all turn them red.
   first line.
 - `check-ds.mjs`: computed styles of every element against the rules (type, space, radius, shadow, color, icons,
   controls, floating layers, focus, hover, motion), at 1280 and 375 px, light and dark. `--only=` and `--max=`.
-- `check-mocks.mjs`: raw colors and fonts, edge bars, dead file links, sideways scroll and hidden scroll.
+- `check-mocks.mjs`: raw colors and fonts, edge bars, dead file links, sideways scroll and hidden scroll. At 768, 1280
+  and 1440px it also fails on a box with overflow hidden or clip that is narrower than its content, tables included
+  (`check-cut.mjs`), and names the page, the width, the heading above and the pixels cut off. A cut that is meant goes
+  into `ALLOWED` in `check-cut.mjs`, by selector and with its reason.
 - `check-spacing.mjs`: block spacing, scattered controls and torn button groups.
 - `check-icons.mjs`: an icon sitting lower than its text.
 - `check-wrap.mjs`: text that wraps where it should not.
@@ -62,4 +65,4 @@ and an empty folder must all turn them red.
   (check-tokens reads `site/tokens.css`, one file). With `--only`, an audit leaves the old pages and styles beside the docs alone.
 - `selftest-docs.mjs` (`npm run ds:selftest:docs`, a CI step in the `design` job): the two mock pages in
   `fixtures/docs/` must be green, each of the 36 broken pages built from them must be red on the rule it breaks, an
-  empty folder must be red, and a rule without a broken page turns it red.
+  empty folder must be red, the cut table in `fixtures/cut/hidden` must be red and the scrolling one green, and a rule without a broken page turns it red.

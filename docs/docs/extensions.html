@@ -116,13 +116,13 @@ none.</p></section>
 <tr><td data-k="Flag"><code>--repos</code></td><td data-k="Default"><code>*</code></td><td data-k="Meaning"><code>owner/repo</code>, <code>a/b,a/c</code>, <code>a/*</code>, <code>*/a</code></td></tr>
 <tr><td data-k="Flag"><code>--review-types</code></td><td data-k="Default">all</td><td data-k="Meaning"><code>local</code>, <code>pr</code>, <code>remote</code>, comma separated</td></tr>
 <tr><td data-k="Flag"><code>--run-after</code></td><td data-k="Default">none</td><td data-k="Meaning">An extension name, or <code>review</code></td></tr>
-<tr><td data-k="Flag"><code>--parallelism=true|false</code></td><td data-k="Default"><code>true</code></td><td data-k="Meaning"><code>false</code> with no <code>--run-after</code> runs after the review</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--parallelism=<wbr>true|<wbr>false</code></td><td data-k="Default"><code>true</code></td><td data-k="Meaning"><code>false</code> with no <code>--run-after</code> runs after the review</td></tr>
 <tr><td data-k="Flag"><code>--priority</code></td><td data-k="Default">0</td><td data-k="Meaning">0 to 3, 3 starts first, ties keep registration order</td></tr>
 <tr><td data-k="Flag"><code>--fail-fast</code></td><td data-k="Default">off</td><td data-k="Meaning">On failure, what waits on it through <code>--run-after</code> does not run</td></tr>
-<tr><td data-k="Flag"><code>--retry-on-fail-times</code></td><td data-k="Default">0</td><td data-k="Meaning">Runs again when the response does not match the schema</td></tr>
-<tr><td data-k="Flag"><code>--max-requested-retries</code></td><td data-k="Default">3</td><td data-k="Meaning">How many <code>status: retry</code> responses are honoured</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--retry-on-fail-times</code></td><td data-k="Default">0</td><td data-k="Meaning">Runs again when the response does not match the schema</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--max-requested-retries</code></td><td data-k="Default">3</td><td data-k="Meaning">How many <code>status: retry</code> responses are honoured</td></tr>
 <tr><td data-k="Flag"><code>--timeout</code></td><td data-k="Default"><code>10m</code></td><td data-k="Meaning">Such as <code>30s</code>, <code>10m</code> or <code>1h</code>, at most <code>6h</code></td></tr>
-<tr><td data-k="Flag"><code>--rerun-on-restart=true|false</code></td><td data-k="Default"><code>true</code></td><td data-k="Meaning">Overrides the <code>extension-rerun-on-restart</code> config key</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--rerun-on-restart=<wbr>true|<wbr>false</code></td><td data-k="Default"><code>true</code></td><td data-k="Meaning">Overrides the <code class="copy-val">extension-rerun-on-restart</code> config key</td></tr>
 </tbody></table></div>
 <p class="pg-text">The dashboard manages them too, under <strong>Settings</strong>, <strong>Extensions</strong>: the list,
 <strong>Register</strong>, <strong>Enable</strong> or <strong>Disable</strong>, and <strong>Remove</strong>. It runs the same
@@ -139,7 +139,7 @@ nobody registered asks &quot;Are you sure?&quot; first. Without a terminal, pass
 replaces three variables with quoted paths:</p>
 <div class="pg-tbl"><table aria-label="The command"><thead><tr><th scope="col">Variable</th><th scope="col">What it points at</th></tr></thead><tbody>
 <tr><td data-k="Variable"><code>{{details_path}}</code></td><td data-k="What it points at"><code>details.json</code>, the review&#39;s context</td></tr>
-<tr><td data-k="Variable"><code>{{review_result_path}}</code></td><td data-k="What it points at"><code>cm-review.json</code>, the AI review&#39;s findings. Empty for an extension that starts before the review finishes</td></tr>
+<tr><td data-k="Variable"><code class="copy-val">{{review_result_path}}</code></td><td data-k="What it points at"><code>cm-review.json</code>, the AI review&#39;s findings. Empty for an extension that starts before the review finishes</td></tr>
 <tr><td data-k="Variable"><code>{{diff_path}}</code></td><td data-k="What it points at"><code>diff.patch</code>, the unified diff, in every review type</td></tr>
 </tbody></table></div>
 <p class="pg-text">Write a variable bare, <code>{{details_path}}</code>, never inside your own quotes. Only
@@ -223,26 +223,26 @@ finding shape <code>review --json</code> prints.</p></section>
 <tr><td data-k="Field"><code>status</code></td><td data-k="Type"><code>ok</code>, <code>failed</code>, <code>skipped</code>, <code>retry</code></td><td data-k="Required">yes</td><td data-k="Meaning">How the run ended.</td></tr>
 <tr><td data-k="Field"><code>verdict</code></td><td data-k="Type"><code>request_changes</code>, <code>comment</code></td><td data-k="Required">with <code>ok</code>, absent otherwise</td><td data-k="Meaning"><code>request_changes</code> makes the whole review Request changes. It always wins over a finding&#39;s <code>blocking</code>.</td></tr>
 <tr><td data-k="Field"><code>reason</code></td><td data-k="Type">string</td><td data-k="Required">with <code>skipped</code> and <code>retry</code></td><td data-k="Meaning">Why the extension skipped, failed or wants a retry. (at most 2000 characters)</td></tr>
-<tr><td data-k="Field"><code>retryAfterSeconds</code></td><td data-k="Type">integer</td><td data-k="Required">with <code>retry</code></td><td data-k="Meaning">How long to wait before the next run. (min 0, max 180)</td></tr>
+<tr><td data-k="Field"><code class="copy-val">retryAfterSeconds</code></td><td data-k="Type">integer</td><td data-k="Required">with <code>retry</code></td><td data-k="Meaning">How long to wait before the next run. (min 0, max 180)</td></tr>
 <tr><td data-k="Field"><code>markdown</code></td><td data-k="Type">string</td><td data-k="Required">no</td><td data-k="Meaning">Shown in the GitHub review and the job summary, inside a <code>&lt;details&gt;</code> block named after the extension. (at most 200000 characters)</td></tr>
 <tr><td data-k="Field"><code>findings</code></td><td data-k="Type">array of objects</td><td data-k="Required">no</td><td data-k="Meaning">Findings that join the review.</td></tr>
 <tr><td data-k="Field"><code>findings[].key</code></td><td data-k="Type">string</td><td data-k="Required">no</td><td data-k="Meaning">A stable id. With one, the finding is tracked across rounds: seen again means still open, missing means closed. (at most 200 characters)</td></tr>
-<tr><td data-k="Field"><code>findings[].severity</code></td><td data-k="Type"><code>P0</code>, <code>P1</code>, <code>P2</code>, <code>P3</code></td><td data-k="Required">yes</td><td data-k="Meaning">P0 is the most severe.</td></tr>
-<tr><td data-k="Field"><code>findings[].blocking</code></td><td data-k="Type">boolean</td><td data-k="Required">yes</td><td data-k="Meaning">Whether this finding alone should block the merge.</td></tr>
+<tr><td data-k="Field"><code class="copy-val">findings[].<wbr>severity</code></td><td data-k="Type"><code>P0</code>, <code>P1</code>, <code>P2</code>, <code>P3</code></td><td data-k="Required">yes</td><td data-k="Meaning">P0 is the most severe.</td></tr>
+<tr><td data-k="Field"><code class="copy-val">findings[].<wbr>blocking</code></td><td data-k="Type">boolean</td><td data-k="Required">yes</td><td data-k="Meaning">Whether this finding alone should block the merge.</td></tr>
 <tr><td data-k="Field"><code>findings[].title</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">One line. (at most 500 characters)</td></tr>
 <tr><td data-k="Field"><code>findings[].body</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">The explanation, in Markdown. (at most 20000 characters)</td></tr>
 <tr><td data-k="Field"><code>findings[].path</code></td><td data-k="Type">string</td><td data-k="Required">no</td><td data-k="Meaning">A file path relative to the repository root. (at most 1000 characters)</td></tr>
-<tr><td data-k="Field"><code>findings[].lineFrom</code></td><td data-k="Type">integer</td><td data-k="Required">no</td><td data-k="Meaning">First line in the new file. (min 1)</td></tr>
-<tr><td data-k="Field"><code>findings[].lineTo</code></td><td data-k="Type">integer</td><td data-k="Required">no</td><td data-k="Meaning">Last line in the new file. (min 1)</td></tr>
+<tr><td data-k="Field"><code class="copy-val">findings[].<wbr>lineFrom</code></td><td data-k="Type">integer</td><td data-k="Required">no</td><td data-k="Meaning">First line in the new file. (min 1)</td></tr>
+<tr><td data-k="Field"><code class="copy-val">findings[].<wbr>lineTo</code></td><td data-k="Type">integer</td><td data-k="Required">no</td><td data-k="Meaning">Last line in the new file. (min 1)</td></tr>
 <tr><td data-k="Field"><code>data</code></td><td data-k="Type">object</td><td data-k="Required">no</td><td data-k="Meaning">Results with a fixed shape co-maintainer can show.</td></tr>
 <tr><td data-k="Field"><code>data.media</code></td><td data-k="Type">array of objects</td><td data-k="Required">no</td><td data-k="Meaning">Files the extension uploaded itself. co-maintainer uploads nothing.</td></tr>
-<tr><td data-k="Field"><code>data.media[].kind</code></td><td data-k="Type"><code>image</code>, <code>video</code>, <code>link</code></td><td data-k="Required">yes</td><td data-k="Meaning">What the URL points at.</td></tr>
-<tr><td data-k="Field"><code>data.media[].label</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">A short name, such as <code>main</code> or <code>pr</code>. (at most 100 characters)</td></tr>
+<tr><td data-k="Field"><code class="copy-val">data.<wbr>media[].<wbr>kind</code></td><td data-k="Type"><code>image</code>, <code>video</code>, <code>link</code></td><td data-k="Required">yes</td><td data-k="Meaning">What the URL points at.</td></tr>
+<tr><td data-k="Field"><code class="copy-val">data.<wbr>media[].<wbr>label</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">A short name, such as <code>main</code> or <code>pr</code>. (at most 100 characters)</td></tr>
 <tr><td data-k="Field"><code>data.media[].url</code></td><td data-k="Type">string (URL)</td><td data-k="Required">yes</td><td data-k="Meaning">An http or https URL.</td></tr>
 <tr><td data-k="Field"><code>data.metrics</code></td><td data-k="Type">array of objects</td><td data-k="Required">no</td><td data-k="Meaning">Numbers worth showing next to the result.</td></tr>
-<tr><td data-k="Field"><code>data.metrics[].name</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">What was measured.</td></tr>
-<tr><td data-k="Field"><code>data.metrics[].value</code></td><td data-k="Type">number</td><td data-k="Required">yes</td><td data-k="Meaning">The measurement.</td></tr>
-<tr><td data-k="Field"><code>data.metrics[].unit</code></td><td data-k="Type">string</td><td data-k="Required">no</td><td data-k="Meaning">Such as <code>ms</code> or <code>MB</code>.</td></tr>
+<tr><td data-k="Field"><code class="copy-val">data.<wbr>metrics[].<wbr>name</code></td><td data-k="Type">string</td><td data-k="Required">yes</td><td data-k="Meaning">What was measured.</td></tr>
+<tr><td data-k="Field"><code class="copy-val">data.<wbr>metrics[].<wbr>value</code></td><td data-k="Type">number</td><td data-k="Required">yes</td><td data-k="Meaning">The measurement.</td></tr>
+<tr><td data-k="Field"><code class="copy-val">data.<wbr>metrics[].<wbr>unit</code></td><td data-k="Type">string</td><td data-k="Required">no</td><td data-k="Meaning">Such as <code>ms</code> or <code>MB</code>.</td></tr>
 <tr><td data-k="Field"><code>extraData</code></td><td data-k="Type">any</td><td data-k="Required">no</td><td data-k="Meaning">Free-form. Passed through to <code>--json</code> and never read by co-maintainer.</td></tr>
 <tr><td data-k="Field"><code>usage</code></td><td data-k="Type">object</td><td data-k="Required">no</td><td data-k="Meaning">What the run cost, when it used AI.</td></tr>
 <tr><td data-k="Field"><code>usage.costUsd</code></td><td data-k="Type">number</td><td data-k="Required">no</td><td data-k="Meaning">Joins the review&#39;s total cost. (min 0, max 10000)</td></tr>

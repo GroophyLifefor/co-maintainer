@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Wide tables in the docs are readable to the end.** Some tables on the Troubleshooting, Configuration and Review pages were wider than their box and the rest could not be reached. Long code and links in a cell now wrap, and a table that is still too wide scrolls sideways, also from the keyboard.
 - **Commands in docs headings read as headings.** A command inside a heading was drawn as a small code chip, so a page title could be smaller than the text under it. It now takes the heading's own type, and the Probe, Init, Sync, View and Serve pages are titled with the plain word.
 
 ## [0.7.57] - 2026-12-21
