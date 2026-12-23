@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>probe: estimate cost before you run · co-maintainer docs</title>
+<title>Probe: estimate cost before you run · co-maintainer docs</title>
 <meta name="description" content="Read-only research on a GitHub repository. probe samples pull requests and commit history, then prints a recommended co-maintainer init command with...">
 <link rel="canonical" href="https://docs.co-maintainer.com/docs/probe.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="co-maintainer">
-<meta property="og:title" content="probe: estimate cost before you run · co-maintainer docs">
+<meta property="og:title" content="Probe: estimate cost before you run · co-maintainer docs">
 <meta property="og:description" content="Read-only research on a GitHub repository. probe samples pull requests and commit history, then prints a recommended co-maintainer init command with...">
 <meta property="og:url" content="https://docs.co-maintainer.com/docs/probe.html">
 <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="probe: estimate cost before you run · co-maintainer docs">
+<meta name="twitter:title" content="Probe: estimate cost before you run · co-maintainer docs">
 <meta name="twitter:description" content="Read-only research on a GitHub repository. probe samples pull requests and commit history, then prints a recommended co-maintainer init command with...">
 <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"probe: estimate cost before you run","description":"Read-only research on a GitHub repository. probe samples pull requests and commit history, then prints a recommended co-maintainer init command with...","url":"https://docs.co-maintainer.com/docs/probe.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/probe.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Probe: estimate cost before you run","description":"Read-only research on a GitHub repository. probe samples pull requests and commit history, then prints a recommended co-maintainer init command with...","url":"https://docs.co-maintainer.com/docs/probe.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/probe.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
 <link rel="stylesheet" href="../assets/fonts.css">
 <link rel="stylesheet" href="../assets/tokens.css">
 <link rel="stylesheet" href="../assets/landing.css">
@@ -35,7 +35,7 @@
 </svg>
 <header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
@@ -92,7 +92,7 @@
   </nav>
   <div class="dc-scroll" data-scroll>
     <div class="pg-col">
-    <div class="pg-top"><h1 class="pg-h1"><code>probe</code></h1>
+    <div class="pg-top"><h1 class="pg-h1">Probe</h1>
 <p class="pg-lede">Read-only research on a GitHub repository. <code>probe</code> samples pull requests and
 commit history, then prints a recommended <code>co-maintainer init</code> command with
 sensible <code>--include-*</code> and <code>--max-*</code> flags, plus an <strong>estimate</strong> of what that
@@ -103,7 +103,7 @@ review would cost. It does not call the AI and does not write guide files.</p>
 <div class="pg-tbl"><table aria-label="Before you run"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
 <tr><td data-k="Check"><a class="pg-a" href="getting-started.html#install">Install</a> <code>co-maintainer</code></td><td data-k="Why"><code>probe</code> is a CLI command</td></tr>
 <tr><td data-k="Check"><a class="pg-a" href="authentication.html">GitHub auth</a> (<code>gh auth login</code> or a PAT)</td><td data-k="Why"><code>probe</code> only reads the repo via the API</td></tr>
-<tr><td data-k="Check"><a class="pg-a" href="configuration.html">Defaults</a> with <code>co-maintainer set</code> (optional)</td><td data-k="Why">Skips repeating <code>--auth=...</code> on every run</td></tr>
+<tr><td data-k="Check"><a class="pg-a" href="configuration.html">Defaults</a> with <code class="copy-val">co-maintainer set</code> (optional)</td><td data-k="Why">Skips repeating <code>--auth=...</code> on every run</td></tr>
 <tr><td data-k="Check">Read access to <code>owner/repo</code></td><td data-k="Why">Private repos need a token or <code>gh</code> login that can see them</td></tr>
 </tbody></table></div>
 <p class="pg-text">If <code>probe</code> fails, fix GitHub access first (<code>gh auth status</code>), not co-maintainer.</p></section>
@@ -123,12 +123,12 @@ on a terminal only, and are off with <code>NO_COLOR</code>, in CI and with <code
 <div class="pg-tbl"><table aria-label="Parameters"><thead><tr><th scope="col">Flag</th><th scope="col">Meaning</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>owner/repo</code></td><td data-k="Meaning">Repository to research (optional, read from the git remote when omitted)</td></tr>
 <tr><td data-k="Flag"><code>--auth=gh</code></td><td data-k="Meaning">Use the GitHub CLI (default when unset: <code>gh</code>, or value from <code>set</code> / config)</td></tr>
-<tr><td data-k="Flag"><code>--auth=pat</code></td><td data-k="Meaning">Use <code>GITHUB_TOKEN</code>, <code>GH_TOKEN</code>, <code>--github-pat=...</code>, or <code>set --github-pat=...</code></td></tr>
+<tr><td data-k="Flag"><code>--auth=pat</code></td><td data-k="Meaning">Use <code>GITHUB_TOKEN</code>, <code>GH_TOKEN</code>, <code>--github-pat=...</code>, or <code class="copy-val">set --github-pat=...</code></td></tr>
 <tr><td data-k="Flag"><code>--github-pat=...</code></td><td data-k="Meaning">PAT for <code>--auth=pat</code> when not in env or config</td></tr>
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Meaning">Load env vars from a file (see <a class="pg-a" href="configuration.html">Configuration</a>)</td></tr>
-<tr><td data-k="Flag"><code>--gh-concurrent=N</code></td><td data-k="Meaning">Parallel GitHub requests while reading the sampled pull requests&#39; files, and for the <code>init</code> time estimate (default 1, minimum 1)</td></tr>
-<tr><td data-k="Flag"><code>--ai-concurrent=N</code></td><td data-k="Meaning">AI jobs at once, for the <code>init</code> time estimate (default 3)</td></tr>
-<tr><td data-k="Flag"><code>--ai=openrouter</code></td><td data-k="Meaning">Needed for dollars. Other providers have no public price list. It also needs <code>--token=&lt;openrouter-key&gt;</code> (or <code>OPENROUTER_API_KEY</code> in the environment), otherwise the command stops with <code class="copy-val">--token, --low-model, and --high-model are required when AI is enabled</code>.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Meaning">Parallel GitHub requests while reading the sampled pull requests&#39; files, and for the <code>init</code> time estimate (default 1, minimum 1)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Meaning">AI jobs at once, for the <code>init</code> time estimate (default 3)</td></tr>
+<tr><td data-k="Flag"><code>--ai=openrouter</code></td><td data-k="Meaning">Needed for dollars. Other providers have no public price list. It also needs <code class="copy-val">--token=<wbr>&lt;openrouter-key&gt;</code> (or <code class="copy-val">OPENROUTER_API_KEY</code> in the environment), otherwise the command stops with <code class="copy-val">--token, --low-model, and --high-model are required when AI is enabled</code>.</td></tr>
 <tr><td data-k="Flag"><code>--low-model=...</code> <code>--high-model=...</code></td><td data-k="Meaning">The models to price. Without them each cost line says why there is no dollar figure and gives the whole command: <code class="copy-val">--ai=<wbr>openrouter --token=<wbr>&lt;openrouter-key&gt; --low-model=<wbr>&lt;id&gt; --high-model=<wbr>&lt;id&gt;</code></td></tr>
 <tr><td data-k="Flag"><code>--run</code></td><td data-k="Meaning">After printing the plan, run the recommended <code>init</code> in the same process</td></tr>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">One JSON document on stdout, no prompts. Cannot be used with <code>--run</code></td></tr>

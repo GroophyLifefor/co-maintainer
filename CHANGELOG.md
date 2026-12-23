@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.58] - 2026-12-23
+
+### Changed
+
+- **The logo in the docs opens co-maintainer.com.** Clicking it on any docs or Enterprise docs page went to Getting started. It now opens the landing page, in the same tab.
+- **The product is presented by co-maintainer.** The "Developed by" row on the dashboard Settings page shows co-maintainer, and the README no longer ends with a personal credit line.
+
+### Fixed
+
+- **Wide tables in the docs are readable to the end.** Some tables on the Troubleshooting, Configuration and Review pages were wider than their box and the rest could not be reached. Long code and links in a cell now wrap, and a table that is still too wide scrolls sideways, also from the keyboard.
+- **Commands in docs headings read as headings.** A command inside a heading was drawn as a small code chip, so a page title could be smaller than the text under it. It now takes the heading's own type, and the Probe, Init, Sync, View and Serve pages are titled with the plain word.
+
 ## [0.7.57] - 2026-12-21
 
 ### Added

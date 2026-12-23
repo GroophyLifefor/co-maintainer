@@ -35,7 +35,7 @@
 </svg>
 <header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
@@ -147,14 +147,14 @@ request branched off. Without it the action fetches what is missing, which is
 slower.</p></section>
     <section class="pg-sec tight" aria-labelledby="inputs"><h2 class="pg-h3" id="inputs">Inputs</h2>
 <div class="pg-tbl"><table aria-label="Inputs"><thead><tr><th scope="col">Input</th><th scope="col">Required</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><td data-k="Input"><code>remote-host</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">URL of your server, for example <code>https://review.example.com</code></td></tr>
+<tr><td data-k="Input"><code>remote-host</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">URL of your server, for example <code class="copy-val">https://<wbr>review.<wbr>example.<wbr>com</code></td></tr>
 <tr><td data-k="Input"><code>remote-token</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">The remote review token. Pass it as a secret</td></tr>
 <tr><td data-k="Input"><code>remote-byok</code></td><td data-k="Required">no</td><td data-k="Default">empty</td><td data-k="What it does">Your own AI key, see <a class="pg-a" href="#your-own-ai-key">your own key</a></td></tr>
 <tr><td data-k="Input"><code>to-branch</code></td><td data-k="Required">no</td><td data-k="Default">the pull request base branch</td><td data-k="What it does">The branch the pull request merges into</td></tr>
 <tr><td data-k="Input"><code>version</code></td><td data-k="Required">no</td><td data-k="Default">the version at the action&#39;s own commit</td><td data-k="What it does">The co-maintainer version to run</td></tr>
 <tr><td data-k="Input"><code>node-version</code></td><td data-k="Required">no</td><td data-k="Default">24</td><td data-k="What it does">The Node.js version to run it with</td></tr>
 <tr><td data-k="Input"><code>timeout-minutes</code></td><td data-k="Required">no</td><td data-k="Default">10</td><td data-k="What it does">On a push, how long to wait for the review, see <a class="pg-a" href="#review-pushes-commit-watch">review pushes</a></td></tr>
-<tr><td data-k="Input"><code>review-timeout-minutes</code></td><td data-k="Required">no</td><td data-k="Default">30</td><td data-k="What it does">On a pull request, how long the review may take before the step fails with exit code 3</td></tr>
+<tr><td data-k="Input"><code class="copy-val">review-timeout-minutes</code></td><td data-k="Required">no</td><td data-k="Default">30</td><td data-k="What it does">On a pull request, how long the review may take before the step fails with exit code 3</td></tr>
 </tbody></table></div>
 <p class="pg-text">Inputs are never removed or renamed within <code>v0</code>. A new input is only ever added,
 with a default that keeps the old behavior.</p></section>
@@ -273,7 +273,7 @@ environment, and the environment wins over the saved config. An empty value
 counts as not set.</p></section>
     <section class="pg-sec tight" aria-labelledby="when-it-fails"><h2 class="pg-h3" id="when-it-fails">When it fails</h2>
 <div class="pg-tbl"><table aria-label="When it fails"><thead><tr><th scope="col">Message</th><th scope="col">Cause</th></tr></thead><tbody>
-<tr><td data-k="Message"><code>remote-token is empty</code></td><td data-k="Cause">The secret is missing, misspelled, or a fork pull request</td></tr>
+<tr><td data-k="Message"><code class="copy-val">remote-token is empty</code></td><td data-k="Cause">The secret is missing, misspelled, or a fork pull request</td></tr>
 <tr><td data-k="Message"><q>Could not fetch the base branch</q></td><td data-k="Cause"><code>to-branch</code> names a branch that does not exist on <code>origin</code></td></tr>
 <tr><td data-k="Message"><q>This server does not accept your own key</q></td><td data-k="Cause">The server&#39;s BYOK policy is <code>off</code></td></tr>
 <tr><td data-k="Message"><q>This server requires your own key</q></td><td data-k="Cause">The server&#39;s BYOK policy is <code>require</code>, add <code>remote-byok</code></td></tr>

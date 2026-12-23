@@ -241,8 +241,10 @@ body.dc-app .dc-side::after{z-index:1}
 .dc-list{margin:0;padding-left:var(--sp-6);display:grid;gap:var(--sp-2);max-width:65ch;color:var(--text-2);font:400 var(--fs-body)/var(--lh-body) var(--font-text)}
 .dc-list .dc-list{margin-top:var(--sp-2)}
 .dc-list li>.pg-text{max-width:none}
-/* inline code is always the 13/20 mono chip on one line, in a heading, a link, a list and a table as in a paragraph */
+/* inline code is the 13/20 mono chip on one line, in a link, a list and a table as in a paragraph. In a heading it is not a
+   chip: the rule below. */
 .dc :not(pre)>code{font:400 var(--fs-small)/var(--lh-small) var(--font-code);padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--surface-2);color:var(--text);white-space:nowrap;letter-spacing:normal}
+.dc :is(h1,h2,h3,h4) code{font:inherit;letter-spacing:inherit;padding:0;border-radius:0;background:none;color:inherit;white-space:normal;overflow-wrap:anywhere}
 .dc b,.dc strong{font-weight:600;color:var(--text)}
 .dc q{quotes:"\201C" "\201D";color:var(--text)}
 /* the arrow in a title such as Settings → Remote review: an icon, its word hidden */
@@ -265,6 +267,10 @@ body.dc-app .dc-side::after{z-index:1}
 .dc :not(pre)>code.copy-val{white-space:normal;overflow-wrap:anywhere}
 .dc-code .sh-flag{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-indent:0}
 .dc-mermaid .labelBkg{background-color:var(--surface)!important}
+/* a table still wider than its box scrolls sideways, with the thin bar of the sections list */
+.dc .pg-tbl{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+/* from 641px (below it the rows are stacked) code and links in a table cell may wrap, so the table fits its box */
+@media (min-width:641px){.dc .pg-tbl td .pg-a{white-space:normal}.dc .pg-tbl td code.copy-val{overflow-wrap:break-word}}
 /* blocks that are cards (a table, a code block, a diagram, a note) stand 24px apart, 16px on a phone */
 .dc .pg-sec :is(.dc-code,.pg-tbl,.dc-mermaid,.dc-note)+:is(.dc-code,.pg-tbl,.dc-mermaid,.dc-note){margin-top:var(--sp-3)}
 @media (max-width:767px){.dc .pg-sec :is(.dc-code,.pg-tbl,.dc-mermaid,.dc-note)+:is(.dc-code,.pg-tbl,.dc-mermaid,.dc-note){margin-top:var(--sp-1)}}

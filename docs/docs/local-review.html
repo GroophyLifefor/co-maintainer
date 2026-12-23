@@ -35,7 +35,7 @@
 </svg>
 <header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
@@ -101,7 +101,7 @@ base branch. AI and guides run on <strong>your machine</strong>, with the
     <section class="pg-sec tight" aria-labelledby="before-you-run"><h2 class="pg-h3" id="before-you-run">Before you run</h2>
 <div class="pg-tbl"><table aria-label="Before you run"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
 <tr><td data-k="Check">Run from the repo root (or a subdirectory with a git root)</td><td data-k="Why">Review needs a working tree</td></tr>
-<tr><td data-k="Check"><code>origin</code> or <code>upstream</code> points at GitHub (or use <code>--repo=owner/repo</code>)</td><td data-k="Why">Maps the clone to guides for that repo</td></tr>
+<tr><td data-k="Check"><code>origin</code> or <code>upstream</code> points at GitHub (or use <code class="copy-val">--repo=<wbr>owner/<wbr>repo</code>)</td><td data-k="Why">Maps the clone to guides for that repo</td></tr>
 <tr><td data-k="Check"><a class="pg-a" href="init.html"><code>init</code></a> / <a class="pg-a" href="sync.html"><code>sync</code></a> for that <code>owner/repo</code></td><td data-k="Why"><code>SKILL.md</code> and review guides on disk</td></tr>
 <tr><td data-k="Check">A provider key in <code>set</code>, <code>--token=</code>, or <code>--env=PATH</code></td><td data-k="Why">Local review uses your <a class="pg-a" href="providers.html">provider</a></td></tr>
 <tr><td data-k="Check">Clean enough git state</td><td data-k="Why">Conflicts or broken git state can fail collection</td></tr>
@@ -115,18 +115,18 @@ base branch. AI and guides run on <strong>your machine</strong>, with the
     <section class="pg-sec tight" aria-labelledby="parameters"><h2 class="pg-h3" id="parameters">Parameters</h2>
 <div class="pg-tbl"><table aria-label="Parameters"><thead><tr><th scope="col">Flag</th><th scope="col">Meaning</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">One JSON document on stdout, no prompts</td></tr>
-<tr><td data-k="Flag"><code>--disable-codegraph</code></td><td data-k="Meaning">Skip codegraph tools (default is on)</td></tr>
-<tr><td data-k="Flag"><code>--allow-tool-install</code></td><td data-k="Meaning">Install pinned codegraph without a prompt when missing</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--disable-codegraph</code></td><td data-k="Meaning">Skip codegraph tools (default is on)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--allow-tool-install</code></td><td data-k="Meaning">Install pinned codegraph without a prompt when missing</td></tr>
 <tr><td data-k="Flag"><code>--fresh</code></td><td data-k="Meaning">Ignore carry-over from the previous local review on this branch</td></tr>
-<tr><td data-k="Flag"><code>--intent-file=PATH</code></td><td data-k="Meaning">What the change is for, from a file or - for standard input. Context only, read into the <code>WORKSPACE</code> block, see <a class="pg-a" href="review.html#intent">Intent</a></td></tr>
-<tr><td data-k="Flag"><code>--with=PATH[@BRANCH]</code></td><td data-k="Meaning">Read another checkout&#39;s changes as context, up to 5, see <a class="pg-a" href="companions.html">Companions</a></td></tr>
-<tr><td data-k="Flag"><code>--exclude=GLOB</code></td><td data-k="Meaning">Leave files whose repo-relative path matches out of the diff before the model reads it, for example a generated migration snapshot: <code>--exclude=&#39;**/drizzle/meta/*.json&#39;</code>. Repeat it for each glob. <code>*</code> stays in one directory, <code>**</code> crosses directories, braces are not supported. The repository&#39;s <code>set --repo --review-exclude-glob</code> list always applies</td></tr>
-<tr><td data-k="Flag"><code>--diagram-runtime</code>, <code>--plantuml-server</code>, <code>--plantuml-output-format</code></td><td data-k="Meaning">The diagram language of the review, see <a class="pg-a" href="review.html#diagrams">Diagrams</a></td></tr>
-<tr><td data-k="Flag"><code>--to-branch=&lt;name&gt;</code></td><td data-k="Meaning">Base branch for the diff (default: remote default branch)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--intent-file=<wbr>PATH</code></td><td data-k="Meaning">What the change is for, from a file or - for standard input. Context only, read into the <code>WORKSPACE</code> block, see <a class="pg-a" href="review.html#intent">Intent</a></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--with=<wbr>PATH[@BRANCH]</code></td><td data-k="Meaning">Read another checkout&#39;s changes as context, up to 5, see <a class="pg-a" href="companions.html">Companions</a></td></tr>
+<tr><td data-k="Flag"><code>--exclude=GLOB</code></td><td data-k="Meaning">Leave files whose repo-relative path matches out of the diff before the model reads it, for example a generated migration snapshot: <code class="copy-val">--exclude=<wbr>&#39;**/<wbr>drizzle/<wbr>meta/<wbr>*.<wbr>json&#39;</code>. Repeat it for each glob. <code>*</code> stays in one directory, <code>**</code> crosses directories, braces are not supported. The repository&#39;s <code class="copy-val">set --repo --review-exclude-glob</code> list always applies</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--diagram-runtime</code>, <code class="copy-val">--plantuml-server</code>, <code class="copy-val">--plantuml-output-format</code></td><td data-k="Meaning">The diagram language of the review, see <a class="pg-a" href="review.html#diagrams">Diagrams</a></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--to-branch=<wbr>&lt;name&gt;</code></td><td data-k="Meaning">Base branch for the diff (default: remote default branch)</td></tr>
 <tr><td data-k="Flag"><code>--branch=&lt;name&gt;</code></td><td data-k="Meaning">Branch name when HEAD is detached</td></tr>
-<tr><td data-k="Flag"><code>--repo=owner/repo</code></td><td data-k="Meaning">Override GitHub remote detection</td></tr>
-<tr><td data-k="Flag"><code>--sync-before-review</code></td><td data-k="Meaning">Run <a class="pg-a" href="sync.html"><code>sync</code></a> before reviewing (requires <code>gh</code>)</td></tr>
-<tr><td data-k="Flag"><code>--include-extension-markdowns</code></td><td data-k="Meaning">With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--repo=<wbr>owner/<wbr>repo</code></td><td data-k="Meaning">Override GitHub remote detection</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--sync-before-review</code></td><td data-k="Meaning">Run <a class="pg-a" href="sync.html"><code>sync</code></a> before reviewing (requires <code>gh</code>)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-extension-markdowns</code></td><td data-k="Meaning">With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td></tr>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Meaning">Verbose logs on stderr</td></tr>
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Meaning">Print timing per phase</td></tr>
 </tbody></table></div>

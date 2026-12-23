@@ -35,7 +35,7 @@
 </svg>
 <header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
@@ -118,14 +118,14 @@ present).</p>
 <tr><td data-k="Flag">123</td><td data-k="Meaning">Pull request number (required positional)</td></tr>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">One JSON document on stdout</td></tr>
 <tr><td data-k="Flag"><code>--fresh</code></td><td data-k="Meaning">Ignore the stored run of this pull request and start over</td></tr>
-<tr><td data-k="Flag"><code>--disable-codegraph</code></td><td data-k="Meaning">Skip codegraph tools (default is on for CLI)</td></tr>
-<tr><td data-k="Flag"><code>--allow-tool-install</code></td><td data-k="Meaning">Install pinned codegraph without a prompt</td></tr>
-<tr><td data-k="Flag"><code>--improve-matrix=N</code></td><td data-k="Meaning">Scales review depth (see CLI help)</td></tr>
-<tr><td data-k="Flag"><code>--intent-file=PATH</code></td><td data-k="Meaning">What the change is for, from a file or - for standard input. Context only, read into the <code>PULL REQUEST</code> block, see <a class="pg-a" href="review.html#intent">Intent</a></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--disable-codegraph</code></td><td data-k="Meaning">Skip codegraph tools (default is on for CLI)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--allow-tool-install</code></td><td data-k="Meaning">Install pinned codegraph without a prompt</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--improve-matrix=<wbr>N</code></td><td data-k="Meaning">Scales review depth (see CLI help)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--intent-file=<wbr>PATH</code></td><td data-k="Meaning">What the change is for, from a file or - for standard input. Context only, read into the <code>PULL REQUEST</code> block, see <a class="pg-a" href="review.html#intent">Intent</a></td></tr>
 <tr><td data-k="Flag"><code>--exclude=GLOB</code></td><td data-k="Meaning">Leave files whose path matches out of the diff the model reads, see <a class="pg-a" href="local-review.html"><code>--exclude</code></a>. Repeat it for each glob</td></tr>
-<tr><td data-k="Flag"><code>--with=PATH[@BRANCH]</code></td><td data-k="Meaning">Read a local checkout&#39;s changes as context, up to 5. The repository&#39;s <code>companions</code> setting adds <a class="pg-a" href="companions.html#companion-pull-requests">companion pull requests</a>, and <code>--with</code> wins for a repository given both ways</td></tr>
-<tr><td data-k="Flag"><code>--diagram-runtime</code>, <code>--plantuml-server</code>, <code>--plantuml-output-format</code></td><td data-k="Meaning">The diagram language of the review, see <a class="pg-a" href="review.html#diagrams">Diagrams</a></td></tr>
-<tr><td data-k="Flag"><code>--include-extension-markdowns</code></td><td data-k="Meaning">With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--with=<wbr>PATH[@BRANCH]</code></td><td data-k="Meaning">Read a local checkout&#39;s changes as context, up to 5. The repository&#39;s <code>companions</code> setting adds <a class="pg-a" href="companions.html#companion-pull-requests">companion pull requests</a>, and <code>--with</code> wins for a repository given both ways</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--diagram-runtime</code>, <code class="copy-val">--plantuml-server</code>, <code class="copy-val">--plantuml-output-format</code></td><td data-k="Meaning">The diagram language of the review, see <a class="pg-a" href="review.html#diagrams">Diagrams</a></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-extension-markdowns</code></td><td data-k="Meaning">With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td></tr>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Meaning">Verbose logs on stderr</td></tr>
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Meaning">Print timing per phase</td></tr>
 </tbody></table></div>

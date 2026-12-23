@@ -35,7 +35,7 @@
 </svg>
 <header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
@@ -120,7 +120,7 @@ in the same process as the UI.</p>
     <section class="pg-sec tight" aria-labelledby="before-you-open"><h2 class="pg-h3" id="before-you-open">Before you open</h2>
 <div class="pg-tbl"><table aria-label="Before you open"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
 <tr><td data-k="Check"><a class="pg-a" href="serve.html"><code>serve</code></a> is running</td><td data-k="Why">Dashboard is not a separate install</td></tr>
-<tr><td data-k="Check">Dashboard URL from startup log</td><td data-k="Why">Default <code>http://localhost:&lt;port&gt;/</code></td></tr>
+<tr><td data-k="Check">Dashboard URL from startup log</td><td data-k="Why">Default <code class="copy-val">http://<wbr>localhost:&lt;port&gt;/</code></td></tr>
 <tr><td data-k="Check">Password or GitHub sign-in</td><td data-k="Why">See <a class="pg-a" href="#sign-in">Sign in</a> and <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code>: Sign in</a></td></tr>
 <tr><td data-k="Check">Browser on a host that can reach the server</td><td data-k="Why">Same network or VPN as production</td></tr>
 <tr><td data-k="Check">A webhook URL GitHub can reach</td><td data-k="Why">The repo <strong>Overview</strong> warns when it cannot</td></tr>
@@ -193,14 +193,14 @@ four required steps until they are done, and the menu shows the same count
 <tr><td data-k="Path"><code>/</code></td><td data-k="Purpose">Repository list with reviews, open failures and cost of the last 30 days, the setup banner until setup is done, <strong>Add repository</strong></td></tr>
 <tr><td data-k="Path"><code>/setup</code></td><td data-k="Purpose">The setup wizard</td></tr>
 <tr><td data-k="Path"><code>/repos/new</code></td><td data-k="Purpose">Pick an App-installed repo, <strong>Preview</strong> the plan, then confirm to start <strong>init</strong></td></tr>
-<tr><td data-k="Path"><code>/repos/:owner/:repo</code></td><td data-k="Purpose">Overview: 30-day stats, findings by severity, recent pull requests, drift <strong>Update now</strong>, a short commit watch status line, webhook reachability and last delivery</td></tr>
-<tr><td data-k="Path"><code>/repos/:owner/:repo/pulls</code></td><td data-k="Purpose">Open pull requests with a <strong>Review</strong> button each, paged review history, manual <strong>Review</strong> by number when webhooks fail. A click on a row opens that pull request</td></tr>
-<tr><td data-k="Path"><code>/repos/:owner/:repo/pulls/:n</code></td><td data-k="Purpose">One pull request: title, rounds, findings with their state, references, job logs and each round&#39;s <a class="pg-a" href="extensions.html">extension</a> results</td></tr>
-<tr><td data-k="Path"><code>/repos/:owner/:repo/findings</code></td><td data-k="Purpose">The <a class="pg-a" href="#findings">Findings list</a> of this repository</td></tr>
-<tr><td data-k="Path"><code>/repos/:owner/:repo/remote</code></td><td data-k="Purpose">Remote CLI reviews for this repo (last 30 days)</td></tr>
-<tr><td data-k="Path"><code>/repos/:owner/:repo/knowledge</code></td><td data-k="Purpose">Generated guides (including <strong>Repository instructions</strong> when the repository has an <code>INSTRUCTIONS.md</code>), <strong>Sync</strong>, <strong>Clear</strong></td></tr>
-<tr><td data-k="Path"><code>/repos/:owner/:repo/settings</code></td><td data-k="Purpose"><strong>Who gets a review</strong> (the <a class="pg-a" href="review-policy.html">review policy</a>), review scope, codegraph, analysis limits, schedule, remove repo</td></tr>
-<tr><td data-k="Path"><code>/repos/:owner/:repo/pushes</code></td><td data-k="Purpose"><a class="pg-a" href="commit-watch-review.html">Commit watch</a> setup and push reviews: range, App or CI, status, findings by severity, issues opened, cost</td></tr>
+<tr><td data-k="Path"><code class="copy-val">/<wbr>repos/<wbr>:owner/<wbr>:repo</code></td><td data-k="Purpose">Overview: 30-day stats, findings by severity, recent pull requests, drift <strong>Update now</strong>, a short commit watch status line, webhook reachability and last delivery</td></tr>
+<tr><td data-k="Path"><code class="copy-val">/<wbr>repos/<wbr>:owner/<wbr>:repo/<wbr>pulls</code></td><td data-k="Purpose">Open pull requests with a <strong>Review</strong> button each, paged review history, manual <strong>Review</strong> by number when webhooks fail. A click on a row opens that pull request</td></tr>
+<tr><td data-k="Path"><code class="copy-val">/<wbr>repos/<wbr>:owner/<wbr>:repo/<wbr>pulls/<wbr>:n</code></td><td data-k="Purpose">One pull request: title, rounds, findings with their state, references, job logs and each round&#39;s <a class="pg-a" href="extensions.html">extension</a> results</td></tr>
+<tr><td data-k="Path"><code class="copy-val">/<wbr>repos/<wbr>:owner/<wbr>:repo/<wbr>findings</code></td><td data-k="Purpose">The <a class="pg-a" href="#findings">Findings list</a> of this repository</td></tr>
+<tr><td data-k="Path"><code class="copy-val">/<wbr>repos/<wbr>:owner/<wbr>:repo/<wbr>remote</code></td><td data-k="Purpose">Remote CLI reviews for this repo (last 30 days)</td></tr>
+<tr><td data-k="Path"><code class="copy-val">/<wbr>repos/<wbr>:owner/<wbr>:repo/<wbr>knowledge</code></td><td data-k="Purpose">Generated guides (including <strong>Repository instructions</strong> when the repository has an <code>INSTRUCTIONS.md</code>), <strong>Sync</strong>, <strong>Clear</strong></td></tr>
+<tr><td data-k="Path"><code class="copy-val">/<wbr>repos/<wbr>:owner/<wbr>:repo/<wbr>settings</code></td><td data-k="Purpose"><strong>Who gets a review</strong> (the <a class="pg-a" href="review-policy.html">review policy</a>), review scope, codegraph, analysis limits, schedule, remove repo</td></tr>
+<tr><td data-k="Path"><code class="copy-val">/<wbr>repos/<wbr>:owner/<wbr>:repo/<wbr>pushes</code></td><td data-k="Purpose"><a class="pg-a" href="commit-watch-review.html">Commit watch</a> setup and push reviews: range, App or CI, status, findings by severity, issues opened, cost</td></tr>
 <tr><td data-k="Path"><code>/findings</code></td><td data-k="Purpose">The <a class="pg-a" href="#findings">Findings list</a> across every repository</td></tr>
 <tr><td data-k="Path"><code>/activity</code></td><td data-k="Purpose">Every job, one row per review, with <a class="pg-a" href="#activity">filters</a>, the failed list and <strong>Pull requests we skipped</strong></td></tr>
 <tr><td data-k="Path"><code>/activity/:id</code></td><td data-k="Purpose">One job: its log, a <a class="pg-a" href="#job-page">warning banner</a> when it finished with a problem, links to the pull request page and the posted review</td></tr>

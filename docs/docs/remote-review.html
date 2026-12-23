@@ -35,7 +35,7 @@
 </svg>
 <header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
@@ -107,7 +107,7 @@ the laptop and return results through the tool bridge. A server older than
 <a class="pg-a" href="dashboard.html">dashboard</a>.</p></section>
     <section class="pg-sec tight" aria-labelledby="before-you-run"><h2 class="pg-h3" id="before-you-run">Before you run</h2>
 <div class="pg-tbl"><table aria-label="Before you run"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
-<tr><td data-k="Check">Server running <code>co-maintainer serve</code></td><td data-k="Why">Hosts remote review API and shared repo context</td></tr>
+<tr><td data-k="Check">Server running <code class="copy-val">co-maintainer serve</code></td><td data-k="Why">Hosts remote review API and shared repo context</td></tr>
 <tr><td data-k="Check">Repo added on the dashboard with <strong>init</strong> / <strong>sync</strong></td><td data-k="Why">Guides live on the server for everyone</td></tr>
 <tr><td data-k="Check"><strong>Settings <svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span> Remote review</strong> token (<code>cmr_…</code>)</td><td data-k="Why">Bearer auth for the CLI</td></tr>
 <tr><td data-k="Check"><code class="copy-val">co-maintainer set --remote-host=<wbr>... --remote-token=<wbr>...</code> on the laptop</td><td data-k="Why">CLI knows where to connect (or pass <code>--remote-host=</code> / <code>--remote-token=</code> for one run)</td></tr>
@@ -130,20 +130,20 @@ already has it.</p>
 <p class="pg-text">Same as <a class="pg-a" href="local-review.html">local review</a> for diff and output flags:</p>
 <div class="pg-tbl"><table aria-label="Parameters"><thead><tr><th scope="col">Flag</th><th scope="col">Meaning</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">JSON on stdout</td></tr>
-<tr><td data-k="Flag"><code>--disable-codegraph</code></td><td data-k="Meaning">Skip local codegraph</td></tr>
-<tr><td data-k="Flag"><code>--allow-tool-install</code></td><td data-k="Meaning">Allow codegraph install without a prompt</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--disable-codegraph</code></td><td data-k="Meaning">Skip local codegraph</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--allow-tool-install</code></td><td data-k="Meaning">Allow codegraph install without a prompt</td></tr>
 <tr><td data-k="Flag"><code>--fresh</code></td><td data-k="Meaning">No carry-over from a prior remote run</td></tr>
-<tr><td data-k="Flag"><code>--intent-file=PATH</code></td><td data-k="Meaning">What the change is for, from a file or - for standard input. Context only, see <a class="pg-a" href="#the-intent-file">The intent file</a>. Not with <code>--range</code></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--intent-file=<wbr>PATH</code></td><td data-k="Meaning">What the change is for, from a file or - for standard input. Context only, see <a class="pg-a" href="#the-intent-file">The intent file</a>. Not with <code>--range</code></td></tr>
 <tr><td data-k="Flag"><code>--exclude=GLOB</code></td><td data-k="Meaning">Leave files whose path matches out of the submission, so they never leave the machine, see <a class="pg-a" href="local-review.html"><code>--exclude</code></a>. Repeat it for each glob</td></tr>
-<tr><td data-k="Flag"><code>--with=PATH[@BRANCH]</code></td><td data-k="Meaning">Send another checkout&#39;s changes as context, up to 5, see <a class="pg-a" href="companions.html#remote-review">Companions</a>. Not with <code>--range</code></td></tr>
-<tr><td data-k="Flag"><code>--to-branch=&lt;name&gt;</code></td><td data-k="Meaning">Diff base branch</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--with=<wbr>PATH[@BRANCH]</code></td><td data-k="Meaning">Send another checkout&#39;s changes as context, up to 5, see <a class="pg-a" href="companions.html#remote-review">Companions</a>. Not with <code>--range</code></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--to-branch=<wbr>&lt;name&gt;</code></td><td data-k="Meaning">Diff base branch</td></tr>
 <tr><td data-k="Flag"><code>--branch=&lt;name&gt;</code></td><td data-k="Meaning">Branch when HEAD is detached</td></tr>
-<tr><td data-k="Flag"><code>--repo=owner/repo</code></td><td data-k="Meaning">Override remote detection</td></tr>
-<tr><td data-k="Flag"><code>--remote-host=&lt;url&gt;</code></td><td data-k="Meaning">Override the configured host for this run (needs <code>--remote</code>)</td></tr>
-<tr><td data-k="Flag"><code>--remote-token=&lt;token&gt;</code></td><td data-k="Meaning">Override the configured token for this run (needs <code>--remote</code>)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--repo=<wbr>owner/<wbr>repo</code></td><td data-k="Meaning">Override remote detection</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--remote-host=<wbr>&lt;url&gt;</code></td><td data-k="Meaning">Override the configured host for this run (needs <code>--remote</code>)</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--remote-token=<wbr>&lt;token&gt;</code></td><td data-k="Meaning">Override the configured token for this run (needs <code>--remote</code>)</td></tr>
 <tr><td data-k="Flag"><code>--remote-byok</code></td><td data-k="Meaning">Send your own AI key with this review, see <a class="pg-a" href="#your-own-ai-key">your own key</a></td></tr>
-<tr><td data-k="Flag"><code>--no-remote-byok</code></td><td data-k="Meaning">Do not send it, even when <code>remote-byok-default</code> is on</td></tr>
-<tr><td data-k="Flag"><code>--include-extension-markdowns</code></td><td data-k="Meaning">With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td></tr>
+<tr><td data-k="Flag"><code>--no-remote-byok</code></td><td data-k="Meaning">Do not send it, even when <code class="copy-val">remote-byok-default</code> is on</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-extension-markdowns</code></td><td data-k="Meaning">With <code>--json</code>, keep each extension&#39;s Markdown, which is empty otherwise</td></tr>
 <tr><td data-k="Flag"><code>--output=github</code></td><td data-k="Meaning">Print GitHub annotations and write the job summary, see <a class="pg-a" href="ci.html">CI</a>. Cannot be used with <code>--json</code></td></tr>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Meaning">Verbose stderr</td></tr>
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Meaning">Phase timings</td></tr>
@@ -325,7 +325,7 @@ these exits with code 2 and writes no job.</p>
 <div class="pg-tbl"><table aria-label="Errors from the server"><thead><tr><th scope="col">Code</th><th scope="col">Text</th><th scope="col">Hint</th></tr></thead><tbody>
 <tr><td data-k="Code"><code>not_initialized</code></td><td data-k="Text"><code class="copy-val">Review guides are missing for owner/<wbr>repo on &lt;host&gt;.</code></td><td data-k="Hint"><code class="copy-val">Run co-maintainer init owner/<wbr>repo on the server at &lt;host&gt;.</code></td></tr>
 <tr><td data-k="Code"><code>repo_unavailable</code></td><td data-k="Text"><code class="copy-val">The server at &lt;host&gt; does not have owner/<wbr>repo available for review.</code></td><td data-k="Hint"><code class="copy-val">Check the owner/<wbr>repo name, or add the repository on that server first.</code></td></tr>
-<tr><td data-k="Code"><code>remote_handshake_failed</code></td><td data-k="Text">The server&#39;s own text, with control characters removed</td><td data-k="Hint"></td></tr>
+<tr><td data-k="Code"><code class="copy-val">remote_handshake_failed</code></td><td data-k="Text">The server&#39;s own text, with control characters removed</td><td data-k="Hint"></td></tr>
 </tbody></table></div>
 <p class="pg-text"><code>repo_unavailable</code> is the same answer for a repository the server does not know
 and one that is switched off. <code>remote_handshake_failed</code> stays for every other

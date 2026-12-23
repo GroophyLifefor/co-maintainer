@@ -35,7 +35,7 @@
 </svg>
 <header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
@@ -114,7 +114,7 @@ linked pages below.</p></section>
 <tr><td data-k="If this sounds like you">You are in a clone and want feedback on your branch or working tree before you open a PR</td><td data-k="Mode"><a class="pg-a" href="local-review.html">Local review</a></td><td data-k="Read next">Your AI provider on your machine, guides on disk</td></tr>
 <tr><td data-k="If this sounds like you">Same as local review, but the repo is already inited on <a class="pg-a" href="serve.html"><code>serve</code></a> and you skip per-laptop init/sync</td><td data-k="Mode"><a class="pg-a" href="remote-review.html">Remote review</a></td><td data-k="Read next">Shared context on the server, diff from your clone</td></tr>
 <tr><td data-k="If this sounds like you">You have a PR number and do not need to check out that branch locally</td><td data-k="Mode"><a class="pg-a" href="local-pr-review.html">PR review</a></td><td data-k="Read next"><code>gh</code> only, guides on disk, AI on your machine</td></tr>
-<tr><td data-k="If this sounds like you">You push straight to <code>main</code> with no pull request</td><td data-k="Mode"><a class="pg-a" href="commit-watch-review.html">Commit watch</a></td><td data-k="Read next">The server reviews each push, from the GitHub App or CI (<code>review --remote --range</code>)</td></tr>
+<tr><td data-k="If this sounds like you">You push straight to <code>main</code> with no pull request</td><td data-k="Mode"><a class="pg-a" href="commit-watch-review.html">Commit watch</a></td><td data-k="Read next">The server reviews each push, from the GitHub App or CI (<code class="copy-val">review --remote --range</code>)</td></tr>
 </tbody></table></div>
 <p class="pg-text">PR review and remote review <strong>do not combine</strong>: <code>--remote</code> is only for a local
 diff with no PR positional arguments.</p></section>
@@ -144,7 +144,7 @@ reviewed) and <strong>who keeps that context up to date</strong>.</p>
 <tr><td data-k="">Typical moment</td><td data-k="Local review">Pre-push in your clone, you own local guides</td><td data-k="PR review">Open PR by number, you own local guides</td><td data-k="Remote review">Pre-push using the team&#39;s shared server context</td></tr>
 <tr><td data-k="">Who runs init/sync</td><td data-k="Local review">You on the laptop</td><td data-k="PR review">You on the laptop</td><td data-k="Remote review">Ops on the server (you usually do not)</td></tr>
 <tr><td data-k="">Guides at review time</td><td data-k="Local review">Laptop cache</td><td data-k="PR review">Laptop cache</td><td data-k="Remote review">Server dashboard repo</td></tr>
-<tr><td data-k="">Extra setup</td><td data-k="Local review"><a class="pg-a" href="providers.html">AI provider</a></td><td data-k="PR review"><code>gh auth login</code> and an <a class="pg-a" href="providers.html">AI provider</a></td><td data-k="Remote review"><code>serve</code>, token, <code>set --remote-host</code></td></tr>
+<tr><td data-k="">Extra setup</td><td data-k="Local review"><a class="pg-a" href="providers.html">AI provider</a></td><td data-k="PR review"><code>gh auth login</code> and an <a class="pg-a" href="providers.html">AI provider</a></td><td data-k="Remote review"><code>serve</code>, token, <code class="copy-val">set --remote-host</code></td></tr>
 <tr><td data-k="">Deep dive</td><td data-k="Local review"><a class="pg-a" href="local-review.html">local-review</a></td><td data-k="PR review"><a class="pg-a" href="local-pr-review.html">local-pr-review</a></td><td data-k="Remote review"><a class="pg-a" href="remote-review.html">remote-review</a></td></tr>
 </tbody></table></div>
 <p class="pg-text">Team-wide <strong>automatic</strong> PR reviews on webhooks are not a fourth <code>review</code> mode.
@@ -167,7 +167,7 @@ five states, and every output reports them.</p>
 <tr><td data-k="State"><code>full</code></td><td data-k="What the model received">The whole patch</td></tr>
 <tr><td data-k="State"><code>partial</code></td><td data-k="What the model received">The first 12,000 characters of the patch, cut at a line end</td></tr>
 <tr><td data-k="State"><code>summarized</code></td><td data-k="What the model received">A low-model summary of the patch</td></tr>
-<tr><td data-k="State"><code>dropped</code></td><td data-k="What the model received">Only the path and the line counts, under <code>NOT SHOWN (diff budget)</code> in the prompt. The file is not reviewed this round</td></tr>
+<tr><td data-k="State"><code>dropped</code></td><td data-k="What the model received">Only the path and the line counts, under <code class="copy-val">NOT SHOWN (diff budget)</code> in the prompt. The file is not reviewed this round</td></tr>
 <tr><td data-k="State"><code>withheld</code></td><td data-k="What the model received">Nothing, because GitHub sent no patch for it</td></tr>
 </tbody></table></div>
 <p class="pg-text">A diff that fits is sent exactly as it was before this existed. The limits are
@@ -431,8 +431,8 @@ customer&#39;s name, or a paraphrase.</p>
 <div class="pg-tbl"><table aria-label="Review tools"><thead><tr><th scope="col">Mode</th><th scope="col">MCP servers</th></tr></thead><tbody>
 <tr><td data-k="Mode">Local</td><td data-k="MCP servers">The repository&#39;s servers, on your machine</td></tr>
 <tr><td data-k="Mode">CLI pull request</td><td data-k="MCP servers">The repository&#39;s servers, on your machine</td></tr>
-<tr><td data-k="Mode">App on <code>serve</code></td><td data-k="MCP servers">The server&#39;s config for the repository. A pull request from a fork gets no MCP tools unless the repository sets <code>--mcp-allow-forks=true</code></td></tr>
-<tr><td data-k="Mode">Remote</td><td data-k="MCP servers">The server&#39;s config for the repository, as it runs its own extensions. The client&#39;s servers join as <a class="pg-a" href="remote-review.html#your-own-mcp-servers-as-client-tools">client tools</a> when the server&#39;s <code>remoteClientToolsPolicy</code> is <code>on</code></td></tr>
+<tr><td data-k="Mode">App on <code>serve</code></td><td data-k="MCP servers">The server&#39;s config for the repository. A pull request from a fork gets no MCP tools unless the repository sets <code class="copy-val">--mcp-allow-forks=<wbr>true</code></td></tr>
+<tr><td data-k="Mode">Remote</td><td data-k="MCP servers">The server&#39;s config for the repository, as it runs its own extensions. The client&#39;s servers join as <a class="pg-a" href="remote-review.html#your-own-mcp-servers-as-client-tools">client tools</a> when the server&#39;s <code class="copy-val">remoteClientToolsPolicy</code> is <code>on</code></td></tr>
 <tr><td data-k="Mode">Commit watch (<code>--remote --range</code>)</td><td data-k="MCP servers">None</td></tr>
 </tbody></table></div>
 <p class="pg-text"><code>CM_MCP_DISABLED=1</code> turns MCP off: <code>--mcp-config</code> is refused and no review
@@ -446,8 +446,8 @@ called by the model during the review and adds no findings of its own.</p>
 <tr><td data-k="Code"><code>mcp_unavailable</code></td><td data-k="When">A server did not start or stopped answering</td></tr>
 <tr><td data-k="Code"><code>mcp_tool_missing</code></td><td data-k="When">A listed tool is not on the server</td></tr>
 <tr><td data-k="Code"><code>mcp_tool_refused</code></td><td data-k="When">A listed tool is marked as not read-only, cannot be sent to the model, has a schema over 16 KB, or would pass the 64 KB budget</td></tr>
-<tr><td data-k="Code"><code>private_text_removed</code></td><td data-k="When">Passages copied from a private result were removed</td></tr>
-<tr><td data-k="Code"><code>client_tools_refused</code></td><td data-k="When">A remote review did not use the client&#39;s own MCP servers, or the server left out a declared tool, see <a class="pg-a" href="remote-review.html#your-own-mcp-servers-as-client-tools">client tools</a></td></tr>
+<tr><td data-k="Code"><code class="copy-val">private_text_removed</code></td><td data-k="When">Passages copied from a private result were removed</td></tr>
+<tr><td data-k="Code"><code class="copy-val">client_tools_refused</code></td><td data-k="When">A remote review did not use the client&#39;s own MCP servers, or the server left out a declared tool, see <a class="pg-a" href="remote-review.html#your-own-mcp-servers-as-client-tools">client tools</a></td></tr>
 </tbody></table></div>
 <p class="pg-text"><code>byTool</code> in <a class="pg-a" href="#tool-usage"><code>usage.tools</code></a> counts each MCP tool by its
 <code>mcp-&lt;server&gt;-&lt;tool&gt;</code> name. The GitHub review&#39;s Metadata adds
@@ -464,8 +464,8 @@ local review.</p>
 </tbody></table></div>
 <div class="pg-tbl"><table aria-label="Diagrams"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--diagram-runtime=<wbr>mermaid|<wbr>plantuml|<wbr>plantuml-server</code></td><td data-k="Default"><code>mermaid</code></td><td data-k="Meaning">The diagram language</td></tr>
-<tr><td data-k="Flag"><code>--plantuml-server=URL</code></td><td data-k="Default"><code>https://www.plantuml.com</code></td><td data-k="Meaning">The server for <code>plantuml-server</code>. An http or https URL with no user name, password, query string or fragment</td></tr>
-<tr><td data-k="Flag"><code>--plantuml-output-format=svg|png</code></td><td data-k="Default"><code>svg</code></td><td data-k="Meaning">The image format for <code>plantuml-server</code></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--plantuml-server=<wbr>URL</code></td><td data-k="Default"><code class="copy-val">https://<wbr>www.<wbr>plantuml.<wbr>com</code></td><td data-k="Meaning">The server for <code>plantuml-server</code>. An http or https URL with no user name, password, query string or fragment</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--plantuml-output-format=<wbr>svg|<wbr>png</code></td><td data-k="Default"><code>svg</code></td><td data-k="Meaning">The image format for <code>plantuml-server</code></td></tr>
 </tbody></table></div>
 <div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> owner/repo 42 <span class="sh-flag">--diagram-runtime=plantuml</span>
 </span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> owner/repo 42 <span class="sh-flag">--diagram-runtime=plantuml-server</span> <span class="sh-flag">--plantuml-output-format=png</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
@@ -526,8 +526,8 @@ turns each one into a reference from <code>RULES.json</code> when the review run
 pull request number or date goes into the prompt. A later <code>sync</code> never changes
 what an old review cited.</p>
 <div class="pg-tbl"><table aria-label="References"><thead><tr><th scope="col">Reference</th><th scope="col">When</th></tr></thead><tbody>
-<tr><td data-k="Reference"><code>Rules-12 · #212, #340 · 2026-03</code></td><td data-k="When">A guide rule. Each pull request links to the review comment the rule came from, and the date is the newest merge</td></tr>
-<tr><td data-k="Reference"><code>Instructions-3 · AGENTS.md:14</code></td><td data-k="When">A rule from <a class="pg-a" href="#agent-instruction-rules"><code>INSTRUCTIONS.md</code></a>, linked to that line at the commit it was read at</td></tr>
+<tr><td data-k="Reference"><code class="copy-val">Rules-12 · #212, #340 · 2026-03</code></td><td data-k="When">A guide rule. Each pull request links to the review comment the rule came from, and the date is the newest merge</td></tr>
+<tr><td data-k="Reference"><code class="copy-val">Instructions-3 · AGENTS.md:14</code></td><td data-k="When">A rule from <a class="pg-a" href="#agent-instruction-rules"><code>INSTRUCTIONS.md</code></a>, linked to that line at the commit it was read at</td></tr>
 <tr><td data-k="Reference"><code>Codebase · Tests</code></td><td data-k="When">A section of <code>CODEBASE.md</code></td></tr>
 <tr><td data-k="Reference"><code>System Prompt</code></td><td data-k="When">The review instructions themselves, for a finding that rests on no rule</td></tr>
 </tbody></table></div>
@@ -567,8 +567,8 @@ section. Both work in PR, local and remote review. A push review
 (<code>review --remote --range</code>) refuses them with exit code 2, because it sends no
 instructions: save them for the repository instead:</p>
 <div class="pg-tbl"><table aria-label="Repository review instructions"><thead><tr><th scope="col">Flag</th><th scope="col">Effect</th></tr></thead><tbody>
-<tr><td data-k="Flag"><code>--system-prompt-file=PATH</code></td><td data-k="Effect">Append the file&#39;s contents to the repository&#39;s instructions for this run</td></tr>
-<tr><td data-k="Flag"><code>--system-prompt-override-file=PATH</code></td><td data-k="Effect">Replace the repository&#39;s instructions with the file for this run. The built-in instructions are kept</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--system-prompt-file=<wbr>PATH</code></td><td data-k="Effect">Append the file&#39;s contents to the repository&#39;s instructions for this run</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--system-prompt-override-file=<wbr>PATH</code></td><td data-k="Effect">Replace the repository&#39;s instructions with the file for this run. The built-in instructions are kept</td></tr>
 </tbody></table></div>
 <div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> owner/repo 42 <span class="sh-flag">--system-prompt-file=extra.md</span>
 </span><span class="dc-ln">co-maintainer <span class="sh-cmd">review</span> <span class="sh-flag">--system-prompt-override-file=strict.md</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>

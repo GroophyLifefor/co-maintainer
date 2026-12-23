@@ -35,7 +35,7 @@
 </svg>
 <header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
@@ -112,14 +112,14 @@ layout is meant to be edited by hand.</p>
   cache --> wt["wt/ PR worktrees"]</div></figure>
 <h3 class="dc-h3" id="config-directory">Config directory</h3>
 <div class="pg-tbl"><table aria-label="On disk layout"><thead><tr><th scope="col">OS</th><th scope="col">Path</th></tr></thead><tbody>
-<tr><td data-k="OS">Linux</td><td data-k="Path"><code>~/.config/co-maintainer/</code></td></tr>
+<tr><td data-k="OS">Linux</td><td data-k="Path"><code class="copy-val">~/.<wbr>config/<wbr>co-maintainer/</code></td></tr>
 <tr><td data-k="OS">macOS</td><td data-k="Path"><code class="copy-val">~/<wbr>Library/<wbr>Application Support/<wbr>co-maintainer/<wbr></code></td></tr>
-<tr><td data-k="OS">Windows</td><td data-k="Path"><code>%APPDATA%\co-maintainer\</code></td></tr>
+<tr><td data-k="OS">Windows</td><td data-k="Path"><code class="copy-val">%APPDATA%\co-maintainer\</code></td></tr>
 </tbody></table></div>
 <div class="pg-tbl"><table aria-label="On disk layout"><thead><tr><th scope="col">File / folder</th><th scope="col">Purpose</th></tr></thead><tbody>
-<tr><td data-k="File / folder"><code>config.json</code></td><td data-k="Purpose">Global <code>set</code> values and <code>repos[&quot;owner/repo&quot;]</code> memory</td></tr>
-<tr><td data-k="File / folder"><code>repos/&lt;owner&gt;/&lt;repo&gt;/</code></td><td data-k="Purpose">Generated guides for one GitHub repo (see below)</td></tr>
-<tr><td data-k="File / folder"><code>extensions/&lt;run-id&gt;/</code></td><td data-k="Purpose">Short-lived folder of one review&#39;s <a class="pg-a" href="extensions.html">extension</a> files, removed when the review ends</td></tr>
+<tr><td data-k="File / folder"><code>config.json</code></td><td data-k="Purpose">Global <code>set</code> values and <code class="copy-val">repos[&quot;owner/<wbr>repo&quot;]</code> memory</td></tr>
+<tr><td data-k="File / folder"><code class="copy-val">repos/<wbr>&lt;owner&gt;/<wbr>&lt;repo&gt;/</code></td><td data-k="Purpose">Generated guides for one GitHub repo (see below)</td></tr>
+<tr><td data-k="File / folder"><code class="copy-val">extensions/<wbr>&lt;run-id&gt;/</code></td><td data-k="Purpose">Short-lived folder of one review&#39;s <a class="pg-a" href="extensions.html">extension</a> files, removed when the review ends</td></tr>
 <tr><td data-k="File / folder"><code>tools/</code></td><td data-k="Purpose">Pinned helper binaries (for example codegraph), not on your PATH. <code>CM_TOOLS_DIR</code> moves it</td></tr>
 </tbody></table></div>
 <p class="pg-text">Override: <code>CM_CONFIG_PATH</code> points at a different <code>config.json</code>.
@@ -127,9 +127,9 @@ Override guides root: <code>CM_REPOS_DIR</code> (must match on laptops and <code
 using server-side init).</p>
 <h3 class="dc-h3" id="cache-directory">Cache directory</h3>
 <div class="pg-tbl"><table aria-label="On disk layout"><thead><tr><th scope="col">OS</th><th scope="col">Path</th></tr></thead><tbody>
-<tr><td data-k="OS">Linux</td><td data-k="Path"><code>~/.cache/co-maintainer/</code></td></tr>
-<tr><td data-k="OS">macOS</td><td data-k="Path"><code>~/Library/Caches/co-maintainer/</code></td></tr>
-<tr><td data-k="OS">Windows</td><td data-k="Path"><code>%LOCALAPPDATA%\co-maintainer\</code></td></tr>
+<tr><td data-k="OS">Linux</td><td data-k="Path"><code class="copy-val">~/.<wbr>cache/<wbr>co-maintainer/</code></td></tr>
+<tr><td data-k="OS">macOS</td><td data-k="Path"><code class="copy-val">~/<wbr>Library/<wbr>Caches/<wbr>co-maintainer/</code></td></tr>
+<tr><td data-k="OS">Windows</td><td data-k="Path"><code class="copy-val">%LOCALAPPDATA%\co-maintainer\</code></td></tr>
 </tbody></table></div>
 <div class="pg-tbl"><table aria-label="On disk layout"><thead><tr><th scope="col">File / folder</th><th scope="col">Purpose</th></tr></thead><tbody>
 <tr><td data-k="File / folder"><code>cache.db</code></td><td data-k="Purpose">SQLite evidence and AI job cache for init/sync</td></tr>
@@ -159,7 +159,7 @@ their carry-over:</p>
 <tr><td data-k="Kind of data">PR diffs</td><td data-k="Cache key idea">PR number + head SHA</td></tr>
 <tr><td data-k="Kind of data">AI synthesis jobs</td><td data-k="Cache key idea">Input hash + model profile</td></tr>
 <tr><td data-k="Kind of data">Agent instruction files</td><td data-k="Cache key idea">Path + blob SHA, saved in the state together with their contents</td></tr>
-<tr><td data-k="Kind of data">Review carry-over</td><td data-k="Cache key idea">Namespace <code>local-review</code>. A local review is keyed by repository, repository root and branch. A <a class="pg-a" href="local-pr-review.html#carry-over">PR review</a> is keyed by repository and pull request number, as <code>&lt;repo&gt;\0pull-request\0&lt;number&gt;</code></td></tr>
+<tr><td data-k="Kind of data">Review carry-over</td><td data-k="Cache key idea">Namespace <code>local-review</code>. A local review is keyed by repository, repository root and branch. A <a class="pg-a" href="local-pr-review.html#carry-over">PR review</a> is keyed by repository and pull request number, as <code class="copy-val">&lt;repo&gt;\0pull-request\0&lt;number&gt;</code></td></tr>
 </tbody></table></div>
 <p class="pg-text">The <code>synth_instructions</code> job that builds <a class="pg-a" href="init.html#agent-instruction-files"><code>INSTRUCTIONS.md</code></a>
 is an AI synthesis job like the others, so the same input is not paid for twice.
@@ -241,7 +241,7 @@ a server, so <code>review --remote</code> stays the simpler choice in CI.</p></s
 <tr><td data-k="Goal">Main moved, guides stale</td><td data-k="Action"><a class="pg-a" href="sync.html"><code>sync</code></a> or dashboard <strong>Sync</strong></td></tr>
 <tr><td data-k="Goal">Change include flags or limits</td><td data-k="Action"><code>sync</code>/<code>init</code> with new flags (updates config + guides)</td></tr>
 <tr><td data-k="Goal">Forget one repository</td><td data-k="Action"><a class="pg-a" href="#clearing"><code>clear owner/repo</code></a></td></tr>
-<tr><td data-k="Goal">Forget everything and free the space</td><td data-k="Action"><a class="pg-a" href="#clearing"><code>clear all --include-cache</code></a></td></tr>
+<tr><td data-k="Goal">Forget everything and free the space</td><td data-k="Action"><a class="pg-a" href="#clearing"><code class="copy-val">clear all --include-cache</code></a></td></tr>
 <tr><td data-k="Goal">Go back after an upgrade</td><td data-k="Action">Stop <code>serve</code>, run <a class="pg-a" href="troubleshooting.html#going-back-after-an-upgrade"><code>rollback</code></a> with the new version still installed</td></tr>
 <tr><td data-k="Goal">Remove the CLI and all its data</td><td data-k="Action"><a class="pg-a" href="#clearing"><code>uninstall</code></a></td></tr>
 <tr><td data-k="Goal">Wipe server state</td><td data-k="Action">Stop <code>serve</code>, backup, remove <code>app.db</code> (destructive)</td></tr>

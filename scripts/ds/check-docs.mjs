@@ -520,6 +520,26 @@ export const RULES = [
     },
   },
   {
+    id: "heading-code",
+    text: "code inside a heading looks like its heading: same font, no chip",
+    async run(t) {
+      const out = [];
+      for (const w of [1280, 375]) {
+        await t.view(w);
+        const bad = await t.ev(`
+          return qa('h1 code, h2 code, h3 code, h4 code').flatMap((code) => {
+            const h = code.closest('h1, h2, h3, h4');
+            const a = getComputedStyle(code), b = getComputedStyle(h);
+            const off = ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing'].filter((k) => a[k] !== b[k]).map((k) => k + ' ' + a[k] + ', not ' + b[k]);
+            if (a.backgroundColor !== 'rgba(0, 0, 0, 0)') off.push('background ' + a.backgroundColor);
+            return off.length ? [h.tagName.toLowerCase() + ' "' + h.textContent.trim() + '": ' + off.join('; ')] : [];
+          });`);
+        for (const b of bad) out.push(`${b} (at ${w}px)`);
+      }
+      return out;
+    },
+  },
+  {
     id: "diagram",
     text: "every diagram (`figure.dc-mermaid`) is Mermaid drawn on the page, and no picture stands in for one",
     async run(t) {

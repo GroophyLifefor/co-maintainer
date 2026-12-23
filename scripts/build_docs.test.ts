@@ -159,6 +159,25 @@ test("every page links Enterprise Docs, and only the Enterprise page is the Ente
   }
 });
 
+test("the logo of every docs page opens co-maintainer.com in the same tab", async () => {
+  const outDir = await buildInto();
+  try {
+    for (const page of await htmlFiles(join(outDir, "docs"))) {
+      const html = await readTextFile(page);
+      if (html.includes('http-equiv="refresh"')) continue;
+      const links = html.match(/<a class="brand"[^>]*>/g) ?? [];
+      const want = `<a class="brand" href="${SITE_ORIGIN}/" aria-label="co-maintainer.com home page">`;
+      if (links.length !== 1 || links[0] !== want) {
+        throw new Error(
+          `${basename(page)} has the brand link ${links.join(" ")}`,
+        );
+      }
+    }
+  } finally {
+    await remove(outDir, { recursive: true });
+  }
+});
+
 test("every page is written under docs/ with a description and canonical", async () => {
   const outDir = await buildInto();
   try {
@@ -464,7 +483,7 @@ test("the init, sync and probe pages have a few words after their name in the ti
     const html = readFileSync(join(outDir, "docs", "init.html"), "utf8");
     if (
       !html.includes(
-        "<title>init: build guides from PR history · co-maintainer docs</title>",
+        "<title>Init: build guides from PR history · co-maintainer docs</title>",
       )
     ) {
       throw new Error(html.match(/<title>[^<]*/)?.[0] ?? "no title");

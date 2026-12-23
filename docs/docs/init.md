@@ -1,4 +1,4 @@
-# `init`
+# Init
 
 First-time knowledge build for a GitHub repository. `init` fetches sources from
 GitHub, runs AI synthesis, and writes review guides under your co-maintainer

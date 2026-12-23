@@ -35,7 +35,7 @@
 </svg>
 <header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
@@ -103,7 +103,7 @@ estimate it before you start.</p>
 <tr><td data-k="Step"><code>init</code></td><td data-k="Spends tokens">Yes</td><td data-k="Why">Extraction and synthesis jobs over code, pull requests, and history</td></tr>
 <tr><td data-k="Step"><code>sync</code></td><td data-k="Spends tokens">Yes, but less</td><td data-k="Why">Reuses unchanged evidence from <a class="pg-a" href="caching.html">cache</a>, so only changed inputs rebuild</td></tr>
 <tr><td data-k="Step">Extensions</td><td data-k="Spends tokens">As reported</td><td data-k="Why">An <a class="pg-a" href="extensions.html">extension</a> that used AI reports its cost in its response, and it joins the review&#39;s total</td></tr>
-<tr><td data-k="Step"><code>INSTRUCTIONS.md</code></td><td data-k="Spends tokens">Yes, one call</td><td data-k="Why">One high-model call in <code>init</code> or <code>sync</code>, only when a file matches <code>--agent-instructions</code>. It is cached by its input, so unchanged instruction files cost nothing on the next <code>sync</code></td></tr>
+<tr><td data-k="Step"><code>INSTRUCTIONS.md</code></td><td data-k="Spends tokens">Yes, one call</td><td data-k="Why">One high-model call in <code>init</code> or <code>sync</code>, only when a file matches <code class="copy-val">--agent-instructions</code>. It is cached by its input, so unchanged instruction files cost nothing on the next <code>sync</code></td></tr>
 <tr><td data-k="Step">Large-diff summary</td><td data-k="Spends tokens">Yes, small</td><td data-k="Why">A big file in a large diff is summarized with the low model instead of being sent whole, see <a class="pg-a" href="#large-diffs">Large diffs</a></td></tr>
 <tr><td data-k="Step">Local and PR <code>review</code></td><td data-k="Spends tokens">Yes</td><td data-k="Why">Runs on your provider&#39;s key, see <a class="pg-a" href="providers.html">AI providers</a></td></tr>
 <tr><td data-k="Step">Remote <code>review</code></td><td data-k="Spends tokens">On the server</td><td data-k="Why">The server&#39;s key pays, not the laptop&#39;s, unless you <a class="pg-a" href="remote-review.html#your-own-ai-key">send your own key</a></td></tr>
@@ -187,12 +187,12 @@ round. See <a class="pg-a" href="configuration.html#the-read-full-diff-cap">Conf
 </ul></section>
     <section class="pg-sec tight" aria-labelledby="keeping-the-cost-down"><h2 class="pg-h3" id="keeping-the-cost-down">Keeping the cost down</h2>
 <div class="pg-tbl"><table aria-label="Keeping the cost down"><thead><tr><th scope="col">Lever</th><th scope="col">Effect</th></tr></thead><tbody>
-<tr><td data-k="Lever"><code>--max-pr-months</code>, <code>--max-commits</code>, <code>--max-pull-request-change-lines</code></td><td data-k="Effect">Fewer inputs means fewer extraction jobs</td></tr>
-<tr><td data-k="Lever"><code>--only-request-changed-pr</code></td><td data-k="Effect">Keeps only pull requests with a <code>CHANGES_REQUESTED</code> review</td></tr>
-<tr><td data-k="Lever"><code>--improve-matrix=1</code></td><td data-k="Effect">The default. A higher value adds improvement passes, each another full call</td></tr>
+<tr><td data-k="Lever"><code>--max-pr-months</code>, <code>--max-commits</code>, <code class="copy-val">--max-pull-request-change-lines</code></td><td data-k="Effect">Fewer inputs means fewer extraction jobs</td></tr>
+<tr><td data-k="Lever"><code class="copy-val">--only-request-changed-pr</code></td><td data-k="Effect">Keeps only pull requests with a <code class="copy-val">CHANGES_REQUESTED</code> review</td></tr>
+<tr><td data-k="Lever"><code class="copy-val">--improve-matrix=<wbr>1</code></td><td data-k="Effect">The default. A higher value adds improvement passes, each another full call</td></tr>
 <tr><td data-k="Lever"><code>sync</code> instead of <code>init</code></td><td data-k="Effect">Reuses unchanged rows, so a moving default branch costs less</td></tr>
 <tr><td data-k="Lever">Low model for extraction</td><td data-k="Effect"><code>--low-model</code> does the history work. The high model handles synthesis and review</td></tr>
-<tr><td data-k="Lever"><code>--disable-codegraph</code></td><td data-k="Effect">Does not change token cost, but shortens the run</td></tr>
+<tr><td data-k="Lever"><code class="copy-val">--disable-codegraph</code></td><td data-k="Effect">Does not change token cost, but shortens the run</td></tr>
 </tbody></table></div>
 <p class="pg-text"><code>--log-time</code> prints the time each phase took, which is useful when a run feels
 slower than its estimate. See <a class="pg-a" href="sync.html"><code>sync</code></a> and <a class="pg-a" href="init.html"><code>init</code></a> for the

@@ -35,7 +35,7 @@
 </svg>
 <header class="nav" id="nav">
 <div class="w">
-  <a class="brand" href="../index.html"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
   <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
   <nav class="menu" aria-label="Docs">
     <a href="getting-started.html" aria-current="page">Docs</a>
@@ -102,7 +102,7 @@
 <tr><td data-k="Provider"><a class="pg-a" href="https://console.anthropic.com/">Anthropic</a></td><td data-k="--ai="><code>anthropic</code></td><td data-k="Where you get a key">console.anthropic.com, under API keys</td></tr>
 <tr><td data-k="Provider"><a class="pg-a" href="https://opencode.ai/docs/zen">OpenCode Zen</a></td><td data-k="--ai="><code>opencode-zen</code></td><td data-k="Where you get a key">opencode.ai, after adding credit</td></tr>
 <tr><td data-k="Provider"><a class="pg-a" href="https://opencode.ai/docs/go">OpenCode Go</a></td><td data-k="--ai="><code>opencode-go</code></td><td data-k="Where you get a key">opencode.ai, with a Go subscription</td></tr>
-<tr><td data-k="Provider">Any OpenAI-compatible server: Azure OpenAI, Amazon Bedrock, Gemini, Ollama, vLLM, LM Studio</td><td data-k="--ai="><code>openai-compatible</code></td><td data-k="Where you get a key">Your service&#39;s console, or none for a local server</td></tr>
+<tr><td data-k="Provider">Any OpenAI-compatible server: Azure OpenAI, Amazon Bedrock, Gemini, Ollama, vLLM, LM Studio</td><td data-k="--ai="><code class="copy-val">openai-compatible</code></td><td data-k="Where you get a key">Your service&#39;s console, or none for a local server</td></tr>
 </tbody></table></div>
 <p class="pg-text"><code>--ai=none</code> is the default setting until you choose a provider. It turns AI off,
 which is enough for <a class="pg-a" href="probe.html"><code>probe</code></a> because it needs no model. <a class="pg-a" href="init.html"><code>init</code></a>,
@@ -121,7 +121,7 @@ the whole address:</p>
 <tr><td data-k="Preset"><code>azure</code></td><td data-k="Base URL it fills"><code class="copy-val">https:/<wbr>/<wbr>&lt;resource&gt;.openai.azure.com/<wbr>openai/<wbr>v1</code></td></tr>
 <tr><td data-k="Preset"><code>bedrock</code></td><td data-k="Base URL it fills"><code class="copy-val">https:/<wbr>/<wbr>bedrock-mantle.&lt;region&gt;.api.aws/<wbr>v1</code></td></tr>
 <tr><td data-k="Preset"><code>gemini</code></td><td data-k="Base URL it fills"><code class="copy-val">https:/<wbr>/<wbr>generativelanguage.googleapis.com/<wbr>v1beta/<wbr>openai</code></td></tr>
-<tr><td data-k="Preset"><code>ollama</code></td><td data-k="Base URL it fills"><code>http://localhost:11434/v1</code></td></tr>
+<tr><td data-k="Preset"><code>ollama</code></td><td data-k="Base URL it fills"><code class="copy-val">http://<wbr>localhost:11434/<wbr>v1</code></td></tr>
 </tbody></table></div>
 <ul class="dc-list">
 <li><strong>The address.</strong> A trailing <code>/chat/completions</code> is fine and is cleaned off. A
@@ -204,10 +204,10 @@ The examples in these docs use an OpenRouter pair such as
 provider&#39;s current list before you copy one.</p></section>
     <section class="pg-sec tight" aria-labelledby="keys"><h2 class="pg-h3" id="keys">Keys</h2>
 <div class="pg-tbl"><table aria-label="Keys"><thead><tr><th scope="col">Provider</th><th scope="col">Key from</th><th scope="col">Environment variable</th></tr></thead><tbody>
-<tr><td data-k="Provider">OpenRouter</td><td data-k="Key from"><code>--token=</code>, <code>--ai-key=</code>, <code>set</code></td><td data-k="Environment variable"><code>CO_MAINTAINER_TOKEN</code> or <code>OPENROUTER_API_KEY</code></td></tr>
-<tr><td data-k="Provider">OpenAI</td><td data-k="Key from"><code>--token=</code>, <code>--ai-key=</code>, <code>set</code></td><td data-k="Environment variable"><code>CO_MAINTAINER_TOKEN</code></td></tr>
-<tr><td data-k="Provider">Anthropic</td><td data-k="Key from"><code>--token=</code>, <code>--ai-key=</code>, <code>set</code></td><td data-k="Environment variable"><code>CO_MAINTAINER_TOKEN</code></td></tr>
-<tr><td data-k="Provider">OpenCode Zen and Go</td><td data-k="Key from"><code>--token=</code>, <code>--ai-key=</code>, <code>set</code></td><td data-k="Environment variable"><code>CO_MAINTAINER_TOKEN</code> or <code>OPENCODE_API_KEY</code></td></tr>
+<tr><td data-k="Provider">OpenRouter</td><td data-k="Key from"><code>--token=</code>, <code>--ai-key=</code>, <code>set</code></td><td data-k="Environment variable"><code class="copy-val">CO_MAINTAINER_TOKEN</code> or <code class="copy-val">OPENROUTER_API_KEY</code></td></tr>
+<tr><td data-k="Provider">OpenAI</td><td data-k="Key from"><code>--token=</code>, <code>--ai-key=</code>, <code>set</code></td><td data-k="Environment variable"><code class="copy-val">CO_MAINTAINER_TOKEN</code></td></tr>
+<tr><td data-k="Provider">Anthropic</td><td data-k="Key from"><code>--token=</code>, <code>--ai-key=</code>, <code>set</code></td><td data-k="Environment variable"><code class="copy-val">CO_MAINTAINER_TOKEN</code></td></tr>
+<tr><td data-k="Provider">OpenCode Zen and Go</td><td data-k="Key from"><code>--token=</code>, <code>--ai-key=</code>, <code>set</code></td><td data-k="Environment variable"><code class="copy-val">CO_MAINTAINER_TOKEN</code> or <code>OPENCODE_API_KEY</code></td></tr>
 </tbody></table></div>
 <p class="pg-text"><code>OPENROUTER_API_KEY</code> is only read when the provider is OpenRouter and
 <code>OPENCODE_API_KEY</code> only for OpenCode, so a key for one provider is never sent
@@ -288,10 +288,10 @@ browser: <code>serve</code>, the dashboard and remote review do not use it. A Ch
 reports no dollar cost, so a review on it shows <code>unknown</code>.</p></section>
     <section class="pg-sec tight" aria-labelledby="errors"><h2 class="pg-h3" id="errors">Errors</h2>
 <div class="pg-tbl"><table aria-label="Errors"><thead><tr><th scope="col">Message starts with</th><th scope="col">Code</th><th scope="col">What happened</th></tr></thead><tbody>
-<tr><td data-k="Message starts with"><q>OpenRouter rejected the API key</q>, <q>OpenAI rejected the API key</q>, <q>Anthropic rejected the API key</q>, <q>OpenCode Zen rejected the API key</q>, <q>OpenCode Go rejected the API key</q></td><td data-k="Code">2</td><td data-k="What happened">The provider refused the key. Replace it with <code>co-maintainer set --token=...</code></td></tr>
+<tr><td data-k="Message starts with"><q>OpenRouter rejected the API key</q>, <q>OpenAI rejected the API key</q>, <q>Anthropic rejected the API key</q>, <q>OpenCode Zen rejected the API key</q>, <q>OpenCode Go rejected the API key</q></td><td data-k="Code">2</td><td data-k="What happened">The provider refused the key. Replace it with <code class="copy-val">co-maintainer set --token=...</code></td></tr>
 <tr><td data-k="Message starts with"><q>OpenAI does not know the model</q>, <q>Anthropic does not know the model</q>, <q>OpenCode Zen does not know the model</q>, <q>OpenCode Go does not know the model</q></td><td data-k="Code">2</td><td data-k="What happened">The model id is not one the provider serves. The hint links its model list</td></tr>
-<tr><td data-k="Message starts with"><code>OpenAI failed with</code>, <code>Anthropic failed with</code></td><td data-k="Code">3</td><td data-k="What happened">The provider returned an error that is not about the key or the model. The message carries its status</td></tr>
-<tr><td data-k="Message starts with"><code>OpenAI refused to answer</code>, <code>Anthropic refused to answer</code></td><td data-k="Code">3</td><td data-k="What happened">The model declined the request. The message says why when the provider did</td></tr>
+<tr><td data-k="Message starts with"><code class="copy-val">OpenAI failed with</code>, <code class="copy-val">Anthropic failed with</code></td><td data-k="Code">3</td><td data-k="What happened">The provider returned an error that is not about the key or the model. The message carries its status</td></tr>
+<tr><td data-k="Message starts with"><code class="copy-val">OpenAI refused to answer</code>, <code class="copy-val">Anthropic refused to answer</code></td><td data-k="Code">3</td><td data-k="What happened">The model declined the request. The message says why when the provider did</td></tr>
 </tbody></table></div>
 <p class="pg-text">More in <a class="pg-a" href="troubleshooting.html">Troubleshooting</a>.</p></section>
     </div>
