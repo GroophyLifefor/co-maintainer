@@ -241,8 +241,10 @@ body.dc-app .dc-side::after{z-index:1}
 .dc-list{margin:0;padding-left:var(--sp-6);display:grid;gap:var(--sp-2);max-width:65ch;color:var(--text-2);font:400 var(--fs-body)/var(--lh-body) var(--font-text)}
 .dc-list .dc-list{margin-top:var(--sp-2)}
 .dc-list li>.pg-text{max-width:none}
-/* inline code is always the 13/20 mono chip on one line, in a heading, a link, a list and a table as in a paragraph */
+/* inline code is the 13/20 mono chip on one line, in a link, a list and a table as in a paragraph. In a heading it is not a
+   chip: the rule below. */
 .dc :not(pre)>code{font:400 var(--fs-small)/var(--lh-small) var(--font-code);padding:0 var(--sp-1);border-radius:var(--r-sm);background:var(--surface-2);color:var(--text);white-space:nowrap;letter-spacing:normal}
+.dc :is(h1,h2,h3,h4) code{font:inherit;letter-spacing:inherit;padding:0;border-radius:0;background:none;color:inherit;white-space:normal;overflow-wrap:anywhere}
 .dc b,.dc strong{font-weight:600;color:var(--text)}
 .dc q{quotes:"\201C" "\201D";color:var(--text)}
 /* the arrow in a title such as Settings → Remote review: an icon, its word hidden */

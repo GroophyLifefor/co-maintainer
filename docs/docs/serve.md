@@ -1,4 +1,4 @@
-# `serve`
+# Serve
 
 Long-running process for **self-hosted** co-maintainer: GitHub App webhooks,
 background review jobs, the [dashboard](dashboard.md), and the API used by

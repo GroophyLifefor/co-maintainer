@@ -1,4 +1,4 @@
-# `view`
+# View
 
 Print the guides co-maintainer generated for a repository. This is the way to
 see exactly what a review will be judged against, without starting a review.

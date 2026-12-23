@@ -1,4 +1,4 @@
-# `probe`
+# Probe
 
 Read-only research on a GitHub repository. `probe` samples pull requests and
 commit history, then prints a recommended `co-maintainer init` command with
