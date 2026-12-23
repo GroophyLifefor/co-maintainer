@@ -244,6 +244,7 @@ test("a PR mention enqueues a conversation reply job", async () => {
           comment: {
             id: 501,
             body: "@co-maintainer why is this blocking?",
+            author_association: "OWNER",
             user: { login: "octocat", type: "User" },
           },
         }),

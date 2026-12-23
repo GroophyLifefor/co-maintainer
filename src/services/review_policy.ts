@@ -46,7 +46,12 @@ export type ReviewPolicy = {
   defaultReason?: string;
   requestLabel: string;
   requestCommand: string;
+  /** Who may ask for a review, and whose mention of the App is answered. */
   requesters: Association[];
+  /** Mentions answered for one person on one pull request in 60 minutes. */
+  mentionLimitPerPersonPerPr: number;
+  /** Mentions answered in one repository in 60 minutes. */
+  mentionLimitPerRepo: number;
   /** Who besides the repository owner may comment `/co-maintainer
    * skip-this-commit` or `/co-maintainer skip-this-pr`. The owner always
    * may. Empty by default. */
@@ -85,6 +90,8 @@ export const DEFAULT_POLICY_SETTINGS = {
   requestLabel: "co-maintainer:review",
   requestCommand: "/co-maintainer review",
   requesters: TRUSTED,
+  mentionLimitPerPersonPerPr: 5,
+  mentionLimitPerRepo: 30,
   skippers: [],
   approvalScope: "head",
 } as const;
@@ -401,6 +408,8 @@ export function parsePolicy(value: unknown): Check<ReviewPolicy> {
       "requestLabel",
       "requestCommand",
       "requesters",
+      "mentionLimitPerPersonPerPr",
+      "mentionLimitPerRepo",
       "skippers",
       "approvalScope",
       "maxRounds",
@@ -475,6 +484,20 @@ export function parsePolicy(value: unknown): Check<ReviewPolicy> {
       };
     }
     input.maxRounds = Number(value.maxRounds);
+  }
+  for (const key of [
+    "mentionLimitPerPersonPerPr",
+    "mentionLimitPerRepo",
+  ] as const) {
+    const limit = value[key];
+    if (limit === undefined) continue;
+    if (!Number.isInteger(limit) || Number(limit) < 1) {
+      return {
+        ok: false,
+        problem: `${key} must be a whole number of 1 or more`,
+      };
+    }
+    input[key] = Number(limit);
   }
   return { ok: true, value: withDefaults(input) };
 }
