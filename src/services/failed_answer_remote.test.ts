@@ -71,27 +71,52 @@ async function makeWorktree(root: string): Promise<string> {
   return worktree;
 }
 
+/** Runs every cleanup, then reports the ones that failed. */
+async function runAll(cleanups: (() => unknown)[]): Promise<void> {
+  const errors: unknown[] = [];
+  for (const cleanup of cleanups) {
+    try {
+      await cleanup();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length > 0) throw new AggregateError(errors, "cleanup failed");
+}
+
 async function remoteReview(reply: {
   chatContent?: () => string;
   finishReason?: string;
 }): Promise<{ code: number; stdout: string; stderr: string }> {
-  const root = tempDirSync();
-  const provider = await startFakeOpenRouter("success", reply);
-  const env: Record<string, string> = {
-    CM_APP_DB: `${root}/app.db`,
-    CM_CONFIG_PATH: `${root}/config.json`,
-    CM_REPOS_DIR: `${root}/repos`,
-    CM_OPENROUTER_URL: provider.url,
-    LOCALAPPDATA: `${root}/cache`,
-    XDG_CACHE_HOME: `${root}/cache`,
-  };
-  const names = [...Object.keys(env), "CM_FAKE_AI"];
-  const saved = new Map(names.map((name) => [name, getEnv(name)]));
-  for (const [name, value] of Object.entries(env)) setEnv(name, value);
-  deleteEnv("CM_FAKE_AI");
-  const port = await freePort();
-  let server: ReturnType<typeof serveHttp> | undefined;
+  // Each step registers its own cleanup, so a setup that fails half way and a
+  // cleanup that rejects still release everything else.
+  const cleanups: (() => unknown)[] = [];
   try {
+    const root = tempDirSync();
+    cleanups.push(() => removePath(root, { recursive: true }));
+    const provider = await startFakeOpenRouter("success", reply);
+    cleanups.push(() => provider.close());
+    const env: Record<string, string> = {
+      CM_APP_DB: `${root}/app.db`,
+      CM_CONFIG_PATH: `${root}/config.json`,
+      CM_REPOS_DIR: `${root}/repos`,
+      CM_OPENROUTER_URL: provider.url,
+      LOCALAPPDATA: `${root}/cache`,
+      XDG_CACHE_HOME: `${root}/cache`,
+    };
+    const names = [...Object.keys(env), "CM_FAKE_AI"];
+    const saved = new Map(names.map((name) => [name, getEnv(name)]));
+    cleanups.push(() => {
+      for (const [name, value] of saved) {
+        if (value === undefined) deleteEnv(name);
+        else setEnv(name, value);
+      }
+    });
+    for (const [name, value] of Object.entries(env)) setEnv(name, value);
+    deleteEnv("CM_FAKE_AI");
+    const port = await freePort();
+
+    cleanups.push(() => closeAppDb());
     await openAppDb();
     registerRemoteReviewHandler();
     await writeUserConfig({
@@ -110,8 +135,10 @@ async function remoteReview(reply: {
     );
     const { token } = await createRemoteToken("cli");
     const app = createApp({ password: "pw" });
-    server = serveHttp((request) => app.fetch(request), port);
+    const server = serveHttp((request) => app.fetch(request), port);
+    cleanups.push(() => server.shutdown());
     await server.ready;
+    cleanups.push(() => stopWorkerLoop());
     startWorkerLoop(50);
 
     const result = await new Command(runtimeExecPath(), {
@@ -137,15 +164,7 @@ async function remoteReview(reply: {
       stderr: new TextDecoder().decode(result.stderr),
     };
   } finally {
-    await stopWorkerLoop();
-    await server?.shutdown();
-    await closeAppDb();
-    await provider.close();
-    for (const [name, value] of saved) {
-      if (value === undefined) deleteEnv(name);
-      else setEnv(name, value);
-    }
-    await removePath(root, { recursive: true });
+    await runAll(cleanups.reverse());
   }
 }
 
