@@ -326,6 +326,10 @@ test("parsePolicy says what is wrong instead of guessing", () => {
     [{ requestLabel: "" }, /requestLabel must be non-empty/],
     [{ approvalScope: "forever" }, /approvalScope/],
     [{ maxRounds: 0 }, /maxRounds/],
+    [{ mentionLimitPerRepo: 0 }, /mentionLimitPerRepo/],
+    [{ mentionLimitPerRepo: 1.5 }, /mentionLimitPerRepo/],
+    [{ mentionLimitPerPersonPerPr: 0 }, /mentionLimitPerPersonPerPr/],
+    [{ mentionLimitPerPersonPerPr: "5" }, /mentionLimitPerPersonPerPr/],
     [{ requesters: ["OWNER", 3] }, /requesters must be a list of strings/],
   ];
   for (const [value, expected] of cases) {

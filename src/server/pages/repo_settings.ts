@@ -342,6 +342,9 @@ export function renderRepoSettings(
               ${fld({ id: "p-command", label: "Request comment", control: `<input class="inp mono" id="p-command" autocomplete="off" spellcheck="false">` })}
               ${fld({ id: "p-max", label: "Reviews per pull request", control: `<input class="inp" id="p-max" placeholder="No limit" autocomplete="off">` })}
               <fieldset id="p-requesters" class="fieldset wide"><legend>Who can ask for a review</legend><div class="checks"></div></fieldset>
+              <p class="hint wide">The same people get an answer when they mention the App in a pull request comment, up to these limits in any 60 minutes.</p>
+              ${fld({ id: "p-mention-pr", label: "Mention answers per person on a pull request", control: `<input class="inp" id="p-mention-pr" inputmode="numeric" placeholder="5" autocomplete="off">` })}
+              ${fld({ id: "p-mention-repo", label: "Mention answers in this repository", control: `<input class="inp" id="p-mention-repo" inputmode="numeric" placeholder="30" autocomplete="off">` })}
               <fieldset id="p-skippers" class="fieldset wide"><legend>Who else can skip a failed review or turn reviews off (the owner always can)</legend><div class="checks"></div></fieldset>
             </div>
           </details>
@@ -703,7 +706,9 @@ function fromPolicy(policy) {
     command: policy.requestCommand,
     requesters: policy.requesters.slice(), scope: policy.approvalScope,
     skippers: (policy.skippers || []).slice(),
-    max: policy.maxRounds === undefined ? "" : String(policy.maxRounds)
+    max: policy.maxRounds === undefined ? "" : String(policy.maxRounds),
+    mentionPr: String(policy.mentionLimitPerPersonPerPr),
+    mentionRepo: String(policy.mentionLimitPerRepo)
   };
 }
 function toPolicy() {
@@ -729,7 +734,9 @@ function toPolicy() {
     requestCommand: state.command, requesters: state.requesters,
     skippers: state.skippers,
     approvalScope: state.scope,
-    maxRounds: state.max.trim() === "" ? undefined : Number(state.max)
+    maxRounds: state.max.trim() === "" ? undefined : Number(state.max),
+    mentionLimitPerPersonPerPr: state.mentionPr.trim() === "" ? undefined : Number(state.mentionPr),
+    mentionLimitPerRepo: state.mentionRepo.trim() === "" ? undefined : Number(state.mentionRepo)
   };
 }
 function syncPolicyRadios(value) {
@@ -864,6 +871,8 @@ function renderSettings() {
   document.getElementById("p-command").value = state.command;
   document.getElementById("p-scope").value = state.scope;
   document.getElementById("p-max").value = state.max;
+  document.getElementById("p-mention-pr").value = state.mentionPr;
+  document.getElementById("p-mention-repo").value = state.mentionRepo;
   var box = document.getElementById("p-requesters");
   box.querySelectorAll("label").forEach(function(n) { n.remove(); });
   tickList(box.querySelector(".checks"), "p-req-", function() { return state.requesters; }, function(next) { state.requesters = next; });
@@ -882,7 +891,7 @@ function loadState(policy) {
   renderRules();
   renderSettings();
 }
-[["p-default", "def"], ["p-label", "label"], ["p-command", "command"], ["p-scope", "scope"], ["p-max", "max"]].forEach(function(pair) {
+[["p-default", "def"], ["p-label", "label"], ["p-command", "command"], ["p-scope", "scope"], ["p-max", "max"], ["p-mention-pr", "mentionPr"], ["p-mention-repo", "mentionRepo"]].forEach(function(pair) {
   var node = document.getElementById(pair[0]);
   node.addEventListener(node.tagName === "SELECT" ? "change" : "input", function() {
     state[pair[1]] = node.value;

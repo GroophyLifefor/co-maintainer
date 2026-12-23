@@ -440,6 +440,7 @@ test("inline replies and PR mentions enqueue reply jobs", async () => {
         comment: {
           id: 102,
           body: "@co-maintainer can you clarify this?",
+          author_association: "MEMBER",
           user: { login: "octocat", type: "User" },
         },
         issue: { number: 3, pull_request: { url: "pr" } },
