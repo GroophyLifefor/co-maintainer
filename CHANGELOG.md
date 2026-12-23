@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.58] - 2026-12-23
+
+### Fixed
+
+- **Wide tables in the docs are readable to the end.** Some tables on the Troubleshooting, Configuration and Review pages were wider than their box and the rest could not be reached. Long code and links in a cell now wrap, and a table that is still too wide scrolls sideways, also from the keyboard.
+
 ## [0.7.57] - 2026-12-21
 
 ### Added

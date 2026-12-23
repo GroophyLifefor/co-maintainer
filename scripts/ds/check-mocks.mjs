@@ -1,6 +1,7 @@
 // Checks for rebranding-mocks: (1) no raw color, no font outside the tokens, no left or right edge bar in the
-// CSS, HTML and JS, (2) every local link and asset exists, (3) at 375, 768 and 1280 px nothing scrolls sideways, (4) at 375 px no box hides content with an invisible
-// scroll (a box whose content is wider than itself and that scrolls or clips it, with no sign of it).
+// CSS, HTML and JS, (2) every local link and asset exists, (3) at 375, 768, 1280 and 1440 px nothing scrolls sideways, (4) at 375 px no box hides content with an invisible
+// scroll (a box whose content is wider than itself and that scrolls or clips it, with no sign of it), (5) at 768, 1280 and 1440 px no box with overflow hidden or clip is narrower than its content
+// (check-cut.mjs, tables included).
 // (3) drives a headless Chrome over the DevTools protocol with Node's own WebSocket.
 import fs from "node:fs";
 import path from "node:path";
@@ -14,6 +15,7 @@ import {
   launch,
   sleep,
 } from "./chrome-cdp.mjs";
+import { CUT } from "./check-cut.mjs";
 
 const files = sourceFiles();
 
@@ -99,7 +101,7 @@ const HIDDEN = `(() => { const out = []; for (const el of document.querySelector
   if (!/auto|scroll|hidden|clip/.test(cs.overflowX) || cs.textOverflow === 'ellipsis' || (cs.maskImage && cs.maskImage !== 'none') || (cs.webkitMaskImage && cs.webkitMaskImage !== 'none')) continue;
   if (el.scrollWidth > el.clientWidth + 1) out.push((el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\\s+/).join('.') : '')).slice(0, 40) + ' "' + el.textContent.trim().replace(/\\s+/g, ' ').slice(0, 40) + '" ' + el.scrollWidth + ' > ' + el.clientWidth);
 } return [...new Set(out)]; })()`;
-for (const width of [375, 768, 1280]) {
+for (const width of [375, 768, 1280, 1440]) {
   await send("Emulation.setDeviceMetricsOverride", {
     width,
     height: 900,
@@ -125,6 +127,14 @@ for (const width of [375, 768, 1280]) {
       });
       for (const line of h.result.result.value || [])
         problems.push(`${p} at 375px: hidden scroll: ${line}`);
+    } else {
+      // 5. cut off content at the wider widths (check-cut.mjs)
+      const c = await send("Runtime.evaluate", {
+        expression: CUT,
+        returnByValue: true,
+      });
+      for (const line of c.result.result.value)
+        problems.push(`${p} at ${width}px ${line}`);
     }
   }
 }

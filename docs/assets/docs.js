@@ -19,6 +19,29 @@
     });
   }
 
+  // A table wider than its box scrolls sideways. It takes keyboard focus only then, so the arrow keys scroll it.
+  if (window.ResizeObserver) {
+    var sizes = new ResizeObserver(function () {
+      qsa(".pg-tbl").forEach(function (box) {
+        if (box.scrollWidth > box.clientWidth + 1) {
+          box.setAttribute("tabindex", "0");
+          box.setAttribute("role", "region");
+          box.setAttribute(
+            "aria-label",
+            qs("table", box).getAttribute("aria-label") || "Table",
+          );
+        } else {
+          box.removeAttribute("tabindex");
+          box.removeAttribute("role");
+          box.removeAttribute("aria-label");
+        }
+      });
+    });
+    qsa(".pg-tbl, .pg-tbl table").forEach(function (el) {
+      sizes.observe(el);
+    });
+  }
+
   // "On this page": marks the section being read (aria-current). A click marks its link at once and holds it while
   // the scroll runs. The content area scrolls, not the window.
   var toc = qs(".pg-toc");
