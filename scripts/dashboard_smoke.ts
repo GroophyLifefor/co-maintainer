@@ -1400,6 +1400,16 @@ try {
       { timeout: 5000 },
     );
 
+    const perPerson = page.locator("#p-mention-pr");
+    const perRepo = page.locator("#p-mention-repo");
+    if (
+      (await perPerson.inputValue()) !== "5" ||
+      (await perRepo.inputValue()) !== "30"
+    ) {
+      throw new Error("the mention limits must show their defaults");
+    }
+    await perRepo.fill("100");
+
     await page.click("#save-policy");
     await page.waitForFunction(
       () => !document.querySelector("#save-policy")?.hasAttribute("disabled"),
@@ -1407,6 +1417,12 @@ try {
       { timeout: 5000 },
     );
     await sleep(400);
+    // Read the page again without reloading this one, which keeps the switches
+    // the next steps go back to.
+    const reopened = await (await page.request.get(page.url())).text();
+    if (!reopened.includes('"mentionLimitPerRepo":100')) {
+      throw new Error("the saved mention limit did not come back");
+    }
     if ((await page.locator("#policy-template").inputValue()) !== "custom") {
       throw new Error("the saved custom policy did not come back as custom");
     }
