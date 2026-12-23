@@ -216,6 +216,14 @@ const BAD = [
     ),
   ],
   [
+    "heading-code",
+    "code in a heading drawn as a chip",
+    GS,
+    js(
+      "const c=document.createElement('code');c.textContent='probe';c.style.cssText='font:400 13px/20px monospace';document.querySelector('h1').append(c)",
+    ),
+  ],
+  [
     "diagram",
     "a picture instead of the diagram",
     GS,

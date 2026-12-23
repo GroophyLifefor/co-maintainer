@@ -1,4 +1,4 @@
-# `sync`
+# Sync
 
 Refresh repository knowledge after the default branch or pull requests move on.
 `sync` re-fetches GitHub data, reuses unchanged evidence from

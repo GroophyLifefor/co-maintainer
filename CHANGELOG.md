@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.58] - 2026-12-23
+
+### Fixed
+
+- **Commands in docs headings read as headings.** A command inside a heading was drawn as a small code chip, so a page title could be smaller than the text under it. It now takes the heading's own type, and the Probe, Init, Sync, View and Serve pages are titled with the plain word.
+
 ## [0.7.57] - 2026-12-21
 
 ### Added

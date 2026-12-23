@@ -61,5 +61,5 @@ and an empty folder must all turn them red.
   `--root=docs --only=docs/`: the pages under `docs/docs/` and the style sheets and scripts they load. Every audit prints 28 pages
   (check-tokens reads `site/tokens.css`, one file). With `--only`, an audit leaves the old pages and styles beside the docs alone.
 - `selftest-docs.mjs` (`npm run ds:selftest:docs`, a CI step in the `design` job): the two mock pages in
-  `fixtures/docs/` must be green, each of the 35 broken pages built from them must be red on the rule it breaks, an
+  `fixtures/docs/` must be green, each of the 36 broken pages built from them must be red on the rule it breaks, an
   empty folder must be red, and a rule without a broken page turns it red.

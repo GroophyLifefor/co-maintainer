@@ -74,7 +74,7 @@ For a longer walk through the self-hosted setup, from the first command to the c
 
 Source: https://co-maintainer.com/docs/probe.md
 
-# `probe`
+# Probe
 
 Read-only research on a GitHub repository. `probe` samples pull requests and
 commit history, then prints a recommended `co-maintainer init` command with
@@ -220,7 +220,7 @@ is huge and you want a cheaper `init`. Next step: [`init`](init.md).
 
 Source: https://co-maintainer.com/docs/init.md
 
-# `init`
+# Init
 
 First-time knowledge build for a GitHub repository. `init` fetches sources from
 GitHub, runs AI synthesis, and writes review guides under your co-maintainer
@@ -521,7 +521,7 @@ For a walk through what `init` reads, the Markdown it writes, and how to try it 
 
 Source: https://co-maintainer.com/docs/sync.md
 
-# `sync`
+# Sync
 
 Refresh repository knowledge after the default branch or pull requests move on.
 `sync` re-fetches GitHub data, reuses unchanged evidence from
@@ -811,7 +811,7 @@ Next: [`review`](review.md). For a one-off refresh before a local review, see
 
 Source: https://co-maintainer.com/docs/view.md
 
-# `view`
+# View
 
 Print the guides co-maintainer generated for a repository. This is the way to
 see exactly what a review will be judged against, without starting a review.
@@ -3556,7 +3556,7 @@ request or the branch name lookup, its files, and its visibility.
 
 Source: https://co-maintainer.com/docs/serve.md
 
-# `serve`
+# Serve
 
 Long-running process for **self-hosted** co-maintainer: GitHub App webhooks,
 background review jobs, the [dashboard](dashboard.md), and the API used by
