@@ -1,0 +1,141 @@
+name: Nightly
+
+# The platform checks of the open release train, once a night. A pull request
+# into a train runs on Linux only (ci.yml), so this is where a Windows or an
+# image break shows before the release pull request.
+#
+# The open train is the highest branch named like a version that is above the
+# version on main and not merged into it. A night with no open train, or with no
+# new commit since the last nightly run, ends green and says so in the summary.
+# A manual run checks the train even when its commit was already checked.
+on:
+  schedule:
+    # 03:00 in Europe/Istanbul, which is UTC+3 all year.
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  train:
+    name: find the open train
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.decide.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Open train
+        id: find
+        run: |
+          set -euo pipefail
+          released="$(node -p "require('./package.json').version")"
+          train="$(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin \
+            | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -n 1)"
+          sha=""
+          if [ -n "$train" ] && [ "$train" != "$released" ] &&
+            [ "$(printf '%s\n' "$released" "$train" | sort -V | tail -n 1)" = "$train" ] &&
+            ! git merge-base --is-ancestor "origin/$train" origin/main; then
+            sha="$(git rev-parse "origin/$train")"
+          fi
+          echo "train=$train" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" | tee -a "$GITHUB_OUTPUT"
+      # A commit that a nightly run already checked has a cache entry under its
+      # sha, written by the last job below.
+      - name: Checked before
+        id: seen
+        if: steps.find.outputs.sha != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: nightly-checked
+          key: nightly-checked-${{ steps.find.outputs.sha }}
+          lookup-only: true
+      - name: Decide
+        id: decide
+        env:
+          TRAIN: ${{ steps.find.outputs.train }}
+          SHA: ${{ steps.find.outputs.sha }}
+          SEEN: ${{ steps.seen.outputs.cache-hit }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SHA" ]; then
+            echo "Nothing to check: no release train is open." | tee -a "$GITHUB_STEP_SUMMARY"
+          elif [ "$SEEN" = true ] && [ "$EVENT_NAME" = schedule ]; then
+            echo "Nothing to check: $TRAIN has no new commit since the last nightly run ($SHA)." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Checking $TRAIN at $SHA." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The Windows steps of the `check` job in ci.yml. Keep the two in step.
+  windows:
+    name: check (windows-latest)
+    needs: train
+    if: needs.train.outputs.sha != ''
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.train.outputs.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - run: npm run check
+      - run: npm run lint
+      - run: npm run fmt:check
+      - name: Punctuation
+        run: npm run punctuation
+      - name: Docs build
+        run: npm run docs:build
+      - name: Test
+        run: npm test
+        env:
+          CM_FAKE_AI: "1"
+      - run: npm run build
+      - name: Package smoke
+        run: npm run pack:smoke
+
+  docker-build:
+    name: docker build
+    needs: train
+    if: needs.train.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.train.outputs.sha }}
+      - name: Build the image
+        run: docker build .
+
+  # Remembers the commit whether the checks passed or not, so the next night
+  # runs them again only after a new commit. A cancelled run remembers nothing.
+  remember:
+    name: remember the commit
+    needs: [train, windows, docker-build]
+    if: ${{ !cancelled() && needs.train.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "$SHA" > nightly-checked
+        env:
+          SHA: ${{ needs.train.outputs.sha }}
+      - uses: actions/cache/save@v4
+        with:
+          path: nightly-checked
+          key: nightly-checked-${{ needs.train.outputs.sha }}

@@ -14,13 +14,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The Windows runner is the slow one, so a pull request into a release train
+  # runs Linux only. Windows runs on a pull request into main (the release), on
+  # a push, on a manual run, on a pull request labeled `e2e:windows`, and every
+  # night on the open train (nightly.yml).
   check:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
+        os: ${{ fromJSON(github.event_name == 'pull_request' && github.base_ref != 'main' && !contains(github.event.pull_request.labels.*.name, 'e2e:windows') && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     # The Windows runner is the slow one and takes 17 to 25 minutes. Anything
     # past this is a hang, not a slow test.
@@ -88,6 +90,19 @@ jobs:
       - name: e2e simulate
         if: runner.os == 'Linux' || contains(github.event.pull_request.labels.*.name, 'e2e:windows')
         run: npm run e2e:simulate
+
+  # The image the publish workflow ships, built from the Dockerfile and not
+  # pushed, so a file the image lacks fails the release pull request and not the
+  # publish after the merge (0.7.56). No signing key is given to it.
+  docker-build:
+    name: docker build
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build .
 
   # The docs audit's self test. Linux only: it needs Chrome, which the runner
   # image ships. It proves the audit can fail: each broken docs page in its
