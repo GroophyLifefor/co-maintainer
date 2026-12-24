@@ -396,6 +396,7 @@ test("inline replies and PR mentions enqueue reply jobs", async () => {
           path: "src/app.ts",
           line: 4,
           commit_id: "head",
+          author_association: "MEMBER",
           user: { login: "octocat", type: "User" },
         },
         pull_request: { number: 3, head: { sha: "head" } },

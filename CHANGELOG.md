@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **A mention of the App is answered only for people who may ask for a review, within hourly limits.** Anyone who could comment on a pull request could mention the App and spend your model key. Mentions are now answered for the review policy's `requesters` (owners, members and collaborators by default), at most 5 per person on a pull request and 30 per repository in any 60 minutes. Both limits can be raised in the repository settings.
+- **A reply in a finding's thread is answered only for some people, within the same hourly limits.** Anyone who could comment on a pull request could reply under a finding and spend your model key. Replies are now answered for the review policy's `requesters`, the pull request's author and anyone who may dismiss findings. They count toward the mention limits, for the owner too.
 
 ## [0.7.58] - 2026-12-23
 

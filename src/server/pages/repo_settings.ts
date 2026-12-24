@@ -342,7 +342,7 @@ export function renderRepoSettings(
               ${fld({ id: "p-command", label: "Request comment", control: `<input class="inp mono" id="p-command" autocomplete="off" spellcheck="false">` })}
               ${fld({ id: "p-max", label: "Reviews per pull request", control: `<input class="inp" id="p-max" placeholder="No limit" autocomplete="off">` })}
               <fieldset id="p-requesters" class="fieldset wide"><legend>Who can ask for a review</legend><div class="checks"></div></fieldset>
-              <p class="hint wide">The same people get an answer when they mention the App in a pull request comment, up to these limits in any 60 minutes.</p>
+              <p class="hint wide">The same people get an answer when they mention the App in a pull request comment or reply in a finding's thread. A thread reply is also answered for the pull request's author and for anyone who may dismiss findings. Both kinds of answer count toward these limits in any 60 minutes.</p>
               ${fld({ id: "p-mention-pr", label: "Mention answers per person on a pull request", control: `<input class="inp" id="p-mention-pr" inputmode="numeric" placeholder="5" autocomplete="off">` })}
               ${fld({ id: "p-mention-repo", label: "Mention answers in this repository", control: `<input class="inp" id="p-mention-repo" inputmode="numeric" placeholder="30" autocomplete="off">` })}
               <fieldset id="p-skippers" class="fieldset wide"><legend>Who else can skip a failed review or turn reviews off (the owner always can)</legend><div class="checks"></div></fieldset>

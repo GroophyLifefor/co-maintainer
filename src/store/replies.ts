@@ -78,10 +78,9 @@ export function createReplyRequestAndJob(input: ReplyRequestInput): {
   return { request: getReplyRequest(requestId)!, created: true };
 }
 
-/** Mentions taken for an answer since `since`, in the whole repository and by
- * one person on one pull request. Only a mention is stored as an issue
- * comment, so replies in a finding's thread do not count. */
-export function countMentionReplies(
+/** Mentions and thread replies taken for an answer since `since`, in the whole
+ * repository and by one person on one pull request. */
+export function countReplyRequests(
   repo: string,
   prNumber: number,
   author: string | undefined,
@@ -93,7 +92,7 @@ export function countMentionReplies(
          COUNT(CASE WHEN pr_number = ? AND source_author IS ? THEN 1 END)
            AS by_person
      FROM reply_requests
-     WHERE repo = ? AND source_kind = 'issue_comment' AND created_at > ?`,
+     WHERE repo = ? AND created_at > ?`,
     )
     .get(prNumber, author ?? null, repo, since)!;
   return { inRepo: row.in_repo, byPersonOnPr: row.by_person };

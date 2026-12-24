@@ -163,6 +163,7 @@ async function replyInThread(
   sim: Sim,
   body: string,
   association: string,
+  user = "sim-owner",
 ): Promise<string> {
   const pull = pullOf(sim);
   const target = appRows<{ posted_comment_id: string }>(
@@ -172,7 +173,7 @@ async function replyInThread(
   const comment = sim.github.reviewComment(pull, {
     body,
     inReplyTo: Number(target?.posted_comment_id),
-    user: "sim-owner",
+    user,
     association,
   });
   const delivery = await sim.server.deliver(
@@ -392,6 +393,8 @@ export default defineFlow({
           sim,
           "Callers always check b before calling divide, so this finding is wrong.",
           "NONE",
+          // Only the pull request's author is answered without standing.
+          pullOf(sim).author,
         );
         const after = findingState(sim);
         sim.state.stranger = {
