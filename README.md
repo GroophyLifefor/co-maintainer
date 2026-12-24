@@ -20,7 +20,7 @@ your machine or on your own server, with your own model key.
 
 [Website](https://co-maintainer.com/?utm_source=github&utm_content=readme) ·
 [Docs](https://co-maintainer.com/docs/getting-started.html?utm_source=github&utm_content=readme) ·
-[Newsletter](https://buttondown.com/murat)
+[Newsletter](https://buttondown.com/co-maintainer)
 
 ```sh
 npm install -g co-maintainer
