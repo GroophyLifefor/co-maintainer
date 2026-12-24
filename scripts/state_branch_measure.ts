@@ -11,6 +11,9 @@
  * wall time for all three parts). Without a part name all three run. The two
  * repositories are left in place, so the runs can be read afterwards.
  *
+ * The concurrency and access parts can run again on the same repository.
+ * `MODES=group,retry` and `ROUNDS=1` run a slice of the concurrency part.
+ *
  * The init output and the findings are generated from the pages in `docs/md`,
  * so they compress like English prose and every run writes the same bytes. */
 import { execFileSync } from "node:child_process";
@@ -26,11 +29,12 @@ const HISTORY = "co-maintainer-state-history";
 const REVIEWS = 50;
 const PULL_REQUESTS = 10;
 const WRITERS = 5;
-const ROUNDS = 3;
+const ROUNDS = Number(process.env.ROUNDS ?? 3);
 /** Stands in for the time a review takes between reading and writing. */
 const REVIEW_SECONDS = 30;
 const MODES = ["none", "group", "queue", "retry"] as const;
 type Mode = (typeof MODES)[number];
+const chosen = process.env.MODES?.split(",") ?? MODES;
 
 const [repo, part] = process.argv.slice(2);
 if (
@@ -304,6 +308,8 @@ async function finishedRuns(name: string, shas: string[]): Promise<Run[]> {
 
 /** Opens a pull request with the headings some repositories require. */
 function openPullRequest(name: string, branch: string): void {
+  const open = ["--repo", name, "--head", branch, "--json", "number"];
+  if (gh("pr", "list", ...open) !== "[]") return;
   const body = ["What changes", "Before", "After", "Why", "Checks"]
     .map((heading) => `## ${heading}\nMeasurement run.\n`)
     .join("\n");
@@ -338,7 +344,7 @@ async function concurrency(): Promise<void> {
     openPullRequest(repo!, branch);
   }
   const rows: Record<string, unknown>[] = [];
-  for (const mode of MODES) {
+  for (const mode of MODES.filter((m) => chosen.includes(m))) {
     for (let round = 1; round <= ROUNDS; round++) {
       // Every round starts from a state branch with no writes in it.
       git("checkout", "-q", "--orphan", `reset-${mode}-${round}`);
