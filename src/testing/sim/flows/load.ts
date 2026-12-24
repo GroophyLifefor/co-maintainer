@@ -39,7 +39,10 @@ const SPEED = positiveFromEnv("LOAD_SPEED") ?? 1;
 if (RATE === undefined && SPEED !== 1) {
   throw new Error("LOAD_SPEED only works with LOAD_RATE");
 }
-const PRS = Number(process.env.LOAD_PRS ?? (RATE ? Math.round(RATE) : 20));
+// A rate under half an hour still opens one pull request.
+const PRS = Number(
+  process.env.LOAD_PRS ?? (RATE ? Math.max(1, Math.round(RATE)) : 20),
+);
 /** `LOAD_AI_KEEP`: how many of the latest AI calls the trace keeps. A run of
  * thousands of pull requests would hold every request and answer otherwise.
  * The calls left out are still counted and searched for secrets. */
