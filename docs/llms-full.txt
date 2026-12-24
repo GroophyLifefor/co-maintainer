@@ -1694,6 +1694,55 @@ the App to approve forks too chooses it with `--review-event=auto-forks`
 (`--repo` for one repository), or in the dashboard under how the review is
 posted. `--review-event=comment` still never approves anything.
 
+### The Metadata block
+
+Every review the [GitHub App](github-app.md) posts to a pull request ends with a
+folded Metadata block. `reviewMetadata` says what it shows. Use it to keep
+something off a public pull request, such as the model you use or the pattern
+of the files you exclude.
+
+| Value | What the posted review shows |
+| ----- | ----- |
+| `all` (default) | Every line |
+| `none` | No Metadata block |
+| A comma separated list, such as `duration,coverage` | Only those lines |
+
+The names in a list:
+
+| Name | Line |
+| ---- | ---- |
+| `activity` | `Activity`, the job id |
+| `version` | `co-maintainer version` |
+| `model` | `Model` |
+| `duration` | `Duration` |
+| `coverage` | `Coverage`, the [file counts](#large-diffs) |
+| `excluded` | `Excluded`, the file count and the exclude pattern |
+| `tools` | `Tools`, the [tool calls](#tool-usage) and MCP server names |
+| `companions` | `Companions`, see [Companions](#companions) |
+| `extensions` | The lines [extensions](#extensions) add: `Extensions`, `Failed Extensions`, `Skipped Extensions` and `Requested changes` |
+
+A line with nothing to say is left out as before, and a block with no line to
+show is left out too. A name that is not in the table shows nothing, and so
+does `all` or `none` mixed with names, so a mistyped value does not post a line
+you meant to hide.
+
+```sh
+co-maintainer set --review-metadata=duration,coverage
+co-maintainer set --repo=owner/repo --review-metadata=none
+co-maintainer set --repo=owner/repo --unset=review-metadata   # follow the server default again
+```
+
+`CO_MAINTAINER_REVIEW_METADATA` overrides both for one environment. The
+dashboard has the same choice under the server defaults and in each
+repository's settings.
+
+The setting changes only the posted text. The Activity page keeps every value,
+and what is recorded does not change. It does not cover the rest of the review:
+the list of files that were not reviewed and the extensions' own sections stay.
+When the `activity` or `version` line is hidden, the review carries an HTML
+comment with the job id. GitHub does not draw it, and the App uses it to
+recognize its own review after a restart.
+
 ## JSON output
 
 With `--json`, stdout is a single JSON object (`schemaVersion` `1`). Fields
@@ -5156,6 +5205,7 @@ co-maintainer set [options]
 | `--companions=owner/repo,...` |  | Repositories whose pull requests a review of this one may read as companions, up to 5. A Companion: owner/repo#N line in the pull request body names one, otherwise an open pull request with the same branch name is used. Needs --repo. |
 | `--review-exclude-glob=GLOB,...` |  | Path globs a review of this repository leaves out of the diff, in every review: CLI, App, remote and push. Same syntax as review --exclude, separated by commas. A blank value clears it. Needs --repo. |
 | `--review-blocking=model\|severity` | model | How a review decides a blocking finding. With --repo, for that repository. |
+| `--review-metadata=all\|none\|LINE,...` | all | Which lines the Metadata block of a posted review shows: activity, version, model, duration, coverage, excluded, tools, companions, extensions. With --repo, for that repository. |
 | `--review-event=auto\|comment\|auto-forks` | auto | How the App posts a review: approve or request changes (on pull requests from forks it only comments), or comment only. auto-forks approves or requests changes on forks too. With --repo, for that repository. |
 | `--ai-timeout-minutes=N` | 15 | How long one AI request may wait for the provider before it fails, in minutes. |
 | `--mask-secrets=true\|false` | true | Mask known secret shapes, such as API keys, tokens and private keys, before any request reaches the model. |
@@ -5379,6 +5429,7 @@ provider, so both models are saved the first time. See
 | `--remote-host=...` | `remoteHost` | `review --remote` |
 | `--remote-token=...` | `remoteToken` | `review --remote` |
 | `--review-blocking=model\|severity` | `reviewBlocking` | Whether a review's own severity decides a blocking finding |
+| `--review-metadata=all\|none\|LINE,...` | `reviewMetadata` | Which lines [the Metadata block](review.md#the-metadata-block) of a posted review shows |
 | `--codegraph-version=SEMVER` | `codegraphVersion` | The pinned [codegraph](codegraph.md) version, replacing the built-in one |
 | `--remote-byok=KEY` | `remoteByok` | `review --remote`, your own AI key, see [Remote review](remote-review.md#your-own-ai-key) |
 | `--remote-byok-default=on\|off` | `remoteByokDefault` | Whether `review --remote` sends `remote-byok` without being asked |
@@ -5498,6 +5549,7 @@ hides the value.
 | `defaults` | object | `init` / `sync` limits | no |
 | `max-concurrent-jobs` | number | `--max-concurrent-jobs`, Settings | no |
 | `review-blocking` | `model` or `severity` | `--review-blocking` | no |
+| `review-metadata` | `all`, `none` or a list of line names | `--review-metadata`, Settings, Defaults, or `CO_MAINTAINER_REVIEW_METADATA` | no |
 | `codegraph-version` | version string | `--codegraph-version`, or `CM_CODEGRAPH_VERSION` | no |
 | `remote-host` | URL string | `--remote-host` | no |
 | `remote-token` | string | `--remote-token` | yes |
@@ -5579,6 +5631,7 @@ first time 0.7.20 reads `config.json`, so they no longer outrank the account.
 value that comes from the fallback.
 
 `set --repo` also takes `--ai`, `--low-model`, `--auth`, `--review-blocking`,
+`--review-metadata`,
 `--review-exclude` (a pattern of changed files every review leaves out: pull
 request, local, remote and push), `--review-exclude-glob=GLOB,...` (the same with
 path globs, see [`--exclude`](local-review.md)) and `--only-request-changed-pr=true|false`. Every review

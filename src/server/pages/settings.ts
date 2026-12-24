@@ -1,4 +1,5 @@
 import { effectiveField } from "../../cli/commands/config.ts";
+import { METADATA_SCRIPT, metadataField } from "./metadata_field.ts";
 import {
   DISABLED_MESSAGE,
   extensionsDisabled,
@@ -458,6 +459,11 @@ function defaultsCards(config: UserConfig): string {
         hint: "Every repository uses this unless its own settings choose another rule.",
         cli: `--review-blocking=${text(config.reviewBlocking ?? "model")}`,
       })}
+      ${metadataField({
+        id: "def-metadata",
+        value: config.reviewMetadata,
+        lock: envLockOf(config, "reviewMetadata"),
+      })}
       ${fld({
         id: "def-review-event",
         label: "How the review is posted",
@@ -848,6 +854,7 @@ document.getElementById("create-app").addEventListener("click", function() {
 `;
 
 const SCRIPT_DEFAULTS = `
+${METADATA_SCRIPT}
 var POLICY_INFO = ${JSON.stringify(TEMPLATE_INFO)};
 document.getElementById("def-policy").addEventListener("change", function() {
   var value = this.value;
@@ -862,6 +869,7 @@ document.getElementById("save-def-policy").addEventListener("click", function() 
   var blocking = document.getElementById("def-blocking");
   if (!blocking.disabled) body.reviewBlocking = blocking.value;
   body.reviewEvent = document.getElementById("def-review-event").value;
+  if (!document.getElementById("def-metadata").disabled) body.reviewMetadata = metadataValue("def-metadata");
   save(this, body);
 });
 document.getElementById("save-def").addEventListener("click", function() {

@@ -60,6 +60,14 @@ import {
   DEFAULT_REVIEW_BLOCKING,
   type ReviewBlocking,
 } from "../review/blocking.ts";
+import {
+  isOwnReviewBody,
+  isReviewOfJob,
+  METADATA_LINES,
+  metadataLinesFrom,
+  withReviewMarker,
+  type MetadataLine,
+} from "../review/metadata.ts";
 import { matchRepeat } from "../pr/rounds.ts";
 import type { Snapshot } from "../pr/snapshot.ts";
 import {
@@ -347,6 +355,9 @@ export interface ReviewMetadata {
   excluded?: { count: number; pattern: string };
   /** The model answer could not be read: the review failed. */
   unreadable?: boolean;
+  /** The lines the repository's `reviewMetadata` shows. Left out shows every
+   * line. */
+  shown?: ReadonlySet<MetadataLine>;
 }
 
 /** `- Tools: 11 calls · MCP: tracker`, or nothing when no tool ran and no
@@ -392,19 +403,26 @@ function metadataBlock({
   mcpServers,
   companions,
   excluded,
+  shown = new Set(METADATA_LINES),
 }: ReviewMetadata): string {
-  return (
-    `\n\n<details>\n<summary>Metadata</summary>\n\n` +
-    `- Activity: ${jobId}\n` +
-    `- co-maintainer version: ${VERSION}\n` +
-    `- Model: ${model}\n` +
-    `- Duration: ${formatDuration(durationMs)}\n` +
-    (coverage ? `- Coverage: ${coverageCounts(coverage)}\n` : "") +
-    (excluded ? excludedMetadataLine(excluded) : "") +
-    toolsMetadataLine(tools, mcpServers) +
-    (companions ?? "") +
-    `</details>`
-  );
+  const line = (name: MetadataLine, text: string) =>
+    shown.has(name) ? text : "";
+  const lines =
+    line("activity", `- Activity: ${jobId}\n`) +
+    line("version", `- co-maintainer version: ${VERSION}\n`) +
+    line("model", `- Model: ${model}\n`) +
+    line("duration", `- Duration: ${formatDuration(durationMs)}\n`) +
+    line(
+      "coverage",
+      coverage ? `- Coverage: ${coverageCounts(coverage)}\n` : "",
+    ) +
+    line("excluded", excluded ? excludedMetadataLine(excluded) : "") +
+    line("tools", toolsMetadataLine(tools, mcpServers)) +
+    line("companions", companions ?? "");
+  // No line to show, so no block: an empty fold says nothing.
+  return lines
+    ? `\n\n<details>\n<summary>Metadata</summary>\n\n${lines}</details>`
+    : "";
 }
 
 /** The files this round never sent to the model, as a list under the
@@ -913,11 +931,19 @@ async function publish(
         : undefined,
     }));
   const extensionSplit = splitExtensionFindings(extensions, files, humanCopy);
-  const body = reviewBodyWithExtensions(
-    reviewBody(summaryFindings, metadata, stillOpen),
-    extensions,
-    extensionSplit.listed,
-    humanCopy,
+  const shown = metadataLinesFrom(
+    resolveRepoSettings(readConfig(), job.repo).reviewMetadata.value,
+  );
+  const body = withReviewMarker(
+    reviewBodyWithExtensions(
+      reviewBody(summaryFindings, { ...metadata, shown }, stillOpen),
+      extensions,
+      extensionSplit.listed,
+      humanCopy,
+      shown.has("extensions"),
+    ),
+    job.id,
+    shown,
   );
   const aiComments = inline.map(({ finding, anchor, suggestion }) => ({
     path: finding.path,
@@ -1016,7 +1042,8 @@ async function publish(
 }
 
 /** True when this App's own review of this commit is among the reviews.
- * Its body names the job (`- Activity: <id>`) and the version, which another
+ * Its body names the job (`- Activity: <id>`) and the version, or carries the
+ * hidden marker when those lines are turned off, which another
  * bot's review of the same commit does not carry, and its author is this
  * App's bot when that login is known. Without the login the body alone
  * decides. */
@@ -1032,8 +1059,7 @@ export function ownReviewOfHead(
       String(item.commit_id ?? "") === headSha &&
       String(user?.type ?? "") === "Bot" &&
       (botLogin === undefined || String(user?.login ?? "") === botLogin) &&
-      body.includes("- Activity: ") &&
-      body.includes("- co-maintainer version: ")
+      isOwnReviewBody(body)
     );
   });
 }
@@ -1066,7 +1092,7 @@ export async function reconcileReview(
     return (
       String(item.commit_id ?? "") === review.head_sha &&
       String(user?.type ?? "") === "Bot" &&
-      String(item.body ?? "").includes(`- Activity: ${job.id}`)
+      isReviewOfJob(String(item.body ?? ""), job.id)
     );
   });
   const findings = listFindingsForReview(review.id);
@@ -1205,6 +1231,9 @@ const EXPLICIT_REQUESTS = new Set([
   "request-comment",
   "manual",
 ]);
+
+/** The most files GitHub's compare endpoint lists. */
+const COMPARE_FILE_CAP = 300;
 
 async function runReviewJobCore(
   job: JobRow,
@@ -1417,11 +1446,25 @@ async function runReviewJobCore(
           `repos/${job.repo}/compare/${args.sinceCommit}...${headSha}`,
         );
         files = (compare.files as Json[]) ?? [];
-        snapshot = {
-          base: args.sinceCommit,
-          commit: headSha,
-          before: "9999-12-31T23:59:59.999Z",
-        };
+        // The compare endpoint lists at most 300 files and does not say
+        // that it left some out, so a full answer may be a cut one.
+        if (files.length >= COMPARE_FILE_CAP) {
+          log(
+            "info",
+            "the compare answer is at GitHub's 300-file cap, reviewing the whole pull request",
+          );
+          scope = "whole-pr";
+          reviewBase = mergeBase;
+          files = await github.pages<Json>(
+            `repos/${job.repo}/pulls/${job.pr_number}/files`,
+          );
+        } else {
+          snapshot = {
+            base: args.sinceCommit,
+            commit: headSha,
+            before: "9999-12-31T23:59:59.999Z",
+          };
+        }
       } catch (error) {
         if (
           isAccessDenied(error) ||
