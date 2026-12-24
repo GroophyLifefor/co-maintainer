@@ -6,6 +6,7 @@
 import { test } from "node:test";
 import {
   estimateCostLine,
+  estimateGithub,
   estimateInit,
   extractJobCount,
   readJobHistory,
@@ -112,6 +113,48 @@ test("estimate: a known price for one model and not the other yields no dollars"
   if (estimate.usd !== undefined) {
     throw new Error(`usd should be absent: ${JSON.stringify(estimate.usd)}`);
   }
+});
+
+test("estimate: extract jobs cost the low price, synth jobs the high price", () => {
+  const estimate = estimateInit({
+    pullRequests: 13,
+    includeCodebase: true,
+    lowModel: "low",
+    highModel: "high",
+    prices: new Map([
+      ["low", PRICE],
+      ["high", { usdPerMillionIn: 10, usdPerMillionOut: 20 }],
+    ]),
+    history: { tokensIn: 1_000_000, tokensOut: 1_000_000, seconds: 1 },
+  });
+  // A million tokens each way per job: $3 at the low price, $30 at the high.
+  const usd = 14 * 3 + sectionKeys.length * 30;
+  const expected = JSON.stringify([usd * 0.75, usd * 1.25]);
+  if (JSON.stringify(estimate.usd) !== expected) {
+    throw new Error(`usd: ${JSON.stringify(estimate.usd)} vs ${expected}`);
+  }
+});
+
+test("estimate: calls that just fit the quota do not wait for it", () => {
+  // Without pull requests, commits or the codebase there is one call, and
+  // each commit page adds one. The reset is two hours away: with one hour or
+  // less, a wrong wait for calls that fit would be cut to 0 and not show.
+  const quotaWait = (commits: number) =>
+    estimateGithub({
+      pullRequests: 0,
+      includeChanges: false,
+      changeShare: 0,
+      includeCodebase: false,
+      commits,
+      ghConcurrent: 1,
+      secondsPerCall: 0,
+      quota: { limit: 5_000, remaining: 3, resetAt: 7_200_000 },
+      now: 0,
+    }).quotaWaitSeconds;
+  const fits = quotaWait(200);
+  if (fits !== 0) throw new Error(`3 calls, 3 left: waits ${fits}s`);
+  const over = quotaWait(300);
+  if (over !== 7_200) throw new Error(`4 calls, 3 left: waits ${over}s`);
 });
 
 /** Isolates cache.db and repos under a temp dir for the duration of `fn`. */

@@ -30,6 +30,7 @@ import {
 } from "../../cli/error.ts";
 import { getConfigDir } from "../../config.ts";
 import { aiTimeoutInit } from "../timeout.ts";
+import { callModel } from "../retry.ts";
 import { writeTextFileAtomic } from "../../util/atomic.ts";
 import {
   getEnv,
@@ -743,16 +744,24 @@ export class SignInWithChatGptProvider implements AiProvider {
 
   async complete(request: AiRequest): Promise<AiResponse> {
     let creds = await ensureCredentials();
-    let response = await this.post(creds.access_token, request);
+    const call = () =>
+      callModel(
+        request,
+        () => this.post(creds.access_token, request),
+        async (answer) =>
+          answer.ok
+            ? { json: await readResponsesStream(answer, responsesEndpoint()) }
+            : { detail: await readBody(responsesEndpoint(), answer) },
+      );
+    let { response, body } = await call();
     if (response.status === 401) {
       creds = await refresh(creds);
-      response = await this.post(creds.access_token, request);
+      ({ response, body } = await call());
     }
-    if (!response.ok) {
-      const detail = await readBody(responsesEndpoint(), response);
-      throw await planError(creds, this.model, response.status, detail);
+    if (!body.json) {
+      throw await planError(creds, this.model, response.status, body.detail);
     }
-    const json = await readResponsesStream(response, responsesEndpoint());
+    const json = body.json;
     if (json.status === "failed") {
       const error = (json.error ?? {}) as Json;
       throw await planError(

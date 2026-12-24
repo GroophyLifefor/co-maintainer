@@ -211,7 +211,11 @@ export class AiBatch {
     for (let attempt = 1; ; attempt++) {
       let response: AiResponse;
       try {
-        response = await this.provider.complete(request);
+        // The batch retries on its own, so the provider does not.
+        response = await this.provider.complete({
+          ...request,
+          callerRetries: true,
+        });
       } catch (error) {
         if (interrupted()) throw error;
         const reason = formatError(error);
