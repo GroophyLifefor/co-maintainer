@@ -48,13 +48,13 @@ export function metadataField(opts: {
       : option("", `Server default (${describe(opts.inherit)})`);
   const ticks = METADATA_LINES.map(
     (line) =>
-      `<label class="check"><input type="checkbox" value="${line}"${shown.has(line) ? " checked" : ""}${disabled}><span>${text(LINE_LABEL[line])}</span></label>`,
+      `<label class="check"><input type="checkbox" id="${opts.id}-${line}" value="${line}"${shown.has(line) ? " checked" : ""}${disabled}><span>${text(LINE_LABEL[line])}</span></label>`,
   ).join("");
   return fld({
     id: opts.id,
     label: "Metadata block of a posted review",
     wide: true,
-    control: `<select class="inp" id="${opts.id}" data-metadata${disabled}>${inherited}${option("all", "Show every line")}${option("none", "Hide the block")}${option("some", "Show only the chosen lines")}</select><div id="${opts.id}-lines"${mode === "some" ? "" : " hidden"}>${ticks}</div>${
+    control: `<select class="inp" id="${opts.id}" data-metadata${disabled}>${inherited}${option("all", "Show every line")}${option("none", "Hide the block")}${option("some", "Show only the chosen lines")}</select><div id="${opts.id}-lines"${mode === "some" ? "" : " hidden"}><fieldset class="fieldset"><legend>Lines to show</legend><div class="checks">${ticks}</div></fieldset></div>${
       opts.lock
         ? `<p class="hint warn">Set by <code>${text(opts.lock)}</code> on the server, which wins over this field. Remove it there to edit here.</p>`
         : ""
