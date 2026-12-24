@@ -1229,6 +1229,9 @@ const EXPLICIT_REQUESTS = new Set([
   "manual",
 ]);
 
+/** The most files GitHub's compare endpoint lists. */
+const COMPARE_FILE_CAP = 300;
+
 async function runReviewJobCore(
   job: JobRow,
   log: LogFn,
@@ -1440,11 +1443,25 @@ async function runReviewJobCore(
           `repos/${job.repo}/compare/${args.sinceCommit}...${headSha}`,
         );
         files = (compare.files as Json[]) ?? [];
-        snapshot = {
-          base: args.sinceCommit,
-          commit: headSha,
-          before: "9999-12-31T23:59:59.999Z",
-        };
+        // The compare endpoint lists at most 300 files and does not say
+        // that it left some out, so a full answer may be a cut one.
+        if (files.length >= COMPARE_FILE_CAP) {
+          log(
+            "info",
+            "the compare answer is at GitHub's 300-file cap, reviewing the whole pull request",
+          );
+          scope = "whole-pr";
+          reviewBase = mergeBase;
+          files = await github.pages<Json>(
+            `repos/${job.repo}/pulls/${job.pr_number}/files`,
+          );
+        } else {
+          snapshot = {
+            base: args.sinceCommit,
+            commit: headSha,
+            before: "9999-12-31T23:59:59.999Z",
+          };
+        }
       } catch (error) {
         if (
           isAccessDenied(error) ||
