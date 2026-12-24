@@ -13,7 +13,7 @@ import {
   setFindingPosted,
 } from "../store/findings.ts";
 import { GitHubHttpError } from "../github/client.ts";
-import { FAKE_REVIEW_MARKDOWN, FakeAiProvider } from "../ai/fake.ts";
+import { FAKE_REVIEW_JSON, FakeAiProvider } from "../ai/fake.ts";
 import {
   humanCopy,
   reconcileReview,
@@ -282,7 +282,7 @@ test("review checks use annotations and the conclusion matrix", async () => {
       seed(),
       () => {},
       clearGithub,
-      new FakeAiProvider("## Findings\n\nNo actionable findings.\n"),
+      new FakeAiProvider('{"findings":[]}'),
     );
     const clearCompleted = clearGithub.checkUpdates.find(
       (item) => (item.body as Json).status === "completed",
@@ -474,7 +474,7 @@ test("zero findings post APPROVE with a short body", async () => {
       job,
       () => {},
       github,
-      new FakeAiProvider("## Findings\n\nNo actionable findings.\n"),
+      new FakeAiProvider('{"findings":[]}'),
     );
     const posted = github.writes[0].body as {
       event: string;
@@ -521,9 +521,15 @@ test("findings outside the diff stay on the review body", async () => {
 });
 
 function reviewAt(location: string): FakeAiProvider {
-  return new FakeAiProvider(
-    FAKE_REVIEW_MARKDOWN.replace("`src/app.ts:4`", `\`${location}\``),
-  );
+  const [path, span] = location.split(":");
+  const [from, to] = span!.split("-").map(Number);
+  const answer = JSON.parse(FAKE_REVIEW_JSON) as { findings: Json[] };
+  Object.assign(answer.findings[0]!, {
+    path,
+    lineFrom: from,
+    lineTo: to ?? from,
+  });
+  return new FakeAiProvider(JSON.stringify(answer));
 }
 
 type PostedReview = {
@@ -569,21 +575,28 @@ const GATE_PATCH = [
   "   return failing;",
 ].join("\n");
 
-function reviewWithSuggestion(code: string): FakeAiProvider {
-  return new FakeAiProvider(`## Findings
-
-### [P1 · blocking] \`src/app.ts\`: \`gate()\`
-Location: \`src/app.ts:16-18\`
-
-The threshold comparison is strict, so a violation at the threshold passes.
-
-Suggestion: \`src/app.ts:17\`
-\`\`\`suggestion
-${code}
-\`\`\`
-
-If you'd like me to explain it in more detail, please ask.
-`);
+function reviewWithSuggestion(
+  from: number,
+  to: number,
+  code: string,
+): FakeAiProvider {
+  return new FakeAiProvider(
+    JSON.stringify({
+      findings: [
+        {
+          severity: "P1",
+          blocking: true,
+          path: "src/app.ts",
+          lineFrom: from,
+          lineTo: to,
+          symbol: "gate()",
+          title: "The threshold comparison is strict",
+          body: "The threshold comparison is strict, so a violation at the threshold passes.\n\nIf you'd like me to explain it in more detail, please ask.",
+          suggestion: code,
+        },
+      ],
+    }),
+  );
 }
 
 test("a valid suggestion posts on its own line and keeps the block", async () => {
@@ -596,6 +609,8 @@ test("a valid suggestion posts on its own line and keeps the block", async () =>
       () => {},
       github,
       reviewWithSuggestion(
+        17,
+        17,
         "  const failing = list.filter((v) => v >= threshold);",
       ),
     );
@@ -612,7 +627,7 @@ test("a valid suggestion posts on its own line and keeps the block", async () =>
       throw new Error(`comments ${JSON.stringify(posted.comments)}`);
     }
     const findings = listFindingsForReview(getReviewByJobId("job-rev")!.id);
-    if (findings[0].line_from !== 16 || findings[0].line_to !== 18) {
+    if (findings[0].line_from !== 17 || findings[0].line_to !== 17) {
       throw new Error(`full span was not kept ${JSON.stringify(findings)}`);
     }
     const completed = github.checkUpdates.find(
@@ -629,13 +644,19 @@ test("a suggestion that changes nothing is dropped and the span is kept", async 
   await withEnv(async () => {
     const github = new FakeGithub();
     github.files = [{ filename: "src/app.ts", patch: GATE_PATCH }];
-    // punctuation: code, a fixture line of source code that the test writes or reads
     await runReviewJob(
       seed(),
       () => {},
       github,
       reviewWithSuggestion(
-        "  const failing = list.filter((v) => v > threshold);",
+        16,
+        18,
+        // The three lines as they already are.
+        GATE_PATCH.split("\n")
+          .slice(1)
+          .filter((line) => !line.startsWith("-"))
+          .map((line) => line.slice(1))
+          .join("\n"),
       ),
     );
     const posted = github.writes[0].body as {
@@ -731,18 +752,21 @@ test("a denied incremental compare falls back to a whole-pr review", async () =>
 
 const DIFF = [{ filename: "src/app.ts", patch: "@@ -4 +4 @@\n-old\n+new" }];
 
-const SUGGESTING_REVIEW = `## Findings
-
-### [P2 · non-blocking] \`src/app.ts\`: \`helper()\`
-Location: \`src/app.ts:4\`
-
-The helper ignores its argument.
-
-Suggestion: \`src/app.ts:4\`
-\`\`\`suggestion
-newer
-\`\`\`
-`;
+const SUGGESTING_REVIEW = JSON.stringify({
+  findings: [
+    {
+      severity: "P2",
+      blocking: false,
+      path: "src/app.ts",
+      lineFrom: 4,
+      lineTo: 4,
+      symbol: "helper()",
+      title: "The helper ignores its argument",
+      body: "The helper ignores its argument.",
+      suggestion: "newer",
+    },
+  ],
+});
 
 /** The round's one POST to /reviews, after checking no comment went out on its
  * own: GitHub would wrap that comment in a second review. */
@@ -780,8 +804,8 @@ function nextRound(job: JobRow): JobRow {
   };
 }
 
-for (const [name, markdown, fence] of [
-  ["a repeat", FAKE_REVIEW_MARKDOWN, false],
+for (const [name, answer, fence] of [
+  ["a repeat", FAKE_REVIEW_JSON, false],
   ["a repeat first posted with a suggestion", SUGGESTING_REVIEW, true],
 ] as const) {
   test(`${name} stays on its thread and posts one review`, async () => {
@@ -789,7 +813,7 @@ for (const [name, markdown, fence] of [
       const job = seed();
       const first = new FakeGithub();
       first.files = DIFF;
-      const ai = new FakeAiProvider(markdown);
+      const ai = new FakeAiProvider(answer);
       await runReviewJob(job, () => {}, first, ai);
       const posted = theOneReview(first).comments[0];
       if (String(posted.body).includes("```suggestion") !== fence) {
@@ -837,7 +861,7 @@ test("a re-review that closes the last finding approves (#45)", async () => {
       () => {},
       github,
       new FakeAiProvider(
-        "## Findings\n\nNo actionable findings.\n\n## Previous findings\n\n- F1: closed\n",
+        '{"findings":[],"previousFindings":[{"id":"F1","state":"closed"}]}',
       ),
     );
     const rows = listFindingsForReview(getReviewByJobId("job-rev-2")!.id);
@@ -1089,7 +1113,7 @@ test("an unchanged file's finding is verified with the maintainers' replies and 
       () => {},
       github,
       new Capture(
-        "## Findings\n\nNo actionable findings.\n\n## Previous findings\n\n- F1: closed\n",
+        '{"findings":[],"previousFindings":[{"id":"F1","state":"closed"}]}',
       ),
     );
     // The pull request's own comments reach the prompt as context anyway.
@@ -1255,7 +1279,7 @@ test("a first-round finding keeps its line text and round 2 finds it again", asy
 test("an App review's token count includes its JSON retry", async () => {
   await withEnv(async () => {
     const calls: { job: string; tokensIn: number; tokensOut: number }[] = [];
-    // The fake answers in Markdown, which is not JSON, so the review asks once
+    // The first answer is prose, which is not JSON, so the review asks once
     // more. Each call gets its own counts so a missing one shows in the sum.
     class Counting extends FakeAiProvider {
       async complete(request: AiRequest): Promise<AiResponse> {
@@ -1266,7 +1290,9 @@ test("an App review's token count includes its JSON retry", async () => {
           tokensOut: 7 + calls.length,
         };
         calls.push(counted);
-        return { ...response, ...counted };
+        const text =
+          request.job === "review_pull_request" ? "prose" : response.text;
+        return { ...response, ...counted, text };
       }
     }
     await runReviewJob(seed(), () => {}, new FakeGithub(), new Counting());
@@ -1362,4 +1388,62 @@ test("a file name cannot inject Markdown or a mention into the review body", () 
   if (!rows[0]!.includes("](https://example.invalid)"))
     throw new Error(rows[0]);
   if (humanCopy(body) !== body) throw new Error("the copy guard must pass");
+});
+
+const UNREADABLE =
+  "The model answer could not be read, so nothing was approved. Re-run the review.";
+
+/** A readable, clean answer that the token limit cut. */
+class CutOffAi extends FakeAiProvider {
+  async complete(request: AiRequest): Promise<AiResponse> {
+    return { ...(await super.complete(request)), cutOff: true };
+  }
+}
+
+for (const [name, ai] of [
+  ["two answers that are not JSON", new FakeAiProvider("I found nothing.")],
+  ["a cut off answer with valid JSON", new CutOffAi('{"findings":[]}')],
+] as const) {
+  test(`${name} posts a comment that says so and approves nothing`, async () => {
+    await withEnv(async () => {
+      const github = new FakeGithub();
+      await runReviewJob(seed(), () => {}, github, ai);
+
+      const review = theOneReview(github) as unknown as {
+        event: string;
+        body: string;
+      };
+      if (review.event !== "COMMENT") throw new Error(`event ${review.event}`);
+      if (!review.body.includes(UNREADABLE)) throw new Error(review.body);
+      if (review.body.includes("No actionable findings")) {
+        throw new Error(review.body);
+      }
+      const check = github.checkUpdates.find(
+        (item) => (item.body as Json).status === "completed",
+      )?.body as Json;
+      if (check.conclusion !== "failure") {
+        throw new Error(`check ${JSON.stringify(check)}`);
+      }
+      // The commit does not count as reviewed, so the next round reads it.
+      const row = getReviewByJobId("job-rev")!;
+      if (row.status !== "failed") throw new Error(`status ${row.status}`);
+      if (getSubjectRevision(row.subject_id!) !== undefined) {
+        throw new Error("a failed review saved what it saw");
+      }
+    });
+  });
+}
+
+test("a readable answer with no blocking finding approves", async () => {
+  await withEnv(async () => {
+    const github = new FakeGithub();
+    await runReviewJob(
+      seed(),
+      () => {},
+      github,
+      new FakeAiProvider('{"findings":[]}'),
+    );
+    const review = theOneReview(github) as unknown as { event: string };
+    if (review.event !== "APPROVE") throw new Error(`event ${review.event}`);
+  });
 });

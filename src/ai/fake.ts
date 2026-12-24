@@ -3,17 +3,20 @@ import type { AiProvider, AiRequest, AiResponse } from "../types.ts";
 import { withCopyRuleRequest } from "./copy_rule.ts";
 import { getEnv, readTextFileSync } from "../util/runtime.ts";
 
-export const FAKE_REVIEW_MARKDOWN = `## Findings
-
-### [P2 · non-blocking] \`src/app.ts\`: \`helper()\`
-Location: \`src/app.ts:4\`
-
-The helper ignores its argument, so the new behavior is never applied.
-
-The helper accepts an argument but returns the same result without reading it.
-
-If you'd like me to explain it in more detail, please ask.
-`;
+export const FAKE_REVIEW_JSON = JSON.stringify({
+  findings: [
+    {
+      severity: "P2",
+      blocking: false,
+      path: "src/app.ts",
+      lineFrom: 4,
+      lineTo: 4,
+      symbol: "helper()",
+      title: "The helper ignores its argument",
+      body: "The helper ignores its argument, so the new behavior is never applied.\n\nThe helper accepts an argument but returns the same result without reading it.\n\nIf you'd like me to explain it in more detail, please ask.",
+    },
+  ],
+});
 
 function fakeReviewText(): string {
   const path = getEnv("CM_FAKE_REVIEW_FILE");
@@ -24,7 +27,7 @@ function fakeReviewText(): string {
       // fall through
     }
   }
-  return FAKE_REVIEW_MARKDOWN;
+  return FAKE_REVIEW_JSON;
 }
 
 export class FakeAiProvider implements AiProvider {
