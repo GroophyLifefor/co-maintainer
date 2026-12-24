@@ -38,15 +38,23 @@ test("a budget with a window starts over by itself, one without does not", () =>
   assert.equal(fixed.remaining, 3);
 });
 
-test("LOAD_RATE: reviews the budget holds back show up in the wait", async () => {
+test("LOAD_RATE: reviews the budget holds back show up in the wait", async (t) => {
   // An hour of 5 seconds, and requests for only some of the 8 reviews in it.
-  Object.assign(process.env, {
+  const knobs = {
     LOAD_RATE: "3600",
     LOAD_PRS: "8",
     LOAD_SPEED: "720",
     LOAD_AI_MS: "1000",
     LOAD_BUDGET: "60",
+  };
+  const before = Object.keys(knobs).map((key) => [key, process.env[key]]);
+  t.after(() => {
+    for (const [key, value] of before) {
+      if (value === undefined) delete process.env[key!];
+      else process.env[key!] = value;
+    }
   });
+  Object.assign(process.env, knobs);
   const load = await import("./load.ts");
   assert.equal(load.percentile([5, 1, 4, 2, 3], 0.5), 3);
   assert.equal(load.percentile([5, 1, 4, 2, 3], 0.95), 5);
