@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.59, released 2026-12-24. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.60, released 2026-12-24. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `init`, `sync`, `review`, `config`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -1597,7 +1597,7 @@ can read that user's files, see [Extensions](extensions.md#the-command).
 | 0 | Review finished, no open blocking findings |
 | 1 | Review finished, at least one blocking finding, or an extension requested changes |
 | 2 | Usage or precondition error (init missing, not a git repo, etc.) |
-| 3 | Runtime failure or abort |
+| 3 | Runtime failure or abort, including a model answer that could not be read |
 
 ### A tree with no changes
 
@@ -1777,12 +1777,20 @@ wording. The JSON schema is sent as structured output in the provider's own form
 when the provider accepts it. A provider that rejects the combination gets one request
 without the schema, and the prompt also asks for a fenced JSON block.
 
-If the answer is not usable JSON, the request is retried once and then, if it
-still fails, the older Markdown parser reads it. That parser accepts the em
-dash or `:` as the heading separator, so answers written before this change (and
-carry-over records saved by `0.4.13`) keep working. The `--json` output and the
-human output are both built from the same parsed findings, so they can never
-disagree.
+If the answer is not usable JSON, the request is retried once. A review fails
+when that second answer is not usable JSON either, or when an answer was cut off
+at the token limit, even if the part that arrived reads as clean. The GitHub App
+then posts a comment that says "The model answer could not be read, so nothing
+was approved. Re-run the review.", never approves or requests changes, and fails
+its check run. `co-maintainer review`, local, `--remote` and in CI (a pull
+request or a push), exits with code 3, `--json` reports `ok: false`, and stderr
+names the cause: `model answer was not valid JSON` or `model answer was cut off
+at the token limit`. A blank answer is not retried: the review fails at once
+and the message says the provider returned an empty review. A failed review is not carried into the next one, so the
+next run reads the same files again.
+
+The `--json` output and the human output are both built from the same parsed
+findings, so they can never disagree.
 
 ## Before any review
 
@@ -2703,9 +2711,9 @@ A policy file is JSON. Everything except the rules can be left out:
 | `rules[].when` | `association`, `fork`, `draft`, `bot`, `labels`, `targetBranch`, `changedLines` (`min`, `max`) | No condition matches everything |
 | `requestLabel` | Label name | `co-maintainer:review` |
 | `requestCommand` | Text a comment starts with | `/co-maintainer review` |
-| `requesters` | Author relations that may ask by comment, and whose mentions of the App are answered | `OWNER`, `MEMBER`, `COLLABORATOR` |
-| `mentionLimitPerPersonPerPr` | Whole number of 1 or more | `5` |
-| `mentionLimitPerRepo` | Whole number of 1 or more | `30` |
+| `requesters` | Author relations that may ask by comment, and whose mentions of the App and replies in a finding's thread are answered. A thread reply is also answered for the pull request's author and anyone who may dismiss | `OWNER`, `MEMBER`, `COLLABORATOR` |
+| `mentionLimitPerPersonPerPr` | Whole number of 1 or more. Counts mentions and thread replies together, for one person on one pull request | `5` |
+| `mentionLimitPerRepo` | Whole number of 1 or more. Counts mentions and thread replies together, for the repository | `30` |
 | `skippers` | Author relations that may skip a failed review or turn reviews off, besides the owner | None |
 | `approvalScope` | `head`, `pull-request` | `head` |
 | `maxRounds` | Whole number of 1 or more | No limit |
@@ -2718,13 +2726,19 @@ Nothing is saved.
 
 A pull request comment that mentions the App, such as
 `@co-maintainer why is this a problem?`, is answered only when the commenter is
-one of the `requesters`. Each answer uses your model key, so answers are also
-limited in any 60 minutes: 5 for one person on one pull request
-(`mentionLimitPerPersonPerPr`) and 30 for the whole repository
-(`mentionLimitPerRepo`). A mention that is refused gets no comment back. You can
-raise either limit under **Edit the rules** in the repository settings, or in a
-policy file. A repository on **Simple switches** uses the defaults. These rules
-do not apply to replies in a finding's thread.
+one of the `requesters`. A reply in a finding's thread, to the finding or to
+the bot's own answer, is answered when the commenter is one of the
+`requesters`, is the pull request's author, or may
+[dismiss findings](#closing-a-finding).
+
+Each answer uses your model key, so answers are also limited in any 60 minutes:
+5 for one person on one pull request (`mentionLimitPerPersonPerPr`) and 30 for
+the whole repository (`mentionLimitPerRepo`). Both limits count mentions and
+thread replies together, and hold for everyone, the owner too. A mention or a
+reply that is refused gets no comment and no reaction. The
+`/co-maintainer dismiss` command is not limited. You can raise either limit
+under **Edit the rules** in the repository settings, or in a policy file. A
+repository on **Simple switches** uses the defaults.
 
 ## Existing repositories
 
@@ -6800,7 +6814,8 @@ missing value with no default becomes a `2` with a message naming the flag.
 | `OpenRouter request failed` | The provider returned an unclassified error | The raw body is never printed. Retry, then check `--debug` for the call |
 | `OpenAI failed with` or `Anthropic failed with` | The provider returned an error that is not about the key or the model | The message carries the status. Retry, then check the provider's status page |
 | `OpenAI refused to answer` or `Anthropic refused to answer` | The model declined the request | The message says why when the provider did. Change the model or the diff |
-| `AI response was not valid JSON` | The model ignored the JSON request twice | The older Markdown parser runs as a fallback. Retry if the result looks off |
+| `model answer was not valid JSON` | The model returned no usable JSON twice | Nothing was approved. Re-run the review. If it repeats, use a different high model |
+| `model answer was cut off at the token limit` | The answer stopped before it was complete | Nothing was approved. Re-run the review. If it repeats, use a different high model or a lower reasoning effort |
 | `git diff failed` / `git <command> failed` | A git operation did not complete | Make sure the clone is healthy and no rebase or merge is in progress |
 | `Could not back up the data before upgrading it` | The backup taken before a migration failed, so the migration did not run | Free disk space or fix the permissions of the data directory, then start again. Nothing was changed |
 | `app.db is not open` | A command that needs the server database did not open it | Report it: `init` and `sync` open it for the run, `serve` keeps it open |

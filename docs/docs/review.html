@@ -648,7 +648,7 @@ otherwise.</li>
 <tr><td data-k="Code">0</td><td data-k="Meaning">Review finished, no open blocking findings</td></tr>
 <tr><td data-k="Code">1</td><td data-k="Meaning">Review finished, at least one blocking finding, or an extension requested changes</td></tr>
 <tr><td data-k="Code">2</td><td data-k="Meaning">Usage or precondition error (init missing, not a git repo, etc.)</td></tr>
-<tr><td data-k="Code">3</td><td data-k="Meaning">Runtime failure or abort</td></tr>
+<tr><td data-k="Code">3</td><td data-k="Meaning">Runtime failure or abort, including a model answer that could not be read</td></tr>
 </tbody></table></div>
 <h3 class="dc-h3" id="a-tree-with-no-changes">A tree with no changes</h3>
 <p class="pg-text">A local or remote review of a tree with no changes prints <code>No changes to review.</code>
@@ -783,12 +783,18 @@ from that object, so a finding&#39;s boundaries are never guessed from the model
 wording. The JSON schema is sent as structured output in the provider&#39;s own format
 when the provider accepts it. A provider that rejects the combination gets one request
 without the schema, and the prompt also asks for a fenced JSON block.</p>
-<p class="pg-text">If the answer is not usable JSON, the request is retried once and then, if it
-still fails, the older Markdown parser reads it. That parser accepts the em
-dash or <code>:</code> as the heading separator, so answers written before this change (and
-carry-over records saved by 0.4.13) keep working. The <code>--json</code> output and the
-human output are both built from the same parsed findings, so they can never
-disagree.</p></section>
+<p class="pg-text">If the answer is not usable JSON, the request is retried once. A review fails
+when that second answer is not usable JSON either, or when an answer was cut off
+at the token limit, even if the part that arrived reads as clean. The GitHub App
+then posts a comment that says &quot;The model answer could not be read, so nothing
+was approved. Re-run the review.&quot;, never approves or requests changes, and fails
+its check run. <code>co-maintainer review</code>, local, <code>--remote</code> and in CI (a pull
+request or a push), exits with code 3, <code>--json</code> reports <code>ok: false</code>, and stderr
+names the cause: <q>model answer was not valid JSON</q> or <q>model answer was cut off at the token limit</q>. A blank answer is not retried: the review fails at once
+and the message says the provider returned an empty review. A failed review is not carried into the next one, so the
+next run reads the same files again.</p>
+<p class="pg-text">The <code>--json</code> output and the human output are both built from the same parsed
+findings, so they can never disagree.</p></section>
     <section class="pg-sec tight" aria-labelledby="before-any-review"><h2 class="pg-h3" id="before-any-review">Before any review</h2>
 <div class="pg-tbl"><table aria-label="Before any review"><thead><tr><th scope="col">Check</th><th scope="col">Why</th></tr></thead><tbody>
 <tr><td data-k="Check"><a class="pg-a" href="init.html"><code>init</code></a> or <a class="pg-a" href="sync.html"><code>sync</code></a> on your laptop</td><td data-k="Why">Required for local and PR review</td></tr>
