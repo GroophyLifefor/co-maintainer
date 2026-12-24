@@ -1,5 +1,9 @@
 import { parseAiBaseUrl } from "../../ai/openai_compatible.ts";
 import {
+  METADATA_SETTING_HELP,
+  reviewMetadataProblem,
+} from "../../review/metadata.ts";
+import {
   liveWebhookUrl,
   type WebhookUrlSource,
   webhookUrlProblem,
@@ -264,6 +268,19 @@ export async function handleSettingsRoute(
         );
       }
       patch.reviewBlocking = blocking;
+    }
+    if ("reviewMetadata" in body) {
+      const raw = body.reviewMetadata;
+      if (raw === null || raw === "") patch.reviewMetadata = undefined;
+      else if (typeof raw === "string" && !reviewMetadataProblem(raw))
+        patch.reviewMetadata = raw;
+      else {
+        return errorResponse(
+          422,
+          "invalid_setting",
+          `reviewMetadata must be ${METADATA_SETTING_HELP}`,
+        );
+      }
     }
     if ("reviewEvent" in body) {
       const raw = body.reviewEvent;
