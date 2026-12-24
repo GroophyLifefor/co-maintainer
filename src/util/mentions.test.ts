@@ -49,11 +49,14 @@ test("an @ written as an entity is broken, an e-mail address is not", () => {
   );
 });
 
-test("the path of a web link is left as is", () => {
+test("the path, query and fragment of a web link are left as is", () => {
   for (const text of [
     "https://www.npmjs.com/package/@types/node",
     "[post](https://medium.com/@bob/post)",
     "<https://example.com:8080/a?b=/@bob>",
+    "https://example.com?user=@bob",
+    "[list](https://example.com/list?a=1&@bob)",
+    "https://example.com#@bob",
   ]) {
     assert.equal(broken(text), text);
   }
@@ -63,6 +66,9 @@ test("the path of a web link is left as is", () => {
     ["https:///@bob", "https:///@^bob"],
     ["xhttps://example.com/@bob", "xhttps://example.com/@^bob"],
     ["see /@bob", "see /@^bob"],
+    ["see ?user=@bob", "see ?user=@^bob"],
+    ["https://example.com?a=1 b=@bob", "https://example.com?a=1 b=@^bob"],
+    ["https://example.com?a=,@bob", "https://example.com?a=,@^bob"],
   ]) {
     assert.equal(broken(text!), expected);
   }

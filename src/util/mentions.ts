@@ -6,12 +6,13 @@
 
 /** A backslash escape or a code span (the first group, kept), or an `@` that
  * starts a mention, also written as an HTML entity. A letter or a digit right
- * before it makes an e-mail address, and one after a `/` of a web address is
- * part of its path, which the character would change. A span counts only on
+ * before it makes an e-mail address. One after a `/`, `?`, `#`, `=` or `&` of
+ * a web address is part of it, and the character would change the link. A
+ * span counts only on
  * one line: across lines, a list item or a table can end it before its closing
  * backtick. */
 const TOKEN =
-  /(\\[\\`]|(?<!`)(`+)(?!`).*?(?<!`)\2(?!`)|`+)|(?<![\p{L}\p{N}])(?<!(?<![^\s(<])https?:\/\/[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?::\d+)?\/(?:[^\s<>()[\]`|\\"']*\/)?)(?:@|&#0*64;|&#[xX]0*40;|&commat;)(?=[\p{L}\p{N}-])/gu;
+  /(\\[\\`]|(?<!`)(`+)(?!`).*?(?<!`)\2(?!`)|`+)|(?<![\p{L}\p{N}])(?<!(?<![^\s(<])https?:\/\/[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?::\d+)?[/?#](?:[^\s<>()[\]`|\\"']*[/?#=&])?)(?:@|&#0*64;|&#[xX]0*40;|&commat;)(?=[\p{L}\p{N}-])/gu;
 const QUOTE = /^(?: {0,3}> ?)*/;
 const LIST_ITEM = /^ *(?:[-+*]|\d{1,9}[.)]) {1,4}/;
 const FENCE_OPEN = /^( *)(`{3,}(?=[^`]*$)|~{3,})/;
