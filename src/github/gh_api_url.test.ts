@@ -60,10 +60,13 @@ test("gh reads and writes go to the configured address", async () => {
       "-",
     ]);
   } finally {
-    await closeAppDb();
-    restore();
-    for (const id of Object.keys(signer.keys))
-      delete (LICENSE_KEYS as Record<string, unknown>)[id];
-    await remove(dir, { recursive: true });
+    try {
+      await closeAppDb();
+    } finally {
+      restore();
+      for (const id of Object.keys(signer.keys))
+        delete (LICENSE_KEYS as Record<string, unknown>)[id];
+      await remove(dir, { recursive: true });
+    }
   }
 });
