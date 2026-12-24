@@ -23,6 +23,9 @@ import {
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { bindLicense, readInstallId } from "../ee/license/bind.ts";
+import { makeTestSigner } from "../ee/simulate/license_signer.ts";
 import {
   startFakeGithub,
   type FakeGithub,
@@ -30,6 +33,14 @@ import {
 import { TEST_PKCS1_PEM } from "../src/testing/fixtures/rsa_key.ts";
 
 const ROOT = join(import.meta.dirname, "..");
+const signer = makeTestSigner();
+/** Makes the `serve` process trust the throwaway license key. */
+const trustLicenseKeys = `data:text/javascript,${encodeURIComponent(`
+import { LICENSE_KEYS } from ${JSON.stringify(
+  pathToFileURL(join(ROOT, "ee", "license", "keys.ts")).href,
+)}
+Object.assign(LICENSE_KEYS, ${JSON.stringify(signer.keys)})
+`)}`;
 const REPO = "acme/widgets";
 const FRESH = "acme/fresh";
 const SECRET = "commit-watch-smoke-secret";
@@ -423,7 +434,8 @@ async function setup(): Promise<void> {
     "# Review guide\n\n- Refunds never double the amount.\n",
   );
 
-  const { openAppDb, closeAppDb } = await import("../src/store/app_db.ts");
+  const { openAppDb, getAppDb, closeAppDb } =
+    await import("../src/store/app_db.ts");
   const { activateRepo, markKnowledgeBuilt } =
     await import("../src/store/repos.ts");
   const { insertRemoteToken } = await import("../src/store/remote_tokens.ts");
@@ -431,6 +443,19 @@ async function setup(): Promise<void> {
     await import("../src/services/remote_tokens.ts");
   await openAppDb();
   try {
+    // The fake GitHub is another address, which needs an Enterprise license.
+    const bound = bindLicense(
+      getAppDb(),
+      signer.sign({
+        install_id: readInstallId(getAppDb()),
+        issued_at: "2020-01-01T00:00:00Z",
+        not_before: "2020-01-01T00:00:00Z",
+        expires_at: "2099-01-01T00:00:00Z",
+      }),
+      Date.now(),
+      signer.keys,
+    );
+    if (!bound.ok) throw new Error(`test license refused: ${bound.reason}`);
     activateRepo(REPO, 1);
     markKnowledgeBuilt(REPO, "seed");
     activateRepo(FRESH, 1);
@@ -447,7 +472,14 @@ async function startServe(): Promise<void> {
   const port = new URL(base).port;
   serveProc = spawn(
     process.execPath,
-    ["main.ts", "serve", `--port=${port}`, `--password=${PASSWORD}`],
+    [
+      "--import",
+      trustLicenseKeys,
+      "main.ts",
+      "serve",
+      `--port=${port}`,
+      `--password=${PASSWORD}`,
+    ],
     {
       cwd: ROOT,
       env: { ...env, CM_GITHUB_API_URL: github.url },

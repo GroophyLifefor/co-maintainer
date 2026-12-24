@@ -1,3 +1,4 @@
+import { githubApiUrl } from "./api_url.ts";
 import {
   isRetryableRead,
   isTransientFailure,
@@ -246,6 +247,8 @@ export class GhClient implements GitHubClient {
   private readonly debug: boolean;
 
   constructor(debug = false) {
+    // `gh` picks its own host, but no GitHub work starts on a refused address.
+    githubApiUrl();
     this.debug = debug;
     if (debug) setDebugCalls(true);
   }
