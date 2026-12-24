@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.60] - 2026-12-24
+
+### Fixed
+
+- **A model answer that cannot be read no longer passes a review.** An answer that was not valid JSON, or was cut off at the token limit, could be reported as a clean review: the GitHub App approved the pull request and the CLI and CI step exited 0. Now the App posts a comment that says nothing was approved and fails its check run, and `co-maintainer review` exits with code 3 and names the cause.
+
 ## [0.7.59] - 2026-12-24
 
 ### Changed
@@ -15,7 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **A model answer that cannot be read no longer passes a review.** An answer that was not valid JSON, or was cut off at the token limit, could be reported as a clean review: the GitHub App approved the pull request and the CLI and CI step exited 0. Now the App posts a comment that says nothing was approved and fails its check run, and `co-maintainer review` exits with code 3 and names the cause.
 - **Releases get their version tag and GitHub Release again.** With 100 or more version tags, the publish step that tags a release never finished, so 0.7.58 reached npm and the container registry without a tag or a GitHub Release, and `v0` did not move. The tag list is now read in one request, and every GitHub request of these two steps is limited to 30 seconds and 3 attempts.
 
 ## [0.7.58] - 2026-12-23
