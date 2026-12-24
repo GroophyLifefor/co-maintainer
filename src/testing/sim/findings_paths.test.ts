@@ -107,7 +107,10 @@ test("findings on Dockerfile and app/[id]/page.tsx are inline on their file and 
       }),
     ],
   );
-  assert.deepEqual(placed(review), ["Dockerfile:3", "app/[id]/page.tsx:2"]);
+  assert.deepEqual(
+    placed(review),
+    ["Dockerfile:3", "app/[id]/page.tsx:2"].sort((a, b) => a.localeCompare(b)),
+  );
   const on = (path: string) =>
     review.comments.find((comment) => comment.path === path)!.body;
   assert.match(on("Dockerfile"), /ignores the lockfile/);
