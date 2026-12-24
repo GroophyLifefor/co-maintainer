@@ -14,7 +14,7 @@ export function securityNoticesCard(): string {
       <input type="hidden" name="tag" value="security">
       <input type="hidden" name="embed" value="1">
       <div class="card-body"><div class="fields one"><div class="field"><label for="security-email">Email address <span class="dim">(optional)</span></label><input class="inp" id="security-email" type="email" name="email" autocomplete="email" spellcheck="false" aria-describedby="security-email-err" required><p class="err" id="security-email-err" role="alert" hidden>Enter a valid email address.</p></div></div></div>
-      <div class="card-foot"><span></span><button class="btn pri" type="submit">Save</button></div>
+      <div class="card-foot"><button class="btn pri" type="submit">Save</button></div>
     </form></section>`;
 }
 
