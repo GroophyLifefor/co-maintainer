@@ -107,6 +107,117 @@ export function planTags(input: {
   return steps;
 }
 
+/** How long one request may take, how often it is tried in total, and the
+ * pause before the next try. */
+export const REQUEST_LIMIT_MS = 30_000;
+export const REQUEST_ATTEMPTS = 3;
+export const RETRY_PAUSE_MS = 2_000;
+
+export type GithubOptions = {
+  repo: string;
+  token: string;
+  apiUrl?: string;
+  fetch?: typeof fetch;
+  limitMs?: number;
+  pauseMs?: number;
+};
+
+export class GithubError extends Error {
+  status: number | undefined;
+  attempts: number;
+  constructor(message: string, status: number | undefined, attempts: number) {
+    super(message);
+    this.status = status;
+    this.attempts = attempts;
+  }
+}
+
+/** One GitHub REST call for one repository, answering with the parsed body.
+ * A timeout, a network error, HTTP 429 and HTTP 5xx are tried again. Every
+ * other failing status is thrown at once. */
+export function githubClient(options: GithubOptions, userAgent: string) {
+  const api = (options.apiUrl ?? "https://api.github.com").replace(/\/+$/, "");
+  const call = options.fetch ?? fetch;
+  const limitMs = options.limitMs ?? REQUEST_LIMIT_MS;
+  const pauseMs = options.pauseMs ?? RETRY_PAUSE_MS;
+  return async function request(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<unknown> {
+    for (let attempt = 1; ; attempt++) {
+      const abort = new AbortController();
+      const timer = setTimeout(() => abort.abort(), limitMs);
+      let status: number | undefined;
+      let cause: string;
+      try {
+        const response = await call(`${api}/repos/${options.repo}${path}`, {
+          method,
+          headers: {
+            authorization: `Bearer ${options.token}`,
+            accept: "application/vnd.github+json",
+            "x-github-api-version": "2022-11-28",
+            "user-agent": userAgent,
+            ...(body === undefined
+              ? {}
+              : { "content-type": "application/json" }),
+          },
+          body: body === undefined ? undefined : JSON.stringify(body),
+          signal: abort.signal,
+        });
+        // The limit covers the body too, so it is read before the timer stops.
+        const text = await response.text();
+        if (response.ok) {
+          return text === "" ? undefined : (JSON.parse(text) as unknown);
+        }
+        status = response.status;
+        let message = response.statusText;
+        try {
+          message = String(
+            (JSON.parse(text) as { message?: string }).message ?? message,
+          );
+        } catch {
+          // keep the status text
+        }
+        cause = `${status} ${message}`;
+      } catch (error) {
+        if (abort.signal.aborted) {
+          cause = `no answer within ${limitMs / 1000} seconds`;
+        } else {
+          const { message, cause: inner } = error as Error;
+          cause =
+            inner instanceof Error ? `${message}: ${inner.message}` : message;
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+      const retry = status === undefined || status === 429 || status >= 500;
+      if (!retry || attempt === REQUEST_ATTEMPTS) {
+        throw new GithubError(
+          `GitHub ${method} ${path} failed: ${cause}`,
+          status,
+          attempt,
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, pauseMs));
+    }
+  };
+}
+
+/** Runs a write. A write that was tried again may have reached GitHub the first
+ * time, so its failure counts as done when `asPlanned` finds the result there. */
+export async function writeOnce(
+  write: () => Promise<unknown>,
+  asPlanned: () => Promise<boolean>,
+): Promise<void> {
+  try {
+    await write();
+  } catch (error) {
+    if (!(error instanceof GithubError) || error.attempts === 1) throw error;
+    if (!(await asPlanned().catch(() => false))) throw error;
+  }
+}
+
 export type Refs = {
   list(): Promise<Tag[]>;
   create(name: string, sha: string): Promise<void>;
@@ -114,71 +225,37 @@ export type Refs = {
 };
 
 /** The tag refs of one repository over the GitHub REST API. */
-export function githubRefs(options: {
-  repo: string;
-  token: string;
-  apiUrl?: string;
-  fetch?: typeof fetch;
-}): Refs {
-  const api = (options.apiUrl ?? "https://api.github.com").replace(/\/+$/, "");
-  const call = options.fetch ?? fetch;
-  async function request(
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<Response> {
-    const response = await call(`${api}/repos/${options.repo}${path}`, {
-      method,
-      headers: {
-        authorization: `Bearer ${options.token}`,
-        accept: "application/vnd.github+json",
-        "x-github-api-version": "2022-11-28",
-        "user-agent": "co-maintainer-tag-release",
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    if (!response.ok) {
-      let message = response.statusText;
-      try {
-        message = String(
-          ((await response.json()) as { message?: string }).message ?? message,
-        );
-      } catch {
-        // keep the status text
-      }
-      throw new Error(
-        `GitHub ${method} ${path} failed: ${response.status} ${message}`,
-      );
-    }
-    return response;
-  }
+export function githubRefs(options: GithubOptions): Refs {
+  const request = githubClient(options, "co-maintainer-tag-release");
+  const at = (name: string, sha: string) => async () => {
+    const ref = (await request("GET", `/git/ref/tags/${name}`)) as {
+      object: { sha: string };
+    };
+    return ref.object.sha === sha;
+  };
   return {
     async list() {
-      const tags: Tag[] = [];
-      for (let page = 1; ; page++) {
-        const response = await request(
-          "GET",
-          `/git/matching-refs/tags/v?per_page=100&page=${page}`,
-        );
-        const refs = (await response.json()) as {
-          ref: string;
-          object: { sha: string };
-        }[];
-        for (const ref of refs) {
-          tags.push({
-            name: ref.ref.replace(/^refs\/tags\//, ""),
-            sha: ref.object.sha,
-          });
-        }
-        if (refs.length < 100) return tags;
-      }
+      // matching-refs answers with every match and ignores paging.
+      const refs = (await request("GET", "/git/matching-refs/tags/v")) as {
+        ref: string;
+        object: { sha: string };
+      }[];
+      return refs.map((ref) => ({
+        name: ref.ref.replace(/^refs\/tags\//, ""),
+        sha: ref.object.sha,
+      }));
     },
     async create(name, sha) {
-      await request("POST", "/git/refs", { ref: `refs/tags/${name}`, sha });
+      await writeOnce(
+        () => request("POST", "/git/refs", { ref: `refs/tags/${name}`, sha }),
+        at(name, sha),
+      );
     },
     async move(name, sha) {
-      await request("PATCH", `/git/refs/tags/${name}`, { sha, force: true });
+      await writeOnce(
+        () => request("PATCH", `/git/refs/tags/${name}`, { sha, force: true }),
+        at(name, sha),
+      );
     },
   };
 }
