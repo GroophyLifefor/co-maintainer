@@ -55,7 +55,13 @@ async function withApp(fn: (app: App) => Promise<void>): Promise<void> {
       else setEnv("CM_CONFIG_PATH", originalConfig);
       if (originalDb === undefined) deleteEnv("CM_APP_DB");
       else setEnv("CM_APP_DB", originalDb);
-      for (const dir of dirs) await removePath(dir, { recursive: true });
+      // Try every directory, then report the first failure.
+      const removals = await Promise.allSettled(
+        dirs.map((dir) => removePath(dir, { recursive: true })),
+      );
+      for (const removal of removals) {
+        if (removal.status === "rejected") throw removal.reason;
+      }
     }
   }
 }
