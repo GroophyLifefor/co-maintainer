@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Every GitHub API call follows `CM_GITHUB_API_URL`, and another address needs an Enterprise license.** Sign in with GitHub, personal access token calls, credential checks and App creation called api.github.com directly. Calls made through `gh` went to the host `gh` picked. All of them now use the configured address. With an address other than api.github.com and no Enterprise license, `serve` does not start and CLI commands that talk to GitHub stop with a message.
 
+### Fixed
+
+- **A webhook delivery that failed can be delivered again.** When processing a delivery threw an error, it was answered as a success and a manual redelivery from GitHub was ignored as a duplicate, so the pull request was never reviewed. The delivery is now answered with status 500, and redelivering it processes it.
+
 ## [0.7.60] - 2026-12-24
 
 ### Changed

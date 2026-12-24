@@ -13,9 +13,11 @@ export function recordDelivery(row: {
   outcome: string;
   reason?: string;
 }): void {
+  // A delivery that failed can be sent again under the same id, so its error
+  // row gives way to what happened this time.
   getAppDb()
     .prepare(
-      `INSERT INTO deliveries
+      `INSERT OR REPLACE INTO deliveries
        (delivery_id, event, action, repo, pr_number, received_at, outcome, reason)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
@@ -31,10 +33,14 @@ export function recordDelivery(row: {
     );
 }
 
+/** Whether this delivery is already dealt with. One whose dispatch failed is
+ * not, so sending it again processes it. */
 export function hasDelivery(deliveryId: string): boolean {
   return (
     getAppDb()
-      .prepare(`SELECT 1 FROM deliveries WHERE delivery_id = ?`)
+      .prepare(
+        `SELECT 1 FROM deliveries WHERE delivery_id = ? AND outcome != 'error'`,
+      )
       .get(deliveryId) !== undefined
   );
 }
