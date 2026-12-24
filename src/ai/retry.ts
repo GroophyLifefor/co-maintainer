@@ -78,7 +78,8 @@ export async function callModel<T>(
       "info",
       `model call failed ${cause}, attempt ${attempt + 1} of ${attempts} in ${ms / 1000} s`,
     );
-    return pause(ms, signal);
+    // The signal can fire after the timer and before the call resumes.
+    return (await pause(ms, signal)) && !signal?.aborted;
   };
   for (let attempt = 1; ; attempt++) {
     let answer: { response: Response; body: T };
