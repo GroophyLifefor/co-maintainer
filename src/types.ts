@@ -4,8 +4,11 @@
 export type Json = Record<string, unknown>;
 
 export type Options = {
-  command: "probe" | "init" | "remake" | "review";
+  command: "probe" | "init" | "remake" | "review" | "estimate";
   repo: string;
+  /** `estimate --org`: the organisation, and whether `--all` was given. */
+  org?: string;
+  all?: boolean;
   prNumber?: number;
   debug: boolean;
   logTime: boolean;

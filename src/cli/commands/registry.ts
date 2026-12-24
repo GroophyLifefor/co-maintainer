@@ -371,6 +371,49 @@ export const COMMANDS: CommandSpec[] = [
     ],
   },
   {
+    name: "estimate",
+    summary:
+      "Estimate what init would cost for a whole organisation, before anything starts.",
+    usage: ["co-maintainer estimate --org <org> [options]"],
+    groups: [
+      {
+        title: "Repositories",
+        flags: [
+          {
+            name: "org",
+            value: "ORG",
+            description: "The GitHub organisation. Required.",
+          },
+          {
+            name: "all",
+            description:
+              "Cover every repository. The default is the active ones, with a pull request opened in the last 30 days. Above 20 repositories, a random sample of 20 is estimated and scaled up.",
+          },
+        ],
+      },
+      GITHUB_FLAGS,
+      {
+        title: "AI",
+        flags: [
+          {
+            name: "ai",
+            value: AI_PROVIDERS.join("|"),
+            default: "none",
+            description:
+              "Which provider init would use. A dollar figure needs openrouter, its key and both models, otherwise only tokens are given.",
+          },
+          ...AI_KEY_FLAGS,
+        ],
+      },
+      OUTPUT_FLAGS,
+    ],
+    examples: [
+      "co-maintainer estimate --org acme",
+      "co-maintainer estimate --org acme --all --json",
+      "co-maintainer estimate --org acme --ai=openrouter --token=KEY --low-model=ID --high-model=ID",
+    ],
+  },
+  {
     name: "init",
     summary: "Build the review guides for a repository for the first time.",
     usage: ["co-maintainer init owner/repo [options]"],
