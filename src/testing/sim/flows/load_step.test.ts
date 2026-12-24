@@ -90,3 +90,16 @@ test("a LOAD_RATE that means too many pull requests is refused", async (t) => {
   const fresh = "./load.ts?too-many";
   await assert.rejects(import(fresh), /at most 100000 pull requests/);
 });
+
+test("a LOAD_PRS that is not a whole number of 1 or more is refused", async (t) => {
+  const before = process.env.LOAD_PRS;
+  t.after(() => {
+    if (before === undefined) delete process.env.LOAD_PRS;
+    else process.env.LOAD_PRS = before;
+  });
+  for (const [i, value] of ["0", "-1", "1.5", "", "many"].entries()) {
+    process.env.LOAD_PRS = value;
+    const fresh = `./load.ts?bad-prs-${i}`;
+    await assert.rejects(import(fresh), /LOAD_PRS must be a whole number/);
+  }
+});

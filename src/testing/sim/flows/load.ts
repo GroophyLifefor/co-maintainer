@@ -43,9 +43,14 @@ if (RATE === undefined && SPEED !== 1) {
 const PRS = Number(
   process.env.LOAD_PRS ?? (RATE ? Math.max(1, Math.round(RATE)) : 20),
 );
+if (!Number.isInteger(PRS) || PRS < 1) {
+  throw new Error(
+    `LOAD_PRS must be a whole number of 1 or more, got "${process.env.LOAD_PRS}"`,
+  );
+}
 /** The flow builds every pull request before the first one arrives. */
 const MAX_PRS = 100_000;
-if (!(PRS <= MAX_PRS)) {
+if (PRS > MAX_PRS) {
   throw new Error(
     `a load run takes at most ${MAX_PRS} pull requests, got ${PRS}: lower LOAD_PRS or LOAD_RATE`,
   );
