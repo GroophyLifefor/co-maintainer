@@ -49,7 +49,7 @@ test("an @ written as an entity is broken, an e-mail address is not", () => {
   );
 });
 
-test("the path, query and fragment of a web link are left as is", () => {
+test("a web link is left as is, wherever its @ is", () => {
   for (const text of [
     "https://www.npmjs.com/package/@types/node",
     "[post](https://medium.com/@bob/post)",
@@ -57,18 +57,21 @@ test("the path, query and fragment of a web link are left as is", () => {
     "https://example.com?user=@bob",
     "[list](https://example.com/list?a=1&@bob)",
     "https://example.com#@bob",
+    "https://example.com?user=_@bob",
+    "https://example.com#section,@bob",
+    "https://example.com/a-@bob",
   ]) {
     assert.equal(broken(text), text);
   }
   for (const [text, expected] of [
     ["https://example.com/ /@bob", "https://example.com/ /@^bob"],
-    ["https://example.com/,@bob", "https://example.com/,@^bob"],
+    ["https://example.com/`x @bob", "https://example.com/`x @^bob"],
+    ["[a](https://example.com/),@bob", "[a](https://example.com/),@^bob"],
     ["https:///@bob", "https:///@^bob"],
     ["xhttps://example.com/@bob", "xhttps://example.com/@^bob"],
     ["see /@bob", "see /@^bob"],
     ["see ?user=@bob", "see ?user=@^bob"],
     ["https://example.com?a=1 b=@bob", "https://example.com?a=1 b=@^bob"],
-    ["https://example.com?a=,@bob", "https://example.com?a=,@^bob"],
   ]) {
     assert.equal(broken(text!), expected);
   }
