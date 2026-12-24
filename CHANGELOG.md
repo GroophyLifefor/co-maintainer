@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.59] - 2026-12-24
+
+### Fixed
+
+- **Releases get their version tag and GitHub Release again.** With 100 or more version tags, the publish step that tags a release never finished, so 0.7.58 reached npm and the container registry without a tag or a GitHub Release, and `v0` did not move. The tag list is now read in one request, and every GitHub request of these two steps is limited to 30 seconds and 3 attempts.
+
 ## [0.7.58] - 2026-12-23
 
 ### Changed
