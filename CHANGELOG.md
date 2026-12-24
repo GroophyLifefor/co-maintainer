@@ -15,10 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Every GitHub API call follows `CM_GITHUB_API_URL`, and another address needs an Enterprise license.** Sign in with GitHub, personal access token calls, credential checks and App creation called api.github.com directly. Calls made through `gh` went to the host `gh` picked. All of them now use the configured address. With an address other than api.github.com and no Enterprise license, `serve` does not start and CLI commands that talk to GitHub stop with a message.
 - **A broken Docker image or Windows build stops a release before it is published.** The image is now built, and the Windows tests run, on the pull request into `main` and nightly on the open release train. Pull requests into a release train no longer wait for Windows.
 
 ### Fixed
 
+- **A finding that says “No actionable findings” no longer erases the review.** If that phrase appeared anywhere in the findings, for example inside one finding's text, every finding was dropped and the review looked clean. It now means an empty review only when there is no finding and the phrase stands on its own line.
+- **Review findings stay on the file they name.** A finding on a file without an extension such as `Dockerfile`, on a dotfile such as `.env`, or on a path holding `[`, `]`, `+` or `@` was dropped, shortened or placed on another file. The full path is now kept, and a finding on a file outside the diff is listed in the review summary under that path.
 - **A webhook delivery that failed can be delivered again.** When processing a delivery threw an error, it was answered as a success and a manual redelivery from GitHub was ignored as a duplicate, so the pull request was never reviewed. The delivery is now answered with status 500, and redelivering it processes it.
 
 ## [0.7.60] - 2026-12-24
