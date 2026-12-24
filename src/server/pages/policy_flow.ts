@@ -141,8 +141,12 @@ export function renderPolicyFlow(policy: ReviewPolicy): string {
         ? [j]
         : [],
     );
+    // All of a later rule only when no other rule decides any of it.
+    const all = taken.every(
+      (j) => shadows[j]!.never && shadows[j]!.by.length === 1,
+    );
     const also = taken.length
-      ? `<p class="pf-also">Takes ${taken.every((j) => shadows[j]!.never) ? "all" : "some"} of rule ${taken.map((j) => j + 1).join(", ")}</p>`
+      ? `<p class="pf-also">Takes ${all ? "all" : "some"} of rule ${taken.map((j) => j + 1).join(", ")}</p>`
       : "";
     const name = rule.name ? `<span>${text(rule.name)}</span>` : "";
     // The invisible copy of the condition makes the diamond twice as tall as its

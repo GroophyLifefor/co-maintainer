@@ -15,7 +15,6 @@ import {
 import { policyShadows } from "../../services/review_policy_flow.ts";
 import { ASSOCIATION_LABEL, renderPolicyFlow } from "./policy_flow.ts";
 
-const TRUSTED = ["OWNER", "MEMBER", "COLLABORATOR"] as const;
 const release: PolicyRule = {
   name: "release-trail-pr",
   when: { labels: ["release-trail-pr"] },
@@ -237,6 +236,22 @@ test("the trusted authors preset warns once, about drafts and bot authors", () =
     !html.includes("a pull request that is a draft by an owner") ||
     !html.includes("a pull request by an owner opened by a bot")
   ) {
+    throw new Error(html);
+  }
+});
+
+test("an earlier rule takes all of a later one only when it is the one decider", () => {
+  const html = renderPolicyFlow(
+    custom(
+      [
+        { when: { draft: true }, action: "skip" },
+        { when: { draft: false }, action: "review" },
+        { when: {}, action: "on-request" },
+      ],
+      "skip",
+    ),
+  );
+  if (html.includes("Takes all of") || !html.includes("Takes some of rule 3")) {
     throw new Error(html);
   }
 });
