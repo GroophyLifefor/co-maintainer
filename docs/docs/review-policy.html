@@ -274,6 +274,8 @@ their descriptions. The server default is selected, and you decide.</li>
   &quot;requestLabel&quot;: &quot;co-maintainer:review&quot;,
   &quot;requestCommand&quot;: &quot;/co-maintainer review&quot;,
   &quot;requesters&quot;: [&quot;OWNER&quot;, &quot;MEMBER&quot;, &quot;COLLABORATOR&quot;],
+  &quot;mentionLimitPerPersonPerPr&quot;: 5,
+  &quot;mentionLimitPerRepo&quot;: 30,
   &quot;approvalScope&quot;: &quot;head&quot;,
   &quot;maxRounds&quot;: 3
 }</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
@@ -282,7 +284,9 @@ their descriptions. The server default is selected, and you decide.</li>
 <tr><td data-k="Field"><code>rules[].when</code></td><td data-k="Values"><code>association</code>, <code>fork</code>, <code>draft</code>, <code>bot</code>, <code>labels</code>, <code>targetBranch</code>, <code>changedLines</code> (<code>min</code>, <code>max</code>)</td><td data-k="Default">No condition matches everything</td></tr>
 <tr><td data-k="Field"><code>requestLabel</code></td><td data-k="Values">Label name</td><td data-k="Default"><code class="copy-val">co-maintainer:review</code></td></tr>
 <tr><td data-k="Field"><code>requestCommand</code></td><td data-k="Values">Text a comment starts with</td><td data-k="Default"><code class="copy-val">/<wbr>co-maintainer review</code></td></tr>
-<tr><td data-k="Field"><code>requesters</code></td><td data-k="Values">Author relations that may ask by comment</td><td data-k="Default"><code>OWNER</code>, <code>MEMBER</code>, <code>COLLABORATOR</code></td></tr>
+<tr><td data-k="Field"><code>requesters</code></td><td data-k="Values">Author relations that may ask by comment, and whose mentions of the App are answered</td><td data-k="Default"><code>OWNER</code>, <code>MEMBER</code>, <code>COLLABORATOR</code></td></tr>
+<tr><td data-k="Field"><code class="copy-val">mentionLimitPerPersonPerPr</code></td><td data-k="Values">Whole number of 1 or more</td><td data-k="Default">5</td></tr>
+<tr><td data-k="Field"><code class="copy-val">mentionLimitPerRepo</code></td><td data-k="Values">Whole number of 1 or more</td><td data-k="Default">30</td></tr>
 <tr><td data-k="Field"><code>skippers</code></td><td data-k="Values">Author relations that may skip a failed review or turn reviews off, besides the owner</td><td data-k="Default">None</td></tr>
 <tr><td data-k="Field"><code>approvalScope</code></td><td data-k="Values"><code>head</code>, <code>pull-request</code></td><td data-k="Default"><code>head</code></td></tr>
 <tr><td data-k="Field"><code>maxRounds</code></td><td data-k="Values">Whole number of 1 or more</td><td data-k="Default">No limit</td></tr>
@@ -290,6 +294,16 @@ their descriptions. The server default is selected, and you decide.</li>
 <p class="pg-text">A policy that cannot be read is refused and says what is wrong, for example
 <code>unknown template &quot;x&quot;</code> or <q>rules[0].action must be one of review, on-request, skip</q>.
 Nothing is saved.</p></section>
+    <section class="pg-sec tight" aria-labelledby="mentions"><h2 class="pg-h3" id="mentions">Mentions</h2>
+<p class="pg-text">A pull request comment that mentions the App, such as
+<q>@co-maintainer why is this a problem?</q>, is answered only when the commenter is
+one of the <code>requesters</code>. Each answer uses your model key, so answers are also
+limited in any 60 minutes: 5 for one person on one pull request
+(<code>mentionLimitPerPersonPerPr</code>) and 30 for the whole repository
+(<code>mentionLimitPerRepo</code>). A mention that is refused gets no comment back. You can
+raise either limit under <strong>Edit the rules</strong> in the repository settings, or in a
+policy file. A repository on <strong>Simple switches</strong> uses the defaults. These rules
+do not apply to replies in a finding&#39;s thread.</p></section>
     <section class="pg-sec tight" aria-labelledby="existing-repositories"><h2 class="pg-h3" id="existing-repositories">Existing repositories</h2>
 <p class="pg-text">A repository added before policies existed keeps the three switches it had:
 automatic review on or off, skip drafts, skip bots. They behave exactly as they
@@ -309,7 +323,7 @@ position only, so name the rules you write.</p></section>
 already has, and a label request arrives on the <code>pull_request</code> event it already
 receives. See <a class="pg-a" href="github-app.html">GitHub App</a> for the permission table.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#three-actions">Three actions</a></li><li><a href="#templates">Templates</a></li><li><a href="#rules">Rules</a></li><li><a href="#asking-for-a-review">Asking for a review</a></li><li><a href="#set-it-up">Set it up</a></li><li><a href="#existing-repositories">Existing repositories</a></li><li><a href="#why-a-pull-request-was-skipped">Why a pull request was skipped</a></li><li><a href="#permissions">Permissions</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#three-actions">Three actions</a></li><li><a href="#templates">Templates</a></li><li><a href="#rules">Rules</a></li><li><a href="#asking-for-a-review">Asking for a review</a></li><li><a href="#set-it-up">Set it up</a></li><li><a href="#mentions">Mentions</a></li><li><a href="#existing-repositories">Existing repositories</a></li><li><a href="#why-a-pull-request-was-skipped">Why a pull request was skipped</a></li><li><a href="#permissions">Permissions</a></li></ul></nav>
   </div>
 </div>
 </main>

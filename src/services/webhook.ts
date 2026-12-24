@@ -11,7 +11,9 @@ import {
 } from "../store/repos.ts";
 import { findFindingByPostedComment } from "../store/findings.ts";
 import {
+  countMentionReplies,
   createReplyRequestAndJob,
+  findReplyRequest,
   findReplyByPostedComment,
 } from "../store/replies.ts";
 import { latestPostedReview } from "../store/reviews.ts";
@@ -591,6 +593,29 @@ function enqueueReply(
   };
 }
 
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Why a mention of the App gets no answer. Each answer spends the repository
+ * owner's model key, so only the people who may ask for a review get one, and
+ * only so many an hour. */
+function mentionRefusal(
+  policy: ReviewPolicy,
+  repo: string,
+  prNumber: number,
+  author: string | undefined,
+  association: string,
+): "not-a-requester" | "mention-limit" | undefined {
+  if (!policy.requesters.includes(association as Association)) {
+    return "not-a-requester";
+  }
+  const since = new Date(Date.now() - HOUR_MS).toISOString();
+  const answered = countMentionReplies(repo, prNumber, author, since);
+  return answered.byPersonOnPr >= policy.mentionLimitPerPersonPerPr ||
+    answered.inRepo >= policy.mentionLimitPerRepo
+    ? "mention-limit"
+    : undefined;
+}
+
 function reviewCommentEvent(
   payload: Record<string, unknown>,
   deliveryId: string,
@@ -794,6 +819,21 @@ function issueCommentEvent(
       repo,
       prNumber,
     };
+  }
+  // A redelivered mention was already counted, so it is left to the duplicate
+  // check below. So is a repository that is not active.
+  if (
+    row?.active === 1 &&
+    !findReplyRequest(repo, "issue_comment", String(sourceId))
+  ) {
+    const reason = mentionRefusal(
+      policyForRepo(row),
+      repo,
+      prNumber,
+      asString(author?.login),
+      asString(comment?.author_association) ?? "NONE",
+    );
+    if (reason) return { outcome: "skipped", reason, repo, prNumber };
   }
   return enqueueReply(
     payload,

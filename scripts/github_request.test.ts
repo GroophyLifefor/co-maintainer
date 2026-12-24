@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { tempDirSync } from "../src/testing/runtime.ts";
@@ -123,8 +123,9 @@ test("a retried write fails when the result is not as planned", async () => {
   );
 });
 
-test("both scripts give up on a GitHub that never answers and exit non-zero", () => {
+test("both scripts give up on a GitHub that never answers and exit non-zero", (t) => {
   const dir = tempDirSync();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(
     join(dir, "package.json"),
     JSON.stringify({ version: "0.5.1" }),
