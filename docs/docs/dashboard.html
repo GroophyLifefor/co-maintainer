@@ -324,7 +324,7 @@ extensions spent.</p>
 <tr><td data-k="Page">GitHub</td><td data-k="What you configure"><code>gh</code> or PAT for init/sync and server-side Git reads, the GitHub App (<strong>Create GitHub App</strong>) and the webhook URL</td></tr>
 <tr><td data-k="Page">Review defaults</td><td data-k="What you configure">Limits for new repositories, the <a class="pg-a" href="review-policy.html">review policy</a> template they start with, and the blocking rule every repository uses unless it has its own</td></tr>
 <tr><td data-k="Page">Remote access</td><td data-k="What you configure"><code>cmr_…</code> tokens (secret shown once, with copy) and the <strong>Client key policy (BYOK)</strong>, see <a class="pg-a" href="remote-review.html#your-own-ai-key">your own key</a></td></tr>
-<tr><td data-k="Page">Server</td><td data-k="What you configure">Version, port and data folder, <a class="pg-a" href="#updates">Updates</a>, the job queue and remote limits</td></tr>
+<tr><td data-k="Page">Server</td><td data-k="What you configure">Version, port and data folder, <a class="pg-a" href="#updates">Updates</a>, <a class="pg-a" href="#security-notices">Security notices</a>, the job queue and remote limits</td></tr>
 <tr><td data-k="Page">Sign-in</td><td data-k="What you configure">Password vs GitHub sign-in toggles, and the password. A change applies to the next request, without a restart, and signs out the sessions opened before it. A <code>serve</code> flag (<code>--disable-auth</code>, <code>--enable-auth</code>) still wins</td></tr>
 <tr><td data-k="Page">Extensions</td><td data-k="What you configure">Register, enable, disable and remove <a class="pg-a" href="extensions.html">extensions</a></td></tr>
 <tr><td data-k="Page">Audit log</td><td data-k="What you configure">Who did what, see <a class="pg-a" href="#audit-log">Audit log</a></td></tr>
@@ -353,6 +353,23 @@ the field, focuses it and marks it for a moment.</p>
 <p class="pg-text">Settings pages and <strong>Repository settings</strong> show their save state at the top:
 <strong>Unsaved changes</strong> once a field changed, <strong>Saving</strong> while a save runs, <strong>All
 changes saved</strong> when nothing is left, and <strong>Not saved</strong> when a save failed.</p></section>
+    <section class="pg-sec tight" aria-labelledby="security-notices"><h2 class="pg-h3" id="security-notices">Security notices</h2>
+<p class="pg-text"><strong>Settings</strong>, <strong>Server</strong>, <strong>Security notices</strong> takes one optional email address.
+We send only security notices to it.</p>
+<p class="pg-text">Privacy:</p>
+<ul class="dc-list">
+<li><strong>What is sent:</strong> the email address and the <code>security</code> tag (with <code>embed=1</code>,
+which the sign-up form of the mailing service needs). No server URL, version,
+repository name or anything else is in the form.</li>
+<li><strong>When:</strong> only when you press <strong>Save</strong> in this box. The server sends nothing
+and does not store the address, so the field is empty after a reload.</li>
+<li><strong>Where:</strong> from your browser to <a class="pg-a" href="https://buttondown.com">Buttondown</a>, which
+runs the mailing list. Buttondown therefore sees the IP address of your
+browser, as with any web form. No referrer is sent.</li>
+</ul>
+<p class="pg-text">Buttondown answers in a new tab. If it asks for a CAPTCHA, finish it there. If
+that tab shows an error or does not load, the address is still in the field, so
+you can press <strong>Save</strong> again.</p></section>
     <section class="pg-sec tight" aria-labelledby="audit-log"><h2 class="pg-h3" id="audit-log">Audit log</h2>
 <p class="pg-text"><strong>Settings</strong>, <strong>Audit log</strong> lists who did what and when:</p>
 <ul class="dc-list">
@@ -453,7 +470,7 @@ has run.</p>
 </ol>
 <p class="pg-text">Restart after upgrading. Details also on <a class="pg-a" href="serve.html#updating"><code>serve</code>: Updating</a>.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#what-it-is-for">What it is for</a></li><li><a href="#before-you-open">Before you open</a></li><li><a href="#webhook-reachability">Webhook reachability</a></li><li><a href="#adding-a-repository">Adding a repository</a></li><li><a href="#sign-in">Sign in</a></li><li><a href="#get-started-setup">Get started (/setup)</a></li><li><a href="#routes">Routes</a></li><li><a href="#every-count-opens-its-list">Every count opens its list</a></li><li><a href="#findings">Findings</a></li><li><a href="#pull-request-page">Pull request page</a></li><li><a href="#activity">Activity</a></li><li><a href="#job-page">Job page</a></li><li><a href="#usage">Usage</a></li><li><a href="#settings-global">Settings (global)</a></li><li><a href="#audit-log">Audit log</a></li><li><a href="#updates">Updates</a></li><li><a href="#who-gets-a-review">Who gets a review</a></li><li><a href="#custom-review-instructions">Custom review instructions</a></li><li><a href="#extension-results">Extension results</a></li><li><a href="#clearing-knowledge">Clearing knowledge</a></li><li><a href="#ui-behavior">UI behavior</a></li><li><a href="#linux">Linux</a></li><li><a href="#updating">Updating</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#what-it-is-for">What it is for</a></li><li><a href="#before-you-open">Before you open</a></li><li><a href="#webhook-reachability">Webhook reachability</a></li><li><a href="#adding-a-repository">Adding a repository</a></li><li><a href="#sign-in">Sign in</a></li><li><a href="#get-started-setup">Get started (/setup)</a></li><li><a href="#routes">Routes</a></li><li><a href="#every-count-opens-its-list">Every count opens its list</a></li><li><a href="#findings">Findings</a></li><li><a href="#pull-request-page">Pull request page</a></li><li><a href="#activity">Activity</a></li><li><a href="#job-page">Job page</a></li><li><a href="#usage">Usage</a></li><li><a href="#settings-global">Settings (global)</a></li><li><a href="#security-notices">Security notices</a></li><li><a href="#audit-log">Audit log</a></li><li><a href="#updates">Updates</a></li><li><a href="#who-gets-a-review">Who gets a review</a></li><li><a href="#custom-review-instructions">Custom review instructions</a></li><li><a href="#extension-results">Extension results</a></li><li><a href="#clearing-knowledge">Clearing knowledge</a></li><li><a href="#ui-behavior">UI behavior</a></li><li><a href="#linux">Linux</a></li><li><a href="#updating">Updating</a></li></ul></nav>
   </div>
 </div>
 </main>

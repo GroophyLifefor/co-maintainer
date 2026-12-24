@@ -216,6 +216,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "The version this server runs, a newer release and how to update.",
   ),
   entry(
+    "Server",
+    SERVER,
+    "security-email",
+    "Security notices",
+    "An optional email address that receives security notices.",
+  ),
+  entry(
     "Audit log",
     AUDIT,
     "audit",
