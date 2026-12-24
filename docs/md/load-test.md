@@ -120,8 +120,12 @@ hour, far below any of the budgets above. That is arithmetic, not a measurement.
   longer keeps adding to the queue.
 - Time is compressed, which makes the product's own work count 6 times larger
   in the waits.
-- One machine, one run per step. Waits near a breaking step move more between
-  runs than waits far above it.
+- One machine, and the tables hold one run per step. A step limited by the rate
+  budget repeats closely: 800 an hour at 5,000 gave the same 15.7 min 95th
+  percentile again. A step limited by job slots depends on what else the machine
+  is doing: six runs of 2,100 an hour with no limit gave a 95th percentile from
+  6.3 to 18.6 min, the highest on the busiest machine. All six broke on job
+  slots. Run such a step on an otherwise idle machine.
 
 ## Earlier measurements (0.7.46)
 
