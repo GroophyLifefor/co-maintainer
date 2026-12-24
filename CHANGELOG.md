@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The Metadata block of a posted review can be hidden or trimmed.** Set `--review-metadata=none`, or name the lines to keep, such as `duration,coverage`, for the server or for one repository, in the dashboard or with `CO_MAINTAINER_REVIEW_METADATA`. Every line is still shown by default, and the Activity page keeps every value.
 
+### Fixed
+
+- **A webhook delivery that failed can be delivered again.** When processing a delivery threw an error, it was answered as a success and a manual redelivery from GitHub was ignored as a duplicate, so the pull request was never reviewed. The delivery is now answered with status 500, and redelivering it processes it.
+
 ## [0.7.60] - 2026-12-24
 
 ### Changed

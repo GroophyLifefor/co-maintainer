@@ -804,8 +804,9 @@ The names in a list:
 | `extensions` | The lines [extensions](#extensions) add: `Extensions`, `Failed Extensions`, `Skipped Extensions` and `Requested changes` |
 
 A line with nothing to say is left out as before, and a block with no line to
-show is left out too. A name that is not in the table shows nothing, so a
-mistyped value does not post a line you meant to hide.
+show is left out too. A name that is not in the table shows nothing, and so
+does `all` or `none` mixed with names, so a mistyped value does not post a line
+you meant to hide.
 
 ```sh
 co-maintainer set --review-metadata=duration,coverage

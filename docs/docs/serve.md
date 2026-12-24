@@ -191,7 +191,10 @@ The dashboard **Settings** field, `--webhook-url=...`, `CM_WEBHOOK_URL`, or
 saved config override the default `http://localhost:<port>/github/webhook`.
 
 When a secret is configured, `serve` checks `x-hub-signature-256`. Duplicate
-delivery IDs are ignored. `pull_request` and review-comment events enqueue jobs
+delivery IDs are ignored. A delivery that fails while it is processed is
+answered with status 500 and listed as `error` among the skipped deliveries.
+GitHub does not retry it on its own: redeliver it from the App's **Advanced**
+settings and it is processed again. `pull_request` and review-comment events enqueue jobs
 when the repo is active and rules allow it. Enable **Issue comments** and
 **Issues: write** on the App if you want `@co-maintainer` conversation replies.
 A reply on a finding's thread knows the rules the finding rests on, with

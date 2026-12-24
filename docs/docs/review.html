@@ -737,8 +737,9 @@ of the files you exclude.</p>
 <tr><td data-k="Name"><code>extensions</code></td><td data-k="Line">The lines <a class="pg-a" href="#extensions">extensions</a> add: <code>Extensions</code>, <code class="copy-val">Failed Extensions</code>, <code class="copy-val">Skipped Extensions</code> and <code class="copy-val">Requested changes</code></td></tr>
 </tbody></table></div>
 <p class="pg-text">A line with nothing to say is left out as before, and a block with no line to
-show is left out too. A name that is not in the table shows nothing, so a
-mistyped value does not post a line you meant to hide.</p>
+show is left out too. A name that is not in the table shows nothing, and so
+does <code>all</code> or <code>none</code> mixed with names, so a mistyped value does not post a line
+you meant to hide.</p>
 <div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--review-metadata=duration,coverage</span>
 </span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--repo=owner/repo</span> <span class="sh-flag">--review-metadata=none</span>
 </span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--repo=owner/repo</span> <span class="sh-flag">--unset=review-metadata</span>   <span class="sh-comment"># follow the server default again</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
