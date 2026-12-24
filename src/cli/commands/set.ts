@@ -1,4 +1,5 @@
 import { parseAiBaseUrl, presetBaseUrl } from "../../ai/openai_compatible.ts";
+import { reviewMetadataProblem } from "../../review/metadata.ts";
 import {
   readConfig,
   type UserConfig,
@@ -188,6 +189,7 @@ export async function runSet(args: string[]): Promise<void> {
     "review-policy",
     "review-policy-file",
     "review-blocking",
+    "review-metadata",
     "review-event",
     "review-references",
     "ai-timeout-minutes",
@@ -301,6 +303,7 @@ export async function runSet(args: string[]): Promise<void> {
     "remote-byok-default": "remoteByokDefault",
     "review-policy": "reviewPolicy",
     "review-blocking": "reviewBlocking",
+    "review-metadata": "reviewMetadata",
     "review-event": "reviewEvent",
     "ai-timeout-minutes": "aiTimeoutMinutes",
     "mask-secrets": "maskSecrets",
@@ -495,6 +498,12 @@ export async function runSet(args: string[]): Promise<void> {
     }
     patch.reviewBlocking = reviewBlocking;
   }
+  const reviewMetadata = text(args, "review-metadata");
+  if (reviewMetadata !== undefined) {
+    const problem = reviewMetadataProblem(reviewMetadata);
+    if (problem) die(`--review-metadata ${problem}`);
+    patch.reviewMetadata = reviewMetadata;
+  }
   const reviewEvent = text(args, "review-event");
   if (reviewEvent) {
     if (!["auto", "comment", "auto-forks"].includes(reviewEvent)) {
@@ -578,7 +587,7 @@ export async function runSet(args: string[]): Promise<void> {
         "--github-oauth-client-id=, --github-oauth-client-secret=, --github-oauth-allowed-user=, " +
         "--remote-host=, --remote-token=, --remote-byok-policy=off|allow|require, " +
         "--remote-client-tools-policy=off|on, " +
-        "--review-blocking=model|severity, --ai-timeout-minutes=N, --mask-secrets=true|false, --global-reasoning-effort=LEVEL, --codegraph-version=SEMVER, " +
+        "--review-blocking=model|severity, --review-metadata=all|none|LINE,..., --ai-timeout-minutes=N, --mask-secrets=true|false, --global-reasoning-effort=LEVEL, --codegraph-version=SEMVER, " +
         "--password=, --disable-auth=password, --enable-auth=github, or --unset=name",
     );
   }
@@ -755,6 +764,7 @@ const REPO_TEXT_FLAGS = [
   ["high-model", "highModel"],
   ["auth", "auth"],
   ["review-blocking", "reviewBlocking"],
+  ["review-metadata", "reviewMetadata"],
   ["review-event", "reviewEvent"],
   ["review-exclude", "reviewExclude"],
   ["only-request-changed-pr", "onlyRequestChangedPr"],
@@ -855,6 +865,10 @@ function repoTextProblem(flag: string, value: string): string | undefined {
   }
   if (flag === "review-blocking" && !["model", "severity"].includes(value)) {
     return "--review-blocking must be model or severity";
+  }
+  if (flag === "review-metadata") {
+    const problem = reviewMetadataProblem(value);
+    if (problem) return `--review-metadata ${problem}`;
   }
   if (
     flag === "only-request-changed-pr" &&
@@ -1183,7 +1197,7 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
   }
   if (Object.keys(patch).length === 0) {
     die(
-      "Nothing to set. Pass --review-system-prompt=, --review-system-prompt-max-chars=N, --diagram-runtime=, --plantuml-server=, --plantuml-output-format=, --review-read-diff-max-chars=N, --review-tool-result-max-chars=N, --review-tool-budget-chars=N, --review-search-max-context-lines=N, --mcp-config=PATH, --mcp-allow-forks=true|false, --guide-full-every=N, --review-references=on|off, --companions=owner/repo,..., --ai=, --low-model=, --high-model=, --auth=, --review-blocking=, --review-exclude=, --review-exclude-glob=GLOB,..., --only-request-changed-pr=true|false, or --unset=name with --repo.",
+      "Nothing to set. Pass --review-system-prompt=, --review-system-prompt-max-chars=N, --diagram-runtime=, --plantuml-server=, --plantuml-output-format=, --review-read-diff-max-chars=N, --review-tool-result-max-chars=N, --review-tool-budget-chars=N, --review-search-max-context-lines=N, --mcp-config=PATH, --mcp-allow-forks=true|false, --guide-full-every=N, --review-references=on|off, --companions=owner/repo,..., --ai=, --low-model=, --high-model=, --auth=, --review-blocking=, --review-metadata=, --review-exclude=, --review-exclude-glob=GLOB,..., --only-request-changed-pr=true|false, or --unset=name with --repo.",
     );
   }
   // The values after this write are the ones given here, or the stored ones.

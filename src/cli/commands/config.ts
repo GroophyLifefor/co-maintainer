@@ -66,6 +66,7 @@ export const ENV_BY_FIELD: Record<string, string[]> = {
   remoteHost: ["CM_REMOTE_HOST"],
   remoteToken: ["CM_REMOTE_TOKEN"],
   reviewBlocking: ["CO_MAINTAINER_REVIEW_BLOCKING"],
+  reviewMetadata: ["CO_MAINTAINER_REVIEW_METADATA"],
   remoteByokPolicy: ["CM_REMOTE_BYOK_POLICY"],
   remoteClientToolsPolicy: ["CM_REMOTE_CLIENT_TOOLS_POLICY"],
   codegraphVersion: ["CM_CODEGRAPH_VERSION"],
@@ -88,6 +89,7 @@ export function displayValue(field: string, value: unknown): string {
  * `config list` can say a row is the default rather than leaving it out. */
 export const DEFAULTS: Record<string, string> = {
   reviewBlocking: "model",
+  reviewMetadata: "all",
 };
 
 type Row = { key: string; field: string; value: string; source: Source };
@@ -126,6 +128,7 @@ export function effectiveField(
     field === "lowModel" ||
     field === "highModel" ||
     field === "reviewBlocking" ||
+    field === "reviewMetadata" ||
     field === "auth"
   ) {
     const resolved = fromResolved(settings[field]);
@@ -241,6 +244,7 @@ export const KNOWN_FIELDS = [
   "maskSecrets",
   "globalReasoningEffort",
   "reviewBlocking",
+  "reviewMetadata",
   "codegraphVersion",
   "remoteHost",
   "remoteToken",

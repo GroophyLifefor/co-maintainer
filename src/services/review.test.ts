@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { closeAppDb, openAppDb } from "../store/app_db.ts";
 import { writeUserConfig } from "../config.ts";
 import { activateRepo, markKnowledgeBuilt } from "../store/repos.ts";
@@ -1446,4 +1447,23 @@ test("a readable answer with no blocking finding approves", async () => {
     const review = theOneReview(github) as unknown as { event: string };
     if (review.event !== "APPROVE") throw new Error(`event ${review.event}`);
   });
+});
+
+test("the Metadata block carries only the shown lines, and is left out with none", () => {
+  const metadata = {
+    jobId: "job-1",
+    model: "test-model",
+    durationMs: 1000,
+    excluded: { count: 3, pattern: "^vendor/" },
+  };
+  const some = reviewBody([], {
+    ...metadata,
+    shown: new Set(["duration", "excluded"] as const),
+  });
+  assert.ok(some.includes("- Duration: 1s\n- Excluded: 3 files"), some);
+  assert.ok(!some.includes("test-model") && !some.includes("job-1"), some);
+  assert.equal(
+    reviewBody([], { ...metadata, shown: new Set() }),
+    "No actionable findings.",
+  );
 });
