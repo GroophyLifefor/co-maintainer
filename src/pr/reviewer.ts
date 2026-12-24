@@ -11,6 +11,7 @@ import {
   type ToolHandler,
 } from "../ai/mermaid_loop.ts";
 import { loadGuides } from "../review/guides.ts";
+import type { AnswerFailure } from "../review/failed_answer.ts";
 import type { ReferenceContext } from "../review/references.ts";
 import { notInitializedError } from "../review/not_initialized.ts";
 import type { Revision } from "../review/revision.ts";
@@ -180,6 +181,9 @@ type PrivateTools = ReviewTools & { companionPrivate?: () => string[] };
 
 /** What a review run returns to every flow. */
 export type ReviewOutcome = AiResponse & {
+  /** Set when a model answer could not be read. The review failed: nothing
+   * may approve, exit 0 or be carried to the next round. */
+  failure?: AnswerFailure;
   /** The files the model received this round (`pathsSeenInRound`). A flow
    * that saves a round saves them through `visiblePathsToSave`, which adds
    * the files it skipped as unchanged. */
@@ -479,10 +483,9 @@ async function stoppable(
 }
 
 /** Turns a model reply into the Markdown every consumer already parses.
- * A reply that is not usable JSON is retried once with an
- * explicit reminder, if that also fails, the raw text is returned so the
- * legacy Markdown parser can still read it. This keeps a provider that ignores
- * `response_format` working, and never drops a review on the floor. */
+ * A reply that is not usable JSON is retried once with an explicit reminder.
+ * When that fails too, or either reply was cut off at the token limit,
+ * `failure` says so and the review counts as failed. */
 async function normalizeReviewResponse(
   provider: AiProvider,
   request: AiRequest,
@@ -495,9 +498,14 @@ async function normalizeReviewResponse(
   gate: ToolGate,
   reviewTools: PrivateTools,
   signal?: AbortSignal,
-): Promise<string> {
+): Promise<{ text: string; failure?: AnswerFailure }> {
   const direct = findingsMarkdownFromJson(response.text);
-  if (direct !== undefined) return direct;
+  if (direct !== undefined) {
+    return {
+      text: direct,
+      ...(response.cutOff ? { failure: "cut_off" as const } : {}),
+    };
+  }
   report("AI response was not valid JSON, asking once more");
   const retry = await stoppable(
     completeWithMermaidTools(
@@ -522,9 +530,15 @@ async function normalizeReviewResponse(
     printDebugText("JSON RETRY", retry.text, reviewTools);
   }
   const afterRetry = findingsMarkdownFromJson(retry.text);
-  if (afterRetry !== undefined) return afterRetry;
-  report("AI response was still not JSON, falling back to Markdown parsing");
-  return response.text.trim();
+  const cutOff = response.cutOff || retry.cutOff;
+  if (afterRetry !== undefined) {
+    return {
+      text: afterRetry,
+      ...(cutOff ? { failure: "cut_off" as const } : {}),
+    };
+  }
+  report("AI response was still not JSON, the review failed");
+  return { text: "", failure: cutOff ? "cut_off" : "invalid_json" };
 }
 
 export { clampToolRounds };
@@ -913,15 +927,15 @@ ${diff}`;
     );
     printDebugText("INITIAL REVIEW", response.text, reviewTools);
   }
-  if (!response.text.trim()) {
+  if (!response.text.trim() && !response.cutOff) {
     throw new Error(
       `${aiProviderName(options)} returned an empty review. The reasoning budget may have been exhausted`,
     );
   }
   // The model returns JSON. We render the Markdown. A reply
-  // that is not usable JSON is retried once and then falls back to the legacy
-  // Markdown parser, so a provider that ignores the schema still works.
-  let reviewText = await normalizeReviewResponse(
+  // that is not usable JSON is retried once, and then the review fails.
+  // A blank reply has already failed above.
+  let { text: reviewText, failure } = await normalizeReviewResponse(
     provider,
     request,
     response,
@@ -934,7 +948,8 @@ ${diff}`;
     reviewTools,
     signal,
   );
-  for (let pass = 2; pass <= matrix; pass++) {
+  // A failed answer leaves no draft worth improving.
+  for (let pass = 2; pass <= matrix && !failure; pass++) {
     const improvementRequest: AiRequest = {
       ...request,
       job: "improve_review",
@@ -974,12 +989,12 @@ ${reviewText}`,
       `AI improvement response · input=${response.tokensIn} tokens · ` +
         `output=${response.tokensOut} tokens`,
     );
-    if (!response.text.trim()) {
+    if (!response.text.trim() && !response.cutOff) {
       throw new Error(
         `${aiProviderName(options)} returned an empty review improvement at pass ${pass - 1}`,
       );
     }
-    reviewText = await normalizeReviewResponse(
+    const improved = await normalizeReviewResponse(
       provider,
       improvementRequest,
       response,
@@ -992,6 +1007,9 @@ ${reviewText}`,
       reviewTools,
       signal,
     );
+    // A failed pass keeps the draft it was auditing.
+    failure = improved.failure;
+    if (improved.text) reviewText = improved.text;
     if (options.debug) {
       console.log(
         `[debug] improvement ${
@@ -1006,6 +1024,7 @@ ${reviewText}`,
   return {
     ...response,
     text: `${severitySection()}\n${renderDiagrams(moved.text, options)}`,
+    ...(failure ? { failure } : {}),
     visiblePaths: prepared.seenPaths,
     guideBuiltAt: guides.guideBuiltAt,
     referenceContext: { rules: guides.rules, codebase: guides.codebase },
@@ -1187,10 +1206,10 @@ ${ownDiff}${unchangedListing}${excludedPromptNote(excluded)}`;
   );
   if (usage) await usage(response);
   if (response.reasoningDropped) report(reasoningDroppedLine(request));
-  if (!response.text.trim()) {
+  if (!response.text.trim() && !response.cutOff) {
     throw new Error(`${aiProviderName(options)} returned an empty review`);
   }
-  let reviewText = await normalizeReviewResponse(
+  let { text: reviewText, failure } = await normalizeReviewResponse(
     provider,
     request,
     response,
@@ -1203,7 +1222,8 @@ ${ownDiff}${unchangedListing}${excludedPromptNote(excluded)}`;
     reviewTools,
     signal,
   );
-  for (let pass = 2; pass <= matrix; pass++) {
+  // A failed answer leaves no draft worth improving.
+  for (let pass = 2; pass <= matrix && !failure; pass++) {
     const improvementRequest: AiRequest = {
       ...request,
       job: "improve_review",
@@ -1232,7 +1252,7 @@ ${reviewText}`,
       usage,
     );
     if (usage) await usage(response);
-    reviewText = await normalizeReviewResponse(
+    const improved = await normalizeReviewResponse(
       provider,
       improvementRequest,
       response,
@@ -1245,12 +1265,16 @@ ${reviewText}`,
       reviewTools,
       signal,
     );
+    // A failed pass keeps the draft it was auditing.
+    failure = improved.failure;
+    if (improved.text) reviewText = improved.text;
   }
   const kept = withoutPrivateText(reviewText, reviewTools);
   const moved = splitCompanionFindings(kept.text, extras?.companions?.list);
   return {
     ...response,
     text: `${severitySection()}\n${renderDiagrams(moved.text, options)}`,
+    ...(failure ? { failure } : {}),
     visiblePaths: prepared.seenPaths,
     guideBuiltAt: guides.guideBuiltAt,
     referenceContext: { rules: guides.rules, codebase: guides.codebase },

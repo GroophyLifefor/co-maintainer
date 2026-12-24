@@ -17,6 +17,7 @@ import { withResolvedReferences } from "../review/references.ts";
 import { parseFindings, type ParsedFinding } from "../pr/findings.ts";
 import { githubFileToRevisionFile } from "../pr/github_revision.ts";
 import { reviewWorkspaceRevision } from "../pr/reviewer.ts";
+import { assertReadableAnswer } from "../review/failed_answer.ts";
 import { emptyToolUsage } from "../ai/tool_gate.ts";
 import {
   anchorTextFromPatch,
@@ -974,6 +975,8 @@ async function runPushReview(
               ),
           );
     if (signal.aborted) return;
+    // Before any issue is touched: a failed answer closes and opens nothing.
+    if (response) assertReadableAnswer(response);
 
     const text = response?.text ?? "";
     const verdicts = new Map(

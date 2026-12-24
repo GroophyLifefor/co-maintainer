@@ -236,9 +236,9 @@ A policy file is JSON. Everything except the rules can be left out:
 | `rules[].when` | `association`, `fork`, `draft`, `bot`, `labels`, `targetBranch`, `changedLines` (`min`, `max`) | No condition matches everything |
 | `requestLabel` | Label name | `co-maintainer:review` |
 | `requestCommand` | Text a comment starts with | `/co-maintainer review` |
-| `requesters` | Author relations that may ask by comment, and whose mentions of the App are answered | `OWNER`, `MEMBER`, `COLLABORATOR` |
-| `mentionLimitPerPersonPerPr` | Whole number of 1 or more | `5` |
-| `mentionLimitPerRepo` | Whole number of 1 or more | `30` |
+| `requesters` | Author relations that may ask by comment, and whose mentions of the App and replies in a finding's thread are answered. A thread reply is also answered for the pull request's author and anyone who may dismiss | `OWNER`, `MEMBER`, `COLLABORATOR` |
+| `mentionLimitPerPersonPerPr` | Whole number of 1 or more. Counts mentions and thread replies together, for one person on one pull request | `5` |
+| `mentionLimitPerRepo` | Whole number of 1 or more. Counts mentions and thread replies together, for the repository | `30` |
 | `skippers` | Author relations that may skip a failed review or turn reviews off, besides the owner | None |
 | `approvalScope` | `head`, `pull-request` | `head` |
 | `maxRounds` | Whole number of 1 or more | No limit |
@@ -251,13 +251,19 @@ Nothing is saved.
 
 A pull request comment that mentions the App, such as
 `@co-maintainer why is this a problem?`, is answered only when the commenter is
-one of the `requesters`. Each answer uses your model key, so answers are also
-limited in any 60 minutes: 5 for one person on one pull request
-(`mentionLimitPerPersonPerPr`) and 30 for the whole repository
-(`mentionLimitPerRepo`). A mention that is refused gets no comment back. You can
-raise either limit under **Edit the rules** in the repository settings, or in a
-policy file. A repository on **Simple switches** uses the defaults. These rules
-do not apply to replies in a finding's thread.
+one of the `requesters`. A reply in a finding's thread, to the finding or to
+the bot's own answer, is answered when the commenter is one of the
+`requesters`, is the pull request's author, or may
+[dismiss findings](#closing-a-finding).
+
+Each answer uses your model key, so answers are also limited in any 60 minutes:
+5 for one person on one pull request (`mentionLimitPerPersonPerPr`) and 30 for
+the whole repository (`mentionLimitPerRepo`). Both limits count mentions and
+thread replies together, and hold for everyone, the owner too. A mention or a
+reply that is refused gets no comment and no reaction. The
+`/co-maintainer dismiss` command is not limited. You can raise either limit
+under **Edit the rules** in the repository settings, or in a policy file. A
+repository on **Simple switches** uses the defaults.
 
 ## Existing repositories
 

@@ -47,12 +47,15 @@ const CHAT_RESPONSE = {
 
 /** A chat completion body carrying `content`. Used when a test needs control
  * over what the model "said" (e.g. the unparseable-output cases). */
-function chatReply(content: string): { status: number; body: string } {
+function chatReply(
+  content: string,
+  finishReason = "stop",
+): { status: number; body: string } {
   const body = {
     ...CHAT_RESPONSE,
     choices: [
       {
-        finish_reason: "stop",
+        finish_reason: finishReason,
         message: { role: "assistant", content },
       },
     ],
@@ -172,6 +175,9 @@ export function startFakeOpenRouter(
      * string. Defaults to a clean review. Set it to check that the CLI renders
      * real findings from the structured path end to end. */
     reviewJson?: string;
+    /** The `finish_reason` of a review answer. `length` marks it cut off at
+     * the token limit. */
+    finishReason?: string;
     /** Holds each chat answer this long, so a test can act while the model
      * call is in flight. */
     chatDelayMs?: number;
@@ -220,7 +226,7 @@ export function startFakeOpenRouter(
               // answer rather than the transport.
               chatReply("I could not find anything useful.")
             : isReview
-              ? chatReply(reviewJson)
+              ? chatReply(reviewJson, options.finishReason)
               : options.chatContent === undefined
                 ? base
                 : chatReply(

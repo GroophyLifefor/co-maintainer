@@ -13,6 +13,7 @@ import {
   toJsonFinding,
 } from "../cli/review_result.ts";
 import { parseFindings } from "../pr/findings.ts";
+import { assertReadableAnswer } from "../review/failed_answer.ts";
 import { codegraphToolHandlersForBridge } from "../pr/codegraph_tools.ts";
 import { isCodegraphTool } from "../pr/review_tools.ts";
 import {
@@ -636,6 +637,9 @@ export function registerRemoteReviewHandler(): void {
         );
 
         if (signal.aborted) return;
+        // Fails the job, so the client exits with the cause and nothing is
+        // carried to the next run.
+        assertReadableAnswer(result);
 
         const parsed = parseFindings(result.text);
         const filesByPath = new Map(
