@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.61] - 2026-12-24
 
+### Added
+
+- **The Metadata block of a posted review can be hidden or trimmed.** Set `--review-metadata=none`, or name the lines to keep, such as `duration,coverage`, for the server or for one repository, in the dashboard or with `CO_MAINTAINER_REVIEW_METADATA`. Every line is still shown by default, and the Activity page keeps every value.
+
 ### Changed
 
 - **Every GitHub API call follows `CM_GITHUB_API_URL`, and another address needs an Enterprise license.** Sign in with GitHub, personal access token calls, credential checks and App creation called api.github.com directly. Calls made through `gh` went to the host `gh` picked. All of them now use the configured address. With an address other than api.github.com and no Enterprise license, `serve` does not start and CLI commands that talk to GitHub stop with a message.

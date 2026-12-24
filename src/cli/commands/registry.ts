@@ -1211,6 +1211,13 @@ export const COMMANDS: CommandSpec[] = [
               "How a review decides a blocking finding. With --repo, for that repository.",
           },
           {
+            name: "review-metadata",
+            value: "all|none|LINE,...",
+            default: "all",
+            description:
+              "Which lines the Metadata block of a posted review shows: activity, version, model, duration, coverage, excluded, tools, companions, extensions. With --repo, for that repository.",
+          },
+          {
             name: "review-event",
             value: "auto|comment|auto-forks",
             default: "auto",

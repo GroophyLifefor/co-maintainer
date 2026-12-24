@@ -776,6 +776,55 @@ the App to approve forks too chooses it with `--review-event=auto-forks`
 (`--repo` for one repository), or in the dashboard under how the review is
 posted. `--review-event=comment` still never approves anything.
 
+### The Metadata block
+
+Every review the [GitHub App](github-app.md) posts to a pull request ends with a
+folded Metadata block. `reviewMetadata` says what it shows. Use it to keep
+something off a public pull request, such as the model you use or the pattern
+of the files you exclude.
+
+| Value | What the posted review shows |
+| ----- | ----- |
+| `all` (default) | Every line |
+| `none` | No Metadata block |
+| A comma separated list, such as `duration,coverage` | Only those lines |
+
+The names in a list:
+
+| Name | Line |
+| ---- | ---- |
+| `activity` | `Activity`, the job id |
+| `version` | `co-maintainer version` |
+| `model` | `Model` |
+| `duration` | `Duration` |
+| `coverage` | `Coverage`, the [file counts](#large-diffs) |
+| `excluded` | `Excluded`, the file count and the exclude pattern |
+| `tools` | `Tools`, the [tool calls](#tool-usage) and MCP server names |
+| `companions` | `Companions`, see [Companions](#companions) |
+| `extensions` | The lines [extensions](#extensions) add: `Extensions`, `Failed Extensions`, `Skipped Extensions` and `Requested changes` |
+
+A line with nothing to say is left out as before, and a block with no line to
+show is left out too. A name that is not in the table shows nothing, and so
+does `all` or `none` mixed with names, so a mistyped value does not post a line
+you meant to hide.
+
+```sh
+co-maintainer set --review-metadata=duration,coverage
+co-maintainer set --repo=owner/repo --review-metadata=none
+co-maintainer set --repo=owner/repo --unset=review-metadata   # follow the server default again
+```
+
+`CO_MAINTAINER_REVIEW_METADATA` overrides both for one environment. The
+dashboard has the same choice under the server defaults and in each
+repository's settings.
+
+The setting changes only the posted text. The Activity page keeps every value,
+and what is recorded does not change. It does not cover the rest of the review:
+the list of files that were not reviewed and the extensions' own sections stay.
+When the `activity` or `version` line is hidden, the review carries an HTML
+comment with the job id. GitHub does not draw it, and the App uses it to
+recognize its own review after a restart.
+
 ## JSON output
 
 With `--json`, stdout is a single JSON object (`schemaVersion` `1`). Fields
