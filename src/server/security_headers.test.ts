@@ -13,6 +13,7 @@ const PASSWORD = "security-headers-test";
 const EXPECTED = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
+  // punctuation: code, a Content-Security-Policy separates its directives with semicolons
   "content-security-policy":
     "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
 };
