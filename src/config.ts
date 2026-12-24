@@ -236,7 +236,8 @@ export type UserConfig = {
   credentialsChangedAt?: string;
   /** Values someone cleared, kept with the time they were cleared. Nothing
    * reads them: no page shows them and no run uses them. They are kept so a
-   * cleared key or model is not lost for good by one click. */
+   * cleared model or setting is not lost for good by one click. Secrets are
+   * never kept here. */
   clearedSettings?: Record<string, { value: unknown; clearedAt: string }>;
   /** Set once the provider and models older releases copied into each
    * repository were moved to `initFallback`. */
@@ -744,6 +745,30 @@ export function appPrivateKeyFileMissing(
   }
 }
 
+/** Settings that hold a credential. Clearing one deletes it: its value is
+ * never kept in `clearedSettings`. */
+const SECRET_KEYS = [
+  "token",
+  "githubPat",
+  "githubAppPrivateKey",
+  "githubWebhookSecret",
+  "githubOAuthClientSecret",
+  "dashboardPasswordHash",
+  "remoteToken",
+  "remoteByok",
+] as const satisfies readonly (keyof UserConfig)[];
+
+/** Drops the secrets older releases kept in `clearedSettings`. */
+function withoutClearedSecrets(config: UserConfig): UserConfig {
+  if (!config.clearedSettings) return config;
+  const cleared = { ...config.clearedSettings };
+  for (const key of SECRET_KEYS) delete cleared[key];
+  return {
+    ...config,
+    clearedSettings: Object.keys(cleared).length > 0 ? cleared : undefined,
+  };
+}
+
 /** `serve` reads config.json on every job while `set` can write it from
  * another process, so the file is replaced whole and a reader never sees half
  * of it. config.json can hold an API token (see UserConfig.token), so it stays
@@ -751,7 +776,7 @@ export function appPrivateKeyFileMissing(
 async function writeConfig(config: UserConfig): Promise<void> {
   await writeTextFileAtomic(
     configPath(),
-    `${JSON.stringify(config, null, 2)}\n`,
+    `${JSON.stringify(withoutClearedSecrets(config), null, 2)}\n`,
     { mode: 0o600 },
   );
 }
@@ -798,9 +823,10 @@ export async function removeAllRepoConfig(): Promise<boolean> {
 /** Merges `patch` into the top-level (global, cross-repo) config,
  * used by `co-maintainer set`. This is the only path allowed to persist
  * a token. */
-/** Bookkeeping fields that are cleared as part of normal work, not by a
- * person, so they are not kept in `clearedSettings`. */
-const NOT_KEPT_WHEN_CLEARED = new Set([
+/** Fields that are not kept in `clearedSettings`: secrets, and bookkeeping
+ * that is cleared as part of normal work, not by a person. */
+const NOT_KEPT_WHEN_CLEARED = new Set<string>([
+  ...SECRET_KEYS,
   "clearedSettings",
   "credentialsChangedAt",
   "remoteNoticeShownFor",
@@ -814,6 +840,7 @@ export async function writeUserConfig(
   const config = readConfig();
   // A setting that had a value and is cleared now is soft-deleted: it moves
   // to `clearedSettings`, which nothing reads, instead of disappearing.
+  // Secrets are the exception, see `SECRET_KEYS`.
   const cleared = { ...config.clearedSettings };
   const now = new Date().toISOString();
   for (const [key, value] of Object.entries(patch)) {
