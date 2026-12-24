@@ -13,7 +13,13 @@
  * Enterprise server) from the environment, and the version from the
  * package.json in the working directory. */
 import { readFileSync } from "node:fs";
-import { parseVersion } from "./tag_release.ts";
+import {
+  GithubError,
+  githubClient,
+  type GithubOptions,
+  parseVersion,
+  writeOnce,
+} from "./tag_release.ts";
 
 /** The link under every release's notes. */
 export const CHANGELOG_LINK =
@@ -78,54 +84,24 @@ export type Releases = {
 };
 
 /** The releases of one repository over the GitHub REST API. */
-export function githubReleases(options: {
-  repo: string;
-  token: string;
-  apiUrl?: string;
-  fetch?: typeof fetch;
-}): Releases {
-  const api = (options.apiUrl ?? "https://api.github.com").replace(/\/+$/, "");
-  const call = options.fetch ?? fetch;
-  const request = (method: string, path: string, body?: unknown) =>
-    call(`${api}/repos/${options.repo}${path}`, {
-      method,
-      headers: {
-        authorization: `Bearer ${options.token}`,
-        accept: "application/vnd.github+json",
-        "x-github-api-version": "2022-11-28",
-        "user-agent": "co-maintainer-github-release",
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  async function fail(method: string, path: string, response: Response) {
-    let message = response.statusText;
+export function githubReleases(options: GithubOptions): Releases {
+  const request = githubClient(options, "co-maintainer-github-release");
+  async function exists(tag: string): Promise<boolean> {
     try {
-      message = String(
-        ((await response.json()) as { message?: string }).message ?? message,
-      );
-    } catch {
-      // keep the status text
+      await request("GET", `/releases/tags/${encodeURIComponent(tag)}`);
+      return true;
+    } catch (error) {
+      if (error instanceof GithubError && error.status === 404) return false;
+      throw error;
     }
-    return new Error(
-      `GitHub ${method} ${path} failed: ${response.status} ${message}`,
-    );
   }
   return {
-    async exists(tag) {
-      const path = `/releases/tags/${encodeURIComponent(tag)}`;
-      const response = await request("GET", path);
-      if (response.status === 404) return false;
-      if (!response.ok) throw await fail("GET", path, response);
-      return true;
-    },
+    exists,
     async create(tag, name, body) {
-      const response = await request("POST", "/releases", {
-        tag_name: tag,
-        name,
-        body,
-      });
-      if (!response.ok) throw await fail("POST", "/releases", response);
+      await writeOnce(
+        () => request("POST", "/releases", { tag_name: tag, name, body }),
+        () => exists(tag),
+      );
     },
   };
 }
