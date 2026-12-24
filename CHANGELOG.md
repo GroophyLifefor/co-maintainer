@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.60] - 2026-12-24
 
+### Changed
+
+- **A reply in a finding's thread is answered only for some people, within the same hourly limits.** Anyone who could comment on a pull request could reply under a finding and spend your model key. Replies are now answered for the review policy's `requesters`, the pull request's author and anyone who may dismiss findings. They count toward the mention limits, for the owner too.
+
 ### Fixed
 
 - **A model answer that cannot be read no longer passes a review.** An answer that was not valid JSON, or was cut off at the token limit, could be reported as a clean review: the GitHub App approved the pull request and the CLI and CI step exited 0. Now the App posts a comment that says nothing was approved and fails its check run, and `co-maintainer review` exits with code 3 and names the cause.
@@ -18,7 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **A mention of the App is answered only for people who may ask for a review, within hourly limits.** Anyone who could comment on a pull request could mention the App and spend your model key. Mentions are now answered for the review policy's `requesters` (owners, members and collaborators by default), at most 5 per person on a pull request and 30 per repository in any 60 minutes. Both limits can be raised in the repository settings.
-- **A reply in a finding's thread is answered only for some people, within the same hourly limits.** Anyone who could comment on a pull request could reply under a finding and spend your model key. Replies are now answered for the review policy's `requesters`, the pull request's author and anyone who may dismiss findings. They count toward the mention limits, for the owner too.
 
 ### Fixed
 
