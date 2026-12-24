@@ -33,6 +33,10 @@ import {
   withoutWithdrawn,
 } from "../review/carry_over.ts";
 import { runReviewEngine } from "../review/engine.ts";
+import {
+  ANSWER_FAILURE_CAUSE,
+  UNREADABLE_ANSWER_SUMMARY,
+} from "../review/failed_answer.ts";
 import type { ToolUsage } from "../ai/tool_gate.ts";
 import {
   coverageCounts,
@@ -340,6 +344,8 @@ export interface ReviewMetadata {
   /** The files the repository's exclude pattern dropped, for the Excluded
    * line. Left out when it dropped none. */
   excluded?: { count: number; pattern: string };
+  /** The model answer could not be read: the review failed. */
+  unreadable?: boolean;
 }
 
 /** `- Tools: 11 calls · MCP: tracker`, or nothing when no tool ran and no
@@ -437,13 +443,16 @@ export function reviewBody(
   stillOpen: StillOpenFinding[] = [],
 ): string {
   const notReviewed = notReviewedBlock(metadata);
+  const failed = metadata.unreadable ? UNREADABLE_ANSWER_SUMMARY : "";
   if (findings.length === 0 && stillOpen.length === 0) {
+    if (failed) return `${failed}${notReviewed}${metadataBlock(metadata)}`;
     const none = notReviewed
       ? "No actionable findings in the files reviewed."
       : "No actionable findings.";
     return `${none}${notReviewed}${metadataBlock(metadata)}`;
   }
-  const lines: string[] = ["Review summary"];
+  const lines: string[] = failed ? [failed, ""] : [];
+  lines.push("Review summary");
   if (findings.length) {
     lines.push("", `New (${findings.length})`);
     for (const finding of findings) lines.push(summaryLine(finding));
@@ -936,11 +945,15 @@ async function publish(
     // findings or the extensions say: people decide the merge. A pull request
     // from a fork is posted the same way unless the repository chose
     // `auto-forks`.
-    event: reviewPostsAsComment(readConfig(), job.repo, fork)
-      ? ("COMMENT" as const)
-      : reviewEventWithExtensions(appReviewEvent(stored, mode), extensions),
+    event:
+      metadata.unreadable || reviewPostsAsComment(readConfig(), job.repo, fork)
+        ? ("COMMENT" as const)
+        : reviewEventWithExtensions(appReviewEvent(stored, mode), extensions),
     comments,
   };
+  // A failed review is posted and still counts as failed, so no later round
+  // treats its commit as reviewed.
+  const postedStatus = metadata.unreadable ? "failed" : "posted";
   setReviewStatus(reviewId, "posting");
   try {
     const posted = await post(
@@ -948,7 +961,7 @@ async function publish(
       `repos/${job.repo}/pulls/${job.pr_number}/reviews`,
       payload,
     );
-    setReviewStatus(reviewId, "posted", {
+    setReviewStatus(reviewId, postedStatus, {
       posted_review_id: String(posted.id ?? ""),
       findings_count: stored.length,
       duration_ms: metadata.durationMs,
@@ -982,7 +995,7 @@ async function publish(
         `repos/${job.repo}/issues/${job.pr_number}/comments`,
         { body },
       );
-      setReviewStatus(reviewId, "posted", {
+      setReviewStatus(reviewId, postedStatus, {
         posted_review_id: String(posted.id ?? ""),
         findings_count: stored.length,
         posted_fallback: 1,
@@ -1057,7 +1070,10 @@ export async function reconcileReview(
   });
   const findings = listFindingsForReview(review.id);
   if (match) {
-    setReviewStatus(review.id, "posted", {
+    const unreadable = String(match.body ?? "").includes(
+      UNREADABLE_ANSWER_SUMMARY,
+    );
+    setReviewStatus(review.id, unreadable ? "failed" : "posted", {
       posted_review_id: String(match.id ?? ""),
       findings_count: findings.length,
     });
@@ -1069,10 +1085,15 @@ export async function reconcileReview(
       client,
       job,
       review.check_run_id ?? undefined,
-      open.length === 0 ? "success" : "neutral",
-      open.length === 0 ? "Review completed" : "Review findings",
+      unreadable ? "failure" : open.length === 0 ? "success" : "neutral",
+      unreadable
+        ? "Review failed."
+        : open.length === 0
+          ? "Review completed"
+          : "Review findings",
       findings,
       log,
+      unreadable ? UNREADABLE_ANSWER_SUMMARY : undefined,
     );
     return;
   }
@@ -1608,6 +1629,12 @@ async function runReviewJobCore(
     await stoppedReview(github, job, reviewId, checkRunId, log, costTally);
     return;
   }
+  const unreadable = response.failure !== undefined;
+  if (unreadable) {
+    log("warn", `review failed: ${ANSWER_FAILURE_CAUSE[response.failure!]}`);
+    // A failed answer judges none of the earlier findings.
+    carryPrevious = null;
+  }
   guideBuiltAt = response.guideBuiltAt;
   const visiblePaths = new Set(response.visiblePaths);
   if (carryPrevious) {
@@ -1746,21 +1773,23 @@ async function runReviewJobCore(
     tokens_out: tokens.out,
     ...costColumns(settle(costTally)),
   });
-  saveSubjectRevision({
-    subjectId: subject.id,
-    reviewId,
-    files: revision.files,
-    // A file skipped as unchanged this round stays judged for the next one.
-    visiblePaths: [
-      ...visiblePathsToSave(
-        carryPrevious?.visiblePaths,
-        extras.unchangedPaths,
-        visiblePaths,
-      ),
-    ],
-    guideBuiltAt,
-    companions: companions.records,
-  });
+  // A failed review saves nothing: the next round reads these files again.
+  if (!unreadable)
+    saveSubjectRevision({
+      subjectId: subject.id,
+      reviewId,
+      files: revision.files,
+      // A file skipped as unchanged this round stays judged for the next one.
+      visiblePaths: [
+        ...visiblePathsToSave(
+          carryPrevious?.visiblePaths,
+          extras.unchangedPaths,
+          visiblePaths,
+        ),
+      ],
+      guideBuiltAt,
+      companions: companions.records,
+    });
   log("info", `publishing ${totalFindings} finding(s) to GitHub`);
   await publish(
     github,
@@ -1779,11 +1808,25 @@ async function runReviewJobCore(
       mcpServers: response.mcpServers,
       companions: companions.metadata,
       ...(response.excluded ? { excluded: response.excluded } : {}),
+      ...(unreadable ? { unreadable } : {}),
     },
     options.reviewBlocking,
     extensions,
     isForkPull(pr, job.repo),
   );
+  if (unreadable) {
+    await finishCheck(
+      github,
+      job,
+      checkRunId,
+      "failure",
+      "Review failed.",
+      listFindingsForReview(reviewId),
+      log,
+      `${UNREADABLE_ANSWER_SUMMARY}\n\n${SKIP_HINT}`,
+    );
+    return;
+  }
   await resolveFailureNote(github, job, reviewId, log);
   const openFindings =
     totalFindings - closedCount + standingExtensionFindings(extensions);

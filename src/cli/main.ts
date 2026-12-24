@@ -16,6 +16,7 @@ import { runExtensionCommand } from "../extensions/command.ts";
 import { runInitOrRemake } from "../services/setup.ts";
 import { VERSION } from "../version.ts";
 import { CliError, EXIT_RUNTIME, EXIT_USAGE, exitWith } from "./error.ts";
+import { ANSWER_FAILURE_CAUSE } from "../review/failed_answer.ts";
 import {
   findCommand,
   renderCommandHelp,
@@ -146,6 +147,11 @@ export function reportCliError(error: unknown): void {
           EXIT_RUNTIME,
         );
   if (process.argv.includes("--json")) {
+    // A failed model answer is also named on stderr, where a CI log shows it.
+    // A remote failure arrives with the server's message and another code.
+    if (Object.values(ANSWER_FAILURE_CAUSE).includes(cli.message)) {
+      console.error(`[error] ${cli.message}`);
+    }
     console.log(
       JSON.stringify({
         schemaVersion: 1,

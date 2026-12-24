@@ -43,6 +43,7 @@ import {
   companionsJson,
 } from "../review/companions.ts";
 import { type ReviewExtras, reviewWorkspaceRevision } from "../pr/reviewer.ts";
+import { assertReadableAnswer } from "../review/failed_answer.ts";
 import { runCommand } from "../pr/checkout.ts";
 import {
   log,
@@ -417,6 +418,9 @@ export async function runLocalReview(
       // Ctrl-C during the model call: the handler has printed the one output
       // and set the exit code, so nothing is saved or printed after it.
       if (interrupted()) return;
+      // Thrown before the carry-over is saved, so the next run reads these
+      // files again.
+      assertReadableAnswer(response);
       const codegraphState = codegraphPrep.state;
       warnings.push(...response.warnings);
 

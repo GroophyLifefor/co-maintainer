@@ -95,19 +95,21 @@ await writeTextFile(`${worktree}/app.ts`, "export const v = 2;\n");
 await git(worktree, ["add", "app.ts"]);
 await git(worktree, ["commit", "-m", "change"]);
 
-const twoFindingsMarkdown = `## Findings
-
-### [P2 · non-blocking] \`app.ts\`: \`v\`
-Location: \`app.ts:1\`
-
-First issue.
-
-### [P2 · non-blocking] \`app.ts\`: \`other\`
-Location: \`app.ts:1\`
-
-Second issue.
-`;
-await writeTextFile(fakeFile, twoFindingsMarkdown);
+const twoFindings = JSON.stringify({
+  findings: [
+    ["v", "First issue."],
+    ["other", "Second issue."],
+  ].map(([symbol, body]) => ({
+    severity: "P2",
+    blocking: false,
+    path: "app.ts",
+    lineFrom: 1,
+    symbol,
+    title: body,
+    body,
+  })),
+});
+await writeTextFile(fakeFile, twoFindings);
 
 const baseEnv = {
   CM_CONFIG_PATH: configPath,
@@ -136,15 +138,13 @@ try {
 
   await writeTextFile(
     fakeFile,
-    `## Previous findings
-
-- F1: closed
-- F2: open
-
-## Findings
-
-No new issues.
-`,
+    JSON.stringify({
+      findings: [],
+      previousFindings: [
+        { id: "F1", state: "closed" },
+        { id: "F2", state: "open" },
+      ],
+    }),
   );
   const roundCarry = await reviewJson(worktree, baseEnv, [
     `--repo=${REPO}`,
@@ -165,7 +165,7 @@ No new issues.
     throw new Error(`carry states: ${JSON.stringify(carryFindings)}`);
   }
 
-  await writeTextFile(fakeFile, twoFindingsMarkdown);
+  await writeTextFile(fakeFile, twoFindings);
 
   const round2 = await reviewJson(worktree, baseEnv, [
     `--repo=${REPO}`,
