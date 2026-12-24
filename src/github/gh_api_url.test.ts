@@ -18,8 +18,8 @@ isolateTestFile();
 const ADDRESS = "https://github.example.com/api/v3";
 
 test("gh reads and writes go to the configured address", async () => {
-  const dir = await makeTempDir({ prefix: "cm-gh-address-" });
   const signer = makeTestSigner();
+  const dir = await makeTempDir({ prefix: "cm-gh-address-" });
   let restore = () => {};
   try {
     Object.assign(LICENSE_KEYS, signer.keys);
