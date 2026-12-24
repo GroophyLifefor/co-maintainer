@@ -85,6 +85,7 @@ provider, so both models are saved the first time. See
 | `--remote-host=...` | `remoteHost` | `review --remote` |
 | `--remote-token=...` | `remoteToken` | `review --remote` |
 | `--review-blocking=model\|severity` | `reviewBlocking` | Whether a review's own severity decides a blocking finding |
+| `--review-metadata=all\|none\|LINE,...` | `reviewMetadata` | Which lines [the Metadata block](review.md#the-metadata-block) of a posted review shows |
 | `--codegraph-version=SEMVER` | `codegraphVersion` | The pinned [codegraph](codegraph.md) version, replacing the built-in one |
 | `--remote-byok=KEY` | `remoteByok` | `review --remote`, your own AI key, see [Remote review](remote-review.md#your-own-ai-key) |
 | `--remote-byok-default=on\|off` | `remoteByokDefault` | Whether `review --remote` sends `remote-byok` without being asked |
@@ -204,6 +205,7 @@ hides the value.
 | `defaults` | object | `init` / `sync` limits | no |
 | `max-concurrent-jobs` | number | `--max-concurrent-jobs`, Settings | no |
 | `review-blocking` | `model` or `severity` | `--review-blocking` | no |
+| `review-metadata` | `all`, `none` or a list of line names | `--review-metadata`, Settings, Defaults, or `CO_MAINTAINER_REVIEW_METADATA` | no |
 | `codegraph-version` | version string | `--codegraph-version`, or `CM_CODEGRAPH_VERSION` | no |
 | `remote-host` | URL string | `--remote-host` | no |
 | `remote-token` | string | `--remote-token` | yes |
@@ -285,6 +287,7 @@ first time 0.7.20 reads `config.json`, so they no longer outrank the account.
 value that comes from the fallback.
 
 `set --repo` also takes `--ai`, `--low-model`, `--auth`, `--review-blocking`,
+`--review-metadata`,
 `--review-exclude` (a pattern of changed files every review leaves out: pull
 request, local, remote and push), `--review-exclude-glob=GLOB,...` (the same with
 path globs, see [`--exclude`](local-review.md)) and `--only-request-changed-pr=true|false`. Every review
@@ -492,6 +495,12 @@ An empty value counts as not set.
 
 `config list` shows `env` as the source of `remote-host` and `remote-token` when
 their variable is set.
+
+## GitHub API address
+
+| Variable | Effect |
+| -------- | ------ |
+| `CM_GITHUB_API_URL` | The GitHub REST API address every GitHub call goes to, `https://api.github.com` by default. A trailing slash is removed, and an empty value counts as not set. Any other address needs an Enterprise license: without one, `serve` does not start and a CLI command that talks to GitHub stops with `A GitHub address other than api.github.com needs an Enterprise license.` Load the license first with `co-maintainer set --license=FILE`. With `--auth=gh`, `gh` needs its own login for that host: `gh auth login --hostname HOST`, or `GH_ENTERPRISE_TOKEN`. The update check and the sign-in page on github.com do not use it |
 
 ## Update variable
 

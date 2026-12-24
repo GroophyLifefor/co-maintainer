@@ -108,7 +108,9 @@ function aiFaultResponse(fault: Fault, label: string): Response {
   const status = faultStatus(fault) ?? 429;
   const message =
     fault.kind === "rate-limit" ? "Rate limit exceeded" : `HTTP ${status}`;
-  return json(status, { error: { message, label } });
+  // A failed call is sent again. `retry-after: 0` keeps a flow from sitting
+  // through the waits.
+  return json(status, { error: { message, label } }, { "retry-after": "0" });
 }
 
 function bearer(headers: Headers): string | undefined {

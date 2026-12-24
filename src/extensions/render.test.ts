@@ -1,4 +1,5 @@
 /** Every output's view of the extensions, and the two length limits. */
+import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildReport, type ExtensionReport } from "./report.ts";
 import type { ExtensionResult } from "./runner.ts";
@@ -437,4 +438,21 @@ test("only an extension's request_changes holds back an approval, another findin
   for (const [got, wanted] of want) {
     if (got !== wanted) throw new Error(`${got}, wanted ${wanted}`);
   }
+});
+
+test("the extensions' lines follow the Metadata setting", () => {
+  const report: ExtensionReport = {
+    results: [{ name: "qa", status: "ok", markdown: "Fine." }],
+    findings: [],
+  } as unknown as ExtensionReport;
+  const plain = (text: string) => text;
+  const off = reviewBodyWithExtensions("Review", report, [], plain, false);
+  assert.ok(!off.includes("- Extensions:"), off);
+  const alone = reviewBodyWithExtensions("Review", report, [], plain);
+  assert.ok(
+    alone.endsWith(
+      "<summary>Metadata</summary>\n\n- Extensions: [qa]\n</details>",
+    ),
+    alone,
+  );
 });

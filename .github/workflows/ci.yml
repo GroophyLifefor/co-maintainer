@@ -5,8 +5,11 @@ on:
   push:
     branches:
       - main
-      - "0.7.49"
   workflow_dispatch:
+
+# Read-only unless a job asks for more in its own block.
+permissions:
+  contents: read
 
 # A force-push to the same branch makes the previous run moot, so cancel it.
 concurrency:
@@ -14,13 +17,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The Windows runner is the slow one, so a pull request into a release train
+  # runs Linux only. Windows runs on a pull request into main (the release), on
+  # a push, on a manual run, on a pull request labeled `e2e:windows`, and every
+  # night on the open train (nightly.yml).
   check:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
+        os: ${{ fromJSON(github.event_name == 'pull_request' && github.base_ref != 'main' && !contains(github.event.pull_request.labels.*.name, 'e2e:windows') && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     # The Windows runner is the slow one and takes 17 to 25 minutes. Anything
     # past this is a hang, not a slow test.
@@ -28,10 +33,10 @@ jobs:
     steps:
       # Full history: the docs build reads page dates from `git log`, and a one
       # commit checkout makes every page read as changed today.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -89,6 +94,19 @@ jobs:
         if: runner.os == 'Linux' || contains(github.event.pull_request.labels.*.name, 'e2e:windows')
         run: npm run e2e:simulate
 
+  # The image the publish workflow ships, built from the Dockerfile and not
+  # pushed, so a file the image lacks fails the release pull request and not the
+  # publish after the merge (0.7.56). No signing key is given to it.
+  docker-build:
+    name: docker build
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Build the image
+        run: docker build .
+
   # The docs audit's self test. Linux only: it needs Chrome, which the runner
   # image ships. It proves the audit can fail: each broken docs page in its
   # fixtures must turn it red. The site, its design audits and their self
@@ -97,8 +115,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -121,7 +139,7 @@ jobs:
       panel: ${{ steps.paths.outputs.panel }}
     steps:
       # Depth 2: the merge commit of the pull request and both of its parents.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: github.event_name == 'pull_request' && github.base_ref != 'main'
         with:
           fetch-depth: 2
@@ -151,8 +169,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -172,8 +190,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -244,8 +262,8 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
       # pg is an optional peer, so it is installed the way the enterprise
@@ -268,18 +286,18 @@ jobs:
   # shows the note for a licensed install and nothing for an unlicensed one.
   # The key lives in the `ee-signing` Environment and this job never runs for
   # a pull request, so no run that executes PR-controlled code can read it. It
-  # runs only on a push to the release branch (code already reviewed and
-  # merged) and on a manual dispatch of main or the release branch. It publishes nothing.
+  # runs only on a push to main (code already reviewed and merged) and on a
+  # manual dispatch of main. It publishes nothing.
   ee-manifest:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/0.7.49'))
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: ee-signing
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -307,15 +325,15 @@ jobs:
   # PR-time coverage with NO secret. It signs with a throwaway keypair made in
   # this run and swaps the matching public key into the source, so it proves
   # the build and the note logic only. It does NOT prove the shipped key: that
-  # proof is the `ee-manifest` job above, on the release branch.
+  # proof is the `ee-manifest` job above, on main.
   ee-manifest-throwaway-key:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -349,8 +367,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -368,10 +386,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -463,7 +481,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install actionlint
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.11
       - name: Lint the workflows

@@ -115,6 +115,10 @@ export type RepoConfig = {
   /** How a review decides a blocking finding for this repository. Unset
    * follows the server default. */
   reviewBlocking?: "model" | "severity";
+  /** The lines of the Metadata block a posted review of this repository
+   * shows: `all`, `none` or a comma separated list. Unset follows the server
+   * default. */
+  reviewMetadata?: string;
   /** Show each finding's references (the guide rules, instructions,
    * codebase conventions or review instructions it rests on) in the review
    * comment. Unset or false keeps them out of the comment. They are stored
@@ -272,6 +276,9 @@ export type UserConfig = {
   /** What a review uses to decide a blocking finding. `model` lets
    * the model's own severity decide, `severity` uses a fixed threshold. */
   reviewBlocking?: "model" | "severity";
+  /** The lines of the Metadata block a posted review shows: `all` (also when
+   * unset), `none` or a comma separated list, see `review/metadata.ts`. */
+  reviewMetadata?: string;
   /** The pinned codegraph version to install and detect, replacing the one
    * this build ships. Lets a security fix ship without a new release.
    * `CM_CODEGRAPH_VERSION` overrides it. */
@@ -388,6 +395,7 @@ export function resolveRepoSettings(
   lowModel: ResolvedSetting<string | undefined>;
   highModel: ResolvedSetting<string | undefined>;
   reviewBlocking: ResolvedSetting<string | undefined>;
+  reviewMetadata: ResolvedSetting<string | undefined>;
   auth: ResolvedSetting<string>;
 } {
   const repoConfig = (repo ? config.repos?.[repo] : undefined) ?? {};
@@ -438,6 +446,18 @@ export function resolveRepoSettings(
         ],
         [repoConfig.reviewBlocking, "repo"],
         [config.reviewBlocking, "global"],
+      ],
+      undefined,
+    ),
+    reviewMetadata: firstSet<string | undefined>(
+      [
+        [
+          env("CO_MAINTAINER_REVIEW_METADATA"),
+          "env",
+          "CO_MAINTAINER_REVIEW_METADATA",
+        ],
+        [repoConfig.reviewMetadata, "repo"],
+        [config.reviewMetadata, "global"],
       ],
       undefined,
     ),

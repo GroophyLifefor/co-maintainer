@@ -16,8 +16,43 @@ export type ParsedFinding = Span & {
   references?: string[];
 };
 
+/** `path:line` or `path:from-to` inside free text. A segment may hold
+ * `[ ] + @` and dots, as route and package folders do. */
 const FILE_LINE =
-  /(?<path>(?:[\w.-]+\/)*[\w.-]+\.[A-Za-z0-9]+):(?<from>\d+)(?:-(?<to>\d+))?/g;
+  /(?<path>(?:[\w.@+[\]-]+\/)*[\w.@+[\]-]+):(?<from>\d+)(?:-(?<to>\d+))?/g;
+/** A `Location:` line that holds one `path:line` and nothing else. The whole
+ * token is the path, so no file name is too unusual for it. */
+const LOCATION_LINE =
+  /^\s*(?:Location|File)\s*:\s*`?(?<path>[^`\s:]+):(?<from>\d+)(?:-(?<to>\d+))?`?\s*$/im;
+/** Files without an extension that free text may name without a folder. */
+const BARE_NAMES =
+  /^(?:Dockerfile|Containerfile|Makefile|Procfile|Gemfile|Rakefile|Jenkinsfile|Vagrantfile|LICENSE|NOTICE|CODEOWNERS)$/;
+
+/** The path a match in free text names, or undefined when it reads as an
+ * ordinary word before a number, such as `node:24`. */
+function textPath(matched: string): string | undefined {
+  let path = matched;
+  // `[src/a.ts:10]` wraps the location, it is not part of the file name.
+  while (
+    path.startsWith("[") &&
+    path.split("[").length > path.split("]").length
+  )
+    path = path.slice(1);
+  const named =
+    path.includes("/") || /\.[A-Za-z0-9]+$/.test(path) || BARE_NAMES.test(path);
+  return named ? path : undefined;
+}
+
+function textLocations(text: string): (Span & { index: number })[] {
+  return [...text.matchAll(FILE_LINE)].flatMap((match) => {
+    const path = textPath(match.groups!.path!);
+    if (!path) return [];
+    const from = Number(match.groups!.from);
+    const to = Number(match.groups!.to ?? from);
+    return [{ path, from, to, index: match.index }];
+  });
+}
+
 /** The finding heading: `[P2 · non-blocking] \`path\`: \`symbol\``. The model
  * sometimes leaves the symbol off, so the symbol is optional: an unrecognised
  * heading used to send every finding down the fallback path, which is what
@@ -27,27 +62,24 @@ const FILE_LINE =
 const NEW_HEADING =
   /^\[(?<severity>P[0-3])\s*·\s*(?<impact>blocking|non-blocking)\]\s+(?<path>.+?)(?:\s*:\s*(?<symbol>.+))?$/;
 
+/** `No actionable findings` alone on its line, with any punctuation or
+ * Markdown emphasis around it. */
+const NO_FINDINGS_LINE =
+  /^[^\p{L}\p{N}\n]*No actionable findings[^\p{L}\p{N}\n]*$/imu;
+
 function uncode(value: string): string {
   return value.trim().replace(/^`|`$/g, "").trim();
 }
 
-function location(block: string):
-  | {
-      path: string;
-      from: number;
-      to: number;
-    }
-  | undefined {
+function location(block: string): Span | undefined {
+  const exact = LOCATION_LINE.exec(block)?.groups;
+  if (exact) {
+    const from = Number(exact.from);
+    return { path: exact.path!, from, to: Number(exact.to ?? from) };
+  }
   const match = block.match(/^\s*(?:Location|File)\s*:\s*`?(.+?)`?\s*$/im);
-  const source = match?.[1] ?? block;
-  const found = [...source.matchAll(FILE_LINE)][0];
-  if (!found?.groups?.path || !found.groups.from) return undefined;
-  const from = Number(found.groups.from);
-  return {
-    path: found.groups.path,
-    from,
-    to: found.groups.to ? Number(found.groups.to) : from,
-  };
+  const found = textLocations(match?.[1] ?? block)[0];
+  return found && { path: found.path, from: found.from, to: found.to };
 }
 
 /** The `References:` line, only right under the Location line where
@@ -112,7 +144,9 @@ export function parseFindings(markdown: string): ParsedFinding[] {
     findingsHeading === -1
       ? withoutVerdicts
       : withoutVerdicts.slice(findingsHeading);
-  if (/No actionable findings/i.test(body)) return [];
+  // The empty answer counts only in a section without a finding: inside a
+  // finding, or inside a sentence, the phrase is just text.
+  if (!/^###/m.test(body) && NO_FINDINGS_LINE.test(body)) return [];
 
   const findings: ParsedFinding[] = [];
   const headings = [...body.matchAll(/^###\s+(.+)$/gm)];
@@ -126,23 +160,19 @@ export function parseFindings(markdown: string): ParsedFinding[] {
   if (findings.length > 0) return findings;
 
   const seen = new Set<string>();
-  for (const lined of body.matchAll(FILE_LINE)) {
-    if (!lined.groups?.path || !lined.groups.from) continue;
-    const lineStart = body.lastIndexOf("\n", lined.index ?? 0) + 1;
-    if (/^\s*Suggestion\s*:/.test(body.slice(lineStart, lined.index))) continue;
-    const from = Number(lined.groups.from);
-    const to = lined.groups.to ? Number(lined.groups.to) : from;
-    const key = `${lined.groups.path}:${from}-${to}`;
+  for (const { path, from, to, index: at } of textLocations(body)) {
+    const lineStart = body.lastIndexOf("\n", at) + 1;
+    if (/^\s*Suggestion\s*:/.test(body.slice(lineStart, at))) continue;
+    const key = `${path}:${from}-${to}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const at = lined.index ?? 0;
     const headingStart = body.lastIndexOf("\n###", at);
     const headingLine =
       headingStart >= 0
         ? body.slice(headingStart, body.indexOf("\n", headingStart + 1)).trim()
         : "";
     findings.push({
-      path: lined.groups.path,
+      path,
       from,
       to,
       heading: headingLine.replace(/^###\s*/, ""),

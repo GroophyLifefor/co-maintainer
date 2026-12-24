@@ -47,6 +47,7 @@ import {
 } from "./provider.ts";
 import { interruptSignal } from "../util/interrupt.ts";
 import { aiTimeoutInit } from "./timeout.ts";
+import { callModel } from "./retry.ts";
 import {
   CliError,
   EXIT_RUNTIME,
@@ -370,27 +371,27 @@ export class AnthropicProvider implements AiProvider {
     // `effort`, so it is not taken for a schema error.
     let current = request;
     for (;;) {
-      const response = await this.post(messagesBody(this.model, current));
+      const { response, body: text } = await callModel(
+        current,
+        () => this.post(messagesBody(this.model, current)),
+        (answer) => readBody(this.endpoint, answer),
+      );
       if (response.ok) {
         return noteReasoningDropped(
           current,
           request,
-          parseMessagesBody(
-            JSON.parse(await readBody(this.endpoint, response)) as Json,
-            this.model,
-          ),
+          parseMessagesBody(JSON.parse(text) as Json, this.model),
         );
       }
-      const detail = await readBody(this.endpoint, response);
       const lighter =
         response.status === 400
           ? withoutRefusedPart(
               current,
-              detail,
+              text,
               /output_config(?!\.effort)|json_schema|structured/i,
             )
           : undefined;
-      if (!lighter) throw anthropicError(this.model, response.status, detail);
+      if (!lighter) throw anthropicError(this.model, response.status, text);
       current = lighter;
     }
   }
