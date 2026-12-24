@@ -617,3 +617,81 @@ test("two commits while reviews are off each get their own skipped check job", a
     }
   });
 });
+
+function mention(
+  association: string,
+  id: number,
+  { pr = 7, login = "octocat" } = {},
+) {
+  return dispatchGithubEvent(
+    "issue_comment",
+    {
+      action: "created",
+      comment: {
+        id,
+        body: "@co-maintainer why is this a problem?",
+        author_association: association,
+        user: { login, type: "User" },
+      },
+      issue: { number: pr, pull_request: { url: "pr" } },
+      repository: { full_name: "acme/widgets" },
+    },
+    `mention-${id}`,
+  );
+}
+
+function expectAnswered(result: ReturnType<typeof mention>): void {
+  if (result.outcome !== "enqueued") throw new Error(JSON.stringify(result));
+}
+
+function expectRefused(
+  result: ReturnType<typeof mention>,
+  reason: string,
+): void {
+  if (result.outcome !== "skipped" || result.reason !== reason) {
+    throw new Error(JSON.stringify(result));
+  }
+}
+
+test("a mention is answered for a requester only", async () => {
+  await withTempDb(() => {
+    readyRepo();
+    expectRefused(mention("NONE", 1), "not-a-requester");
+    expectRefused(mention("CONTRIBUTOR", 2), "not-a-requester");
+    if (listJobs({}).length !== 0) throw new Error("a reply was queued");
+    expectAnswered(mention("COLLABORATOR", 3));
+    setPolicy({ requesters: ["OWNER", "CONTRIBUTOR"] });
+    expectAnswered(mention("CONTRIBUTOR", 4));
+  });
+});
+
+test("one person gets 5 mention answers on a pull request in an hour", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 1) });
+  await withTempDb(() => {
+    readyRepo();
+    for (let id = 1; id <= 5; id++) expectAnswered(mention(MEMBER, id));
+    expectRefused(mention(MEMBER, 6), "mention-limit");
+    // Another person, another pull request and a redelivery are not held.
+    expectAnswered(mention(MEMBER, 7, { login: "hubot" }));
+    expectAnswered(mention(MEMBER, 8, { pr: 8 }));
+    expectRefused(mention(MEMBER, 1), "duplicate-reply");
+    t.mock.timers.tick(60 * 60 * 1000);
+    expectAnswered(mention(MEMBER, 9));
+  });
+});
+
+test("a repository gets 30 mention answers in an hour unless the policy says more", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 1) });
+  await withTempDb(() => {
+    readyRepo();
+    for (let id = 1; id <= 30; id++) {
+      expectAnswered(mention(MEMBER, id, { pr: id }));
+    }
+    expectRefused(mention(MEMBER, 31, { pr: 31 }), "mention-limit");
+    setPolicy({ mentionLimitPerRepo: 100 });
+    expectAnswered(mention(MEMBER, 32, { pr: 32 }));
+    setPolicy({});
+    t.mock.timers.tick(60 * 60 * 1000);
+    expectAnswered(mention(MEMBER, 33, { pr: 33 }));
+  });
+});
