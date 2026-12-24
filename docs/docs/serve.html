@@ -240,7 +240,10 @@ without a subscription, so the manifest does not list them.</p></section>
 <p class="pg-text">The dashboard <strong>Settings</strong> field, <code>--webhook-url=...</code>, <code>CM_WEBHOOK_URL</code>, or
 saved config override the default <code class="copy-val">http:/<wbr>/<wbr>localhost:&lt;port&gt;/<wbr>github/<wbr>webhook</code>.</p>
 <p class="pg-text">When a secret is configured, <code>serve</code> checks <code>x-hub-signature-256</code>. Duplicate
-delivery IDs are ignored. <code>pull_request</code> and review-comment events enqueue jobs
+delivery IDs are ignored. A delivery that fails while it is processed is
+answered with status 500 and listed as <code>error</code> among the skipped deliveries.
+GitHub does not retry it on its own: redeliver it from the App&#39;s <strong>Advanced</strong>
+settings and it is processed again. <code>pull_request</code> and review-comment events enqueue jobs
 when the repo is active and rules allow it. Enable <strong>Issue comments</strong> and
 <strong>Issues: write</strong> on the App if you want <code>@co-maintainer</code> conversation replies.
 A reply on a finding&#39;s thread knows the rules the finding rests on, with
