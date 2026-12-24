@@ -137,6 +137,7 @@ import {
   splitExtensionFindings,
   standingExtensionFindings,
 } from "../extensions/render_review.ts";
+import { closeFences } from "../extensions/render_markdown.ts";
 import {
   parseStoredReferences,
   referencesBlock,
@@ -312,6 +313,35 @@ export function splitInline(
     else leftover.push(finding);
   }
   return { inline, leftover };
+}
+
+/** The comments on files GitHub sends no patch for (binary, very large, a pure
+ * rename). Their line cannot be checked, and GitHub can refuse a whole review
+ * over one of them. */
+function commentsWithoutDiff<T extends { path: string }>(
+  comments: T[],
+  files: Json[],
+): T[] {
+  const bare = new Set(
+    files
+      .filter((file) => !file.patch)
+      .map((file) => String(file.filename ?? "")),
+  );
+  return comments.filter((comment) => bare.has(comment.path));
+}
+
+/** The review body with those comments written out under their own heading. */
+function bodyWithUndiffed(
+  body: string,
+  comments: { path: string; line: number; body: string }[],
+): string {
+  const entries = comments.map(
+    (comment) =>
+      `${postedPathSpan(comment.path)} line ${comment.line}\n\n${closeFences(comment.body)}`,
+  );
+  return [body, "#### Comments on files without a diff", ...entries].join(
+    "\n\n",
+  );
 }
 
 /** The GitHub review event for a set of stored findings (#137).
@@ -982,11 +1012,24 @@ async function publish(
   const postedStatus = metadata.unreadable ? "failed" : "posted";
   setReviewStatus(reviewId, "posting");
   try {
-    const posted = await post(
-      client,
-      `repos/${job.repo}/pulls/${job.pr_number}/reviews`,
-      payload,
-    );
+    const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
+    let posted: Json;
+    try {
+      posted = await post(client, reviews, payload);
+    } catch (error) {
+      const moved = commentsWithoutDiff(comments, files);
+      const refused = error instanceof GitHubHttpError && error.status === 422;
+      if (!refused || moved.length === 0) throw error;
+      log(
+        "info",
+        `review rejected, posting again with ${moved.length} comment(s) on files without a diff in the body`,
+      );
+      posted = await post(client, reviews, {
+        ...payload,
+        body: bodyWithUndiffed(body, moved),
+        comments: comments.filter((comment) => !moved.includes(comment)),
+      });
+    }
     setReviewStatus(reviewId, postedStatus, {
       posted_review_id: String(posted.id ?? ""),
       findings_count: stored.length,
