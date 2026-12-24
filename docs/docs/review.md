@@ -371,7 +371,7 @@ are supported: a server with a `url` is refused, and so is an unknown key.
   underscores, cannot be sent to the model. It is left out with an
   `mcp_tool_refused` warning.
 - A tool whose input schema is over 16 KB is left out with an
-  `mcp_tool_refused` warning. All tool definitions from Review tools MCP of one review, name,
+  `mcp_tool_refused` warning. All tool definitions from Review tools MCP in one review, name,
   description and schema, stay within 64 KB together. A tool that would pass
   that budget is left out with an `mcp_tool_refused` warning.
 
