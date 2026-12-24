@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **A broken Docker image or Windows build stops a release before it is published.** The image is now built, and the Windows tests run, on the pull request into `main` and nightly on the open release train. Pull requests into a release train no longer wait for Windows.
+- **The webhook redelivery tests clean up after themselves.** They remove their temporary directories and restore the environment, also when a test or its setup fails.
 
 ### Fixed
 
