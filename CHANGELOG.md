@@ -7,11 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.7.60] - 2026-12-24
+## [0.7.61] - 2026-12-24
 
 ### Changed
 
 - **Every GitHub API call follows `CM_GITHUB_API_URL`, and another address needs an Enterprise license.** Sign in with GitHub, personal access token calls, credential checks and App creation called api.github.com directly. Calls made through `gh` went to the host `gh` picked. All of them now use the configured address. With an address other than api.github.com and no Enterprise license, `serve` does not start and CLI commands that talk to GitHub stop with a message.
+
+## [0.7.60] - 2026-12-24
+
+### Changed
+
 - **A reply in a finding's thread is answered only for some people, within the same hourly limits.** Anyone who could comment on a pull request could reply under a finding and spend your model key. Replies are now answered for the review policy's `requesters`, the pull request's author and anyone who may dismiss findings. They count toward the mention limits, for the owner too.
 
 ### Fixed
