@@ -153,12 +153,14 @@ export function extensionMetadataLines(report: ExtensionReport): string[] {
 const METADATA_START = "\n\n<details>\n<summary>Metadata</summary>";
 
 /** The review body with the extensions in it. `body` is the AI review's own
- * body, which always ends in its Metadata block. */
+ * body, which ends in its Metadata block unless `reviewMetadata` hides it.
+ * `showLines` false keeps the extensions' own lines out of the block. */
 export function reviewBodyWithExtensions(
   body: string,
   report: ExtensionReport,
   listed: ExtensionFinding[],
   copy: Copy,
+  showLines = true,
 ): string {
   if (report.results.length === 0) return body;
   const at = body.lastIndexOf(METADATA_START);
@@ -187,10 +189,14 @@ export function reviewBodyWithExtensions(
   const failures = namesWith(report, "failed")
     .map((name) => `${name} extension failed, you can see details in dashboard`)
     .join("\n");
-  const withMetadata = metadata.replace(
-    /\n<\/details>$/,
-    `\n${extensionMetadataLines(report).join("\n")}\n</details>`,
-  );
+  const lines = extensionMetadataLines(report).join("\n");
+  // The AI review's body has no block when none of its own lines is shown, so
+  // the extensions' lines open one.
+  const withMetadata = !showLines
+    ? metadata
+    : metadata
+      ? metadata.replace(/\n<\/details>$/, `\n${lines}\n</details>`)
+      : `${METADATA_START}\n\n${lines}\n</details>`;
   const render = (shown: number) =>
     fitMarkdowns(
       report,

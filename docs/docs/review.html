@@ -713,7 +713,45 @@ change says about itself, so the App reviews it and posts the findings as a
 comment, and never approves or requests changes on it. A repository that wants
 the App to approve forks too chooses it with <code>--review-event=auto-forks</code>
 (<code>--repo</code> for one repository), or in the dashboard under how the review is
-posted. <code>--review-event=comment</code> still never approves anything.</p></section>
+posted. <code>--review-event=comment</code> still never approves anything.</p>
+<h3 class="dc-h3" id="the-metadata-block">The Metadata block</h3>
+<p class="pg-text">Every review the <a class="pg-a" href="github-app.html">GitHub App</a> posts to a pull request ends with a
+folded Metadata block. <code>reviewMetadata</code> says what it shows. Use it to keep
+something off a public pull request, such as the model you use or the pattern
+of the files you exclude.</p>
+<div class="pg-tbl"><table aria-label="Exit codes"><thead><tr><th scope="col">Value</th><th scope="col">What the posted review shows</th></tr></thead><tbody>
+<tr><td data-k="Value"><code>all</code> (default)</td><td data-k="What the posted review shows">Every line</td></tr>
+<tr><td data-k="Value"><code>none</code></td><td data-k="What the posted review shows">No Metadata block</td></tr>
+<tr><td data-k="Value">A comma separated list, such as <code class="copy-val">duration,coverage</code></td><td data-k="What the posted review shows">Only those lines</td></tr>
+</tbody></table></div>
+<p class="pg-text">The names in a list:</p>
+<div class="pg-tbl"><table aria-label="Exit codes"><thead><tr><th scope="col">Name</th><th scope="col">Line</th></tr></thead><tbody>
+<tr><td data-k="Name"><code>activity</code></td><td data-k="Line"><code>Activity</code>, the job id</td></tr>
+<tr><td data-k="Name"><code>version</code></td><td data-k="Line"><code class="copy-val">co-maintainer version</code></td></tr>
+<tr><td data-k="Name"><code>model</code></td><td data-k="Line"><code>Model</code></td></tr>
+<tr><td data-k="Name"><code>duration</code></td><td data-k="Line"><code>Duration</code></td></tr>
+<tr><td data-k="Name"><code>coverage</code></td><td data-k="Line"><code>Coverage</code>, the <a class="pg-a" href="#large-diffs">file counts</a></td></tr>
+<tr><td data-k="Name"><code>excluded</code></td><td data-k="Line"><code>Excluded</code>, the file count and the exclude pattern</td></tr>
+<tr><td data-k="Name"><code>tools</code></td><td data-k="Line"><code>Tools</code>, the <a class="pg-a" href="#tool-usage">tool calls</a> and MCP server names</td></tr>
+<tr><td data-k="Name"><code>companions</code></td><td data-k="Line"><code>Companions</code>, see <a class="pg-a" href="#companions">Companions</a></td></tr>
+<tr><td data-k="Name"><code>extensions</code></td><td data-k="Line">The lines <a class="pg-a" href="#extensions">extensions</a> add: <code>Extensions</code>, <code class="copy-val">Failed Extensions</code>, <code class="copy-val">Skipped Extensions</code> and <code class="copy-val">Requested changes</code></td></tr>
+</tbody></table></div>
+<p class="pg-text">A line with nothing to say is left out as before, and a block with no line to
+show is left out too. A name that is not in the table shows nothing, and so
+does <code>all</code> or <code>none</code> mixed with names, so a mistyped value does not post a line
+you meant to hide.</p>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--review-metadata=duration,coverage</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--repo=owner/repo</span> <span class="sh-flag">--review-metadata=none</span>
+</span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--repo=owner/repo</span> <span class="sh-flag">--unset=review-metadata</span>   <span class="sh-comment"># follow the server default again</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text"><code>CO_MAINTAINER_REVIEW_METADATA</code> overrides both for one environment. The
+dashboard has the same choice under the server defaults and in each
+repository&#39;s settings.</p>
+<p class="pg-text">The setting changes only the posted text. The Activity page keeps every value,
+and what is recorded does not change. It does not cover the rest of the review:
+the list of files that were not reviewed and the extensions&#39; own sections stay.
+When the <code>activity</code> or <code>version</code> line is hidden, the review carries an HTML
+comment with the job id. GitHub does not draw it, and the App uses it to
+recognize its own review after a restart.</p></section>
     <section class="pg-sec tight" aria-labelledby="json-output"><h2 class="pg-h3" id="json-output">JSON output</h2>
 <p class="pg-text">With <code>--json</code>, stdout is a single JSON object (<code>schemaVersion</code> 1). Fields
 include <code>mode</code> (<code>local</code>, <code>remote</code>, or <code>pr</code>), <code>subject</code>, <code>summary</code>, <code>findings[]</code>,

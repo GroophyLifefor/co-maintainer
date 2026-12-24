@@ -742,20 +742,24 @@ try {
         const boxes = await page
           .locator('input[type="checkbox"]:not([role="switch"])')
           .evaluateAll((inputs) =>
-            inputs.map((input) => {
-              const box = input.getBoundingClientRect();
-              const label = input.closest("label");
-              const range = document.createRange();
-              range.selectNodeContents(label ?? input);
-              const line = range.getBoundingClientRect();
-              const middle = box.top + box.height / 2;
-              return {
-                id: input.id,
-                width: box.width,
-                sameLine: middle >= line.top && middle <= line.bottom,
-                textOnBoxLine: label !== null && line.height < box.height * 2.5,
-              };
-            }),
+            // A box in a closed part of a form has no layout to measure.
+            inputs
+              .filter((input) => input.checkVisibility())
+              .map((input) => {
+                const box = input.getBoundingClientRect();
+                const label = input.closest("label");
+                const range = document.createRange();
+                range.selectNodeContents(label ?? input);
+                const line = range.getBoundingClientRect();
+                const middle = box.top + box.height / 2;
+                return {
+                  id: input.id,
+                  width: box.width,
+                  sameLine: middle >= line.top && middle <= line.bottom,
+                  textOnBoxLine:
+                    label !== null && line.height < box.height * 2.5,
+                };
+              }),
           );
         if (boxes.length === 0) {
           issues.push({ path, kind: "text", text: "no checkbox found" });
