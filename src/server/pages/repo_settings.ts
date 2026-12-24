@@ -304,7 +304,8 @@ export function renderRepoSettings(
           hint: `<span id="policy-desc"></span>`,
         })}
         <div id="policy-body" class="fields one">
-          <div class="pf wide"><p class="pf-title">How a pull request is decided <span>the first rule that says yes wins</span></p><div id="policy-flow"></div><p class="sr" id="policy-flow-status" role="status"></p></div>
+          <div class="pf wide"><p class="pf-title">How a pull request is decided <span>the first rule that says yes wins</span></p><div id="policy-flow"></div></div>
+          <p class="sr" id="policy-flow-status" role="status"></p>
           <p id="policy-problem" class="hint warn" role="alert" hidden></p>
           <details class="plain" id="policy-details">
             <summary>${icon("chevron-right")}Edit the rules</summary>

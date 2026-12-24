@@ -5698,7 +5698,7 @@ dialog.dlg::backdrop {
    right. The first rule that says yes leaves the spine. */
 .ds .pf {
   container: pf / inline-size;
-  padding: var(--sp-4) var(--sp-3);
+  padding: var(--sp-3);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--bg) radial-gradient(var(--line-2) 1px, transparent 1px) 0
@@ -5714,14 +5714,19 @@ dialog.dlg::backdrop {
   color: var(--text-2);
 }
 .ds .pf-list {
-  --pf-test: 340px;
-  --pf-arm: 96px;
-  --pf-out: 168px;
+  --pf-test: 300px;
+  --pf-arm: 64px;
+  --pf-out: 160px;
   list-style: none;
   width: calc(var(--pf-test) + var(--pf-arm) + var(--pf-out));
   max-width: 100%;
   margin: 0 auto;
   padding: 0;
+}
+.ds .pf-from {
+  display: flex;
+  justify-content: center;
+  width: var(--pf-test);
 }
 .ds .pf-start,
 .ds .pf-any {
@@ -5737,18 +5742,14 @@ dialog.dlg::backdrop {
   text-align: center;
 }
 .ds .pf-start {
-  width: max-content;
-  max-width: 100%;
-  margin-left: calc(var(--pf-test) / 2);
-  translate: -50% 0;
+  white-space: nowrap;
   border-color: var(--text);
   border-radius: var(--r-full);
   background: var(--text);
   color: var(--bg);
 }
 .ds .pf-any {
-  justify-self: center;
-  max-width: 100%;
+  min-width: 0;
   border-radius: var(--r-md);
 }
 .ds .pf-row {
@@ -5806,18 +5807,61 @@ dialog.dlg::backdrop {
   color: var(--text);
   font: 600 var(--fs-caption) / var(--lh-caption) var(--font-text);
 }
+/* The name sits left of the wire, in the room the wire above already takes. A
+   long name grows the step instead of running into what is above it. */
 .ds .pf-name {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  max-width: calc(50% - var(--sp-3));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-content: end;
+  width: var(--pf-test);
+  min-height: var(--sp-8);
+  margin-top: calc(0px - var(--sp-8));
   color: var(--text-2);
   font: 600 var(--fs-caption) / var(--lh-caption) var(--font-text);
   overflow-wrap: anywhere;
 }
+.ds .pf-name > * {
+  grid-column: 1;
+  padding-right: var(--sp-1);
+}
+.ds .pf-name b {
+  font-weight: 600;
+}
 .ds .pf-name span {
-  display: block;
   font-weight: 400;
+}
+.ds .pf-name::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--sp-1));
+  width: var(--sp-2);
+  height: var(--sp-2);
+  background: var(--text-3);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.ds .pf-name::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--text-3);
+}
+/* the name's wire replaces the one below a warning */
+.ds .pf-warning:has(+ .pf-name)::after {
+  content: none;
+}
+/* the arrow head is the name's when one follows, and a step with no "no" leads
+   nowhere */
+.ds li:has(+ li > .pf-name:first-child) .pf-down::after {
+  content: none;
+}
+.ds li:has(> .pf-down.none) + li > .pf-name:first-child::before,
+.ds li:has(> .pf-down.none) + li > .pf-name:first-child::after {
+  content: none;
 }
 
 /* the wires: "yes" to the right, "no" down to the next step */
@@ -5855,15 +5899,15 @@ dialog.dlg::backdrop {
   left: var(--sp-2);
 }
 .ds .pf-down {
+  width: var(--pf-test);
   height: var(--sp-8);
-  margin-left: calc(var(--pf-test) / 2);
 }
 .ds .pf-down::before {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
+  left: 50%;
   width: 1px;
   background: var(--text-3);
 }
@@ -5871,7 +5915,7 @@ dialog.dlg::backdrop {
   content: "";
   position: absolute;
   bottom: 0;
-  left: calc(0px - var(--sp-1));
+  left: calc(50% - var(--sp-1));
   width: var(--sp-2);
   height: var(--sp-2);
   background: var(--text-3);
@@ -5880,7 +5924,7 @@ dialog.dlg::backdrop {
 .ds .pf-down > span {
   position: absolute;
   top: var(--sp-1);
-  left: var(--sp-2);
+  left: calc(50% + var(--sp-2));
 }
 .ds .pf-down.none {
   visibility: hidden;
@@ -5888,8 +5932,10 @@ dialog.dlg::backdrop {
 
 /* the results */
 .ds .pf-result {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: start;
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
   min-height: 40px;
@@ -5897,21 +5943,21 @@ dialog.dlg::backdrop {
   border-radius: var(--r-md);
   font: 600 var(--fs-small) / var(--lh-compact) var(--font-text);
 }
-.ds .pf-result.review {
+.ds .pf-result.pf-review {
   color: var(--ok);
   background: linear-gradient(var(--ok-soft), var(--ok-soft)) var(--surface);
 }
-.ds .pf-result.skip {
+.ds .pf-result.pf-skip {
   color: var(--danger);
   background: linear-gradient(var(--danger-soft), var(--danger-soft))
     var(--surface);
 }
-.ds .pf-result.on-request {
+.ds .pf-result.pf-on-request {
   color: var(--accent);
   background: linear-gradient(var(--accent-soft), var(--accent-soft))
     var(--surface);
 }
-.ds .pf-result.on-request span {
+.ds .pf-result.pf-on-request span {
   color: var(--text);
 }
 .ds .pf-also {
@@ -5923,10 +5969,8 @@ dialog.dlg::backdrop {
 /* an earlier rule already decides some of what a step is about */
 .ds .pf-warning {
   position: relative;
-  display: flex;
-  gap: var(--sp-2);
   margin-bottom: var(--sp-8);
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3);
   border: 1px dashed var(--warn);
   border-radius: var(--r-md);
   background: linear-gradient(var(--warn-soft), var(--warn-soft)) var(--surface);
@@ -5949,8 +5993,14 @@ dialog.dlg::backdrop {
 .ds .pf-warning b {
   font-weight: 600;
 }
+.ds .pf-warning > p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
 .ds .pf-warning ul {
   padding-left: var(--sp-3);
+  list-style: disc;
 }
 .ds .pf-step.dead polygon {
   stroke-dasharray: 4 4;
@@ -5975,24 +6025,28 @@ dialog.dlg::backdrop {
   color: var(--text-2);
   font: 400 var(--fs-caption) / var(--lh-caption) var(--font-text);
 }
-@container pf (max-width: 560px) {
+@container pf (max-width: 520px) {
   .ds .pf-list {
-    --pf-test: 196px;
+    --pf-test: 168px;
     --pf-arm: 24px;
-    --pf-out: 88px;
+    --pf-out: 96px;
+  }
+  .ds .pf-start {
+    gap: var(--sp-1);
+    padding: var(--sp-2);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
   }
   .ds .pf-cond {
-    width: 60%;
+    width: 64%;
     font: 400 var(--fs-caption) / var(--lh-caption) var(--font-text);
   }
   .ds .pf-yes > span {
     left: var(--sp-0-5);
   }
   .ds .pf-result {
-    flex-direction: column;
     gap: var(--sp-1);
     padding: var(--sp-2) var(--sp-1);
-    text-align: center;
     font: 600 var(--fs-caption) / var(--lh-caption) var(--font-text);
   }
   .ds .pf-also {

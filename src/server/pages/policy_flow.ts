@@ -101,7 +101,7 @@ function example(rules: PolicyRule[], facts: PolicyFacts): string {
 }
 
 function result(action: PolicyAction): string {
-  return `<div class="pf-result ${action}">${icon(RESULT[action].icon)}<span>${RESULT[action].label}</span></div>`;
+  return `<div class="pf-result pf-${action}">${icon(RESULT[action].icon)}<span>${RESULT[action].label}</span></div>`;
 }
 
 /** The warning above a step that earlier rules take pull requests from. */
@@ -121,7 +121,7 @@ function warning(policy: ReviewPolicy, index: number, shadow: Shadow): string {
   if (items.length === 0) {
     items.push("<li>Its conditions can never all be true.</li>");
   }
-  return `<div class="pf-warning">${icon("triangle-alert")}<div><p>${title}</p><ul>${items.join("")}</ul></div></div>`;
+  return `<div class="pf-warning"><p>${icon("triangle-alert")}<span>${title}</span></p><ul>${items.join("")}</ul></div>`;
 }
 
 const DOWN = `<div class="pf-down" aria-hidden="true"></div>`;
@@ -145,13 +145,13 @@ export function renderPolicyFlow(policy: ReviewPolicy): string {
       ? `<p class="pf-also">Takes ${taken.every((j) => shadows[j]!.never) ? "all" : "some"} of rule ${taken.map((j) => j + 1).join(", ")}</p>`
       : "";
     const name = rule.name ? `<span>${text(rule.name)}</span>` : "";
-    // The copy of the condition is invisible: it keeps the text centred in the
-    // diamond below the name, which sits above the diamond's left edge.
+    // The invisible copy of the condition makes the diamond twice as tall as its
+    // text, so the words stay inside the narrowing shape.
     return `<li class="pf-step${shadows[i]!.never ? " dead" : ""}">
 ${warning(policy, i, shadows[i]!)}
+<p class="pf-name"><b>Rule ${i + 1}</b>${name}</p>
 <div class="pf-row">
 <div class="pf-test"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,0.5 99.5,50 50,99.5 0.5,50"/></svg>
-<p class="pf-name">Rule ${i + 1}${name}</p>
 <div class="pf-cond"><span class="sr">If </span>${body}</div><div class="pf-cond pf-ghost" aria-hidden="true">${body}</div>
 </div>
 <div class="pf-yes"><span>yes<span class="sr">:</span></span></div>
@@ -166,7 +166,7 @@ ${
   });
   const rest = describePolicy(policy).slice(policy.rules.length + 1);
   return `<ol class="pf-list" aria-label="How a pull request is decided, rules in the order they are read">
-<li class="pf-start">${icon("git-pull-request")}A pull request comes in</li>
+<li class="pf-from"><div class="pf-start">${icon("git-pull-request")}A pull request comes in</div></li>
 <li aria-hidden="true">${DOWN}</li>
 ${steps.join("")}
 <li class="pf-step${last.never ? " dead" : ""}">
