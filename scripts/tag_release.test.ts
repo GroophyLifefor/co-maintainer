@@ -239,10 +239,10 @@ async function fakeGithub(tags: Tag[]) {
         response.end(JSON.stringify(payload));
       };
       if (url.pathname === "/repos/o/r/git/matching-refs/tags/v") {
-        const page = Number(url.searchParams.get("page"));
+        // Like GitHub, every match at once, whatever page is asked for.
         send(
           200,
-          tags.slice((page - 1) * 100, page * 100).map((t) => ({
+          tags.map((t) => ({
             ref: `refs/tags/${t.name}`,
             object: { sha: t.sha, type: "commit" },
           })),
@@ -272,25 +272,14 @@ async function fakeGithub(tags: Tag[]) {
   };
 }
 
-test("the GitHub layer pages through every tag and sends the calls GitHub documents", async () => {
-  const many: Tag[] = Array.from({ length: 102 }, (_, i) => ({
-    name: `v0.0.${i}`,
-    sha: A,
-  }));
-  const github = await fakeGithub(many);
+test("the GitHub layer sends the calls GitHub documents", async () => {
+  const github = await fakeGithub([]);
   try {
     const refs = githubRefs({
       repo: "o/r",
       token: "tok",
       apiUrl: github.apiUrl,
     });
-    const listed = await refs.list();
-    if (listed.length !== 102 || listed[101]!.name !== "v0.0.101") {
-      throw new Error(`${listed.length} tags`);
-    }
-    if (github.seen.filter((s) => s.method === "GET").length !== 2) {
-      throw new Error("the second page was not read");
-    }
     await refs.create("v0.5.1", B);
     await refs.move("v0", B);
     const post = github.seen.find((s) => s.method === "POST")!;
