@@ -277,25 +277,28 @@ const FAILED_ANSWERS = [
 for (const { name, cause, reply } of FAILED_ANSWERS) {
   test(`review: ${name} exits 3 with the cause`, async () => {
     const root = await makeTempDir({ prefix: "cm-failed-answer-" });
-    const server = await startFakeOpenRouter("success", reply);
     try {
-      const repo = "e2e-core40/failed";
-      const worktree = await makeRepo(root, repo);
-      const result = await runReview(root, worktree, repo, server.url, [
-        "--json",
-      ]);
-      if (result.code !== 3) {
-        throw new Error(
-          `exit ${result.code}:\n${result.stdout}${result.stderr}`,
-        );
-      }
-      const body = JSON.parse(result.stdout) as { ok?: boolean };
-      if (body.ok !== false) throw new Error(`ok: ${result.stdout}`);
-      if (!result.stderr.includes(cause)) {
-        throw new Error(`stderr: ${result.stderr}`);
+      const server = await startFakeOpenRouter("success", reply);
+      try {
+        const repo = "e2e-core40/failed";
+        const worktree = await makeRepo(root, repo);
+        const result = await runReview(root, worktree, repo, server.url, [
+          "--json",
+        ]);
+        if (result.code !== 3) {
+          throw new Error(
+            `exit ${result.code}:\n${result.stdout}${result.stderr}`,
+          );
+        }
+        const body = JSON.parse(result.stdout) as { ok?: boolean };
+        if (body.ok !== false) throw new Error(`ok: ${result.stdout}`);
+        if (!result.stderr.includes(cause)) {
+          throw new Error(`stderr: ${result.stderr}`);
+        }
+      } finally {
+        await server.close();
       }
     } finally {
-      await server.close();
       await remove(root, { recursive: true });
     }
   });
@@ -303,18 +306,23 @@ for (const { name, cause, reply } of FAILED_ANSWERS) {
 
 test("review --json: a readable answer with no finding exits 0", async () => {
   const root = await makeTempDir({ prefix: "cm-clean-answer-" });
-  const server = await startFakeOpenRouter("success");
   try {
-    const repo = "e2e-core40/clean";
-    const worktree = await makeRepo(root, repo);
-    const result = await runReview(root, worktree, repo, server.url, [
-      "--json",
-    ]);
-    if (result.code !== 0) {
-      throw new Error(`exit ${result.code}:\n${result.stdout}${result.stderr}`);
+    const server = await startFakeOpenRouter("success");
+    try {
+      const repo = "e2e-core40/clean";
+      const worktree = await makeRepo(root, repo);
+      const result = await runReview(root, worktree, repo, server.url, [
+        "--json",
+      ]);
+      if (result.code !== 0) {
+        throw new Error(
+          `exit ${result.code}:\n${result.stdout}${result.stderr}`,
+        );
+      }
+    } finally {
+      await server.close();
     }
   } finally {
-    await server.close();
     await remove(root, { recursive: true });
   }
 });

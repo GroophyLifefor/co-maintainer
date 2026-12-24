@@ -363,7 +363,13 @@ async function pushReview(after: string) {
 async function reviewDone(after: string) {
   return await waitFor(`the review of ${after.slice(0, 7)}`, async () => {
     const row = await pushReview(after);
-    return row && (row.status === "done" || row.status === "failed")
+    // The review is marked done before its check run is updated.
+    const checking = github.state.checkRuns.some(
+      (run) => run.head_sha === after && run.status !== "completed",
+    );
+    return row &&
+      (row.status === "done" || row.status === "failed") &&
+      !checking
       ? row
       : undefined;
   });
