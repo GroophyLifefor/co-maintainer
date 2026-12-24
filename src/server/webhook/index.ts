@@ -81,7 +81,14 @@ export async function handleWebhookRequest(
   try {
     result = dispatchGithubEvent(event, payload, deliveryId, maxDiffLines);
   } catch (error) {
-    result = { outcome: "error" as const, reason: String(error) };
+    // Name the pull request, so the failure shows on its repository's page.
+    const pr = payload.pull_request as { number?: unknown } | undefined;
+    result = {
+      outcome: "error" as const,
+      reason: String(error),
+      repo: repoName,
+      prNumber: typeof pr?.number === "number" ? pr.number : undefined,
+    };
   }
 
   recordDelivery({
@@ -94,7 +101,8 @@ export async function handleWebhookRequest(
     reason: result.reason,
   });
 
-  return json(200, {
+  // A failed dispatch answers 500 so GitHub lists the delivery as failed.
+  return json(result.outcome === "error" ? 500 : 200, {
     outcome: result.outcome,
     ...(result.reason ? { reason: result.reason } : {}),
     ...(result.jobId ? { jobId: result.jobId } : {}),
