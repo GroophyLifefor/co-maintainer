@@ -7,12 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.7.59] - 2026-12-23
+## [0.7.59] - 2026-12-24
 
 ### Changed
 
 - **Every GitHub API call follows `CM_GITHUB_API_URL`, and another address needs an Enterprise license.** Sign in with GitHub, personal access token calls, credential checks and App creation called api.github.com directly. Calls made through `gh` went to the host `gh` picked. All of them now use the configured address. With an address other than api.github.com and no Enterprise license, `serve` does not start and CLI commands that talk to GitHub stop with a message.
 - **A mention of the App is answered only for people who may ask for a review, within hourly limits.** Anyone who could comment on a pull request could mention the App and spend your model key. Mentions are now answered for the review policy's `requesters` (owners, members and collaborators by default), at most 5 per person on a pull request and 30 per repository in any 60 minutes. Both limits can be raised in the repository settings.
+
+### Fixed
+
+- **Releases get their version tag and GitHub Release again.** With 100 or more version tags, the publish step that tags a release never finished, so 0.7.58 reached npm and the container registry without a tag or a GitHub Release, and `v0` did not move. The tag list is now read in one request, and every GitHub request of these two steps is limited to 30 seconds and 3 attempts.
 
 ## [0.7.58] - 2026-12-23
 
