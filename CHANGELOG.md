@@ -13,8 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The Metadata block of a posted review can be hidden or trimmed.** Set `--review-metadata=none`, or name the lines to keep, such as `duration,coverage`, for the server or for one repository, in the dashboard or with `CO_MAINTAINER_REVIEW_METADATA`. Every line is still shown by default, and the Activity page keeps every value.
 
+### Changed
+
+- **A broken Docker image or Windows build stops a release before it is published.** The image is now built, and the Windows tests run, on the pull request into `main` and nightly on the open release train. Pull requests into a release train no longer wait for Windows.
+
 ### Fixed
 
+- **Review findings stay on the file they name.** A finding on a file without an extension such as `Dockerfile`, on a dotfile such as `.env`, or on a path holding `[`, `]`, `+` or `@` was dropped, shortened or placed on another file. The full path is now kept, and a finding on a file outside the diff is listed in the review summary under that path.
 - **A webhook delivery that failed can be delivered again.** When processing a delivery threw an error, it was answered as a success and a manual redelivery from GitHub was ignored as a duplicate, so the pull request was never reviewed. The delivery is now answered with status 500, and redelivering it processes it.
 
 ## [0.7.60] - 2026-12-24
