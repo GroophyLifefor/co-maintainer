@@ -16,6 +16,8 @@ test("code keeps its @, in every form of fence and span", () => {
     "> ```\n> @bob\n> ```",
     "```\n@bob, never closed",
     "| `@bob` | `@carol` |",
+    "a | b\n--|--\n`@bob` | c",
+    "run `a | @bob` now",
   ]) {
     assert.equal(broken(text), text);
   }
@@ -28,6 +30,9 @@ test("backticks that do not make code do not hide a mention", () => {
     ["\\`@bob\\`", "\\`@^bob\\`"],
     ["``@bob`", "``@^bob`"],
     ["| ` | @bob ` |", "| ` | @^bob ` |"],
+    ["  | ` | @bob ` |", "  | ` | @^bob ` |"],
+    ["a | b\n--|--\n` | @bob `", "a | b\n--|--\n` | @^bob `"],
+    ["> ` | @bob `\n> :-- | --:", "> ` | @^bob `\n> :-- | --:"],
     ["text\n\n    ```\n\n@bob", "text\n\n    ```\n\n@^bob"],
     ["> ```\n> code\n\n@bob", "> ```\n> code\n\n@^bob"],
     ["- ```\n  code\n\n@bob", "- ```\n  code\n\n@^bob"],

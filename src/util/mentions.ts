@@ -14,6 +14,8 @@ const QUOTE = /^(?: {0,3}> ?)*/;
 const LIST_ITEM = /^ *(?:[-+*]|\d{1,9}[.)]) {1,4}/;
 const FENCE_OPEN = /^( *)(`{3,}(?=[^`]*$)|~{3,})/;
 const FENCE_CLOSE = /^ *(`{3,}|~{3,})[ \t]*\r?$/;
+// The line under a table's header. It has a pipe, which the caller checks.
+const DELIMITER_ROW = /^ *\|? *:?-+:? *(\| *:?-+:? *)*\|? *\r?$/;
 
 // Built from its code: the formatter rewrites a `\u` escape into the
 // character itself, which is invisible.
@@ -31,9 +33,11 @@ export function breakMentions(text: string): string {
   let fence: { mark: string; quotes: number; indent: number } | undefined;
   // Where the current list item's text starts, 0 outside a list.
   let listIndent = 0;
+  // Inside a table, whose rows need no leading pipe. It ends at a blank line.
+  let table = false;
   return text
     .split("\n")
-    .map((line) => {
+    .map((line, index, lines) => {
       const quote = QUOTE.exec(line)![0];
       const quotes = quote.split(">").length - 1;
       const rest = line.slice(quote.length);
@@ -66,8 +70,11 @@ export function breakMentions(text: string): string {
         fence = { mark: open[2]!, quotes, indent: listIndent };
         return line;
       }
+      const next = lines[index + 1]?.replace(QUOTE, "") ?? "";
+      if (!rest.trim()) table = false;
+      else if (next.includes("|") && DELIMITER_ROW.test(next)) table = true;
       // A table cell ends a code span too.
-      return rest.startsWith("|")
+      return table || rest.trimStart().startsWith("|")
         ? quote +
             rest
               .split(/(?<!\\)\|/)
