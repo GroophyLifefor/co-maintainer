@@ -44,12 +44,14 @@ export function reviewMetadataProblem(value: string): string | undefined {
 
 /** Reads a config or environment value. Unset or blank shows every line. A
  * name that is not a line shows nothing, so a mistyped value never posts a
- * line someone meant to keep private. */
+ * line someone meant to keep private. `all` and `none` count only alone:
+ * mixed with names they show nothing. */
 export function metadataLinesFrom(value: unknown): Set<MetadataLine> {
   const given = typeof value === "string" ? names(value) : [];
-  if (given.length === 0 || given.includes("all")) {
+  if (given.length === 0 || (given.length === 1 && given[0] === "all")) {
     return new Set(METADATA_LINES);
   }
+  if (given.includes("all") || given.includes("none")) return new Set();
   return new Set(METADATA_LINES.filter((line) => given.includes(line)));
 }
 

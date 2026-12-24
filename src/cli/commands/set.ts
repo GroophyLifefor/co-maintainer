@@ -499,7 +499,7 @@ export async function runSet(args: string[]): Promise<void> {
     patch.reviewBlocking = reviewBlocking;
   }
   const reviewMetadata = text(args, "review-metadata");
-  if (reviewMetadata) {
+  if (reviewMetadata !== undefined) {
     const problem = reviewMetadataProblem(reviewMetadata);
     if (problem) die(`--review-metadata ${problem}`);
     patch.reviewMetadata = reviewMetadata;

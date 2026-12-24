@@ -22,6 +22,8 @@ test("a list shows the named lines only, and a mistyped value shows none", () =>
   assert.deepEqual(shownOf(" Coverage, duration "), ["duration", "coverage"]);
   assert.deepEqual(shownOf("non"), []);
   assert.deepEqual(shownOf("model,excludd"), ["model"]);
+  assert.deepEqual(shownOf("all,model"), []);
+  assert.deepEqual(shownOf("none,model"), []);
 });
 
 test("set and the dashboard refuse a name that is not a line", () => {

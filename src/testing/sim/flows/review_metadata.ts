@@ -120,10 +120,13 @@ export default defineFlow({
       async run(sim) {
         const pull = sim.state.pull as SimPull;
         const database = new DatabaseSync(sim.paths.appDb);
-        database
-          .prepare("UPDATE reviews SET head_sha = ? WHERE pr_number = ?")
-          .run("0".repeat(40), pull.number);
-        database.close();
+        try {
+          database
+            .prepare("UPDATE reviews SET head_sha = ? WHERE pr_number = ?")
+            .run("0".repeat(40), pull.number);
+        } finally {
+          database.close();
+        }
         await sim.server.deliver(
           "pull_request",
           sim.server.payloads.pullRequest(pull, "synchronize"),
