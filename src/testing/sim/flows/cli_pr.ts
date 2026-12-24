@@ -624,6 +624,7 @@ const steps: Step[] = [
         target: "ai",
         kind: "500",
         job: "review_pull_request",
+        times: 3,
       });
       const run = await reviewCli(sim, pull.number, ["--json"]);
       return `#${pull.number} · ${code(run)}`;

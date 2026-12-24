@@ -4,6 +4,7 @@ import { loadExtensionReport } from "../store/extensions.ts";
 import { setGitHubAuth } from "../pr/git_auth.ts";
 import { VERSION } from "../version.ts";
 import { createAiProvider } from "../ai/provider.ts";
+import { withRetrySignal } from "../ai/retry.ts";
 import { FakeAiProvider } from "../ai/fake.ts";
 import { clientFor, resolveInstallationId } from "./app_access.ts";
 import {
@@ -1124,7 +1125,9 @@ export async function runReviewJob(
   signal?: AbortSignal,
 ): Promise<void> {
   try {
-    await runReviewJobCore(job, log, client, ai, signal);
+    await withRetrySignal(signal, () =>
+      runReviewJobCore(job, log, client, ai, signal),
+    );
   } catch (error) {
     const review = getReviewByJobId(job.id);
     // A review that stopped before it posted would read as running forever.
