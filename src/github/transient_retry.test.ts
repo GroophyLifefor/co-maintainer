@@ -226,3 +226,11 @@ test("a Stop during the wait sends no retry", async () => {
     disarmInterrupt();
   }
 });
+
+test("a read that gets a 504 is retried and then succeeds", async () => {
+  await withFetch([failed(504), ok()], async (calls) => {
+    const response = await githubFetch("https://api.github.com/x", {});
+    if (response.status !== 200) throw new Error(`got ${response.status}`);
+    if (calls() !== 2) throw new Error(`expected 2 calls, got ${calls()}`);
+  });
+});

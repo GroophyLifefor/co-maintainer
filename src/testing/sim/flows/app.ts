@@ -1419,6 +1419,7 @@ export default defineFlow({
           target: "ai",
           kind: "500",
           job: "review_pull_request",
+          times: 3,
         });
         const round = await openPull(sim, {
           title: "Add slugify",
