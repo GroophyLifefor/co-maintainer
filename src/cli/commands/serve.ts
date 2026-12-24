@@ -5,6 +5,7 @@ import {
   appPrivateKeyFileMissing,
 } from "../../config.ts";
 import type { UserConfig } from "../../config.ts";
+import { githubApiUrl } from "../../github/api_url.ts";
 import { auditEeNote } from "../../services/ee_note.ts";
 import { startLicenseCheck } from "../../../ee/license/bind.ts";
 import {
@@ -211,6 +212,13 @@ export async function runServe(args: string[]): Promise<void> {
   // version already rewrote.
   await openAppDb();
   console.log(`[serve] app.db ready at ${appDbPath()}`);
+  // Before anything asks GitHub: another address needs an Enterprise license.
+  try {
+    githubApiUrl();
+  } catch (error) {
+    await closeAppDb();
+    throw error;
+  }
 
   const passwordStore = configPasswordStore();
   if (auth.password) {
