@@ -46,11 +46,13 @@ export type ReviewPolicy = {
   defaultReason?: string;
   requestLabel: string;
   requestCommand: string;
-  /** Who may ask for a review, and whose mention of the App is answered. */
+  /** Who may ask for a review, and whose mention of the App or reply in a
+   * finding's thread is answered. */
   requesters: Association[];
-  /** Mentions answered for one person on one pull request in 60 minutes. */
+  /** Mentions and thread replies answered for one person on one pull request
+   * in 60 minutes. */
   mentionLimitPerPersonPerPr: number;
-  /** Mentions answered in one repository in 60 minutes. */
+  /** Mentions and thread replies answered in one repository in 60 minutes. */
   mentionLimitPerRepo: number;
   /** Who besides the repository owner may comment `/co-maintainer
    * skip-this-commit` or `/co-maintainer skip-this-pr`. The owner always

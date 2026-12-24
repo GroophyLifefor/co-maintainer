@@ -9,10 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.60] - 2026-12-24
 
+### Changed
+
+- **A reply in a finding's thread is answered only for some people, within the same hourly limits.** Anyone who could comment on a pull request could reply under a finding and spend your model key. Replies are now answered for the review policy's `requesters`, the pull request's author and anyone who may dismiss findings. They count toward the mention limits, for the owner too.
+
 ### Fixed
 
 - **A webhook delivery that failed can be delivered again.** When processing a delivery threw an error, it was answered as a success and a manual redelivery from GitHub was ignored as a duplicate, so the pull request was never reviewed. The delivery is now answered with status 500, and redelivering it processes it.
 - **A model answer that cannot be read no longer passes a review.** An answer that was not valid JSON, or was cut off at the token limit, could be reported as a clean review: the GitHub App approved the pull request and the CLI and CI step exited 0. Now the App posts a comment that says nothing was approved and fails its check run, and `co-maintainer review` exits with code 3 and names the cause.
+- **A cleared secret is deleted from `config.json`.** Clearing a token, key, client secret or password moved its value to `clearedSettings`, so it stayed on disk in plain text. It is now removed, and secrets cleared by earlier versions are removed the next time `config.json` is written. Other cleared settings are still kept there. Backups made earlier can still hold the old values, so revoke a leaked key at its provider.
 
 ## [0.7.59] - 2026-12-24
 
