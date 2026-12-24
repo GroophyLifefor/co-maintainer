@@ -44,12 +44,12 @@ function endpointsInSource(): Map<string, string> {
     const patterns = [
       new RegExp(`\`(repos/${PART})\``, "g"),
       new RegExp(`https://api\\.github\\.com/(${URL_PART})`, "g"),
-      new RegExp(`\\$\\{API\\}/(${URL_PART})`, "g"),
+      new RegExp(`\\$\\{githubApiUrl\\(\\)\\}/(${URL_PART})`, "g"),
     ];
     for (const pattern of patterns) {
       for (const match of text.matchAll(pattern)) {
         const value = shape(match[1]!);
-        // `${API}/${endpoint}` is the generic caller, not an endpoint.
+        // `${githubApiUrl()}/${endpoint}` is the generic caller, not an endpoint.
         if (value === "{x}") continue;
         found.set(value, file);
       }
