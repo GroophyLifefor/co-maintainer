@@ -18,9 +18,6 @@ import { cancel, claimAndRun, registerHandler } from "./jobs.ts";
 isolateTestFile();
 
 test("a cancelled remote review ends the wait with no further model call", async () => {
-  const saved = getEnv("CM_APP_DB");
-  const dir = tempDirSync();
-  setEnv("CM_APP_DB", `${dir}/app.db`);
   let calls = 0;
   let started = () => {};
   const firstCall = new Promise<void>((resolve) => (started = resolve));
@@ -41,7 +38,10 @@ test("a cancelled remote review ends the wait with no further model call", async
       );
     },
   });
+  const saved = getEnv("CM_APP_DB");
+  const dir = tempDirSync();
   try {
+    setEnv("CM_APP_DB", `${dir}/app.db`);
     await openAppDb();
     insertJob({ id: "job-cancel", type: "remote_review", repo: "acme/app" });
     const running = claimAndRun();
@@ -53,9 +53,13 @@ test("a cancelled remote review ends the wait with no further model call", async
     assert.equal(calls, 1);
     assert.equal(getJob("job-cancel")?.status, "canceled");
   } finally {
-    await closeAppDb();
-    await removePath(dir, { recursive: true });
-    if (saved === undefined) deleteEnv("CM_APP_DB");
-    else setEnv("CM_APP_DB", saved);
+    // Each step runs even when an earlier one fails.
+    try {
+      await closeAppDb();
+    } finally {
+      if (saved === undefined) deleteEnv("CM_APP_DB");
+      else setEnv("CM_APP_DB", saved);
+      await removePath(dir, { recursive: true });
+    }
   }
 });
