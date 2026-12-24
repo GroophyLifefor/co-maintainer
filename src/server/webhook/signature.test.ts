@@ -32,3 +32,14 @@ test("verifySignature rejects a digest of a different body", async () => {
     throw new Error("the signature of a different body was accepted");
   }
 });
+
+test("verifySignature rejects a shortened or empty digest", async () => {
+  const body = encoder.encode("body");
+  const hex = await hmacSha256Hex(SECRET, body);
+  if (await verifySignature(SECRET, body, `sha256=${hex.slice(0, -2)}`)) {
+    throw new Error("a digest shorter than the real one was accepted");
+  }
+  if (await verifySignature(SECRET, body, "sha256=")) {
+    throw new Error("an empty digest was accepted");
+  }
+});

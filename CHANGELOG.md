@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Every GitHub API call follows `CM_GITHUB_API_URL`, and another address needs an Enterprise license.** Sign in with GitHub, personal access token calls, credential checks and App creation called api.github.com directly. Calls made through `gh` went to the host `gh` picked. All of them now use the configured address. With an address other than api.github.com and no Enterprise license, `serve` does not start and CLI commands that talk to GitHub stop with a message.
 - **A broken Docker image or Windows build stops a release before it is published.** The image is now built, and the Windows tests run, on the pull request into `main` and nightly on the open release train. Pull requests into a release train no longer wait for Windows.
 - **The webhook redelivery tests clean up after themselves.** They remove their temporary directories and restore the environment, also when a test or its setup fails.
+- **Tests now cover four access checks.** They fail if a short or empty webhook signature is accepted, if a delivery signed with an empty key is accepted without a webhook secret, if the login lockout never ends, or if the `maintain` role loses write access. No behaviour changes.
 
 ### Fixed
 
