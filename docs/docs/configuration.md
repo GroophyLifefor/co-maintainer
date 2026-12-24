@@ -497,7 +497,7 @@ their variable is set.
 
 | Variable | Effect |
 | -------- | ------ |
-| `CM_GITHUB_API_URL` | The GitHub REST API address every GitHub call goes to, `https://api.github.com` by default. A trailing slash is removed. Any other address needs an Enterprise license: without one, `serve` does not start and a CLI command that talks to GitHub stops with `A GitHub address other than api.github.com needs an Enterprise license.` Load the license first with `co-maintainer set --license=FILE`. The update check and the sign-in page on github.com do not use it |
+| `CM_GITHUB_API_URL` | The GitHub REST API address every GitHub call goes to, `https://api.github.com` by default. A trailing slash is removed. Any other address needs an Enterprise license: without one, `serve` does not start and a CLI command that talks to GitHub stops with `A GitHub address other than api.github.com needs an Enterprise license.` Load the license first with `co-maintainer set --license=FILE`. With `--auth=gh`, `gh` needs its own login for that host: `gh auth login --hostname HOST`, or `GH_ENTERPRISE_TOKEN`. The update check and the sign-in page on github.com do not use it |
 
 ## Update variable
 

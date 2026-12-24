@@ -6,7 +6,7 @@ import { appDbPath, getAppDb, isAppDbOpen } from "../store/app_db.ts";
 import { Database } from "../store/sqlite.ts";
 import { getEnv } from "../util/runtime.ts";
 
-const PUBLIC_API = "https://api.github.com";
+export const PUBLIC_API = "https://api.github.com";
 
 /** True while the loaded license opens enterprise modules, the same state the
  * `ee/` features are gated on. It opens `app.db` for the read when this
