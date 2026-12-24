@@ -8,7 +8,7 @@ import { noteRateLimit } from "./budget.ts";
 import { contentWriteDelay, isContentWrite } from "./content_bucket.ts";
 import { importAppPrivateKey, signAppJwt } from "./jwt.ts";
 import type { GitHubClient, Json } from "../types.ts";
-import { getEnv } from "../util/runtime.ts";
+import { githubApiUrl } from "./api_url.ts";
 
 export type Installation = {
   id: number;
@@ -19,12 +19,6 @@ export type Installation = {
    * the owner turned it on in the App's settings. */
   events?: string[];
 };
-
-/** `CM_GITHUB_API_URL` points the App at a fake GitHub in the smoke tests. */
-const API = (getEnv("CM_GITHUB_API_URL") ?? "https://api.github.com").replace(
-  /\/+$/,
-  "",
-);
 
 function headers(token: string): HeadersInit {
   return {
@@ -40,7 +34,7 @@ async function call<T>(
   init: RequestInit = {},
   installationId?: number,
 ): Promise<T> {
-  const response = await githubFetch(`${API}/${endpoint}`, {
+  const response = await githubFetch(`${githubApiUrl()}/${endpoint}`, {
     ...init,
     headers: { ...headers(token), ...(init.headers ?? {}) },
   });
@@ -73,6 +67,8 @@ export class AppJwtClient {
   private readonly privateKeyPem: string;
 
   constructor(appId: string, privateKeyPem: string) {
+    // Refuses another GitHub address without a license before any work.
+    githubApiUrl();
     this.appId = appId;
     this.privateKeyPem = privateKeyPem;
   }
@@ -108,7 +104,7 @@ export class AppJwtClient {
     if (cached && cached.expiresAt > Date.now() + 60_000) return cached.token;
     const jwt = await this.jwt();
     const response = await githubFetch(
-      `${API}/app/installations/${installationId}/access_tokens`,
+      `${githubApiUrl()}/app/installations/${installationId}/access_tokens`,
       {
         method: "POST",
         headers: headers(jwt),

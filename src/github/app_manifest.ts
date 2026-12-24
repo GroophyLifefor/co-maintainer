@@ -14,6 +14,7 @@
  * `installation` and `installation_repositories` are deliberately absent:
  * GitHub delivers both to every App without a subscription, which is why
  * `webhook.ts` handles them at all. */
+import { githubApiUrl } from "./api_url.ts";
 import { githubFetch } from "./client.ts";
 import { APP_PERMISSIONS } from "./permissions.ts";
 import { webhookReachabilityProblem } from "../util/webhook_reachability.ts";
@@ -111,9 +112,7 @@ export async function convertManifest(
   code: string,
 ): Promise<ManifestConversion> {
   const response = await githubFetch(
-    `https://api.github.com/app-manifests/${encodeURIComponent(
-      code,
-    )}/conversions`,
+    `${githubApiUrl()}/app-manifests/${encodeURIComponent(code)}/conversions`,
     {
       method: "POST",
       headers: {
