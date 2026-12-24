@@ -24,12 +24,11 @@ on:
       ref:
         description: Branch or tag to build (must hold a prerelease version).
         required: true
-        default: dx/0.5.0
         type: string
 
+# Read-only unless a job asks for more in its own block.
 permissions:
   contents: read
-  packages: write
 
 # A tag push and a manual dispatch can name the same prerelease version, so the
 # "already pushed" check and the push must not run at once. One constant group
@@ -46,26 +45,24 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0
       # The build below has the manifest signing key. A manual dispatch may
-      # name any ref, so it only builds a commit that is already on main or on
-      # the release branch (code that went through review and merge). A tag
-      # push is the normal beta path and is not affected.
+      # name any ref, so it only builds a commit that is already on main (code
+      # that went through review and merge). A tag push is the normal beta
+      # path and is not affected.
       - name: Refuse an unmerged ref on manual dispatch
         if: github.event_name == 'workflow_dispatch'
         run: |
-          for base in origin/main origin/0.7.49; do
-            if git merge-base --is-ancestor HEAD "$base" 2>/dev/null; then
-              echo "::notice::HEAD is on $base"
-              exit 0
-            fi
-          done
-          echo "::error::the dispatched ref is not on main or 0.7.49, refusing to build with the signing key. Push a prerelease tag instead."
+          if git merge-base --is-ancestor HEAD origin/main; then
+            echo "::notice::HEAD is on origin/main"
+            exit 0
+          fi
+          echo "::error::the dispatched ref is not on main, refusing to build with the signing key. Push a prerelease tag instead."
           exit 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
@@ -142,8 +139,11 @@ jobs:
     needs: npm
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # On a tag push `inputs.ref` is empty, so fall back to the pushed ref.
           ref: ${{ inputs.ref || github.ref }}
@@ -159,7 +159,7 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "::notice::building $name:$version (prerelease, no latest, no npm)"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -176,9 +176,9 @@ jobs:
           else
             echo "pushed=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
         if: steps.check.outputs.pushed == 'false'
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         if: steps.check.outputs.pushed == 'false'
         env:
           CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
