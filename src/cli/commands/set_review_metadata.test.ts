@@ -25,8 +25,11 @@ test("a blank value is refused and no other setting of the command is stored", a
     );
     assert.equal(readConfig().reviewBlocking, undefined);
   } finally {
-    if (original === undefined) deleteEnv("CM_CONFIG_PATH");
-    else setEnv("CM_CONFIG_PATH", original);
-    await removePath(dir, { recursive: true }).catch(() => {});
+    try {
+      if (original === undefined) deleteEnv("CM_CONFIG_PATH");
+      else setEnv("CM_CONFIG_PATH", original);
+    } finally {
+      await removePath(dir, { recursive: true }).catch(() => {});
+    }
   }
 });
