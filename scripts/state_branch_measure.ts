@@ -12,13 +12,14 @@
  * repositories are left in place, so the runs can be read afterwards.
  *
  * The concurrency and access parts can run again on the same repository.
- * `MODES=group,retry` and `ROUNDS=1` run a slice of the concurrency part.
+ * `MODES=group,retry` and `ROUNDS=1` (1 to 10, default 3) run a slice of the
+ * concurrency part. The local temporary directory is removed on exit.
  *
  * The init output and the findings are generated from the pages in `docs/md`,
  * so they compress like English prose and every run writes the same bytes. */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -37,6 +38,10 @@ type Mode = (typeof MODES)[number];
 const chosen = process.env.MODES?.split(",") ?? MODES;
 
 const [repo, part] = process.argv.slice(2);
+if (!Number.isInteger(ROUNDS) || ROUNDS < 1 || ROUNDS > 10) {
+  console.error("ROUNDS must be a whole number from 1 to 10");
+  process.exit(2);
+}
 if (
   !repo?.includes("/") ||
   (part && !/^(size|concurrency|access)$/.test(part))
@@ -48,6 +53,10 @@ if (
 }
 const other = `${repo}-other`;
 const work = mkdtempSync(join(tmpdir(), "cm-state-"));
+process.on("exit", () => rmSync(work, { recursive: true, force: true }));
+// A signal skips the "exit" listeners unless it goes through process.exit.
+process.once("SIGINT", () => process.exit(130));
+process.once("SIGTERM", () => process.exit(143));
 const url = (name: string) => `https://github.com/${name}.git`;
 
 function run(cmd: string, args: string[], cwd = work, env = process.env) {
