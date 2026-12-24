@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.61] - 2026-12-24
+
+### Fixed
+
+- **Review findings stay on the file they name.** A finding on a file without an extension such as `Dockerfile`, on a dotfile such as `.env`, or on a path holding `[`, `]`, `+` or `@` was dropped, shortened or placed on another file. The full path is now kept, and a finding on a file outside the diff is listed in the review summary under that path.
+
 ## [0.7.60] - 2026-12-24
 
 ### Changed
@@ -16,7 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **A model answer that cannot be read no longer passes a review.** An answer that was not valid JSON, or was cut off at the token limit, could be reported as a clean review: the GitHub App approved the pull request and the CLI and CI step exited 0. Now the App posts a comment that says nothing was approved and fails its check run, and `co-maintainer review` exits with code 3 and names the cause.
-- **Review findings stay on the file they name.** A finding on a file without an extension such as `Dockerfile`, on a dotfile such as `.env`, or on a path holding `[`, `]`, `+` or `@` was dropped, shortened or placed on another file. The full path is now kept, and a finding on a file outside the diff is listed in the review summary under that path.
 - **A cleared secret is deleted from `config.json`.** Clearing a token, key, client secret or password moved its value to `clearedSettings`, so it stayed on disk in plain text. It is now removed, and secrets cleared by earlier versions are removed the next time `config.json` is written. Other cleared settings are still kept there. Backups made earlier can still hold the old values, so revoke a leaked key at its provider.
 
 ## [0.7.59] - 2026-12-24
