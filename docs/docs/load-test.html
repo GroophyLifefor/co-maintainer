@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Load test results · co-maintainer docs</title>
-<meta name="description" content="Three numbers from the load test, each with the command that produced it. Every run uses the version below, the product&#39;s own worker loop, a fake GitHub...">
+<meta name="description" content="How many pull requests an hour serve takes before reviews wait, at three GitHub rate budgets. Each run uses the product&#39;s own webhook handler and worker...">
 <link rel="canonical" href="https://docs.co-maintainer.com/docs/load-test.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="co-maintainer">
 <meta property="og:title" content="Load test results · co-maintainer docs">
-<meta property="og:description" content="Three numbers from the load test, each with the command that produced it. Every run uses the version below, the product&#39;s own worker loop, a fake GitHub...">
+<meta property="og:description" content="How many pull requests an hour serve takes before reviews wait, at three GitHub rate budgets. Each run uses the product&#39;s own webhook handler and worker...">
 <meta property="og:url" content="https://docs.co-maintainer.com/docs/load-test.html">
 <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Load test results · co-maintainer docs">
-<meta name="twitter:description" content="Three numbers from the load test, each with the command that produced it. Every run uses the version below, the product&#39;s own worker loop, a fake GitHub...">
+<meta name="twitter:description" content="How many pull requests an hour serve takes before reviews wait, at three GitHub rate budgets. Each run uses the product&#39;s own webhook handler and worker...">
 <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Load test results","description":"Three numbers from the load test, each with the command that produced it. Every run uses the version below, the product's own worker loop, a fake GitHub...","url":"https://docs.co-maintainer.com/docs/load-test.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/load-test.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Load test results","description":"How many pull requests an hour serve takes before reviews wait, at three GitHub rate budgets. Each run uses the product's own webhook handler and worker...","url":"https://docs.co-maintainer.com/docs/load-test.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/load-test.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
 <link rel="stylesheet" href="../assets/fonts.css">
 <link rel="stylesheet" href="../assets/tokens.css">
 <link rel="stylesheet" href="../assets/landing.css">
@@ -93,21 +93,114 @@
   <div class="dc-scroll" data-scroll>
     <div class="pg-col">
     <div class="pg-top"><h1 class="pg-h1">Load test results</h1>
-<p class="pg-lede">Three numbers from the load test, each with the command that produced it.
-Every run uses the version below, the product&#39;s own worker loop, a fake GitHub
-and a fake model, so no model is reached and nothing costs money. They show
-how much work <code>serve</code> itself does per pull request. They do not show how fast a
-real model answers.</p>
+<p class="pg-lede">How many pull requests an hour <code>serve</code> takes before reviews wait, at three
+GitHub rate budgets. Each run uses the product&#39;s own webhook handler and worker
+loop, a fake GitHub and a fake model, so no model is reached and nothing costs
+money.</p>
 </div>
-    <section class="pg-sec tight"><div class="pg-tbl"><table aria-label="Load test results"><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody>
+    <section class="pg-sec tight" aria-labelledby="where-it-breaks"><h2 class="pg-h3" id="where-it-breaks">Where it breaks</h2>
+<div class="pg-tbl"><table aria-label="Where it breaks"><thead><tr><th scope="col">GitHub requests per hour</th><th scope="col">Last step with no wait</th><th scope="col">Breaking step</th><th scope="col">What broke</th></tr></thead><tbody>
+<tr><td data-k="GitHub requests per hour">5,000</td><td data-k="Last step with no wait">500 PRs/hour</td><td data-k="Breaking step">600 PRs/hour</td><td data-k="What broke">GitHub rate budget</td></tr>
+<tr><td data-k="GitHub requests per hour">15,000</td><td data-k="Last step with no wait">1,500 PRs/hour</td><td data-k="Breaking step">1,800 PRs/hour</td><td data-k="What broke">GitHub rate budget</td></tr>
+<tr><td data-k="GitHub requests per hour">No limit</td><td data-k="Last step with no wait">1,800 PRs/hour</td><td data-k="Breaking step">2,100 PRs/hour</td><td data-k="What broke">AI concurrency (32 jobs)</td></tr>
+</tbody></table></div>
+<p class="pg-text">Settings, the same for all three:</p>
+<div class="pg-tbl"><table aria-label="Where it breaks"><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody>
+<tr><td data-k="">Version</td><td data-k="">0.7.59</td></tr>
+<tr><td data-k="">Machine</td><td data-k="">16 threads, 22 GB RAM, Linux, Node.js 26</td></tr>
+<tr><td data-k="">Model</td><td data-k="">Fake, 60 seconds per review</td></tr>
+<tr><td data-k="">Concurrent jobs</td><td data-k="">32 (<code>LOAD_JOBS</code>, the default is 4)</td></tr>
+<tr><td data-k="">Pull requests</td><td data-k="">One small file each, no findings</td></tr>
+<tr><td data-k="">Arrivals</td><td data-k="">Spread evenly over one hour</td></tr>
+<tr><td data-k="">Time</td><td data-k="">Compressed 6 times (<code>LOAD_SPEED</code>): an hour takes 10 minutes</td></tr>
+</tbody></table></div>
+<p class="pg-text">The wait is the time from the webhook to the start of the review. All rates,
+waits and budget hours below are in uncompressed time. A step takes 10 to 15
+minutes to run. It breaks when reviews can no longer start as they arrive. No
+pass mark is set in advance.</p></section>
+    <section class="pg-sec tight" aria-labelledby="1-5000-requests-per-hour-github-app-on-githubcom"><h2 class="pg-h3" id="1-5000-requests-per-hour-github-app-on-githubcom">1. 5,000 requests per hour (GitHub App on github.com)</h2>
+<div class="pg-tbl"><table aria-label="1. 5,000 requests per hour (GitHub App on github.com)"><thead><tr><th scope="col">PRs/hour</th><th scope="col">Median wait</th><th scope="col">95th percentile</th><th scope="col">Longest</th><th scope="col">Not started when the last one arrived</th><th scope="col">Requests in the busiest hour</th></tr></thead><tbody>
+<tr><td data-k="PRs/hour">200</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">0.0 min</td><td data-k="Longest">0.0 min</td><td data-k="Not started when the last one arrived">1</td><td data-k="Requests in the busiest hour">1,592</td></tr>
+<tr><td data-k="PRs/hour">400</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">0.0 min</td><td data-k="Longest">0.0 min</td><td data-k="Not started when the last one arrived">1</td><td data-k="Requests in the busiest hour">3,180</td></tr>
+<tr><td data-k="PRs/hour">500</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">0.0 min</td><td data-k="Longest">0.0 min</td><td data-k="Not started when the last one arrived">1</td><td data-k="Requests in the busiest hour">3,977</td></tr>
+<tr><td data-k="PRs/hour"><strong>600</strong></td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">1.3 min</td><td data-k="Longest">3.8 min</td><td data-k="Not started when the last one arrived">38</td><td data-k="Requests in the busiest hour">4,497</td></tr>
+<tr><td data-k="PRs/hour">800</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">15.7 min</td><td data-k="Longest">17.8 min</td><td data-k="Not started when the last one arrived">238</td><td data-k="Requests in the busiest hour">4,497</td></tr>
+</tbody></table></div>
+<p class="pg-text"><strong>Breaks at 600 pull requests an hour: the GitHub rate budget.</strong> At minute 56
+<code>serve</code> stopped starting reviews although job slots were free. It had made 4,497
+of the 5,000 requests. It keeps a tenth of the hour back (500 requests) so that
+running reviews can finish, so about 4,500 are usable. A review here took 8.0
+requests, which puts the edge near 560 pull requests an hour. The held reviews
+wait for the next budget hour. At 800 an hour 238 were waiting.</p>
+<div class="dc-code"><pre><code><span class="dc-ln">CM_FAKE_AI=1 LOAD_RATE=600 LOAD_SPEED=6 LOAD_AI_MS=60000 LOAD_JOBS=32 \
+</span><span class="dc-ln">  LOAD_BUDGET=5000 npm run e2e:simulate -- <span class="sh-flag">--flow=load</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
+    <section class="pg-sec tight" aria-labelledby="2-15000-requests-per-hour-github-enterprise-cloud-app"><h2 class="pg-h3" id="2-15000-requests-per-hour-github-enterprise-cloud-app">2. 15,000 requests per hour (GitHub Enterprise Cloud App)</h2>
+<div class="pg-tbl"><table aria-label="2. 15,000 requests per hour (GitHub Enterprise Cloud App)"><thead><tr><th scope="col">PRs/hour</th><th scope="col">Median wait</th><th scope="col">95th percentile</th><th scope="col">Longest</th><th scope="col">Not started when the last one arrived</th><th scope="col">Requests in the busiest hour</th></tr></thead><tbody>
+<tr><td data-k="PRs/hour">600</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">0.0 min</td><td data-k="Longest">0.0 min</td><td data-k="Not started when the last one arrived">1</td><td data-k="Requests in the busiest hour">4,771</td></tr>
+<tr><td data-k="PRs/hour">1,200</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">0.0 min</td><td data-k="Longest">0.0 min</td><td data-k="Not started when the last one arrived">1</td><td data-k="Requests in the busiest hour">9,533</td></tr>
+<tr><td data-k="PRs/hour">1,500</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">0.0 min</td><td data-k="Longest">0.0 min</td><td data-k="Not started when the last one arrived">1</td><td data-k="Requests in the busiest hour">11,926</td></tr>
+<tr><td data-k="PRs/hour"><strong>1,800</strong></td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">3.1 min</td><td data-k="Longest">3.9 min</td><td data-k="Not started when the last one arrived">113</td><td data-k="Requests in the busiest hour">13,497</td></tr>
+<tr><td data-k="PRs/hour">2,100</td><td data-k="Median wait">8.2 min</td><td data-k="95th percentile">13.0 min</td><td data-k="Longest">13.4 min</td><td data-k="Not started when the last one arrived">414</td><td data-k="Requests in the busiest hour">13,480</td></tr>
+</tbody></table></div>
+<p class="pg-text"><strong>Breaks at 1,800 pull requests an hour: the GitHub rate budget.</strong> At minute 56
+<code>serve</code> had made 13,497 requests, all of the 15,000 except the tenth it keeps
+back, and held the rest of the reviews for the next hour. The edge is near
+1,690 pull requests an hour. At 2,100 the 32 job slots are full as well (91% of
+the hour), so more budget alone would not carry that load.</p>
+<div class="dc-code"><pre><code><span class="dc-ln">CM_FAKE_AI=1 LOAD_RATE=1800 LOAD_SPEED=6 LOAD_AI_MS=60000 LOAD_JOBS=32 \
+</span><span class="dc-ln">  LOAD_BUDGET=15000 npm run e2e:simulate -- <span class="sh-flag">--flow=load</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
+    <section class="pg-sec tight" aria-labelledby="3-no-github-rate-limit-github-enterprise-server-with-limits-off"><h2 class="pg-h3" id="3-no-github-rate-limit-github-enterprise-server-with-limits-off">3. No GitHub rate limit (GitHub Enterprise Server with limits off)</h2>
+<div class="pg-tbl"><table aria-label="3. No GitHub rate limit (GitHub Enterprise Server with limits off)"><thead><tr><th scope="col">PRs/hour</th><th scope="col">Median wait</th><th scope="col">95th percentile</th><th scope="col">Longest</th><th scope="col">Not started when the last one arrived</th><th scope="col">All 32 slots full with reviews waiting</th></tr></thead><tbody>
+<tr><td data-k="PRs/hour">1,200</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">0.0 min</td><td data-k="Longest">0.0 min</td><td data-k="Not started when the last one arrived">1</td><td data-k="All 32 slots full with reviews waiting">0% of the hour</td></tr>
+<tr><td data-k="PRs/hour">1,600</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">0.0 min</td><td data-k="Longest">0.0 min</td><td data-k="Not started when the last one arrived">1</td><td data-k="All 32 slots full with reviews waiting">0% of the hour</td></tr>
+<tr><td data-k="PRs/hour">1,800</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">0.0 min</td><td data-k="Longest">0.0 min</td><td data-k="Not started when the last one arrived">1</td><td data-k="All 32 slots full with reviews waiting">0% of the hour</td></tr>
+<tr><td data-k="PRs/hour"><strong>2,100</strong></td><td data-k="Median wait">3.3 min</td><td data-k="95th percentile">6.4 min</td><td data-k="Longest">8.8 min</td><td data-k="Not started when the last one arrived">212</td><td data-k="All 32 slots full with reviews waiting">93% of the hour</td></tr>
+<tr><td data-k="PRs/hour">2,400</td><td data-k="Median wait">13.6 min</td><td data-k="95th percentile">21.1 min</td><td data-k="Longest">21.9 min</td><td data-k="Not started when the last one arrived">685</td><td data-k="All 32 slots full with reviews waiting">95% of the hour</td></tr>
+</tbody></table></div>
+<p class="pg-text"><strong>Breaks at 2,100 pull requests an hour: AI concurrency.</strong> All 32 job slots
+were taken with reviews waiting for 93% of the hour. A slot is held for the
+60 seconds of model time plus the product&#39;s own work, so 32 slots finish a
+little under 32 reviews a minute: the run at 2,400 finished about 1,740 an
+hour. The database logged no lock error and memory stayed under 280 MB in
+every step, so neither was the limit. Raise <code>maxConcurrentJobs</code> to move this
+point. These runs did not look for the next one.</p>
+<div class="dc-code"><pre><code><span class="dc-ln">CM_FAKE_AI=1 LOAD_RATE=2100 LOAD_SPEED=6 LOAD_AI_MS=60000 LOAD_JOBS=32 \
+</span><span class="dc-ln">  npm run e2e:simulate -- <span class="sh-flag">--flow=load</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">To run another step, change <code>LOAD_RATE</code>. The result is the line that starts
+with <code>load step: review wait</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="estimating-your-own-limit"><h2 class="pg-h3" id="estimating-your-own-limit">Estimating your own limit</h2>
+<p class="pg-text">The lower of these two is where reviews start to wait:</p>
+<ul class="dc-list">
+<li>Budget: 90% of your hourly requests, divided by the requests a review takes.</li>
+<li>Concurrency: concurrent jobs times 60, divided by the minutes a review takes.</li>
+</ul>
+<p class="pg-text">With the default 4 jobs and a model that takes 5 minutes, that is 48 reviews an
+hour, far below any of the budgets above. That is arithmetic, not a measurement.</p></section>
+    <section class="pg-sec tight" aria-labelledby="limits-of-these-numbers"><h2 class="pg-h3" id="limits-of-these-numbers">Limits of these numbers</h2>
+<ul class="dc-list">
+<li>The model is fake. Real model latency varies, and your provider has its own
+rate limits.</li>
+<li>Pull requests are small. A larger one takes more GitHub requests.</li>
+<li>GitHub&#39;s secondary limits, such as those on how fast content is created, are
+not simulated.</li>
+<li>Only one hour of arrivals was run. A load above the breaking step that lasts
+longer keeps adding to the queue.</li>
+<li>Time is compressed, which makes the product&#39;s own work count 6 times larger
+in the waits.</li>
+<li>One machine, one run per step. Waits near a breaking step move more between
+runs than waits far above it.</li>
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="earlier-measurements-0746"><h2 class="pg-h3" id="earlier-measurements-0746">Earlier measurements (0.7.46)</h2>
+<p class="pg-text">These three are bursts, not a load raised over an hour.</p>
+<div class="pg-tbl"><table aria-label="Earlier measurements (0.7.46)"><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody>
 <tr><td data-k="">Version</td><td data-k="">0.7.46 (commit <code>d4eda35</code>)</td></tr>
 <tr><td data-k="">Machine</td><td data-k="">16 threads, 22 GB RAM, Linux, Node.js 26</td></tr>
 <tr><td data-k="">Where</td><td data-k="">One process, <code>app.db</code> on local disk</td></tr>
-</tbody></table></div></section>
-    <section class="pg-sec tight" aria-labelledby="1-concurrency"><h2 class="pg-h3" id="1-concurrency">1. Concurrency</h2>
+</tbody></table></div>
+<h3 class="dc-h3" id="concurrency">Concurrency</h3>
 <p class="pg-text">100 pull requests arrive at once. Each review waits 1000 ms on the fake model.
 <code>LOAD_JOBS</code> sets how many jobs run at the same time (the default is 4).</p>
-<div class="pg-tbl"><table aria-label="1. Concurrency"><thead><tr><th scope="col">Concurrent jobs</th><th scope="col">Wall time</th><th scope="col">Reviews per hour</th><th scope="col">Failed</th></tr></thead><tbody>
+<div class="pg-tbl"><table aria-label="Earlier measurements (0.7.46)"><thead><tr><th scope="col">Concurrent jobs</th><th scope="col">Wall time</th><th scope="col">Reviews per hour</th><th scope="col">Failed</th></tr></thead><tbody>
 <tr><td data-k="Concurrent jobs">4</td><td data-k="Wall time">31.3 s</td><td data-k="Reviews per hour">11,508</td><td data-k="Failed">0</td></tr>
 <tr><td data-k="Concurrent jobs">16</td><td data-k="Wall time">11.5 s</td><td data-k="Reviews per hour">31,356</td><td data-k="Failed">0</td></tr>
 </tbody></table></div>
@@ -115,12 +208,12 @@ real model answers.</p>
 times because the process&#39;s own work, about 80 ms per pull request, starts to
 count once the model wait is short.</p>
 <div class="dc-code"><pre><code><span class="dc-ln">CM_FAKE_AI=1 LOAD_PRS=100 LOAD_AI_MS=1000 LOAD_JOBS=16 \
-</span><span class="dc-ln">  npm run e2e:simulate -- <span class="sh-flag">--flow=load</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
-    <section class="pg-sec tight" aria-labelledby="2-3000-pull-requests-in-a-day"><h2 class="pg-h3" id="2-3000-pull-requests-in-a-day">2. 3000 pull requests in a day</h2>
+</span><span class="dc-ln">  npm run e2e:simulate -- <span class="sh-flag">--flow=load</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<h3 class="dc-h3" id="3000-pull-requests-in-a-day">3000 pull requests in a day</h3>
 <p class="pg-text">3000 webhooks, sent in bursts of 100, with the installation held to 5000
 GitHub requests an hour. The model wait is 20 ms, so this measures <code>serve</code>,
 not the model. Time is compressed: the run took 346 s.</p>
-<div class="pg-tbl"><table aria-label="2. 3000 pull requests in a day"><thead><tr><th scope="col">Measure</th><th scope="col">Result</th></tr></thead><tbody>
+<div class="pg-tbl"><table aria-label="Earlier measurements (0.7.46)"><thead><tr><th scope="col">Measure</th><th scope="col">Result</th></tr></thead><tbody>
 <tr><td data-k="Measure">Reviews</td><td data-k="Result">3000 of 3000, one each, 0 failed</td></tr>
 <tr><td data-k="Measure">GitHub requests</td><td data-k="Result">24,007 (8.0 per pull request)</td></tr>
 <tr><td data-k="Measure">Hours of budget used</td><td data-k="Result">6, busiest hour 4,496 of 5,000</td></tr>
@@ -131,10 +224,10 @@ not the model. Time is compressed: the run took 346 s.</p>
 </span><span class="dc-ln">  LOAD_BUDGET=5000 LOAD_BURST=100 npm run e2e:simulate -- <span class="sh-flag">--flow=load</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
 <p class="pg-text">With a real model the limit is concurrency. If a review takes 5 minutes, 4
 concurrent jobs finish 48 reviews an hour and 16 finish 192. That is
-arithmetic, not a measurement. Raise <code>maxConcurrentJobs</code> to match your load.</p></section>
-    <section class="pg-sec tight" aria-labelledby="3-memory"><h2 class="pg-h3" id="3-memory">3. Memory</h2>
+arithmetic, not a measurement. Raise <code>maxConcurrentJobs</code> to match your load.</p>
+<h3 class="dc-h3" id="memory">Memory</h3>
 <p class="pg-text">The same 3000 pull request run, read from the process&#39;s resident memory.</p>
-<div class="pg-tbl"><table aria-label="3. Memory"><thead><tr><th scope="col">Point</th><th scope="col">Memory</th></tr></thead><tbody>
+<div class="pg-tbl"><table aria-label="Earlier measurements (0.7.46)"><thead><tr><th scope="col">Point</th><th scope="col">Memory</th></tr></thead><tbody>
 <tr><td data-k="Point">Start</td><td data-k="Memory">138 MB</td></tr>
 <tr><td data-k="Point">Highest</td><td data-k="Memory">378 MB</td></tr>
 <tr><td data-k="Point">End</td><td data-k="Memory">341 MB</td></tr>
@@ -142,21 +235,11 @@ arithmetic, not a measurement. Raise <code>maxConcurrentJobs</code> to match you
 <p class="pg-text">The 100 pull request runs above stay near 195 MB. The figure includes up to
 3000 queued jobs and the test rig&#39;s own records of every fake GitHub request,
 so a real <code>serve</code> should use less. It is one compressed run and not a leak test
-over a real day.</p></section>
-    <section class="pg-sec tight" aria-labelledby="limits-of-these-numbers"><h2 class="pg-h3" id="limits-of-these-numbers">Limits of these numbers</h2>
-<ul class="dc-list">
-<li>Time is compressed. A real day of 3000 pull requests was not run.</li>
-<li>The model is fake. Real model latency and rate limits of your provider are
-not included.</li>
-<li>The GitHub budget is the fake GitHub&#39;s, set to 5000 an hour. A real
-installation&#39;s limit depends on its plan and size.</li>
-<li>One machine, one run for each number. Expect a spread of a few tens of
-percent on timings.</li>
-</ul>
-<p class="pg-text">A smaller version of this run (100 pull requests, 9 GitHub requests allowed per
+over a real day.</p>
+<p class="pg-text">A smaller version of the 3000 pull request run (100 pull requests, 9 GitHub requests allowed per
 pull request) also runs weekly in the project&#39;s CI.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#1-concurrency">1. Concurrency</a></li><li><a href="#2-3000-pull-requests-in-a-day">2. 3000 pull requests in a day</a></li><li><a href="#3-memory">3. Memory</a></li><li><a href="#limits-of-these-numbers">Limits of these numbers</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#where-it-breaks">Where it breaks</a></li><li><a href="#1-5000-requests-per-hour-github-app-on-githubcom">1. 5,000 requests per hour (GitHub App on github.com)</a></li><li><a href="#2-15000-requests-per-hour-github-enterprise-cloud-app">2. 15,000 requests per hour (GitHub Enterprise Cloud App)</a></li><li><a href="#3-no-github-rate-limit-github-enterprise-server-with-limits-off">3. No GitHub rate limit (GitHub Enterprise Server with limits off)</a></li><li><a href="#estimating-your-own-limit">Estimating your own limit</a></li><li><a href="#limits-of-these-numbers">Limits of these numbers</a></li><li><a href="#earlier-measurements-0746">Earlier measurements (0.7.46)</a></li></ul></nav>
   </div>
 </div>
 </main>

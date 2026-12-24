@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.59] - 2026-12-23
 
+### Added
+
+- **The load test page says where `serve` breaks.** The load is raised step by step at 5,000 and 15,000 GitHub requests an hour and with no limit, with the review wait at every step. `LOAD_RATE` and `LOAD_SPEED` let you run a step yourself.
+
 ### Changed
 
 - **A mention of the App is answered only for people who may ask for a review, within hourly limits.** Anyone who could comment on a pull request could mention the App and spend your model key. Mentions are now answered for the review policy's `requesters` (owners, members and collaborators by default), at most 5 per person on a pull request and 30 per repository in any 60 minutes. Both limits can be raised in the repository settings.
