@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.58, released 2026-12-23. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.59, released 2026-12-23. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `init`, `sync`, `review`, `config`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -2690,6 +2690,8 @@ A policy file is JSON. Everything except the rules can be left out:
   "requestLabel": "co-maintainer:review",
   "requestCommand": "/co-maintainer review",
   "requesters": ["OWNER", "MEMBER", "COLLABORATOR"],
+  "mentionLimitPerPersonPerPr": 5,
+  "mentionLimitPerRepo": 30,
   "approvalScope": "head",
   "maxRounds": 3
 }
@@ -2701,7 +2703,9 @@ A policy file is JSON. Everything except the rules can be left out:
 | `rules[].when` | `association`, `fork`, `draft`, `bot`, `labels`, `targetBranch`, `changedLines` (`min`, `max`) | No condition matches everything |
 | `requestLabel` | Label name | `co-maintainer:review` |
 | `requestCommand` | Text a comment starts with | `/co-maintainer review` |
-| `requesters` | Author relations that may ask by comment | `OWNER`, `MEMBER`, `COLLABORATOR` |
+| `requesters` | Author relations that may ask by comment, and whose mentions of the App are answered | `OWNER`, `MEMBER`, `COLLABORATOR` |
+| `mentionLimitPerPersonPerPr` | Whole number of 1 or more | `5` |
+| `mentionLimitPerRepo` | Whole number of 1 or more | `30` |
 | `skippers` | Author relations that may skip a failed review or turn reviews off, besides the owner | None |
 | `approvalScope` | `head`, `pull-request` | `head` |
 | `maxRounds` | Whole number of 1 or more | No limit |
@@ -2709,6 +2713,18 @@ A policy file is JSON. Everything except the rules can be left out:
 A policy that cannot be read is refused and says what is wrong, for example
 `unknown template "x"` or `rules[0].action must be one of review, on-request, skip`.
 Nothing is saved.
+
+## Mentions
+
+A pull request comment that mentions the App, such as
+`@co-maintainer why is this a problem?`, is answered only when the commenter is
+one of the `requesters`. Each answer uses your model key, so answers are also
+limited in any 60 minutes: 5 for one person on one pull request
+(`mentionLimitPerPersonPerPr`) and 30 for the whole repository
+(`mentionLimitPerRepo`). A mention that is refused gets no comment back. You can
+raise either limit under **Edit the rules** in the repository settings, or in a
+policy file. A repository on **Simple switches** uses the defaults. These rules
+do not apply to replies in a finding's thread.
 
 ## Existing repositories
 
