@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A busy model provider no longer fails a pull request review at once.** When a model call is answered with 429, 500, 502, 503, 504 or 529, or fails at the network level, the review makes up to 3 attempts in total. It waits as long as the provider's `retry-after` header says, up to 60 seconds, or else 2 and then 8 seconds. Ctrl-C and a cancelled job end the wait.
 - **One refused comment no longer takes every inline comment with it.** GitHub can refuse a comment on a file it shows no diff for, such as a binary, a very large file or a pure rename, and the whole review was then posted as one issue comment. The review is now posted once more with those comments in its body, and the others stay on their lines.
 - **An incremental review of a very large push no longer skips files.** GitHub's compare lists at most 300 files, and a push that changed more was reviewed on the first 300 only, without a word. When the compare lists 300 files or more, the whole pull request is now reviewed.
 - **A finding that says “No actionable findings” no longer erases the review.** If that phrase appeared anywhere in the findings, for example inside one finding's text, every finding was dropped and the review looked clean. It now means an empty review only when there is no finding and the phrase stands on its own line.

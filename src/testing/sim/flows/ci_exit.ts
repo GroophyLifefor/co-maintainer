@@ -115,7 +115,12 @@ export default defineFlow({
     {
       name: STEP.serverFail,
       async run(sim) {
-        sim.faults.add({ target: "ai", kind: "500", job: "review_local" });
+        sim.faults.add({
+          target: "ai",
+          kind: "500",
+          job: "review_local",
+          times: 3,
+        });
         const { dev } = remoteState(sim);
         const run = await runRemoteReview(sim, dev, ["--json", "--fresh"]);
         sim.state.serverFail = { exit: run.exitCode };
