@@ -1184,7 +1184,6 @@ document.getElementById("save-changes").addEventListener("click", function() {
     reviewExclude: document.getElementById("review-exclude").value,
     remakeCron: cron,
     reviewBlocking: selectedBlocking(),
-    reviewMetadata: metadataValue("review-metadata"),
     reviewEvent: document.getElementById("review-event").value || null,
     ghConcurrent: speedOverridden.gh ? selectedSpeed("gh") : null,
     aiConcurrent: speedOverridden.ai ? selectedSpeed("ai") : null,
@@ -1195,6 +1194,7 @@ document.getElementById("save-changes").addEventListener("click", function() {
     watchOpenIssues: watchBody().watchOpenIssues,
     watchPushMode: watchBody().watchPushMode
   };
+  if (!document.getElementById("review-metadata").disabled) body.reviewMetadata = metadataValue("review-metadata");
   if (select.value === "legacy") {
     var auto = document.getElementById("auto");
     if (auto) {

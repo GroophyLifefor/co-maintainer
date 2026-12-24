@@ -18,8 +18,8 @@ isolateTestFile();
 test("a blank value is refused and no other setting of the command is stored", async () => {
   const original = getEnv("CM_CONFIG_PATH");
   const dir = tempDirSync();
-  setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
   try {
+    setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
     await assert.rejects(
       runSet(["--review-metadata=", "--review-blocking=severity"]),
     );
