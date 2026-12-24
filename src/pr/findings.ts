@@ -62,6 +62,11 @@ function textLocations(text: string): (Span & { index: number })[] {
 const NEW_HEADING =
   /^\[(?<severity>P[0-3])\s*·\s*(?<impact>blocking|non-blocking)\]\s+(?<path>.+?)(?:\s*:\s*(?<symbol>.+))?$/;
 
+/** `No actionable findings` alone on its line, with any punctuation or
+ * Markdown emphasis around it. */
+const NO_FINDINGS_LINE =
+  /^[^\p{L}\p{N}\n]*No actionable findings[^\p{L}\p{N}\n]*$/imu;
+
 function uncode(value: string): string {
   return value.trim().replace(/^`|`$/g, "").trim();
 }
@@ -139,7 +144,9 @@ export function parseFindings(markdown: string): ParsedFinding[] {
     findingsHeading === -1
       ? withoutVerdicts
       : withoutVerdicts.slice(findingsHeading);
-  if (/No actionable findings/i.test(body)) return [];
+  // The empty answer counts only in a section without a finding: inside a
+  // finding, or inside a sentence, the phrase is just text.
+  if (!/^###/m.test(body) && NO_FINDINGS_LINE.test(body)) return [];
 
   const findings: ParsedFinding[] = [];
   const headings = [...body.matchAll(/^###\s+(.+)$/gm)];
