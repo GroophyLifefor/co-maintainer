@@ -75,3 +75,18 @@ test("LOAD_RATE: reviews the budget holds back show up in the wait", async (t) =
   const p95 = Number(/p95 ([\d.]+) min/.exec(line)![1]);
   assert.ok(p95 > 30, line);
 });
+
+test("a LOAD_RATE that means too many pull requests is refused", async (t) => {
+  const before = [process.env.LOAD_RATE, process.env.LOAD_PRS];
+  t.after(() => {
+    for (const [i, key] of ["LOAD_RATE", "LOAD_PRS"].entries()) {
+      if (before[i] === undefined) delete process.env[key];
+      else process.env[key] = before[i];
+    }
+  });
+  process.env.LOAD_RATE = "1e12";
+  delete process.env.LOAD_PRS;
+  // A query gives a fresh copy of the module, which reads the knobs again.
+  const fresh = "./load.ts?too-many";
+  await assert.rejects(import(fresh), /at most 100000 pull requests/);
+});

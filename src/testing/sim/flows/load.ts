@@ -43,6 +43,13 @@ if (RATE === undefined && SPEED !== 1) {
 const PRS = Number(
   process.env.LOAD_PRS ?? (RATE ? Math.max(1, Math.round(RATE)) : 20),
 );
+/** The flow builds every pull request before the first one arrives. */
+const MAX_PRS = 100_000;
+if (!(PRS <= MAX_PRS)) {
+  throw new Error(
+    `a load run takes at most ${MAX_PRS} pull requests, got ${PRS}: lower LOAD_PRS or LOAD_RATE`,
+  );
+}
 /** `LOAD_AI_KEEP`: how many of the latest AI calls the trace keeps. A run of
  * thousands of pull requests would hold every request and answer otherwise.
  * The calls left out are still counted and searched for secrets. */
