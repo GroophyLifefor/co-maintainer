@@ -75,7 +75,8 @@ missing value with no default becomes a `2` with a message naming the flag.
 | `OpenRouter request failed` | The provider returned an unclassified error | The raw body is never printed. Retry, then check `--debug` for the call |
 | `OpenAI failed with` or `Anthropic failed with` | The provider returned an error that is not about the key or the model | The message carries the status. Retry, then check the provider's status page |
 | `OpenAI refused to answer` or `Anthropic refused to answer` | The model declined the request | The message says why when the provider did. Change the model or the diff |
-| `AI response was not valid JSON` | The model ignored the JSON request twice | The older Markdown parser runs as a fallback. Retry if the result looks off |
+| `model answer was not valid JSON` | The model returned no usable JSON twice | Nothing was approved. Re-run the review. If it repeats, use a different high model |
+| `model answer was cut off at the token limit` | The answer stopped before it was complete | Nothing was approved. Re-run the review. If it repeats, use a different high model or a lower reasoning effort |
 | `git diff failed` / `git <command> failed` | A git operation did not complete | Make sure the clone is healthy and no rebase or merge is in progress |
 | `Could not back up the data before upgrading it` | The backup taken before a migration failed, so the migration did not run | Free disk space or fix the permissions of the data directory, then start again. Nothing was changed |
 | `app.db is not open` | A command that needs the server database did not open it | Report it: `init` and `sync` open it for the run, `serve` keeps it open |
