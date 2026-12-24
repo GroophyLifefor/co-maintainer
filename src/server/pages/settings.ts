@@ -131,8 +131,8 @@ function envLockOf(config: UserConfig, field: string): string | undefined {
   return effective.source === "env" ? effective.envName : undefined;
 }
 
-/** A button that clears one saved value. The value is kept out of sight,
- * not destroyed, see `clearedSettings`. */
+/** A button that clears one saved value. A secret is deleted, any other
+ * value is kept out of sight, see `clearedSettings`. */
 function clearButton(field: string, label: string): string {
   return `<button type="button" class="btn gh sm" data-clear="${text(field)}">${text(label)}</button>`;
 }

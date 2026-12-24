@@ -334,7 +334,8 @@ extensions spent.</p>
 scopes return <strong>422</strong> and nothing is stored. A key or model is checked with
 the provider the same way <code>set</code> checks it, and a rejected one is not stored.</p>
 <p class="pg-text">Emptying a model, App ID or OAuth field clears it, and a saved key or secret
-has a <strong>Remove</strong> button. A cleared value is kept in <code>config.json</code> under
+has a <strong>Remove</strong> button. A cleared key, token, secret or password is deleted
+from <code>config.json</code>. Any other cleared value is kept there under
 <code>clearedSettings</code>, out of sight: no page shows it and no run uses it.</p>
 <p class="pg-text">A field that an environment variable or a <code>serve</code> flag sets is shown locked,
 with the name that sets it, because saving it here would change nothing.</p>
