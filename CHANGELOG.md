@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.60] - 2026-12-24
+
+### Fixed
+
+- **A cleared secret is deleted from `config.json`.** Clearing a token, key, client secret or password moved its value to `clearedSettings`, so it stayed on disk in plain text. It is now removed, and secrets cleared by earlier versions are removed the next time `config.json` is written. Other cleared settings are still kept there. Backups made earlier can still hold the old values, so revoke a leaked key at its provider.
+
 ## [0.7.59] - 2026-12-24
 
 ### Changed

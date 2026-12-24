@@ -304,7 +304,8 @@ scopes return **422** and nothing is stored. A key or model is checked with
 the provider the same way `set` checks it, and a rejected one is not stored.
 
 Emptying a model, App ID or OAuth field clears it, and a saved key or secret
-has a **Remove** button. A cleared value is kept in `config.json` under
+has a **Remove** button. A cleared key, token, secret or password is deleted
+from `config.json`. Any other cleared value is kept there under
 `clearedSettings`, out of sight: no page shows it and no run uses it.
 
 A field that an environment variable or a `serve` flag sets is shown locked,
