@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Every GitHub API call follows `CM_GITHUB_API_URL`, and another address needs an Enterprise license.** Sign in with GitHub, personal access token calls, credential checks and App creation called api.github.com directly. Calls made through `gh` went to the host `gh` picked. All of them now use the configured address. With an address other than api.github.com and no Enterprise license, `serve` does not start and CLI commands that talk to GitHub stop with a message.
+
 ### Fixed
 
 - **A model answer that cannot be read no longer passes a review.** An answer that was not valid JSON, or was cut off at the token limit, could be reported as a clean review: the GitHub App approved the pull request and the CLI and CI step exited 0. Now the App posts a comment that says nothing was approved and fails its check run, and `co-maintainer review` exits with code 3 and names the cause.

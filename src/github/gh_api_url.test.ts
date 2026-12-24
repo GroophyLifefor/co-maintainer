@@ -20,15 +20,16 @@ const ADDRESS = "https://github.example.com/api/v3";
 test("gh reads and writes go to the configured address", async () => {
   const dir = await makeTempDir({ prefix: "cm-gh-address-" });
   const signer = makeTestSigner();
-  Object.assign(LICENSE_KEYS, signer.keys);
-  const script = join(dir, "gh.mjs");
-  const restore = setEnvFor({
-    CM_APP_DB: join(dir, "app.db"),
-    CM_GH_BIN: runtimeExecPath(),
-    CM_GH_SCRIPT: script,
-    CM_GITHUB_API_URL: `${ADDRESS}/`,
-  });
+  let restore = () => {};
   try {
+    Object.assign(LICENSE_KEYS, signer.keys);
+    const script = join(dir, "gh.mjs");
+    restore = setEnvFor({
+      CM_APP_DB: join(dir, "app.db"),
+      CM_GH_BIN: runtimeExecPath(),
+      CM_GH_SCRIPT: script,
+      CM_GITHUB_API_URL: `${ADDRESS}/`,
+    });
     await writeFile(
       script,
       "console.log(JSON.stringify(process.argv.slice(2)));\n",
