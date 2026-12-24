@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.60] - 2026-12-24
+
+### Changed
+
+- **A broken Docker image or Windows build stops a release before it is published.** The image is now built, and the Windows tests run, on the pull request into `main` and nightly on the open release train. Pull requests into a release train no longer wait for Windows.
+
 ## [0.7.59] - 2026-12-24
 
 ### Changed
