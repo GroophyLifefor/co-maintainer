@@ -10,6 +10,7 @@ import {
 import { costUsage } from "../../util/cost.ts";
 import { costLabel } from "../../util/run_summary.ts";
 import { reviewPullRequest } from "../../pr/reviewer.ts";
+import { assertReadableAnswer } from "../../review/failed_answer.ts";
 import { GhClient } from "../../github/gh.ts";
 import {
   log,
@@ -180,6 +181,8 @@ async function runReviewPr(
         ...costUsage(aiMetrics),
         tools: result.tools,
       };
+      // Before the carry-over is saved, so the next run reads these files again.
+      assertReadableAnswer(result);
       // The engine reports the codegraph state it actually reached, instead of
       // the old `useCodegraph ? "used" : "disabled"` that claimed "used" while
       // stderr said codegraph was missing.

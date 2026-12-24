@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The load test page says where `serve` breaks.** The load is raised step by step at 5,000 and 15,000 GitHub requests an hour and with no limit, with the review wait at every step. `LOAD_RATE` and `LOAD_SPEED` let you run a step yourself.
 
+### Fixed
+
+- **A model answer that cannot be read no longer passes a review.** An answer that was not valid JSON, or was cut off at the token limit, could be reported as a clean review: the GitHub App approved the pull request and the CLI and CI step exited 0. Now the App posts a comment that says nothing was approved and fails its check run, and `co-maintainer review` exits with code 3 and names the cause.
+
 ## [0.7.59] - 2026-12-24
 
 ### Changed
