@@ -11,6 +11,7 @@ import {
 } from "node:http";
 import type { Server } from "node:http";
 import { Readable } from "node:stream";
+import { SECURITY_HEADERS } from "./security_headers.ts";
 
 export type FetchApp = (
   request: Request,
@@ -112,6 +113,9 @@ export function serveHttp(app: FetchApp, port: number): HttpServer {
         if (!res.headersSent) {
           res.statusCode = 500;
           res.setHeader("content-type", "text/plain");
+          for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+            res.setHeader(name, value);
+          }
           res.end(`Internal Server Error: ${String(error)}`);
         } else {
           res.destroy();
