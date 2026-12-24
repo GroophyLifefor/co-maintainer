@@ -42,6 +42,7 @@ import {
 } from "./provider.ts";
 import { interruptSignal } from "../util/interrupt.ts";
 import { aiTimeoutInit } from "./timeout.ts";
+import { callModel } from "./retry.ts";
 import {
   CliError,
   EXIT_RUNTIME,
@@ -386,27 +387,27 @@ export class OpenAiProvider implements AiProvider {
   async complete(request: AiRequest): Promise<AiResponse> {
     let current = request;
     for (;;) {
-      const response = await this.post(responsesBody(this.model, current));
+      const { response, body: text } = await callModel(
+        current,
+        () => this.post(responsesBody(this.model, current)),
+        (answer) => readBody(this.endpoint, answer),
+      );
       if (response.ok) {
         return noteReasoningDropped(
           current,
           request,
-          parseResponsesBody(
-            JSON.parse(await readBody(this.endpoint, response)) as Json,
-            this.model,
-          ),
+          parseResponsesBody(JSON.parse(text) as Json, this.model),
         );
       }
-      const detail = await readBody(this.endpoint, response);
       const lighter =
         response.status === 400
           ? withoutRefusedPart(
               current,
-              detail,
+              text,
               /text\.format|json_schema|structured/i,
             )
           : undefined;
-      if (!lighter) throw openAiError(this.model, response.status, detail);
+      if (!lighter) throw openAiError(this.model, response.status, text);
       current = lighter;
     }
   }

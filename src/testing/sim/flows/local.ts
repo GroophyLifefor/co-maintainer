@@ -1062,7 +1062,12 @@ const steps: Step[] = [
   {
     name: "the model's provider fails once",
     run(sim) {
-      sim.faults.add({ target: "ai", kind: "500", job: "review_local" });
+      sim.faults.add({
+        target: "ai",
+        kind: "500",
+        job: "review_local",
+        times: 3,
+      });
     },
   },
   reviewStep("provider failure", "failing", ["--json", NO_CODEGRAPH]),
