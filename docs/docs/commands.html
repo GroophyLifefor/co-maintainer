@@ -137,7 +137,7 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 </tbody></table></div>
 <h3 class="dc-h3" id="ai">AI</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer estimate"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
-<tr><td data-k="Flag"><code class="copy-val">--ai=<wbr>none|<wbr>openrouter|<wbr>openai|<wbr>anthropic|<wbr>opencode-zen|<wbr>opencode-go|<wbr>openai-compatible</code></td><td data-k="Default">none</td><td data-k="Description">Which provider init would use. A dollar figure needs openrouter, its key and both models, otherwise only tokens are given.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--ai=<wbr>none|<wbr>openrouter|<wbr>openai|<wbr>anthropic|<wbr>opencode-zen|<wbr>opencode-go|<wbr>openai-compatible</code></td><td data-k="Default">none</td><td data-k="Description">Which provider init would use. Every provider but none needs --low-model, --high-model and, except openai-compatible, --token. Only openrouter gives a dollar figure, the others give tokens.</td></tr>
 <tr><td data-k="Flag"><code>--token=KEY</code></td><td data-k="Default"></td><td data-k="Description">The provider API key.</td></tr>
 <tr><td data-k="Flag"><code>--ai-key=KEY</code></td><td data-k="Default"></td><td data-k="Description">The same key as --token, named for what it is.</td></tr>
 <tr><td data-k="Flag"><code>--low-model=ID</code></td><td data-k="Default"></td><td data-k="Description">Model for extraction work.</td></tr>

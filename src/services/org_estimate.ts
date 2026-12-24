@@ -9,6 +9,7 @@ import { loadPrices } from "../ai/pricing.ts";
 import { probePlan } from "./probe.ts";
 import { estimateProbe } from "./probe_estimate.ts";
 import { interrupted } from "../util/interrupt.ts";
+import { timed } from "../util/log.ts";
 import type { GitHubClient } from "../types.ts";
 
 export const SAMPLE_SIZE = 20;
@@ -63,6 +64,8 @@ export type OrgEstimateOptions = {
   highModel?: string;
   ghConcurrent: number;
   aiConcurrent: number;
+  /** `--log-time`: print how long each phase took. */
+  logTime: boolean;
   log?: (message: string) => void;
   /** Test seams. */
   random?: () => number;
@@ -171,7 +174,9 @@ export async function estimateOrg(
   options: OrgEstimateOptions,
 ): Promise<OrgEstimate> {
   const say = options.log ?? (() => {});
-  const repos = await listOrgRepos(client, options.org, say);
+  const repos = await timed("list repositories", options.logTime, () =>
+    listOrgRepos(client, options.org, say),
+  );
   const since = (options.now ?? Date.now()) - ACTIVE_DAYS * 86_400_000;
   const active = repos.filter(
     (repo) => repo.lastPullAt && Date.parse(repo.lastPullAt) >= since,
@@ -183,7 +188,9 @@ export async function estimateOrg(
   const needsPrices =
     options.ai === "openrouter" &&
     Boolean(options.lowModel && options.highModel);
-  if (needsPrices && picked.length) await loadPrices();
+  if (needsPrices && picked.length) {
+    await timed("read model prices", options.logTime, () => loadPrices());
+  }
 
   const costs: (RepoCost | undefined)[] = Array.from({ length: picked.length });
   const failed: { repo: string; error: string }[] = [];
@@ -220,9 +227,11 @@ export async function estimateOrg(
       say(`estimated ${++done}/${picked.length} · ${repo}`);
     }
   };
-  await Promise.all(
-    Array.from({ length: Math.min(REPO_CONCURRENCY, picked.length) }, () =>
-      worker(),
+  await timed("estimate repositories", options.logTime, () =>
+    Promise.all(
+      Array.from({ length: Math.min(REPO_CONCURRENCY, picked.length) }, () =>
+        worker(),
+      ),
     ),
   );
 

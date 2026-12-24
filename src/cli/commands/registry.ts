@@ -400,7 +400,7 @@ export const COMMANDS: CommandSpec[] = [
             value: AI_PROVIDERS.join("|"),
             default: "none",
             description:
-              "Which provider init would use. A dollar figure needs openrouter, its key and both models, otherwise only tokens are given.",
+              "Which provider init would use. Every provider but none needs --low-model, --high-model and, except openai-compatible, --token. Only openrouter gives a dollar figure, the others give tokens.",
           },
           ...AI_KEY_FLAGS,
         ],

@@ -29,6 +29,7 @@ async function estimate(options: Options): Promise<void> {
       highModel: options.highModel,
       ghConcurrent: options.ghConcurrent,
       aiConcurrent: options.aiConcurrent,
+      logTime: options.logTime,
       log: (message) => log("estimate", message),
     });
   } finally {

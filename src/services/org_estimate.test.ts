@@ -85,6 +85,7 @@ const options = {
   ai: "none",
   ghConcurrent: 4,
   aiConcurrent: 3,
+  logTime: false,
   now: NOW,
 };
 
@@ -188,6 +189,16 @@ test("a login that is not an organisation is named", async () => {
     estimateOrg(github.client, { ...options, all: false }),
     /no organisation acme/,
   );
+});
+
+test("--log-time prints how long each phase took", async (t) => {
+  const lines: string[] = [];
+  t.mock.method(console, "log", (line: string) => lines.push(line));
+  const github = fakeGitHub(many.slice(0, 3));
+  await estimateOrg(github.client, { ...options, all: false, logTime: true });
+  const printed = lines.join("\n");
+  assert.match(printed, /list repositories · \d+\.\d\ds/);
+  assert.match(printed, /estimate repositories · \d+\.\d\ds/);
 });
 
 test("a sample holds distinct items", () => {
