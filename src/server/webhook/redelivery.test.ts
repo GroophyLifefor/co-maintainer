@@ -13,6 +13,7 @@ import { getQueuedJob } from "../../store/jobs.ts";
 import {
   deleteEnv,
   getEnv,
+  removePath,
   setEnv,
   tempDirSync,
 } from "../../testing/runtime.ts";
@@ -28,9 +29,15 @@ type App = ReturnType<typeof createApp>;
 async function withApp(fn: (app: App) => Promise<void>): Promise<void> {
   const originalConfig = getEnv("CM_CONFIG_PATH");
   const originalDb = getEnv("CM_APP_DB");
-  setEnv("CM_CONFIG_PATH", `${tempDirSync()}/config.json`);
-  setEnv("CM_APP_DB", `${tempDirSync()}/app.db`);
+  const dirs: string[] = [];
+  const newDir = () => {
+    const dir = tempDirSync();
+    dirs.push(dir);
+    return dir;
+  };
   try {
+    setEnv("CM_CONFIG_PATH", `${newDir()}/config.json`);
+    setEnv("CM_APP_DB", `${newDir()}/app.db`);
     await openAppDb();
     await writeUserConfig({
       auth: "gh",
@@ -41,11 +48,21 @@ async function withApp(fn: (app: App) => Promise<void>): Promise<void> {
     markKnowledgeBuilt(REPO, "sha");
     await fn(createApp({ password: "webhook-test" }));
   } finally {
-    await closeAppDb();
-    if (originalConfig === undefined) deleteEnv("CM_CONFIG_PATH");
-    else setEnv("CM_CONFIG_PATH", originalConfig);
-    if (originalDb === undefined) deleteEnv("CM_APP_DB");
-    else setEnv("CM_APP_DB", originalDb);
+    try {
+      await closeAppDb();
+    } finally {
+      if (originalConfig === undefined) deleteEnv("CM_CONFIG_PATH");
+      else setEnv("CM_CONFIG_PATH", originalConfig);
+      if (originalDb === undefined) deleteEnv("CM_APP_DB");
+      else setEnv("CM_APP_DB", originalDb);
+      // Try every directory, then report the first failure.
+      const removals = await Promise.allSettled(
+        dirs.map((dir) => removePath(dir, { recursive: true })),
+      );
+      for (const removal of removals) {
+        if (removal.status === "rejected") throw removal.reason;
+      }
+    }
   }
 }
 
