@@ -933,8 +933,8 @@ ${diff}`;
     );
   }
   // The model returns JSON. We render the Markdown. A reply
-  // that is not usable JSON is retried once and then falls back to the legacy
-  // Markdown parser, so a provider that ignores the schema still works.
+  // that is not usable JSON is retried once, and then the review fails.
+  // A blank reply has already failed above.
   let { text: reviewText, failure } = await normalizeReviewResponse(
     provider,
     request,

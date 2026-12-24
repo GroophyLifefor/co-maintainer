@@ -257,7 +257,7 @@ test("review: the human output shows the finding whole too", async () => {
   }
 });
 
-/** The two ways a model answer fails, and the cause each one names. */
+/** The ways a model answer fails, and the cause each one names. */
 const FAILED_ANSWERS = [
   {
     name: "two answers that are not JSON",
@@ -303,6 +303,36 @@ for (const { name, cause, reply } of FAILED_ANSWERS) {
     }
   });
 }
+
+test("review --json: a blank answer fails at once, with exit 3", async () => {
+  const root = await makeTempDir({ prefix: "cm-blank-answer-" });
+  try {
+    const server = await startFakeOpenRouter("success", {
+      chatContent: () => "",
+    });
+    try {
+      const repo = "e2e-core40/blank";
+      const worktree = await makeRepo(root, repo);
+      const result = await runReview(root, worktree, repo, server.url, [
+        "--json",
+      ]);
+      if (result.code !== 3) {
+        throw new Error(
+          `exit ${result.code}:\n${result.stdout}${result.stderr}`,
+        );
+      }
+      const body = JSON.parse(result.stdout) as { ok?: boolean };
+      if (body.ok !== false) throw new Error(`ok: ${result.stdout}`);
+      if (!result.stdout.includes("returned an empty review")) {
+        throw new Error(`cause: ${result.stdout}`);
+      }
+    } finally {
+      await server.close();
+    }
+  } finally {
+    await remove(root, { recursive: true });
+  }
+});
 
 test("review --json: a readable answer with no finding exits 0", async () => {
   const root = await makeTempDir({ prefix: "cm-clean-answer-" });

@@ -867,7 +867,8 @@ was approved. Re-run the review.", never approves or requests changes, and fails
 its check run. `co-maintainer review`, local, `--remote` and in CI (a pull
 request or a push), exits with code 3, `--json` reports `ok: false`, and stderr
 names the cause: `model answer was not valid JSON` or `model answer was cut off
-at the token limit`. A failed review is not carried into the next one, so the
+at the token limit`. A blank answer is not retried: the review fails at once
+and the message says the provider returned an empty review. A failed review is not carried into the next one, so the
 next run reads the same files again.
 
 The `--json` output and the human output are both built from the same parsed
