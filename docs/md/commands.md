@@ -476,6 +476,7 @@ co-maintainer set [options]
 | `--companions=owner/repo,...` |  | Repositories whose pull requests a review of this one may read as companions, up to 5. A Companion: owner/repo#N line in the pull request body names one, otherwise an open pull request with the same branch name is used. Needs --repo. |
 | `--review-exclude-glob=GLOB,...` |  | Path globs a review of this repository leaves out of the diff, in every review: CLI, App, remote and push. Same syntax as review --exclude, separated by commas. A blank value clears it. Needs --repo. |
 | `--review-blocking=model\|severity` | model | How a review decides a blocking finding. With --repo, for that repository. |
+| `--review-metadata=all\|none\|LINE,...` | all | Which lines the Metadata block of a posted review shows: activity, version, model, duration, coverage, excluded, tools, companions, extensions. With --repo, for that repository. |
 | `--review-event=auto\|comment\|auto-forks` | auto | How the App posts a review: approve or request changes (on pull requests from forks it only comments), or comment only. auto-forks approves or requests changes on forks too. With --repo, for that repository. |
 | `--ai-timeout-minutes=N` | 15 | How long one AI request may wait for the provider before it fails, in minutes. |
 | `--mask-secrets=true\|false` | true | Mask known secret shapes, such as API keys, tokens and private keys, before any request reaches the model. |

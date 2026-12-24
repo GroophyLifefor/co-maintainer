@@ -8,12 +8,14 @@ import {
   toggle,
 } from "./settings_ui.ts";
 import { dsBadge, dsPage, dsRepoHead } from "./ds.ts";
+import { METADATA_SCRIPT, metadataField } from "./metadata_field.ts";
 import type { RepoRow } from "../../store/rows.ts";
 import {
   readConfig,
   type RepoConfig,
   resolveRepoSettings,
   type ResolvedSetting,
+  type UserConfig,
 } from "../../config.ts";
 import { parseRemakeCron } from "../../services/remake_cron.ts";
 import { nextCronRun } from "../../util/cron.ts";
@@ -35,6 +37,13 @@ import {
   storedPolicyValue,
   withDefaults,
 } from "../../services/review_policy.ts";
+
+/** The environment variable that overrides the repository's Metadata
+ * setting, if one does. */
+function metadataLock(config: UserConfig, repo: string): string | undefined {
+  const { source, envName } = resolveRepoSettings(config, repo).reviewMetadata;
+  return source === "env" ? envName : undefined;
+}
 
 const ASSOCIATION_LABEL: Record<string, string> = {
   OWNER: "Owner",
@@ -383,6 +392,12 @@ export function renderRepoSettings(
             <option value="incremental"${repo.review_scope === "incremental" ? " selected" : ""}>Only what changed since the last review</option>
           </select>`,
           hint: "Reviewing only new changes costs less on long-running pull requests.",
+        })}
+        ${metadataField({
+          id: "review-metadata",
+          value: config.reviewMetadata,
+          inherit: userConfig.reviewMetadata ?? "all",
+          lock: metadataLock(userConfig, name),
         })}
         <div class="field"><span class="lbl" id="blocking-label">A finding blocks the pull request when</span>${seg(
           {
@@ -1031,6 +1046,7 @@ if (scheduleSegment()) {
     });
   });
 }
+${METADATA_SCRIPT}
 function selectedBlocking() {
   return pressedValue(document.getElementById("blocking-seg"), "model");
 }
@@ -1178,6 +1194,7 @@ document.getElementById("save-changes").addEventListener("click", function() {
     watchOpenIssues: watchBody().watchOpenIssues,
     watchPushMode: watchBody().watchPushMode
   };
+  if (!document.getElementById("review-metadata").disabled) body.reviewMetadata = metadataValue("review-metadata");
   if (select.value === "legacy") {
     var auto = document.getElementById("auto");
     if (auto) {
