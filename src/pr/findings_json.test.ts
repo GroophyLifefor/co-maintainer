@@ -277,3 +277,38 @@ test("boundaries hold across many finding shapes", () => {
     }
   }
 });
+
+function oneFinding(extra: Record<string, unknown>): string {
+  return JSON.stringify({
+    severity: "P1",
+    path: "src/a.ts",
+    title: "A title",
+    body: "A body.",
+    ...extra,
+  });
+}
+
+test("a finding with lineFrom 0 is dropped like one with no lineFrom", () => {
+  const good = oneFinding({ lineFrom: 7 });
+  const answer = (extra: Record<string, unknown>) =>
+    findingsMarkdownFromJson(`{"findings":[${good},${oneFinding(extra)}]}`);
+  const absent = must(answer({}), "lineFrom absent");
+  const zero = must(answer({ lineFrom: 0 }), "lineFrom 0");
+  if (zero !== absent) throw new Error(`lineFrom 0 was rendered:\n${zero}`);
+  if (parseFindings(zero).length !== 1) {
+    throw new Error(`expected only the good finding:\n${zero}`);
+  }
+});
+
+test('blocking "false" as a string does not block', () => {
+  const markdown = must(
+    findingsMarkdownFromJson(
+      `{"findings":[${oneFinding({ lineFrom: 7, blocking: "false" })}]}`,
+    ),
+    "string blocking",
+  );
+  const [finding] = parseFindings(markdown);
+  if (finding?.blocking !== false) {
+    throw new Error(`a string blocked:\n${markdown}`);
+  }
+});
