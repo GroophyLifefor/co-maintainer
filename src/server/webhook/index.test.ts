@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { createApp } from "../app.ts";
 import { hmacSha256Hex } from "./signature.ts";
 import { closeAppDb, openAppDb } from "../../store/app_db.ts";
@@ -115,6 +116,35 @@ test("POST /github/webhook is rejected when no secret is configured", async () =
     }
     if (getQueuedJob("acme/widgets", 11)) {
       throw new Error("a review was enqueued without signature verification");
+    }
+  });
+});
+
+test("POST /github/webhook rejects a delivery signed with an empty key when no secret is configured", async () => {
+  await withTempEnv(async () => {
+    activateRepo("acme/widgets", 1);
+    markKnowledgeBuilt("acme/widgets", "sha");
+    const app = createApp({ password: PASSWORD });
+    const body = prBody();
+    // Web Crypto refuses to import an empty key, so sign with node:crypto.
+    const hex = createHmac("sha256", "").update(body).digest("hex");
+    const response = await app.fetch(
+      new Request("http://localhost/github/webhook", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-github-event": "pull_request",
+          "x-github-delivery": "del-empty-key",
+          "x-hub-signature-256": `sha256=${hex}`,
+        },
+        body,
+      }),
+    );
+    if (response.status !== 401) {
+      throw new Error(`expected 401 without a secret, got ${response.status}`);
+    }
+    if (getQueuedJob("acme/widgets", 11)) {
+      throw new Error("a review was enqueued from an empty-key signature");
     }
   });
 });
