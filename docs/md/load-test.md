@@ -32,13 +32,13 @@ pass mark is set in advance.
 
 ## 1. 5,000 requests per hour (GitHub App on github.com)
 
-| PRs/hour | Median wait | 95th percentile | Longest | Not started when the last one arrived | Requests in the busiest hour |
-| --- | --- | --- | --- | --- | --- |
-| 200 | 0.0 min | 0.0 min | 0.0 min | 1 | 1,592 |
-| 400 | 0.0 min | 0.0 min | 0.0 min | 1 | 3,180 |
-| 500 | 0.0 min | 0.0 min | 0.0 min | 1 | 3,977 |
-| **600** | 0.0 min | 1.3 min | 3.8 min | 38 | 4,497 |
-| 800 | 0.0 min | 15.7 min | 17.8 min | 238 | 4,497 |
+| PRs/hour | Median wait | 95th percentile | Longest | Not started when the last one arrived | Requests in the busiest hour | Limited by |
+| --- | --- | --- | --- | --- | --- | --- |
+| 200 | 0.0 min | 0.0 min | 0.0 min | 1 | 1,592 | Nothing |
+| 400 | 0.0 min | 0.0 min | 0.0 min | 1 | 3,180 | Nothing |
+| 500 | 0.0 min | 0.0 min | 0.0 min | 1 | 3,977 | Nothing |
+| **600** | 0.0 min | 1.3 min | 3.8 min | 38 | 4,497 | Rate budget |
+| 800 | 0.0 min | 15.7 min | 17.8 min | 238 | 4,497 | Rate budget |
 
 **Breaks at 600 pull requests an hour: the GitHub rate budget.** At minute 56
 `serve` stopped starting reviews although job slots were free. It had made 4,497
@@ -54,13 +54,13 @@ CM_FAKE_AI=1 LOAD_RATE=600 LOAD_SPEED=6 LOAD_AI_MS=60000 LOAD_JOBS=32 \
 
 ## 2. 15,000 requests per hour (GitHub Enterprise Cloud App)
 
-| PRs/hour | Median wait | 95th percentile | Longest | Not started when the last one arrived | Requests in the busiest hour |
-| --- | --- | --- | --- | --- | --- |
-| 600 | 0.0 min | 0.0 min | 0.0 min | 1 | 4,771 |
-| 1,200 | 0.0 min | 0.0 min | 0.0 min | 1 | 9,533 |
-| 1,500 | 0.0 min | 0.0 min | 0.0 min | 1 | 11,926 |
-| **1,800** | 0.0 min | 3.1 min | 3.9 min | 113 | 13,497 |
-| 2,100 | 8.2 min | 13.0 min | 13.4 min | 414 | 13,480 |
+| PRs/hour | Median wait | 95th percentile | Longest | Not started when the last one arrived | Requests in the busiest hour | Limited by |
+| --- | --- | --- | --- | --- | --- | --- |
+| 600 | 0.0 min | 0.0 min | 0.0 min | 1 | 4,771 | Nothing |
+| 1,200 | 0.0 min | 0.0 min | 0.0 min | 1 | 9,533 | Nothing |
+| 1,500 | 0.0 min | 0.0 min | 0.0 min | 1 | 11,926 | Nothing |
+| **1,800** | 0.0 min | 3.1 min | 3.9 min | 113 | 13,497 | Rate budget |
+| 2,100 | 8.2 min | 13.0 min | 13.4 min | 414 | 13,480 | Rate budget and job slots |
 
 **Breaks at 1,800 pull requests an hour: the GitHub rate budget.** At minute 56
 `serve` had made 13,497 requests, all of the 15,000 except the tenth it keeps
@@ -75,13 +75,13 @@ CM_FAKE_AI=1 LOAD_RATE=1800 LOAD_SPEED=6 LOAD_AI_MS=60000 LOAD_JOBS=32 \
 
 ## 3. No GitHub rate limit (GitHub Enterprise Server with limits off)
 
-| PRs/hour | Median wait | 95th percentile | Longest | Not started when the last one arrived | All 32 slots full with reviews waiting |
-| --- | --- | --- | --- | --- | --- |
-| 1,200 | 0.0 min | 0.0 min | 0.0 min | 1 | 0% of the hour |
-| 1,600 | 0.0 min | 0.0 min | 0.0 min | 1 | 0% of the hour |
-| 1,800 | 0.0 min | 0.0 min | 0.0 min | 1 | 0% of the hour |
-| **2,100** | 3.3 min | 6.4 min | 8.8 min | 212 | 93% of the hour |
-| 2,400 | 13.6 min | 21.1 min | 21.9 min | 685 | 95% of the hour |
+| PRs/hour | Median wait | 95th percentile | Longest | Not started when the last one arrived | All 32 slots full with reviews waiting | Limited by |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1,200 | 0.0 min | 0.0 min | 0.0 min | 1 | 0% of the hour | Nothing |
+| 1,600 | 0.0 min | 0.0 min | 0.0 min | 1 | 0% of the hour | Nothing |
+| 1,800 | 0.0 min | 0.0 min | 0.0 min | 1 | 0% of the hour | Nothing |
+| **2,100** | 3.3 min | 6.4 min | 8.8 min | 212 | 93% of the hour | Job slots |
+| 2,400 | 13.6 min | 21.1 min | 21.9 min | 685 | 95% of the hour | Job slots |
 
 **Breaks at 2,100 pull requests an hour: AI concurrency.** All 32 job slots
 were taken with reviews waiting for 93% of the hour. A slot is held for the
