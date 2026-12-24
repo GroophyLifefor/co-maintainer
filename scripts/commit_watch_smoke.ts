@@ -154,26 +154,31 @@ function finding(
   from: number,
   to: number,
   title: string,
-): string {
-  const impact =
-    severity === "P0" || severity === "P1" ? "blocking" : "non-blocking";
-  return `### [${severity} · ${impact}] \`${path}\`: \`${title}\`
-Location: \`${path}:${from}-${to}\`
-
-${title} is wrong here.
-
-It breaks the invariant the guide describes.
-`;
+): object {
+  return {
+    severity,
+    blocking: severity === "P0" || severity === "P1",
+    path,
+    lineFrom: from,
+    lineTo: to,
+    symbol: title,
+    title,
+    body: `${title} is wrong here.\n\nIt breaks the invariant the guide describes.`,
+  };
 }
 
-function review(findings: string[], verdicts: string[] = []): string {
-  const body = findings.length
-    ? findings.join("\n")
-    : "No actionable findings.\n";
-  const previous = verdicts.length
-    ? `\n## Previous findings\n\n${verdicts.join("\n")}\n`
-    : "";
-  return `## Findings\n\n${body}${previous}`;
+/** `verdicts` are written `F1: closed` or `F1: open path:from-to`. */
+function review(findings: object[], verdicts: string[] = []): string {
+  const previousFindings = verdicts.map((line) => {
+    const [, id, state, path, from, to] =
+      /(F\d+): (\w+)(?: (.+):(\d+)-(\d+))?/.exec(line)!;
+    return {
+      id,
+      state,
+      ...(path ? { path, lineFrom: Number(from), lineTo: Number(to) } : {}),
+    };
+  });
+  return JSON.stringify({ findings, previousFindings });
 }
 
 // --- git ------------------------------------------------------------------
@@ -369,7 +374,13 @@ async function pushReview(after: string) {
 async function reviewDone(after: string) {
   return await waitFor(`the review of ${after.slice(0, 7)}`, async () => {
     const row = await pushReview(after);
-    return row && (row.status === "done" || row.status === "failed")
+    // The review is marked done before its check run is updated.
+    const checking = github.state.checkRuns.some(
+      (run) => run.head_sha === after && run.status !== "completed",
+    );
+    return row &&
+      (row.status === "done" || row.status === "failed") &&
+      !checking
       ? row
       : undefined;
   });

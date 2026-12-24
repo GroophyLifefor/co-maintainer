@@ -1,1 +1,1 @@
-export { FAKE_REVIEW_MARKDOWN, FakeAiProvider } from "../ai/fake.ts";
+export { FAKE_REVIEW_JSON, FakeAiProvider } from "../ai/fake.ts";
