@@ -1,6 +1,7 @@
 /** Probe GitHub credentials before they are saved. A token that cannot
  * authenticate, or an App missing the permissions it needs,
  * is rejected instead of stored and failing later on a review. */
+import { githubApiUrl } from "../github/api_url.ts";
 import { githubFetch, GitHubHttpError } from "../github/client.ts";
 import { AppJwtClient } from "../github/app.ts";
 import { GhClient } from "../github/gh.ts";
@@ -35,6 +36,8 @@ export async function testGithubAccess(opts: {
   auth: "gh" | "pat";
   githubPat?: string;
 }): Promise<AccessResult> {
+  // Ahead of the checks, which would report the refusal as a bad credential.
+  githubApiUrl();
   if (opts.auth === "pat") return await testPat(opts.githubPat ?? "");
   return await testGh();
 }
@@ -46,6 +49,7 @@ export async function testAppAccess(opts: {
   if (!opts.appId.trim() || !opts.privateKeyPem.trim()) {
     return { ok: false, message: "App ID and private key are required." };
   }
+  githubApiUrl();
   try {
     const app = new AppJwtClient(opts.appId, opts.privateKeyPem);
     const installations = await app.listInstallations();
@@ -122,7 +126,7 @@ async function githubGet(
   endpoint: string,
   token: string,
 ): Promise<{ ok: boolean; status: number; login?: string; scopes: string[] }> {
-  const response = await githubFetch(`https://api.github.com/${endpoint}`, {
+  const response = await githubFetch(`${githubApiUrl()}/${endpoint}`, {
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${token}`,
