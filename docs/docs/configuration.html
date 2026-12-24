@@ -162,6 +162,7 @@ provider, so both models are saved the first time. See
 <tr><td data-k="Flag"><code class="copy-val">--remote-host=...</code></td><td data-k="Written to"><code>remoteHost</code></td><td data-k="Used by"><code>review --remote</code></td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--remote-token=...</code></td><td data-k="Written to"><code>remoteToken</code></td><td data-k="Used by"><code>review --remote</code></td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--review-blocking=<wbr>model|<wbr>severity</code></td><td data-k="Written to"><code>reviewBlocking</code></td><td data-k="Used by">Whether a review&#39;s own severity decides a blocking finding</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--review-metadata=<wbr>all|<wbr>none|<wbr>LINE,...</code></td><td data-k="Written to"><code>reviewMetadata</code></td><td data-k="Used by">Which lines <a class="pg-a" href="review.html#the-metadata-block">the Metadata block</a> of a posted review shows</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--codegraph-version=<wbr>SEMVER</code></td><td data-k="Written to"><code>codegraphVersion</code></td><td data-k="Used by">The pinned <a class="pg-a" href="codegraph.html">codegraph</a> version, replacing the built-in one</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--remote-byok=<wbr>KEY</code></td><td data-k="Written to"><code>remoteByok</code></td><td data-k="Used by"><code>review --remote</code>, your own AI key, see <a class="pg-a" href="remote-review.html#your-own-ai-key">Remote review</a></td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--remote-byok-default=<wbr>on|<wbr>off</code></td><td data-k="Written to"><code class="copy-val">remoteByokDefault</code></td><td data-k="Used by">Whether <code>review --remote</code> sends <code>remote-byok</code> without being asked</td></tr>
@@ -263,6 +264,7 @@ hides the value.</p>
 <tr><td data-k="Key"><code>defaults</code></td><td data-k="Type">object</td><td data-k="Source"><code>init</code> / <code>sync</code> limits</td><td data-k="Masked">no</td></tr>
 <tr><td data-k="Key"><code class="copy-val">max-concurrent-jobs</code></td><td data-k="Type">number</td><td data-k="Source"><code class="copy-val">--max-concurrent-jobs</code>, Settings</td><td data-k="Masked">no</td></tr>
 <tr><td data-k="Key"><code>review-blocking</code></td><td data-k="Type"><code>model</code> or <code>severity</code></td><td data-k="Source"><code class="copy-val">--review-blocking</code></td><td data-k="Masked">no</td></tr>
+<tr><td data-k="Key"><code>review-metadata</code></td><td data-k="Type"><code>all</code>, <code>none</code> or a list of line names</td><td data-k="Source"><code class="copy-val">--review-metadata</code>, Settings, Defaults, or <code class="copy-val">CO_MAINTAINER_REVIEW_METADATA</code></td><td data-k="Masked">no</td></tr>
 <tr><td data-k="Key"><code class="copy-val">codegraph-version</code></td><td data-k="Type">version string</td><td data-k="Source"><code class="copy-val">--codegraph-version</code>, or <code class="copy-val">CM_CODEGRAPH_VERSION</code></td><td data-k="Masked">no</td></tr>
 <tr><td data-k="Key"><code>remote-host</code></td><td data-k="Type">URL string</td><td data-k="Source"><code>--remote-host</code></td><td data-k="Masked">no</td></tr>
 <tr><td data-k="Key"><code>remote-token</code></td><td data-k="Type">string</td><td data-k="Source"><code>--remote-token</code></td><td data-k="Masked">yes</td></tr>
@@ -329,6 +331,7 @@ first time 0.7.20 reads <code>config.json</code>, so they no longer outrank the 
 <code>config get --repo</code> and the repository page show <code>init</code> as the source of a
 value that comes from the fallback.</p>
 <p class="pg-text"><code>set --repo</code> also takes <code>--ai</code>, <code>--low-model</code>, <code>--auth</code>, <code>--review-blocking</code>,
+<code>--review-metadata</code>,
 <code>--review-exclude</code> (a pattern of changed files every review leaves out: pull
 request, local, remote and push), <code>--review-exclude-glob=GLOB,...</code> (the same with
 path globs, see <a class="pg-a" href="local-review.html"><code>--exclude</code></a>) and <code>--only-request-changed-pr=true|false</code>. Every review
