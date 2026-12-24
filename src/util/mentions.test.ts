@@ -76,3 +76,46 @@ test("a web link is left as is, wherever its @ is", () => {
     assert.equal(broken(text!), expected);
   }
 });
+
+test("backticks and fences inside raw HTML or an autolink open no code", () => {
+  for (const text of [
+    "<!--\n```\n-->\n\n@bob",
+    "<!--\n~~~\n-->\ncc @bob",
+    "<!--\n\n```\n-->\n\n@bob",
+    "text <!--\n```\n-->\n@bob",
+    "a <br>\n<!--\n\n```\n-->\n\n@bob",
+    "<!-- ` --> @bob `",
+    '<span title="`">@bob</span> `',
+    'see <span title="`">@bob</span> `',
+    "<http://a.co/`> @bob `",
+    "see <http://a.co/`> @bob `",
+    "<`a@x.org> @bob `",
+    '<a title="\n`">@bob `',
+    'see <a title="\n`">@bob `',
+    "<div>\n` @bob `\n</div>",
+    "<div>\n```\n</div>\n\n@bob",
+    "<pre>\n\n```\n</pre>\n\n@bob",
+    "<?x\n\n```\n?>\n\n@bob",
+    "<![CDATA[\n\n```\n]]>\n\n@bob",
+    "> <!--\n> ```\n> -->\n\n@bob",
+    "- <!--\n  ```\n  -->\n\n@bob",
+    "| a |\n|--|\n| <b title='`'>@bob ` |",
+    "a `x\ny` @bob `z",
+    "a `x\n<!--`\n```\n-->\n```\n@bob",
+  ]) {
+    assert.ok(broken(text).includes("@^bob"), JSON.stringify(text));
+  }
+});
+
+test("code around harmless HTML still keeps its @", () => {
+  for (const text of [
+    "`<!--` then `@bob`",
+    "\\<!-- `@bob`",
+    "Returns Array<string> here.\n```ts\n@bob\n```",
+    "<!-- note -->\n```ts\n@bob\n```",
+    "<details>\n<summary>x</summary>\n\n```ts\n@bob\n```\n\n</details>",
+    "a < b and `@bob`",
+  ]) {
+    assert.equal(broken(text), text);
+  }
+});
