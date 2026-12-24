@@ -284,9 +284,9 @@ their descriptions. The server default is selected, and you decide.</li>
 <tr><td data-k="Field"><code>rules[].when</code></td><td data-k="Values"><code>association</code>, <code>fork</code>, <code>draft</code>, <code>bot</code>, <code>labels</code>, <code>targetBranch</code>, <code>changedLines</code> (<code>min</code>, <code>max</code>)</td><td data-k="Default">No condition matches everything</td></tr>
 <tr><td data-k="Field"><code>requestLabel</code></td><td data-k="Values">Label name</td><td data-k="Default"><code class="copy-val">co-maintainer:review</code></td></tr>
 <tr><td data-k="Field"><code>requestCommand</code></td><td data-k="Values">Text a comment starts with</td><td data-k="Default"><code class="copy-val">/<wbr>co-maintainer review</code></td></tr>
-<tr><td data-k="Field"><code>requesters</code></td><td data-k="Values">Author relations that may ask by comment, and whose mentions of the App are answered</td><td data-k="Default"><code>OWNER</code>, <code>MEMBER</code>, <code>COLLABORATOR</code></td></tr>
-<tr><td data-k="Field"><code class="copy-val">mentionLimitPerPersonPerPr</code></td><td data-k="Values">Whole number of 1 or more</td><td data-k="Default">5</td></tr>
-<tr><td data-k="Field"><code class="copy-val">mentionLimitPerRepo</code></td><td data-k="Values">Whole number of 1 or more</td><td data-k="Default">30</td></tr>
+<tr><td data-k="Field"><code>requesters</code></td><td data-k="Values">Author relations that may ask by comment, and whose mentions of the App and replies in a finding&#39;s thread are answered. A thread reply is also answered for the pull request&#39;s author and anyone who may dismiss</td><td data-k="Default"><code>OWNER</code>, <code>MEMBER</code>, <code>COLLABORATOR</code></td></tr>
+<tr><td data-k="Field"><code class="copy-val">mentionLimitPerPersonPerPr</code></td><td data-k="Values">Whole number of 1 or more. Counts mentions and thread replies together, for one person on one pull request</td><td data-k="Default">5</td></tr>
+<tr><td data-k="Field"><code class="copy-val">mentionLimitPerRepo</code></td><td data-k="Values">Whole number of 1 or more. Counts mentions and thread replies together, for the repository</td><td data-k="Default">30</td></tr>
 <tr><td data-k="Field"><code>skippers</code></td><td data-k="Values">Author relations that may skip a failed review or turn reviews off, besides the owner</td><td data-k="Default">None</td></tr>
 <tr><td data-k="Field"><code>approvalScope</code></td><td data-k="Values"><code>head</code>, <code>pull-request</code></td><td data-k="Default"><code>head</code></td></tr>
 <tr><td data-k="Field"><code>maxRounds</code></td><td data-k="Values">Whole number of 1 or more</td><td data-k="Default">No limit</td></tr>
@@ -297,13 +297,18 @@ Nothing is saved.</p></section>
     <section class="pg-sec tight" aria-labelledby="mentions"><h2 class="pg-h3" id="mentions">Mentions</h2>
 <p class="pg-text">A pull request comment that mentions the App, such as
 <q>@co-maintainer why is this a problem?</q>, is answered only when the commenter is
-one of the <code>requesters</code>. Each answer uses your model key, so answers are also
-limited in any 60 minutes: 5 for one person on one pull request
-(<code>mentionLimitPerPersonPerPr</code>) and 30 for the whole repository
-(<code>mentionLimitPerRepo</code>). A mention that is refused gets no comment back. You can
-raise either limit under <strong>Edit the rules</strong> in the repository settings, or in a
-policy file. A repository on <strong>Simple switches</strong> uses the defaults. These rules
-do not apply to replies in a finding&#39;s thread.</p></section>
+one of the <code>requesters</code>. A reply in a finding&#39;s thread, to the finding or to
+the bot&#39;s own answer, is answered when the commenter is one of the
+<code>requesters</code>, is the pull request&#39;s author, or may
+<a class="pg-a" href="#closing-a-finding">dismiss findings</a>.</p>
+<p class="pg-text">Each answer uses your model key, so answers are also limited in any 60 minutes:
+5 for one person on one pull request (<code>mentionLimitPerPersonPerPr</code>) and 30 for
+the whole repository (<code>mentionLimitPerRepo</code>). Both limits count mentions and
+thread replies together, and hold for everyone, the owner too. A mention or a
+reply that is refused gets no comment and no reaction. The
+<code>/co-maintainer dismiss</code> command is not limited. You can raise either limit
+under <strong>Edit the rules</strong> in the repository settings, or in a policy file. A
+repository on <strong>Simple switches</strong> uses the defaults.</p></section>
     <section class="pg-sec tight" aria-labelledby="existing-repositories"><h2 class="pg-h3" id="existing-repositories">Existing repositories</h2>
 <p class="pg-text">A repository added before policies existed keeps the three switches it had:
 automatic review on or off, skip drafts, skip bots. They behave exactly as they

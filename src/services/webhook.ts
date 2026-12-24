@@ -11,7 +11,7 @@ import {
 } from "../store/repos.ts";
 import { findFindingByPostedComment } from "../store/findings.ts";
 import {
-  countMentionReplies,
+  countReplyRequests,
   createReplyRequestAndJob,
   findReplyRequest,
   findReplyByPostedComment,
@@ -595,21 +595,19 @@ function enqueueReply(
 
 const HOUR_MS = 60 * 60 * 1000;
 
-/** Why a mention of the App gets no answer. Each answer spends the repository
- * owner's model key, so only the people who may ask for a review get one, and
- * only so many an hour. */
-function mentionRefusal(
+/** Why a mention or a thread reply gets no answer. Each answer spends the
+ * repository owner's model key, so not everyone gets one, and only so many an
+ * hour. */
+function answerRefusal(
   policy: ReviewPolicy,
   repo: string,
   prNumber: number,
   author: string | undefined,
-  association: string,
+  allowed: boolean,
 ): "not-a-requester" | "mention-limit" | undefined {
-  if (!policy.requesters.includes(association as Association)) {
-    return "not-a-requester";
-  }
+  if (!allowed) return "not-a-requester";
   const since = new Date(Date.now() - HOUR_MS).toISOString();
-  const answered = countMentionReplies(repo, prNumber, author, since);
+  const answered = countReplyRequests(repo, prNumber, author, since);
   return answered.byPersonOnPr >= policy.mentionLimitPerPersonPerPr ||
     answered.inRepo >= policy.mentionLimitPerRepo
     ? "mention-limit"
@@ -680,12 +678,26 @@ function reviewCommentEvent(
       // The same people who may dismiss may close a finding by asking in
       // its thread.
       const policyRow = getRepo(repo);
-      const mayClose =
-        policyRow !== undefined &&
-        maySkip(
-          policyForRepo(policyRow),
-          asString(comment?.author_association) ?? "NONE",
-        );
+      const policy = policyRow && policyForRepo(policyRow);
+      const commenter = asString(comment?.author_association) ?? "NONE";
+      const login = asString(author?.login);
+      const mayClose = policy !== undefined && maySkip(policy, commenter);
+      // As for a mention, a redelivery and an inactive repository are left to
+      // enqueueReply.
+      if (
+        policy &&
+        policyRow.active === 1 &&
+        !findReplyRequest(repo, "review_comment", String(sourceId))
+      ) {
+        // The pull request's author can always discuss findings on it.
+        const allowed =
+          mayClose ||
+          policy.requesters.includes(commenter as Association) ||
+          (login !== undefined &&
+            login === asString(asRecord(pr?.user)?.login));
+        const reason = answerRefusal(policy, repo, prNumber, login, allowed);
+        if (reason) return { outcome: "skipped", reason, repo, prNumber };
+      }
       return enqueueReply(
         payload,
         deliveryId,
@@ -694,7 +706,7 @@ function reviewCommentEvent(
         repo,
         prNumber,
         asString(comment?.body) ?? "",
-        asString(author?.login),
+        login,
         target,
         asString(comment?.path),
         asNumber(comment?.line) ?? asNumber(comment?.original_line),
@@ -826,12 +838,14 @@ function issueCommentEvent(
     row?.active === 1 &&
     !findReplyRequest(repo, "issue_comment", String(sourceId))
   ) {
-    const reason = mentionRefusal(
-      policyForRepo(row),
+    const policy = policyForRepo(row);
+    const commenter = asString(comment?.author_association) ?? "NONE";
+    const reason = answerRefusal(
+      policy,
       repo,
       prNumber,
       asString(author?.login),
-      asString(comment?.author_association) ?? "NONE",
+      policy.requesters.includes(commenter as Association),
     );
     if (reason) return { outcome: "skipped", reason, repo, prNumber };
   }
