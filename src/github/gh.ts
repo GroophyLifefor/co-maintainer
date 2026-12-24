@@ -1,3 +1,4 @@
+import { githubApiUrl, PUBLIC_API } from "./api_url.ts";
 import {
   isRetryableRead,
   isTransientFailure,
@@ -53,13 +54,24 @@ export function setGhRunner(runner: GhRunner | undefined): void {
   ghRunner = runner;
 }
 
+/** `gh` picks its own host from a relative endpoint, so for another address
+ * the endpoint is sent as a full URL. `gh` then signs the request with its
+ * login for that host, never with the github.com one. */
+function atConfiguredAddress(args: string[]): string[] {
+  const base = githubApiUrl();
+  if (args[0] !== "api" || base === PUBLIC_API) return args;
+  // The endpoint follows `api`, or `api -X METHOD` for a write.
+  const at = args[1] === "-X" ? 3 : 1;
+  return args.map((arg, i) => (i === at ? `${base}/${arg}` : arg));
+}
+
 function runGh(args: string[], input?: string): Promise<CommandOutput> {
   const call = ghArgsCall(args);
   if (call) noteDebugCall("gh", call.method, call.endpoint);
   if (ghRunner) return ghRunner(args, input);
   const { command, prefix } = ghSpawn();
   const options: CommandOptions = {
-    args: [...prefix, ...args],
+    args: [...prefix, ...atConfiguredAddress(args)],
     stdout: "piped",
     stderr: "piped",
   };
@@ -246,6 +258,8 @@ export class GhClient implements GitHubClient {
   private readonly debug: boolean;
 
   constructor(debug = false) {
+    // No GitHub work starts on a refused address.
+    githubApiUrl();
     this.debug = debug;
     if (debug) setDebugCalls(true);
   }

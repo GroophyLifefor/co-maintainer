@@ -1,6 +1,7 @@
 /** The user-to-server side of a GitHub App's OAuth flow, "Sign in with
  * GitHub", reusing the App's own client ID/secret. No separate OAuth App
  * is needed. */
+import { githubApiUrl } from "./api_url.ts";
 import { githubFetch } from "./client.ts";
 
 export function githubAuthorizeUrl(
@@ -45,7 +46,7 @@ async function exchangeGithubCode(opts: {
 async function githubLoginFor(
   accessToken: string,
 ): Promise<string | undefined> {
-  const response = await githubFetch("https://api.github.com/user", {
+  const response = await githubFetch(`${githubApiUrl()}/user`, {
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${accessToken}`,
