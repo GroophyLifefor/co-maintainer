@@ -2,6 +2,7 @@
  * with a plain `Request`. */
 import { VERSION } from "../version.ts";
 import { errorResponse } from "./errors.ts";
+import { withSecurityHeaders } from "./security_headers.ts";
 import { notFoundFocus } from "./pages/layout.ts";
 import { readBoundedJson } from "../remote/server/body.ts";
 import {
@@ -346,7 +347,9 @@ export function createApp(deps: AppDeps): App {
   // Each request has room for its signed-in user, so the audit log can name
   // who did what without passing the session to every handler.
   return {
-    fetch: (request, socketAddress) =>
-      inAuditScope(() => app.fetch(request, socketAddress)),
+    fetch: async (request, socketAddress) =>
+      withSecurityHeaders(
+        await inAuditScope(() => app.fetch(request, socketAddress)),
+      ),
   };
 }
