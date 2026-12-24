@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Text the model wrote no longer mentions anyone.** Review summaries, inline comments, replies and commit watch issues were posted as the model wrote them, so text planted in a diff or a comment could make the App ping a person or a team. An `@` in that text now gets an invisible zero-width space after it. Code and e-mail addresses are left as they are.
 - **An incremental review of a very large push no longer skips files.** GitHub's compare lists at most 300 files, and a push that changed more was reviewed on the first 300 only, without a word. When the compare lists 300 files or more, the whole pull request is now reviewed.
 - **A finding that says “No actionable findings” no longer erases the review.** If that phrase appeared anywhere in the findings, for example inside one finding's text, every finding was dropped and the review looked clean. It now means an empty review only when there is no finding and the phrase stands on its own line.
 - **Review findings stay on the file they name.** A finding on a file without an extension such as `Dockerfile`, on a dotfile such as `.env`, or on a path holding `[`, `]`, `+` or `@` was dropped, shortened or placed on another file. The full path is now kept, and a finding on a file outside the diff is listed in the review summary under that path.

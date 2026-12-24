@@ -6,6 +6,7 @@
  * comment's language, which is the comment job's business, not this file's. */
 import { normalizeAnchor, normalizePath } from "../review/revision.ts";
 import { stripSuggestion } from "../pr/suggestion.ts";
+import { breakMentions } from "../util/mentions.ts";
 import { redact } from "../util/redact.ts";
 import type { GitHubClient, Json } from "../types.ts";
 
@@ -62,7 +63,7 @@ export function findingSummary(heading: string, body: string): string {
 }
 
 export function issueTitle(severity: string, summary: string): string {
-  return `[${severity}] ${summary}`;
+  return breakMentions(`[${severity}] ${summary}`);
 }
 
 export function permalink(
@@ -102,7 +103,7 @@ export function issueBody(input: {
       )
     : "the whole push";
   return [
-    clean(input.body),
+    breakMentions(clean(input.body)),
     "",
     `**Where:** ${where}`,
     `**Push:** \`${pushRange(input.before, input.after)}\` on \`${input.branch}\``,
