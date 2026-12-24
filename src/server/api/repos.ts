@@ -34,6 +34,7 @@ import {
   policyToStore,
   describePolicy,
 } from "../../services/review_policy.ts";
+import { renderPolicyFlow } from "../pages/policy_flow.ts";
 import { enqueueSetup } from "../../services/setup.ts";
 import { appReady, filterRepoList } from "../../services/repo_list.ts";
 import { enqueueManualReview } from "../../services/review.ts";
@@ -75,7 +76,7 @@ export async function handleReposRoute(
     return Response.json({ items: items.map((item) => item.repo) });
   }
 
-  // The plain sentences shown under the policy editor before it is saved, so
+  // The plain sentences and the drawing of a policy that is not saved yet, so
   // the wording lives in one place and the page never rebuilds it.
   if (
     url.pathname === "/api/repos/policy-preview" &&
@@ -89,7 +90,10 @@ export async function handleReposRoute(
     }
     const parsed = parsePolicy(body.policy);
     if (!parsed.ok) return errorResponse(422, "invalid_policy", parsed.problem);
-    return Response.json({ summary: describePolicy(parsed.value) });
+    return Response.json({
+      summary: describePolicy(parsed.value),
+      flow: renderPolicyFlow(parsed.value),
+    });
   }
 
   if (url.pathname === "/api/repos/preview" && request.method === "POST") {

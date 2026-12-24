@@ -8,6 +8,7 @@ import {
   toggle,
 } from "./settings_ui.ts";
 import { dsBadge, dsPage, dsRepoHead } from "./ds.ts";
+import { ASSOCIATION_LABEL } from "./policy_flow.ts";
 import type { RepoRow } from "../../store/rows.ts";
 import {
   readConfig,
@@ -35,16 +36,6 @@ import {
   storedPolicyValue,
   withDefaults,
 } from "../../services/review_policy.ts";
-
-const ASSOCIATION_LABEL: Record<string, string> = {
-  OWNER: "Owner",
-  MEMBER: "Member",
-  COLLABORATOR: "Collaborator",
-  CONTRIBUTOR: "Earlier contributor",
-  FIRST_TIME_CONTRIBUTOR: "First time contributor",
-  FIRST_TIMER: "First timer",
-  NONE: "No relation to the repository",
-};
 
 const DAILY_CRON = "0 3 * * *";
 const WEEKLY_CRON = "0 3 * * 1";
@@ -313,7 +304,7 @@ export function renderRepoSettings(
           hint: `<span id="policy-desc"></span>`,
         })}
         <div id="policy-body" class="fields one">
-          <div class="preview wide" aria-live="polite"><span class="k">In short</span><ul id="policy-summary"></ul></div>
+          <div class="pf wide"><p class="pf-title">How a pull request is decided <span>the first rule that says yes wins</span></p><div id="policy-flow"></div><p class="sr" id="policy-flow-status" role="status"></p></div>
           <p id="policy-problem" class="hint warn" role="alert" hidden></p>
           <details class="plain" id="policy-details">
             <summary>${icon("chevron-right")}Edit the rules</summary>
@@ -670,6 +661,7 @@ var S = ${scriptJson({
       })};
 var state = null;
 var previewTimer = null;
+var previewRun = 0;
 var speedOverridden = { gh: S.ghOverride, ai: S.aiOverride };
 var DAILY = ${JSON.stringify(DAILY_CRON)};
 var WEEKLY = ${JSON.stringify(WEEKLY_CRON)};
@@ -766,19 +758,24 @@ function queuePreview() {
   previewTimer = setTimeout(preview, 250);
 }
 async function preview() {
-  var list = document.getElementById("policy-summary");
+  var flow = document.getElementById("policy-flow");
+  var status = document.getElementById("policy-flow-status");
   var problem = document.getElementById("policy-problem");
   var saveBtn = document.getElementById("save-policy");
   if (document.getElementById("policy-template").value === "legacy") return;
+  // An answer to an older edit must not draw over a newer one.
+  var run = ++previewRun;
   try {
     var data = await api("POST", "/api/repos/policy-preview", { policy: toPolicy() });
-    list.replaceChildren();
-    data.summary.forEach(function(line) {
-      list.appendChild(el("li", { text: line }));
-    });
+    if (run !== previewRun) return;
+    var redrawn = flow.childElementCount > 0;
+    flow.innerHTML = data.flow;
+    status.textContent = "";
+    if (redrawn) setTimeout(function() { status.textContent = "Diagram updated."; }, 50);
     problem.hidden = true;
     saveBtn.disabled = false;
   } catch (error) {
+    if (run !== previewRun) return;
     problem.textContent = "This policy cannot be saved yet: " + error.message;
     problem.hidden = false;
     saveBtn.disabled = true;

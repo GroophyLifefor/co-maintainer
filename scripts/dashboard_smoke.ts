@@ -1331,12 +1331,10 @@ try {
         }
         return problems;
       });
-    const summaryHas = async (text: string): Promise<void> => {
+    const flowHas = async (text: string): Promise<void> => {
       await page.waitForFunction(
         (wanted) =>
-          document
-            .querySelector("#policy-summary")
-            ?.textContent?.includes(wanted),
+          document.querySelector("#policy-flow")?.textContent?.includes(wanted),
         text,
         { timeout: 5000 },
       );
@@ -1356,13 +1354,13 @@ try {
     await shot("policy-legacy");
 
     await page.selectOption("#policy-template", "trusted-auto");
-    await summaryHas("waits for a maintainer request");
+    await flowHas("Waits for a request");
     await page.click("#policy-details summary");
     await page.click("#add-rule");
     await page.fill("#r3-name", "newcomers");
     await page.check("#r3-a-FIRST_TIME_CONTRIBUTOR");
     await page.selectOption("#r3-action", "skip");
-    await summaryHas("first time contributors are not reviewed");
+    await flowHas("author is First time contributor");
     if ((await page.locator("#policy-template").inputValue()) !== "custom") {
       throw new Error(
         "editing a rule must turn the template into custom rules",
