@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The MCP feature is now called Review tools MCP.** The docs, the repository settings page, CLI help, warnings, errors and the Metadata line of a review use the new name. `--mcp-config`, the other flags and the stored config keys do not change.
 - **The CI and release workflows run with less trust.** Every workflow now starts from a read-only token, a job that needs more asks for it itself, and every third-party and GitHub action is pinned to a full commit SHA. A manual beta publish now needs a ref that is named and already on `main`.
 - **Every GitHub API call follows `CM_GITHUB_API_URL`, and another address needs an Enterprise license.** Sign in with GitHub, personal access token calls, credential checks and App creation called api.github.com directly. Calls made through `gh` went to the host `gh` picked. All of them now use the configured address. With an address other than api.github.com and no Enterprise license, `serve` does not start and CLI commands that talk to GitHub stop with a message.
 - **A broken Docker image or Windows build stops a release before it is published.** The image is now built, and the Windows tests run, on the pull request into `main` and nightly on the open release train. Pull requests into a release train no longer wait for Windows.

@@ -174,7 +174,7 @@ test("the warning counts removals and the prompt sentence is the issue's", () =>
     {
       code: "private_text_removed",
       message:
-        "1 passage copied from a private MCP result was removed from this review.",
+        "1 passage copied from a private Review tools MCP result was removed from this review.",
     },
   ]);
   assert.match(privateTextWarning(3)[0]!.message, /^3 passages .* were /);

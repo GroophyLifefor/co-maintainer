@@ -275,7 +275,7 @@ the new fields in <code>--json</code> and ignores them elsewhere.</li>
 <p class="pg-text">Besides the diff, the model can call tools while it reviews: codegraph for
 code (when it is on), <code>read-full-diff</code> for the rest of a cut diff,
 <code>search-non-code</code> for the files codegraph does not index, and the read-only
-tools of the repository&#39;s <a class="pg-a" href="#mcp-servers">MCP servers</a>.</p>
+tools of the repository&#39;s <a class="pg-a" href="#review-tools-mcp">Review tools MCP</a> servers.</p>
 <h3 class="dc-h3" id="searching-docs-and-configuration">Searching docs and configuration</h3>
 <p class="pg-text">Codegraph follows code. It cannot see docs, YAML or configuration, so a change
 that makes a paragraph false, or a compose entry outside the changed hunk, would
@@ -348,7 +348,8 @@ The built-in Mermaid syntax lookup is not limited.</p>
 <p class="pg-text"><code>rounds</code> counts the model&#39;s answers that asked for a tool, <code>resultChars</code> the
 characters the model received after the limits. The human output adds a
 <code>Tools:</code> line under the summary when a tool ran.</p>
-<h3 class="dc-h3" id="mcp-servers">MCP servers</h3>
+<h3 class="dc-h3" id="review-tools-mcp">Review tools MCP</h3>
+<p class="pg-text">Review tools MCP gives the reviewer extra tools while it reviews, and it is not the co-maintainer MCP server.</p>
 <p class="pg-text">Some context lives outside the repository and is private, such as an issue in
 a private tracker. A repository can give its reviews read-only tools from
 <a class="pg-a" href="https://modelcontextprotocol.io">MCP</a> servers that run on your machine or your
@@ -369,7 +370,7 @@ they never appear in what the review prints, posts or stores.</p>
 <div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--repo=owner/repo</span> <span class="sh-flag">--mcp-config=./mcp.json</span>
 </span><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--repo=owner/repo</span> <span class="sh-flag">--unset=mcp-config</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
 <p class="pg-text">The file is read once and stored as <code>repos[&quot;owner/repo&quot;].mcpServers</code> in
-<code>config.json</code>, see <a class="pg-a" href="configuration.html#mcp-servers">Configuration</a>.</p>
+<code>config.json</code>, see <a class="pg-a" href="configuration.html#review-tools-mcp">Configuration</a>.</p>
 <div class="pg-tbl"><table aria-label="Review tools"><thead><tr><th scope="col">Key</th><th scope="col">Required</th><th scope="col">Meaning</th></tr></thead><tbody>
 <tr><td data-k="Key"><code>command</code></td><td data-k="Required">yes</td><td data-k="Meaning">The program to start. It runs directly, not through a shell, so give a full path when it is not on <code>PATH</code>. On Windows a <code>.cmd</code> or <code>.bat</code> shim, such as <code>npx.cmd</code>, cannot start this way. Use <code>node</code> with the server&#39;s script as the first of <code>args</code></td></tr>
 <tr><td data-k="Key"><code>args</code></td><td data-k="Required">no</td><td data-k="Meaning">Its arguments</td></tr>
@@ -393,7 +394,7 @@ trusted to the list.</li>
 underscores, cannot be sent to the model. It is left out with an
 <code>mcp_tool_refused</code> warning.</li>
 <li>A tool whose input schema is over 16 KB is left out with an
-<code>mcp_tool_refused</code> warning. All MCP tool definitions of one review, name,
+<code>mcp_tool_refused</code> warning. All tool definitions from Review tools MCP of one review, name,
 description and schema, stay within 64 KB together. A tool that would pass
 that budget is left out with an <code>mcp_tool_refused</code> warning.</li>
 </ul>
@@ -427,19 +428,19 @@ a passage split over its lines is found, and the block is replaced whole.</p>
 <p class="pg-text">Private results are never written to the JSON output, the log or the database.
 The check catches copied passages. It does not catch a single word, such as a
 customer&#39;s name, or a paraphrase.</p>
-<p class="pg-text"><strong>Where MCP runs.</strong></p>
-<div class="pg-tbl"><table aria-label="Review tools"><thead><tr><th scope="col">Mode</th><th scope="col">MCP servers</th></tr></thead><tbody>
-<tr><td data-k="Mode">Local</td><td data-k="MCP servers">The repository&#39;s servers, on your machine</td></tr>
-<tr><td data-k="Mode">CLI pull request</td><td data-k="MCP servers">The repository&#39;s servers, on your machine</td></tr>
-<tr><td data-k="Mode">App on <code>serve</code></td><td data-k="MCP servers">The server&#39;s config for the repository. A pull request from a fork gets no MCP tools unless the repository sets <code class="copy-val">--mcp-allow-forks=<wbr>true</code></td></tr>
-<tr><td data-k="Mode">Remote</td><td data-k="MCP servers">The server&#39;s config for the repository, as it runs its own extensions. The client&#39;s servers join as <a class="pg-a" href="remote-review.html#your-own-mcp-servers-as-client-tools">client tools</a> when the server&#39;s <code class="copy-val">remoteClientToolsPolicy</code> is <code>on</code></td></tr>
-<tr><td data-k="Mode">Commit watch (<code>--remote --range</code>)</td><td data-k="MCP servers">None</td></tr>
+<p class="pg-text"><strong>Where Review tools MCP runs.</strong></p>
+<div class="pg-tbl"><table aria-label="Review tools"><thead><tr><th scope="col">Mode</th><th scope="col">Review tools MCP servers</th></tr></thead><tbody>
+<tr><td data-k="Mode">Local</td><td data-k="Review tools MCP servers">The repository&#39;s servers, on your machine</td></tr>
+<tr><td data-k="Mode">CLI pull request</td><td data-k="Review tools MCP servers">The repository&#39;s servers, on your machine</td></tr>
+<tr><td data-k="Mode">App on <code>serve</code></td><td data-k="Review tools MCP servers">The server&#39;s config for the repository. A pull request from a fork gets no tools from Review tools MCP unless the repository sets <code class="copy-val">--mcp-allow-forks=<wbr>true</code></td></tr>
+<tr><td data-k="Mode">Remote</td><td data-k="Review tools MCP servers">The server&#39;s config for the repository, as it runs its own extensions. The client&#39;s servers join as <a class="pg-a" href="remote-review.html#your-own-review-tools-mcp-servers-as-client-tools">client tools</a> when the server&#39;s <code class="copy-val">remoteClientToolsPolicy</code> is <code>on</code></td></tr>
+<tr><td data-k="Mode">Commit watch (<code>--remote --range</code>)</td><td data-k="Review tools MCP servers">None</td></tr>
 </tbody></table></div>
-<p class="pg-text"><code>CM_MCP_DISABLED=1</code> turns MCP off: <code>--mcp-config</code> is refused and no review
+<p class="pg-text"><code>CM_MCP_DISABLED=1</code> turns Review tools MCP off: <code>--mcp-config</code> is refused and no review
 starts a server. co-maintainer cloud sets it, see
-<a class="pg-a" href="cloud.html#mcp-servers-are-off">Cloud</a>.</p>
+<a class="pg-a" href="cloud.html#review-tools-mcp-is-off">Cloud</a>.</p>
 <p class="pg-text">An <a class="pg-a" href="#extensions">extension</a> is a command co-maintainer runs once per review,
-whose findings join the review, and the model never calls it. An MCP tool is
+whose findings join the review, and the model never calls it. A tool from Review tools MCP is
 called by the model during the review and adds no findings of its own.</p>
 <p class="pg-text"><strong>Warnings.</strong></p>
 <div class="pg-tbl"><table aria-label="Review tools"><thead><tr><th scope="col">Code</th><th scope="col">When</th></tr></thead><tbody>
@@ -447,12 +448,12 @@ called by the model during the review and adds no findings of its own.</p>
 <tr><td data-k="Code"><code>mcp_tool_missing</code></td><td data-k="When">A listed tool is not on the server</td></tr>
 <tr><td data-k="Code"><code>mcp_tool_refused</code></td><td data-k="When">A listed tool is marked as not read-only, cannot be sent to the model, has a schema over 16 KB, or would pass the 64 KB budget</td></tr>
 <tr><td data-k="Code"><code class="copy-val">private_text_removed</code></td><td data-k="When">Passages copied from a private result were removed</td></tr>
-<tr><td data-k="Code"><code class="copy-val">client_tools_refused</code></td><td data-k="When">A remote review did not use the client&#39;s own MCP servers, or the server left out a declared tool, see <a class="pg-a" href="remote-review.html#your-own-mcp-servers-as-client-tools">client tools</a></td></tr>
+<tr><td data-k="Code"><code class="copy-val">client_tools_refused</code></td><td data-k="When">A remote review did not use the client&#39;s own Review tools MCP servers, or the server left out a declared tool, see <a class="pg-a" href="remote-review.html#your-own-review-tools-mcp-servers-as-client-tools">client tools</a></td></tr>
 </tbody></table></div>
-<p class="pg-text"><code>byTool</code> in <a class="pg-a" href="#tool-usage"><code>usage.tools</code></a> counts each MCP tool by its
+<p class="pg-text"><code>byTool</code> in <a class="pg-a" href="#tool-usage"><code>usage.tools</code></a> counts each tool of Review tools MCP by its
 <code>mcp-&lt;server&gt;-&lt;tool&gt;</code> name. The GitHub review&#39;s Metadata adds
-<code>- Tools: 11 calls · MCP: tracker</code>, with server names only, when a tool ran or
-an MCP server did.</p></section>
+<code class="copy-val">- Tools: 11 calls · Review tools MCP: tracker</code>, with server names only, when a tool ran or
+a Review tools MCP server did.</p></section>
     <section class="pg-sec tight" aria-labelledby="diagrams"><h2 class="pg-h3" id="diagrams">Diagrams</h2>
 <p class="pg-text">A review can include a diagram when a finding is about a flow, a lifecycle or a
 data model. <code>--diagram-runtime</code> picks the language. It works in PR review and
@@ -732,7 +733,7 @@ of the files you exclude.</p>
 <tr><td data-k="Name"><code>duration</code></td><td data-k="Line"><code>Duration</code></td></tr>
 <tr><td data-k="Name"><code>coverage</code></td><td data-k="Line"><code>Coverage</code>, the <a class="pg-a" href="#large-diffs">file counts</a></td></tr>
 <tr><td data-k="Name"><code>excluded</code></td><td data-k="Line"><code>Excluded</code>, the file count and the exclude pattern</td></tr>
-<tr><td data-k="Name"><code>tools</code></td><td data-k="Line"><code>Tools</code>, the <a class="pg-a" href="#tool-usage">tool calls</a> and MCP server names</td></tr>
+<tr><td data-k="Name"><code>tools</code></td><td data-k="Line"><code>Tools</code>, the <a class="pg-a" href="#tool-usage">tool calls</a> and Review tools MCP server names</td></tr>
 <tr><td data-k="Name"><code>companions</code></td><td data-k="Line"><code>Companions</code>, see <a class="pg-a" href="#companions">Companions</a></td></tr>
 <tr><td data-k="Name"><code>extensions</code></td><td data-k="Line">The lines <a class="pg-a" href="#extensions">extensions</a> add: <code>Extensions</code>, <code class="copy-val">Failed Extensions</code>, <code class="copy-val">Skipped Extensions</code> and <code class="copy-val">Requested changes</code></td></tr>
 </tbody></table></div>

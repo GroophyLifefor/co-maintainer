@@ -759,7 +759,7 @@ async function pullRequestReview(
   // starts no MCP server unless the repository allows it.
   const mcp = !extras?.mcpForkRule || mcpAllowedForPull(pr, options.repo);
   if (!mcp && readConfig().repos?.[options.repo]?.mcpServers) {
-    report("MCP servers · off for a pull request from a fork");
+    report("Review tools MCP · off for a pull request from a fork");
   }
   const source: ReviewToolSource | undefined =
     extras?.tools ??

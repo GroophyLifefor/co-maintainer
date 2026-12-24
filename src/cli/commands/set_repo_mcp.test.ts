@@ -88,7 +88,7 @@ test("a file without tools or that cannot be read is refused", async () => {
     );
     await assert.rejects(
       runSet([REPO, `--mcp-config=${join(dir, "missing.json")}`]),
-      /Could not read the MCP config/,
+      /Could not read the Review tools MCP config/,
     );
     const big = join(dir, "big.json");
     writeTextFileSync(big, " ".repeat(1024 * 1024 + 1));
@@ -106,7 +106,7 @@ test("CM_MCP_DISABLED=1 refuses --mcp-config", async () => {
     try {
       await assert.rejects(
         runSet([REPO, `--mcp-config=${path}`]),
-        /MCP servers are turned off on this machine \(CM_MCP_DISABLED=1\)/,
+        /Review tools MCP is turned off on this machine \(CM_MCP_DISABLED=1\)/,
       );
     } finally {
       if (saved === undefined) deleteEnv("CM_MCP_DISABLED");
