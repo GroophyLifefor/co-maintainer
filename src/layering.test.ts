@@ -26,12 +26,12 @@ function forbidden(file: string, text: string): string[] {
 
 test("the check sees every kind of import of the CLI", () => {
   const text = [
-    'import { CliError } from "../cli/error.ts";',
-    'export { runSet } from "../cli/commands/set.ts";',
-    'const config = await import("../cli/commands/config.ts");',
-    'type E = import("../cli/error.ts").CliError;',
-    'import "../cli/commands/view.ts";',
-    'import { die } from "../errors.ts";',
+    'import { CliError } from "../cli/error.ts"',
+    'export { runSet } from "../cli/commands/set.ts"',
+    'const config = await import("../cli/commands/config.ts")',
+    'type E = import("../cli/error.ts").CliError',
+    'import "../cli/commands/view.ts"',
+    'import { die } from "../errors.ts"',
   ].join("\n");
   assert.equal(forbidden("src/ai/a.ts", text).length, 5);
 });

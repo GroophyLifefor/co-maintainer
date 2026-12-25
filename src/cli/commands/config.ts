@@ -9,7 +9,6 @@ import { configPath, getCacheDir, readConfig, reposDir } from "../../config.ts";
 import type { UserConfig } from "../../config.ts";
 import { effectiveField } from "../../config_field.ts";
 import type { Source } from "../../config_field.ts";
-import { getEnv } from "../../util/runtime.ts";
 import { die } from "../error.ts";
 import { renderCommandHelp } from "./registry.ts";
 
