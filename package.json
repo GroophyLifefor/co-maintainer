@@ -47,6 +47,7 @@
     "assets:embed": "node scripts/embed_assets.mjs",
     "prepack": "npm run build",
     "test": "node --test \"src/**/*.test.ts\" \"ee/**/*.test.ts\" \"scripts/**/*.test.ts\" \"benchmark/**/*.test.ts\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"**/*.test.ts\" --test-coverage-exclude=\"src/testing/**\" \"src/**/*.test.ts\" \"ee/**/*.test.ts\" \"scripts/**/*.test.ts\" \"benchmark/**/*.test.ts\"",
     "check": "tsc --noEmit",
     "lint": "oxlint",
     "fmt": "oxfmt --write .",
