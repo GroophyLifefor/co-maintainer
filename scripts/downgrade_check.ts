@@ -235,6 +235,11 @@ function sandboxEnv(sandbox: string): Record<string, string | undefined> {
   };
 }
 
+/** Points a release with a `gh` override at the shared fake. */
+function fakeGhEnv(): Record<string, string> {
+  return { CM_GH_BIN: runtimeExecPath(), CM_GH_SCRIPT: fakeGh };
+}
+
 /** `init` against a local fake OpenRouter over `CM_OPENROUTER_URL`, so the
  * check stays offline and spends nothing. For releases that need a provider. */
 async function initWithFakeAi(
@@ -259,8 +264,7 @@ async function initWithFakeAi(
         ...env,
         CM_OPENROUTER_URL: fakeAi.url,
         CM_FAKE_AI: "1",
-        CM_GH_BIN: runtimeExecPath(),
-        CM_GH_SCRIPT: fakeGh,
+        ...fakeGhEnv(),
       },
     );
   } finally {
@@ -343,7 +347,8 @@ async function checkFrom(oldVersion: string): Promise<void> {
         "--low-model=test/low",
         "--high-model=test/high",
       ],
-      env,
+      // Releases after 0.4.13 check the `gh` sign-in here, and CI has none.
+      { ...env, ...fakeGhEnv(), PATH: pathWithFakeGh },
     );
     record(
       `${oldVersion} set exits 0`,
