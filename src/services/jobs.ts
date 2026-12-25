@@ -15,11 +15,12 @@ import {
   countQueuedJobs,
   insertJob,
   listJobs,
-  listQueuedOldestFirst,
+  listQueuedInStartOrder,
   setJobStatus,
 } from "../store/jobs.ts";
 import { appendLog as storeAppendLog, listLogs } from "../store/job_logs.ts";
 import { redact } from "../util/redact.ts";
+import { getEnv } from "../util/runtime.ts";
 import { abortQueuedRemoteReviewRow } from "./remote_review_abort.ts";
 import { getReviewByJobId } from "../store/reviews.ts";
 import { withRateLimitJob } from "./rate_limit.ts";
@@ -41,6 +42,17 @@ const handlers = new Map<string, JobHandler>();
 // still set 0 in config to opt back into unlimited.
 const DEFAULT_MAX_CONCURRENT_JOBS = 4;
 const DEFAULT_MAX_REMOTE_REVIEWS_PER_TOKEN = 2;
+const DEFAULT_INIT_CONCURRENCY = 2;
+
+/** `CM_INIT_CONCURRENCY`: how many init jobs run at once, so adding many
+ * repositories leaves room for reviews. Anything but a positive whole number
+ * means the default. */
+function initConcurrency(): number {
+  const value = Number(getEnv("CM_INIT_CONCURRENCY"));
+  return Number.isInteger(value) && value > 0
+    ? value
+    : DEFAULT_INIT_CONCURRENCY;
+}
 
 export function registerHandler(type: string, handler: JobHandler): void {
   handlers.set(type, handler);
@@ -223,6 +235,8 @@ export function claimNextEligible(
   const pushRepos = new Set(
     running.filter((job) => job.type === "push_review").map((job) => job.repo),
   );
+  const initLimit = initConcurrency();
+  const runningInits = running.filter((job) => job.type === "init").length;
   // What one pass asks about a repository or an installation is asked once.
   const installationOf = new Map<string, number | undefined>();
   const installation = (repo: string): number | undefined => {
@@ -240,10 +254,11 @@ export function claimNextEligible(
   const mayStart = new Map<number, boolean>();
   let skippedForBudget = false;
   for (let offset = 0; ; offset += QUEUE_PAGE) {
-    const page = listQueuedOldestFirst(QUEUE_PAGE, offset);
+    const page = listQueuedInStartOrder(QUEUE_PAGE, offset);
     if (page.length === 0) break;
     for (const candidate of page) {
       if (!handlers.has(candidate.type)) continue;
+      if (candidate.type === "init" && runningInits >= initLimit) continue;
       // A review starts only when its installation has the requests left for
       // it. It stays queued otherwise, and the next pass looks again. This is
       // asked before anything that reads the database, and once for every
