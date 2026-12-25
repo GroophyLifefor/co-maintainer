@@ -1,5 +1,141 @@
 # Contributing
 
+## Setup and troubleshooting
+
+You need Node 24 or newer (CI uses Node 24) and git.
+
+```sh
+npm ci                  # install exactly what package-lock.json names
+npm test                # all tests, under src/, ee/, scripts/ and benchmark/
+npm run check           # TypeScript type check
+npm run lint            # oxlint
+npm run fmt             # format the tree, npm run fmt:check only checks
+npm run punctuation     # the punctuation rule below
+npm run docs:build      # regenerate docs/ from docs/md/ and the changelog
+npm run assets:embed    # regenerate the dashboard's styles, script and icons
+```
+
+There is no build step for development: Node runs the TypeScript sources as
+they are. `node main.ts <command>` is the CLI from your checkout.
+
+Run one test file, or one test in it by name:
+
+```sh
+node --test src/util/cron.test.ts
+node --test --test-name-pattern="cron" src/util/cron.test.ts
+```
+
+### Run the dashboard locally
+
+`serve` uses the config and databases of your user account, so a checkout
+could upgrade the database of an installed co-maintainer. Give it a throwaway
+home instead (Linux and macOS):
+
+```sh
+dir=$(mktemp -d)
+HOME="$dir" XDG_CONFIG_HOME="$dir/config" XDG_CACHE_HOME="$dir/cache" \
+  node main.ts serve --port=5000
+```
+
+It prints the dashboard address and a generated password. A variable such as
+`CM_CONFIG_PATH` or `CM_APP_DB` that is already set in your shell still wins,
+so unset those first.
+
+The dashboard serves generated files. After you edit
+`src/server/pages/styles.css`, `client.js`, an icon or a file in `design/`, run
+`npm run assets:embed`, restart `serve` and commit the generated files too.
+
+### Common local failures
+
+1. **`Cannot find package 'undici'`, or `oxlint: not found`.** `node_modules`
+   is missing or out of date. Run `npm ci`. A new git worktree needs its own.
+2. **`co-maintainer needs Node 24+`.** Your shell runs an older Node. Check
+   `node --version` and switch to 24 or newer.
+3. **`A test reached the real config directory`** (or `cache directory`). A
+   test would have read or written your own files. Call `isolateTestFile()`
+   from `src/testing/locations.ts` at the top of the test file.
+4. **`port 5000 is already in use`.** Another program holds the port. Stop it
+   or pick another `--port`.
+5. **`A co-maintainer serve process (pid N) is using this data directory`.**
+   A `serve` is already running on the same data. Stop it, or use the
+   throwaway home above.
+
+`npm run dashboard:smoke` also needs a browser: run
+`npx playwright install chromium` once.
+
+## Architecture map
+
+`main.ts` checks the Node version and hands the arguments to the CLI. `mod.ts`
+is what the package exports. Everything else is under `src/` and `ee/`.
+
+- **`src/cli/`**: the command line. `main.ts` dispatches, `args.ts` parses,
+  `commands/` holds one file per larger command (`serve`, `review`, `set`, ...)
+  and `commands/registry.ts` is the source of all help text.
+- **`src/server/`**: what `serve` answers over HTTP. `app.ts` (`createApp`)
+  routes, `webhook/` receives the GitHub App webhook and checks its signature,
+  `api/` is the dashboard's JSON API and `pages/` renders the dashboard.
+- **`src/services/`**: the work behind the server and the CLI. `webhook.ts`
+  decides what a GitHub event queues, `jobs.ts` is the job queue and worker
+  loop, `review.ts` runs a review job and posts it, `setup.ts` is `init` and
+  `remake`.
+- **`src/review/`**: the core of the review pipeline. `engine.ts`
+  (`runReviewEngine`) builds the prompt, runs the tool loop and the improvement
+  passes. Blocking rules, carried findings and coverage are here too.
+- **`src/pr/`**: the review of a pull request. `reviewer.ts`
+  (`reviewPullRequest`) collects the change and calls the engine. The diff
+  plan, the review tools and companion pull requests are here.
+- **`src/local/`**: `co-maintainer review` in a checkout. `review_local.ts`
+  (`runLocalReview`) reads the changes with git and reviews them.
+- **`src/remote/`**: `review --remote`. `client.ts` and `push_client.ts` run on
+  the user's machine, `server/routes.ts` receives them in `serve`, and
+  `schema.ts` is the protocol between the two.
+- **`src/extensions/`**: review extensions. `command.ts` is
+  `co-maintainer extension`, `runner.ts` runs them for one review and the
+  `render_*.ts` files print their results.
+- **`src/ai/`**: the AI providers. `provider.ts` (`createAiProvider`) builds
+  the provider for a run and wraps it with the punctuation rule and secret
+  masking. Two paths do not go through it: the key check in
+  `openai_compatible.ts` builds its own client for its test calls, and with
+  `CM_FAKE_AI=1` the reviewer and some services use `FakeAiProvider`
+  (`fake.ts`), unwrapped. Retries and pricing are here too.
+- **`src/github/`**: GitHub. `client.ts` and `gh.ts` are the clients (HTTP and
+  the `gh` command), `app.ts` is the GitHub App side.
+- **`src/git/`**: a git helper shared by the review modes (the default branch).
+- **`src/knowledge/`**: what co-maintainer learns about a repository: facts
+  from past pull requests, the review guides and their rule ids.
+- **`src/tools/`**: tools a review offers the model: codegraph, MCP servers and
+  search in non-code files.
+- **`src/store/`**: the SQLite databases. `app_db.ts` and `migrations.ts` hold
+  `app.db`, `cache_db.ts` the cache, and the other files one table group each.
+- **`src/util/`**: small helpers: files and processes (`runtime.ts`), logging,
+  time, cost, redaction.
+- **`src/testing/`**: test helpers, fakes of GitHub and the AI providers, and
+  the simulation (`sim/`), whose entry point is `scripts/e2e_simulate.ts`.
+- **`ee/`**: Enterprise code under its own license (`ee/LICENSE`). `license/`
+  reads and checks licenses, `postgres/` is the PostgreSQL store and
+  `simulate/` holds test doubles for it and for sign-in providers.
+
+`src/config.ts` (config file and data directories), `src/types.ts` (shared
+types) and `src/version.ts` sit next to the folders.
+
+## Layer rules
+
+The CLI is on top, and library code is below it.
+
+| Code                                                   | May import                                                            |
+| ------------------------------------------------------ | --------------------------------------------------------------------- |
+| `main.ts`, `mod.ts`, `scripts/`, `benchmark/`, tests   | anything                                                              |
+| `src/cli/`                                             | the other folders of `src/`, and `ee/license/`                        |
+| Library code: the rest of `src/` except `src/testing/` | other library code, `ee/license/`, never `src/cli/` or `src/testing/` |
+| `src/testing/`                                         | anything, and only tests, scripts and benchmarks use it               |
+| `ee/`                                                  | only `ee/` and Node built-ins (`pg` only in `ee/postgres/load_pg.ts`) |
+
+`scripts/ee_boundary.test.ts` enforces the `ee/` row.
+
+Library code does not import from the CLI. Some older files still do, mainly
+for `CliError` (`src/cli/error.ts`), and for prompt, argument and review output
+helpers. Do not add a new one: put what both sides need in a library folder.
+
 ## A feature brings its e2e:simulate checks
 
 A pull request that adds or changes a feature also adds that feature's flow
