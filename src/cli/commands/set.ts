@@ -668,7 +668,7 @@ export async function runSet(args: string[]): Promise<void> {
       quirks[name] = { ...quirks[name], tools: false };
       patch.aiModelQuirks = quirks;
       console.error(
-        `[set] ${name} does not take tools here. Reviews run without the codegraph and MCP tools.`,
+        `[set] ${name} does not take tools here. Reviews run without the codegraph tools and Review tools MCP.`,
       );
     }
     if (result.status === "rejected") throw result.error;
@@ -1014,11 +1014,13 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
     try {
       read = await readTextFileCapped(mcpFile, MCP_CONFIG_MAX_BYTES);
     } catch (error) {
-      die(`Could not read the MCP config ${mcpFile}: ${String(error)}`);
+      die(
+        `Could not read the Review tools MCP config ${mcpFile}: ${String(error)}`,
+      );
     }
     if (read.cut) {
       die(
-        `The MCP config ${mcpFile} is over ${MCP_CONFIG_MAX_BYTES / 1024 / 1024} MB.`,
+        `The Review tools MCP config ${mcpFile} is over ${MCP_CONFIG_MAX_BYTES / 1024 / 1024} MB.`,
       );
     }
     const raw = read.text;
