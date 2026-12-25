@@ -114,7 +114,9 @@ test("the serve options table documents CM_LOG_FORMAT=json", () => {
   );
   const row = page
     .split("\n")
-    .find((line) => line.startsWith("|") && line.includes("CM_LOG_FORMAT=json"));
+    .find(
+      (line) => line.startsWith("|") && line.includes("CM_LOG_FORMAT=json"),
+    );
   assert.ok(row, "no CM_LOG_FORMAT=json row in docs/docs/serve.md");
   for (const word of ["JSON", "time", "phase", "message"]) {
     assert.ok(row.includes(word), `the row does not mention ${word}: ${row}`);
