@@ -10,6 +10,15 @@ export function displayTitle(title: string): string {
   return title.replace(/^\s*\[P\d[^\]]*\]\s*/, "") || title;
 }
 
+/** A finding's title as HTML, with its `inline code` as code. Nothing else of
+ * Markdown is read: an underscore or asterisk in a title is part of a name. */
+export function titleHtml(title: string): string {
+  return text(displayTitle(title)).replace(
+    /`([^`\n]+)`/g,
+    '<code class="copy-val">$1</code>',
+  );
+}
+
 export function severityName(level: string): string {
   return SEVERITY_LEGEND.find((entry) => entry.level === level)?.name ?? level;
 }

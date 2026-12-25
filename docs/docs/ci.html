@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CI (GitHub Action) · co-maintainer docs</title>
-<meta name="description" content="Run remote review on every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and...">
+<meta name="description" content="Review every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and the step turns...">
 <link rel="canonical" href="https://docs.co-maintainer.com/docs/ci.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="co-maintainer">
 <meta property="og:title" content="CI (GitHub Action) · co-maintainer docs">
-<meta property="og:description" content="Run remote review on every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and...">
+<meta property="og:description" content="Review every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and the step turns...">
 <meta property="og:url" content="https://docs.co-maintainer.com/docs/ci.html">
 <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="CI (GitHub Action) · co-maintainer docs">
-<meta name="twitter:description" content="Run remote review on every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and...">
+<meta name="twitter:description" content="Review every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and the step turns...">
 <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CI (GitHub Action)","description":"Run remote review on every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and...","url":"https://docs.co-maintainer.com/docs/ci.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/ci.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CI (GitHub Action)","description":"Review every pull request from a workflow. The findings show up as annotations on the changed files, a table lands in the job summary, and the step turns...","url":"https://docs.co-maintainer.com/docs/ci.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/ci.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
 <link rel="stylesheet" href="../assets/fonts.css">
 <link rel="stylesheet" href="../assets/tokens.css">
 <link rel="stylesheet" href="../assets/landing.css">
@@ -93,15 +93,92 @@
   <div class="dc-scroll" data-scroll>
     <div class="pg-col">
     <div class="pg-top"><h1 class="pg-h1">CI (GitHub Action)</h1>
-<p class="pg-lede">Run <a class="pg-a" href="remote-review.html">remote review</a> on every pull request from a workflow. The
+<p class="pg-lede">Review every pull request from a workflow. The findings show up as annotations
+on the changed files, a table lands in the job summary, and the step turns red
+when a finding blocks. There are two ways to run it:</p>
+</div>
+    <section class="pg-sec tight"><ul class="dc-list">
+<li><a class="pg-a" href="#serverless-ci">Serverless CI</a>: the review runs on the GitHub runner with
+your model key.</li>
+<li><a class="pg-a" href="#ci-with-a-server">CI with a server</a>: the runner sends the diff to your
+<code>co-maintainer serve</code>.</li>
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="serverless-ci"><h2 class="pg-h3" id="serverless-ci">Serverless CI</h2>
+<p class="pg-text">Serverless CI is for FOSS repositories on github.com that do not want to run a
+server, and it has no Enterprise features.</p>
+<p class="pg-text">Add your AI provider key as a repository secret (<strong>Settings</strong>, <strong>Secrets and
+variables</strong>, <strong>Actions</strong>) named <code>OPENROUTER_API_KEY</code>, then add this workflow as
+<code>.github/workflows/co-maintainer.yml</code>:</p>
+<div class="dc-code"><pre><code>name: co-maintainer
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the pull request replaces the run still going for the last.
+concurrency:
+  group: co-maintainer-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
+          model-key: ${{ secrets.OPENROUTER_API_KEY }}
+          low-model: deepseek/deepseek-v4-flash-0731
+          high-model: deepseek/deepseek-v4-flash-0731</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text"><code>low-model</code> summarizes large files and <code>high-model</code> reviews. Neither has a
+default, so pick the <a class="pg-a" href="providers.html">models</a> you want to pay for. Keep
+<code>fetch-depth: 0</code>, the review compares the pull request with its base branch.</p>
+<div class="pg-tbl"><table aria-label="Serverless CI"><thead><tr><th scope="col">Input</th><th scope="col">Required</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
+<tr><td data-k="Input"><code>mode</code></td><td data-k="Required">yes</td><td data-k="Default"><code>server</code></td><td data-k="What it does"><code>serverless</code> for this mode</td></tr>
+<tr><td data-k="Input"><code>model-key</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">Your AI provider key. Pass it as a secret. An <code class="copy-val">openai-compatible</code> server may need none</td></tr>
+<tr><td data-k="Input"><code>provider</code></td><td data-k="Required">no</td><td data-k="Default"><code>openrouter</code></td><td data-k="What it does"><code>openrouter</code>, <code>openai</code>, <code>anthropic</code>, <code>opencode-zen</code>, <code>opencode-go</code> or <code class="copy-val">openai-compatible</code></td></tr>
+<tr><td data-k="Input"><code>low-model</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">The model that summarizes large files</td></tr>
+<tr><td data-k="Input"><code>high-model</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">The model that reviews</td></tr>
+<tr><td data-k="Input"><code>base-url</code></td><td data-k="Required">no</td><td data-k="Default">empty</td><td data-k="What it does">The address of an <code class="copy-val">openai-compatible</code> server</td></tr>
+</tbody></table></div>
+<p class="pg-text"><code>to-branch</code>, <code>version</code>, <code>node-version</code> and <code>review-timeout-minutes</code> work as in
+<a class="pg-a" href="#inputs">the inputs table</a>. The <code>remote-</code> inputs are not used.</p>
+<h3 class="dc-h3" id="what-the-review-knows">What the review knows</h3>
+<p class="pg-text">When the repository has a <code>co-maintainer-state</code> branch, the review uses the
+rules and guides in it, and the run log names the files it read. Without the
+branch the review runs on the diff alone, and the job summary ends with:</p>
+<div class="dc-code"><pre><code>Run the co-maintainer init workflow to teach the review this repository.</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">The branch is read from <code>origin</code> with the workflow&#39;s own token, so
+<code>contents: read</code> is enough.</p>
+<h3 class="dc-h3" id="what-it-does-not-do">What it does not do</h3>
+<ul class="dc-list">
+<li><strong>Forks.</strong> A pull request from a fork is skipped: the step is green and the
+job summary says fork pull requests are not reviewed yet.</li>
+<li><strong>Pushes.</strong> Only pull requests are reviewed. On a <code>push</code> the step fails.</li>
+<li><strong>GitHub Enterprise Server.</strong> The step stops before any review and sends you
+to <a class="pg-a" href="#ci-with-a-server">CI with a server</a>.</li>
+<li><strong>Enterprise features.</strong> No roles, SSO or audit log, and no license key is
+read.</li>
+<li><strong>History.</strong> Each run starts fresh: nothing is kept between pushes, and there
+is no dashboard.</li>
+</ul>
+<p class="pg-text">The step is red when a finding blocks, and also red, with the cause, when the
+model answer cannot be read.</p></section>
+    <section class="pg-sec tight" aria-labelledby="ci-with-a-server"><h2 class="pg-h3" id="ci-with-a-server">CI with a server</h2>
+<p class="pg-text">CI with a server is the way for Enterprise (roles, SSO, audit log) and for
+GitHub Enterprise Server.</p>
+<p class="pg-text">Run <a class="pg-a" href="remote-review.html">remote review</a> on every pull request from a workflow. The
 findings show up as annotations on the changed files, a table lands in the job
 summary, and the step turns red when a finding blocks.</p>
-</div>
-    <section class="pg-sec tight"><p class="pg-text">The action needs a server that already runs <code>co-maintainer serve</code> with the
+<p class="pg-text">The action needs a server that already runs <code>co-maintainer serve</code> with the
 repository added, and a remote review token from its dashboard. It sends the
 diff of the pull request to that server, the same way <code>review --remote</code> does
-from a laptop.</p></section>
-    <section class="pg-sec tight" aria-labelledby="set-it-up"><h2 class="pg-h3" id="set-it-up">Set it up</h2>
+from a laptop.</p>
+<h3 class="dc-h3" id="set-it-up">Set it up</h3>
 <ol class="dc-list">
 <li>On the dashboard open <strong>Settings</strong>, <strong>Remote review tokens</strong> and create a
 token for CI.</li>
@@ -144,9 +221,9 @@ failure, such as the AI provider failing or a stopped review, is exit code 3
 too, so a retry can tell it apart from a wrong workflow (exit code 2).</p>
 <p class="pg-text"><code>fetch-depth: 0</code> gives the action the history it needs to find where the pull
 request branched off. Without it the action fetches what is missing, which is
-slower.</p></section>
-    <section class="pg-sec tight" aria-labelledby="inputs"><h2 class="pg-h3" id="inputs">Inputs</h2>
-<div class="pg-tbl"><table aria-label="Inputs"><thead><tr><th scope="col">Input</th><th scope="col">Required</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
+slower.</p>
+<h3 class="dc-h3" id="inputs">Inputs</h3>
+<div class="pg-tbl"><table aria-label="CI with a server"><thead><tr><th scope="col">Input</th><th scope="col">Required</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><td data-k="Input"><code>remote-host</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">URL of your server, for example <code class="copy-val">https://<wbr>review.<wbr>example.<wbr>com</code></td></tr>
 <tr><td data-k="Input"><code>remote-token</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">The remote review token. Pass it as a secret</td></tr>
 <tr><td data-k="Input"><code>remote-byok</code></td><td data-k="Required">no</td><td data-k="Default">empty</td><td data-k="What it does">Your own AI key, see <a class="pg-a" href="#your-own-ai-key">your own key</a></td></tr>
@@ -157,8 +234,8 @@ slower.</p></section>
 <tr><td data-k="Input"><code class="copy-val">review-timeout-minutes</code></td><td data-k="Required">no</td><td data-k="Default">30</td><td data-k="What it does">On a pull request, how long the review may take before the step fails with exit code 3</td></tr>
 </tbody></table></div>
 <p class="pg-text">Inputs are never removed or renamed within <code>v0</code>. A new input is only ever added,
-with a default that keeps the old behavior.</p></section>
-    <section class="pg-sec tight" aria-labelledby="what-you-see"><h2 class="pg-h3" id="what-you-see">What you see</h2>
+with a default that keeps the old behavior.</p>
+<h3 class="dc-h3" id="what-you-see">What you see</h3>
 <ul class="dc-list">
 <li><strong>Annotations.</strong> Each finding that is still open is an error when it blocks
 and a warning when it does not. They appear on the <strong>Files changed</strong> tab and
@@ -183,8 +260,8 @@ because of the length limit.&quot; until it fits.</li>
 </ul>
 <p class="pg-text">Nothing else goes to the step&#39;s output in this mode, so a finding can never
 write a workflow command of its own. See <a class="pg-a" href="review.html"><code>review</code></a> for the
-<code>--output=github</code> option the action uses.</p></section>
-    <section class="pg-sec tight" aria-labelledby="choose-which-pull-requests-get-reviewed"><h2 class="pg-h3" id="choose-which-pull-requests-get-reviewed">Choose which pull requests get reviewed</h2>
+<code>--output=github</code> option the action uses.</p>
+<h3 class="dc-h3" id="choose-which-pull-requests-get-reviewed">Choose which pull requests get reviewed</h3>
 <p class="pg-text">The action reviews the diff it is given. The server&#39;s
 <a class="pg-a" href="dashboard.html">review policy</a> decides which pull requests its GitHub App reviews,
 and it does not apply here, because a remote review looks at a diff and not at a
@@ -199,8 +276,8 @@ pull request. Choose in the workflow instead:</p>
     if: contains(github.event.pull_request.labels.*.name, &#39;needs-review&#39;)
 
     # Only people with a stake in the repository.
-    if: contains(fromJSON(&#39;[&quot;OWNER&quot;,&quot;MEMBER&quot;,&quot;COLLABORATOR&quot;]&#39;), github.event.pull_request.author_association)</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
-    <section class="pg-sec tight" aria-labelledby="review-pushes-commit-watch"><h2 class="pg-h3" id="review-pushes-commit-watch">Review pushes (commit watch)</h2>
+    if: contains(fromJSON(&#39;[&quot;OWNER&quot;,&quot;MEMBER&quot;,&quot;COLLABORATOR&quot;]&#39;), github.event.pull_request.author_association)</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<h3 class="dc-h3" id="review-pushes-commit-watch">Review pushes (commit watch)</h3>
 <p class="pg-text">The same action reviews a push when the workflow runs on <code>push</code>. It sends the
 diff from the commit before the push to the commit after it. This is
 <a class="pg-a" href="commit-watch-review.html">commit watch</a>.</p>
@@ -227,8 +304,8 @@ finishes on the server. It fails when the server cannot be reached, the token
 is refused, or the repository is not initialized and no GitHub App could give
 the commit a skipped check run. The action runs
 <code class="copy-val">review --remote --range=<wbr>&lt;before&gt;..&lt;after&gt;</code>, which you can run from any other
-CI the same way.</p></section>
-    <section class="pg-sec tight" aria-labelledby="pull-requests-from-forks"><h2 class="pg-h3" id="pull-requests-from-forks">Pull requests from forks</h2>
+CI the same way.</p>
+<h3 class="dc-h3" id="pull-requests-from-forks">Pull requests from forks</h3>
 <p class="pg-text">GitHub does not give repository secrets to a workflow started by a pull request
 from a fork. The action then sees an empty <code>remote-token</code>, stops, and the step
 turns red with this message:</p>
@@ -238,9 +315,9 @@ secrets, so this step cannot run for them.</code></pre><button type="button" cla
 rather not see red on fork pull requests, skip the job for them:</p>
 <div class="dc-code"><pre><code>    if: github.event.pull_request.head.repo.full_name == github.repository</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
 <p class="pg-text">Do not switch the trigger to <code>pull_request_target</code> and check out the fork&#39;s code
-to get around this. That runs untrusted code with your secrets.</p></section>
-    <section class="pg-sec tight" aria-labelledby="pin-a-version"><h2 class="pg-h3" id="pin-a-version">Pin a version</h2>
-<div class="pg-tbl"><table aria-label="Pin a version"><thead><tr><th scope="col">You write</th><th scope="col">What runs</th><th scope="col">When it changes</th></tr></thead><tbody>
+to get around this. That runs untrusted code with your secrets.</p>
+<h3 class="dc-h3" id="pin-a-version">Pin a version</h3>
+<div class="pg-tbl"><table aria-label="CI with a server"><thead><tr><th scope="col">You write</th><th scope="col">What runs</th><th scope="col">When it changes</th></tr></thead><tbody>
 <tr><td data-k="You write"><code>@v0</code></td><td data-k="What runs">The newest stable release</td><td data-k="When it changes">On every stable release, on its own</td></tr>
 <tr><td data-k="You write"><code>@v0.5.1</code></td><td data-k="What runs">That release</td><td data-k="When it changes">Never</td></tr>
 <tr><td data-k="You write">A full commit SHA</td><td data-k="What runs">That exact commit</td><td data-k="When it changes">Never</td></tr>
@@ -248,8 +325,8 @@ to get around this. That runs untrusted code with your secrets.</p></section>
 <p class="pg-text">The action runs the co-maintainer version that matches its own commit, so
 pinning the action pins the tool too. Use <code>@v0.5.1</code> or a SHA when a workflow
 must not change without a pull request. Beta releases are never reached through
-<code>@v0</code>.</p></section>
-    <section class="pg-sec tight" aria-labelledby="your-own-ai-key"><h2 class="pg-h3" id="your-own-ai-key">Your own AI key</h2>
+<code>@v0</code>.</p>
+<h3 class="dc-h3" id="your-own-ai-key">Your own AI key</h3>
 <p class="pg-text">If the server allows it, pass your own key and the review is billed to you and
 not to the server. See <a class="pg-a" href="remote-review.html">remote review</a> for the server side of
 this.</p>
@@ -265,14 +342,14 @@ This holds for a push review too: the key goes with the push, the review is
 marked as billed to you, and a server that requires your key refuses a push
 without one. A server older than 0.7.20 cannot take your key for a push, and
 the run says so instead of letting the server pay.
-Use an <code>https://</code> host. The key travels with the request.</p></section>
-    <section class="pg-sec tight" aria-labelledby="environment-variables"><h2 class="pg-h3" id="environment-variables">Environment variables</h2>
+Use an <code>https://</code> host. The key travels with the request.</p>
+<h3 class="dc-h3" id="environment-variables">Environment variables</h3>
 <p class="pg-text">Outside the action the same settings can be given to the CLI by environment:
 <code>CM_REMOTE_HOST</code>, <code>CM_REMOTE_TOKEN</code> and <code>CM_REMOTE_BYOK</code>. A flag wins over the
 environment, and the environment wins over the saved config. An empty value
-counts as not set.</p></section>
-    <section class="pg-sec tight" aria-labelledby="when-it-fails"><h2 class="pg-h3" id="when-it-fails">When it fails</h2>
-<div class="pg-tbl"><table aria-label="When it fails"><thead><tr><th scope="col">Message</th><th scope="col">Cause</th></tr></thead><tbody>
+counts as not set.</p>
+<h3 class="dc-h3" id="when-it-fails">When it fails</h3>
+<div class="pg-tbl"><table aria-label="CI with a server"><thead><tr><th scope="col">Message</th><th scope="col">Cause</th></tr></thead><tbody>
 <tr><td data-k="Message"><code class="copy-val">remote-token is empty</code></td><td data-k="Cause">The secret is missing, misspelled, or a fork pull request</td></tr>
 <tr><td data-k="Message"><q>Could not fetch the base branch</q></td><td data-k="Cause"><code>to-branch</code> names a branch that does not exist on <code>origin</code></td></tr>
 <tr><td data-k="Message"><q>This server does not accept your own key</q></td><td data-k="Cause">The server&#39;s BYOK policy is <code>off</code></td></tr>
@@ -280,7 +357,7 @@ counts as not set.</p></section>
 </tbody></table></div>
 <p class="pg-text">More in <a class="pg-a" href="troubleshooting.html">troubleshooting</a>.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#set-it-up">Set it up</a></li><li><a href="#inputs">Inputs</a></li><li><a href="#what-you-see">What you see</a></li><li><a href="#choose-which-pull-requests-get-reviewed">Choose which pull requests get reviewed</a></li><li><a href="#review-pushes-commit-watch">Review pushes (commit watch)</a></li><li><a href="#pull-requests-from-forks">Pull requests from forks</a></li><li><a href="#pin-a-version">Pin a version</a></li><li><a href="#your-own-ai-key">Your own AI key</a></li><li><a href="#environment-variables">Environment variables</a></li><li><a href="#when-it-fails">When it fails</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#serverless-ci">Serverless CI</a></li><li><a href="#ci-with-a-server">CI with a server</a></li></ul></nav>
   </div>
 </div>
 </main>

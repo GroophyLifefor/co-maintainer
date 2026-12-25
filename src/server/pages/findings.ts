@@ -20,7 +20,7 @@ import {
   dsTitleCell,
 } from "./ds.ts";
 import {
-  displayTitle,
+  titleHtml,
   FINDING_ACTIONS_SCRIPT,
   findingActionButton,
   findingAnchor,
@@ -361,11 +361,7 @@ export function renderFindings(
                 dsSeverity(row.severity, severityName(row.severity)),
                 blockingLabel(row, config),
                 stateCell(row),
-                dsTitleCell(
-                  text(displayTitle(row.title)),
-                  target,
-                  where || undefined,
-                ),
+                dsTitleCell(titleHtml(row.title), target, where || undefined),
                 dsTitleCell(
                   text((repo ? "" : `${row.repo} `) + subjectLabel(row)),
                   prHref(row),
