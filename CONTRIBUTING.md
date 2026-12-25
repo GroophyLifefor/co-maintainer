@@ -92,8 +92,12 @@ is what the package exports. Everything else is under `src/` and `ee/`.
 - **`src/extensions/`**: review extensions. `command.ts` is
   `co-maintainer extension`, `runner.ts` runs them for one review and the
   `render_*.ts` files print their results.
-- **`src/ai/`**: the AI providers. `provider.ts` (`createAiProvider`) is the
-  only way to build one. Retries, pricing and secret masking are here.
+- **`src/ai/`**: the AI providers. `provider.ts` (`createAiProvider`) builds
+  the provider for a run and wraps it with the punctuation rule and secret
+  masking. Two paths do not go through it: the key check in
+  `openai_compatible.ts` builds its own client for its test calls, and with
+  `CM_FAKE_AI=1` the reviewer and some services use `FakeAiProvider`
+  (`fake.ts`), unwrapped. Retries and pricing are here too.
 - **`src/github/`**: GitHub. `client.ts` and `gh.ts` are the clients (HTTP and
   the `gh` command), `app.ts` is the GitHub App side.
 - **`src/git/`**: a git helper shared by the review modes (the default branch).
