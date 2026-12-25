@@ -64,6 +64,7 @@ const ESTIMATE_VALUES = [
   "high-model",
 ];
 const ESTIMATE_SWITCHES = ["--all", "--json", "--debug", "--log-time"];
+const NEEDS_ORG = "estimate needs an organisation: --org <org>";
 
 /** `estimate` names no repository: its arguments, with `--org <org>` joined
  * into `--org=<org>`, and the organisation. */
@@ -77,16 +78,24 @@ function estimateArgs(args: string[]): { org: string; rest: string[] } {
     } else rest.push(args[i]);
   }
   for (const arg of rest) {
-    if (
-      !ESTIMATE_SWITCHES.includes(arg) &&
-      !ESTIMATE_VALUES.some((name) => arg.startsWith(`--${name}=`))
-    ) {
-      die(unknownOptionMessage(arg, "estimate"));
+    const [flag, ...value] = arg.split("=");
+    const name = ESTIMATE_VALUES.find((item) => flag === `--${item}`);
+    if (name) {
+      // Alone, spaced from its value, or with nothing after `=`.
+      if (value.join("=")) continue;
+      die(
+        name === "org"
+          ? NEEDS_ORG
+          : `--${name} needs a value after "=": --${name}=<value>`,
+      );
     }
+    if (ESTIMATE_SWITCHES.includes(arg)) continue;
+    if (ESTIMATE_SWITCHES.includes(flag)) die(`${flag} takes no value`);
+    die(unknownOptionMessage(arg, "estimate"));
   }
   const org = rest.find((arg) => arg.startsWith("--org="))?.slice(6);
   if (!org || !/^[A-Za-z0-9_.-]+$/.test(org)) {
-    die("estimate needs an organisation: --org <org>");
+    die(NEEDS_ORG);
   }
   return { org, rest };
 }

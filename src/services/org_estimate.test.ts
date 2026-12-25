@@ -6,6 +6,7 @@ import {
   renderOrgEstimate,
 } from "../cli/commands/estimate.ts";
 import { parseArgs } from "../cli/args.ts";
+import { findCommand } from "../cli/commands/registry.ts";
 import type { GitHubClient, Json } from "../types.ts";
 import { isolateTestFile } from "../testing/locations.ts";
 
@@ -212,5 +213,35 @@ test("--org is read with a space or with =", async () => {
     assert.equal(parsed.command, "estimate");
     assert.equal(parsed.org, "acme");
     assert.equal(parsed.all, true);
+  }
+});
+
+const refused = async (args: string[], message: string) => {
+  for (const json of [[], ["--json"]]) {
+    await assert.rejects(parseArgs(["estimate", ...args, ...json]), {
+      message,
+    });
+  }
+};
+
+test("a missing --org is asked for, not reported as unknown", async () => {
+  const message = "estimate needs an organisation: --org <org>";
+  for (const args of [[], ["--org"], ["--org="], ["--org", "--all"]]) {
+    await refused(args, message);
+  }
+});
+
+test("a value option without = says how to write it", async () => {
+  const flags = findCommand("estimate")!.groups.flatMap((group) => group.flags);
+  for (const { name, value } of flags) {
+    if (name === "org") continue;
+    if (!value) {
+      await refused(["--org=acme", `--${name}=x`], `--${name} takes no value`);
+      continue;
+    }
+    const message = `--${name} needs a value after "=": --${name}=<value>`;
+    for (const args of [[`--${name}`], [`--${name}`, "x"], [`--${name}=`]]) {
+      await refused(["--org", "acme", ...args], message);
+    }
   }
 });
