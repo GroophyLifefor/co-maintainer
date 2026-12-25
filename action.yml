@@ -23,6 +23,14 @@ inputs:
     description: Server mode, required. The remote review token from the server's dashboard. Pass it as a secret.
     required: false
     default: ""
+  command:
+    description: "Serverless mode. `review` reviews the pull request. `init`, run on workflow_dispatch, learns the repository and writes the result to the co-maintainer-state branch."
+    required: false
+    default: review
+  github-token:
+    description: "Serverless `command: init` reads the repository's pull requests and commits with it."
+    required: false
+    default: ${{ github.token }}
   model-key:
     description: Serverless mode. Your AI provider key, passed as a secret. Only openai-compatible servers may need none.
     required: false
@@ -80,6 +88,9 @@ runs:
       # would let a value run as shell code.
       env:
         MODE: ${{ inputs.mode }}
+        COMMAND: ${{ inputs.command }}
+        GITHUB_TOKEN_INPUT: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
         MODEL_KEY: ${{ inputs.model-key }}
         PROVIDER: ${{ inputs.provider }}
         LOW_MODEL_INPUT: ${{ inputs.low-model }}

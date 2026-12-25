@@ -1,0 +1,197 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { test } from "node:test";
+import { githubSummary } from "../cli/review_github.ts";
+import type { HumanFinding } from "../cli/review_result.ts";
+import { runCommand } from "../pr/checkout.ts";
+import type { ResolvedFinding } from "../review/carry_over.ts";
+import type { RevisionFile } from "../review/revision.ts";
+import { tempDirSync } from "../testing/runtime.ts";
+import {
+  nextPullState,
+  previousFromState,
+  writeStateBranch,
+} from "./serverless.ts";
+
+function git(cwd: string, ...args: string[]): string {
+  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+  if (result.status !== 0) throw new Error(result.stderr);
+  return result.stdout.trim();
+}
+
+/** A bare origin and a checkout of it. */
+function repository(): { origin: string; checkout: string } {
+  const dir = tempDirSync();
+  git(dir, "init", "-q", "--bare", "origin.git");
+  git(dir, "clone", "-q", "origin.git", "checkout");
+  return {
+    origin: join(dir, "origin.git"),
+    checkout: join(dir, "checkout"),
+  };
+}
+
+const branch = (origin: string) => ({
+  commits: git(origin, "rev-list", "--count", "co-maintainer-state"),
+  files: git(origin, "ls-tree", "-r", "--name-only", "co-maintainer-state"),
+});
+
+test("every write leaves one commit that keeps the files of earlier writes", async () => {
+  const { origin, checkout } = repository();
+  await writeStateBranch(checkout, "origin", { "RULES.json": "{}" }, "one");
+  await writeStateBranch(
+    checkout,
+    "origin",
+    { "reviews/pr-1.json": "1" },
+    "two",
+  );
+  assert.deepEqual(branch(origin), {
+    commits: "1",
+    files: "RULES.json\nreviews/pr-1.json",
+  });
+  await writeStateBranch(checkout, "origin", { "RULES.json": null }, "three");
+  assert.equal(branch(origin).files, "reviews/pr-1.json");
+  // The checkout's own index is not touched.
+  assert.equal(git(checkout, "status", "--porcelain"), "");
+});
+
+/** Runs `other` before each of the first `times` pushes, as a second run
+ * that writes in between. */
+function racing(times: number, other: () => Promise<void>): typeof runCommand {
+  let left = times;
+  return async (command, args, cwd, env) => {
+    if (args[0] === "push" && left > 0) {
+      left--;
+      await other();
+    }
+    return runCommand(command, args, cwd, env);
+  };
+}
+
+test("a write onto a branch that moved is made again on the new head", async () => {
+  const { origin, checkout } = repository();
+  let n = 0;
+  const other = () =>
+    writeStateBranch(checkout, "origin", { [`other-${++n}`]: "x" }, "other");
+  await writeStateBranch(
+    checkout,
+    "origin",
+    { mine: "x" },
+    "mine",
+    racing(1, other),
+  );
+  assert.equal(branch(origin).files, "mine\nother-1");
+  await assert.rejects(
+    writeStateBranch(
+      checkout,
+      "origin",
+      { late: "x" },
+      "late",
+      racing(2, other),
+    ),
+    /Could not write the co-maintainer-state branch/,
+  );
+});
+
+const file = (path: string, patch: string): RevisionFile => ({
+  path,
+  previousPath: null,
+  status: "modified",
+  binary: false,
+  additions: 1,
+  deletions: 0,
+  patch,
+});
+
+const row = (
+  id: string,
+  state: ResolvedFinding["state"],
+  carriedFromId: string | null = null,
+): ResolvedFinding => ({
+  id,
+  state,
+  path: "a.ts",
+  lineFrom: 1,
+  lineTo: 1,
+  title: id,
+  bodyMd: id,
+  anchorText: null,
+  severity: "P2",
+  carriedFromId,
+  firstSeenReviewId: null,
+});
+
+test("the stored state holds no code and carries only the findings still open", () => {
+  const files = [file("a.ts", "@@ -1 +1 @@\n+same"), file("b.ts", "+old")];
+  const first = nextPullState({
+    previous: null,
+    headSha: "1",
+    guideBuiltAt: null,
+    files,
+    visiblePaths: ["a.ts", "b.ts"],
+    resolved: [row("x", "new"), row("y", "new")],
+  });
+  assert.ok(!JSON.stringify(first).includes("+same"));
+  const previous = previousFromState(first, {
+    files: [files[0]!, file("b.ts", "+new")],
+    title: "",
+    description: "",
+    baseLabel: "main",
+    producer: "local",
+  });
+  assert.equal(previous.files[0]!.patch, files[0]!.patch);
+  assert.notEqual(previous.files[1]!.patch, "+new");
+  const second = nextPullState({
+    previous: first,
+    headSha: "2",
+    guideBuiltAt: null,
+    files,
+    visiblePaths: [],
+    resolved: [row("x2", "open", "x"), row("y2", "closed", "y")],
+  });
+  assert.deepEqual(
+    second.findings.map((f) => [f.id, f.state]),
+    [
+      ["x2", "open"],
+      ["y", "closed"],
+    ],
+  );
+  assert.deepEqual(
+    previousFromState(second, {
+      files,
+      title: "",
+      description: "",
+      baseLabel: "main",
+      producer: "local",
+    }).findings.map((f) => f.id),
+    ["x2"],
+  );
+});
+
+test("the serverless summary labels new, still open and closed findings", () => {
+  const findings: HumanFinding[] = (["new", "open", "closed"] as const).map(
+    (state) => ({
+      severity: "P1",
+      blocking: true,
+      state,
+      path: "a.ts",
+      lineFrom: 1,
+      lineTo: 1,
+      title: `the ${state} one`,
+      body: "",
+      suggestion: null,
+    }),
+  );
+  const labelled = githubSummary({
+    title: "t",
+    findings,
+    labelStates: true,
+  });
+  assert.match(labelled, /\| new \|.*the new one/);
+  assert.match(labelled, /\| still open \|.*the open one/);
+  assert.match(labelled, /\| P1 \| closed \|.*the closed one/);
+  assert.match(labelled, /1 new · 1 still open · 1 closed · 2 blocking/);
+  const plain = githubSummary({ title: "t", findings });
+  assert.ok(!plain.includes("the closed one"));
+  assert.match(plain, /1 new · 1 open · 1 closed/);
+});

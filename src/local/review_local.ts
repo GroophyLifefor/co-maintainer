@@ -27,6 +27,7 @@ import { hasGuides, notInitializedError } from "../review/not_initialized.ts";
 import { guideRebuiltSince } from "../review/carry_over.ts";
 import {
   finishCarryRun,
+  type PreviousRun,
   startCarryRun,
   storedFindings,
 } from "../cli/review_carry.ts";
@@ -73,8 +74,15 @@ import { EXIT_RUNTIME, exitWith } from "../errors.ts";
 import {
   INIT_LINE,
   isServerless,
+  loadPullState,
   loadStateBranch,
+  nextPullState,
+  previousFromState,
+  type PullState,
+  pullStatePath,
+  serverlessPullNumber,
   STATE_BRANCH,
+  writeStateBranch,
 } from "./serverless.ts";
 import {
   armInterrupt,
@@ -88,6 +96,7 @@ import {
 } from "./git_revision.ts";
 import {
   clearLocalCarry,
+  type LocalCarrySnapshot,
   localSubjectId,
   saveLocalCarry,
   tryLoadLocalCarry,
@@ -332,7 +341,17 @@ export async function runLocalReview(
             "Could not read the local carry-over cache. Continuing without prior findings.",
         });
       }
-      let previous = carryLoad.data;
+      let previous:
+        | (PreviousRun & { companions?: LocalCarrySnapshot["companions"] })
+        | null = serverless ? null : carryLoad.data;
+      // A runner keeps nothing, so serverless reads the last round of this
+      // pull request from the state branch and never from a local cache.
+      const pullNumber = serverless ? serverlessPullNumber() : null;
+      let pullState: PullState | null = null;
+      if (pullNumber !== null && !cli.fresh) {
+        pullState = await loadPullState(root, "origin", pullNumber);
+        if (pullState) previous = previousFromState(pullState, revision);
+      }
       // A guide rebuilt after the last review judged its findings under rules
       // that no longer exist. Rather than let those stale findings mask new
       // ones, start fresh automatically, the same effect as
@@ -498,6 +517,34 @@ export async function runLocalReview(
         });
       }
 
+      if (pullNumber !== null) {
+        const state = nextPullState({
+          previous: pullState,
+          headSha: sha,
+          guideBuiltAt: response.guideBuiltAt,
+          files: revision.files,
+          visiblePaths,
+          resolved: carried,
+        });
+        try {
+          await writeStateBranch(
+            root,
+            "origin",
+            {
+              [pullStatePath(pullNumber)]:
+                `${JSON.stringify(state, null, 2)}\n`,
+            },
+            `State of pull request #${pullNumber}`,
+          );
+        } catch (error) {
+          // The review is done and paid for: it is shown, with the reason.
+          warnings.push({
+            code: "state_branch_unwritten",
+            message: `The finding state was not saved, so the next review cannot label findings. The job needs "contents: write". ${error instanceof Error ? error.message : String(error)}`,
+          });
+        }
+      }
+
       if (interrupted()) return;
       const header = `co-maintainer review · ${repo} · ${branch} → ${base.label}`;
       const durationMs = Math.round(performance.now() - started);
@@ -552,6 +599,7 @@ export async function runLocalReview(
           warnings,
           codegraphState,
           footer,
+          labelStates: serverless,
           ...(companions.length
             ? { companions: companionsJson(companions) }
             : {}),

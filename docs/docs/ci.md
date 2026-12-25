@@ -24,7 +24,8 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  # Write, to keep the findings in the co-maintainer-state branch.
+  contents: write
 
 # A new push to the pull request replaces the run still going for the last.
 concurrency:
@@ -34,6 +35,11 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
+    # One job of the repository writes the state branch at a time. The others
+    # wait in line.
+    concurrency:
+      group: co-maintainer-state
+      queue: max
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,18 +68,72 @@ default, so pick the [models](providers.md) you want to pay for. Keep
 `to-branch`, `version`, `node-version` and `review-timeout-minutes` work as in
 [the inputs table](#inputs). The `remote-` inputs are not used.
 
-### What the review knows
+### Teach it your repository
 
-When the repository has a `co-maintainer-state` branch, the review uses the
-rules and guides in it, and the run log names the files it read. Without the
-branch the review runs on the diff alone, and the job summary ends with:
+Add a second workflow as `.github/workflows/co-maintainer-init.yml`, then run
+it from the **Actions** tab (**co-maintainer init**, **Run workflow**). Run it
+again when you want the rules rebuilt from newer pull requests.
+
+```yaml
+name: co-maintainer init
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+  issues: read
+
+jobs:
+  init:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: co-maintainer-state
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
+          command: init
+          model-key: ${{ secrets.OPENROUTER_API_KEY }}
+          low-model: deepseek/deepseek-v4-flash-0731
+          high-model: deepseek/deepseek-v4-flash-0731
+```
+
+This runs [`init`](init.md) on the runner, with the workflow's own token (the
+`github-token` input) to read the repository. The time limit of the job is the
+only one: `review-timeout-minutes` does not apply.
+
+### The state branch
+
+What the review knows lives in the `co-maintainer-state` branch of your
+repository. The branch always has one commit: every write replaces it.
+
+| File | Written by | What it holds |
+| ---- | ---------- | ------------- |
+| `PR_REVIEW_GUIDE.md`, `PR_REVIEW_DETAILED_GUIDE.md` | `init` | The review guides. A repository with few review comments gets none |
+| `RULES.json`, `INSTRUCTIONS.md` | `init` | The rules, and the ones taken from files such as `AGENTS.md` |
+| `reviews/pr-<number>.json` | each review | The findings of the pull request and what became of them |
+
+A review uses the guides in the branch, and the run log names the files it
+read. Without guides it runs on the diff alone, and the job summary ends with:
 
 ```text
 Run the co-maintainer init workflow to teach the review this repository.
 ```
 
-The branch is read from `origin` with the workflow's own token, so
-`contents: read` is enough.
+From the second review of a pull request on, the job summary says what became
+of each finding: `new`, `still open` (an earlier review had it too) or `closed`
+(no longer found). The stored findings hold their title, text and location, and
+a hash of each changed file's diff, never the diff or the model's whole answer.
+Anyone who can read the repository can read the branch.
+
+The `co-maintainer-state` concurrency group keeps two runs from writing at the
+same time, and `queue: max` makes the others wait instead of being canceled. A
+write that still finds the branch moved is tried once more on the new commit.
+When the branch cannot be written, for example without `contents: write`, the
+review is shown as usual and the job summary says why the state was not saved.
 
 ### What it does not do
 
@@ -84,8 +144,8 @@ The branch is read from `origin` with the workflow's own token, so
   to [CI with a server](#ci-with-a-server).
 - **Enterprise features.** No roles, SSO or audit log, and no license key is
   read.
-- **History.** Each run starts fresh: nothing is kept between pushes, and there
-  is no dashboard.
+- **Dashboard.** There is none: the job summary and the state branch are what
+  is kept.
 
 The step is red when a finding blocks, and also red, with the cause, when the
 model answer cannot be read.
