@@ -396,9 +396,14 @@ than the running one, never an older version. Each update started is written to
 the <a class="pg-a" href="#audit-log">Audit log</a>. See <a class="pg-a" href="cloud.html#versions-and-updates">Cloud: Versions and updates</a>.</p></section>
     <section class="pg-sec tight" aria-labelledby="who-gets-a-review"><h2 class="pg-h3" id="who-gets-a-review">Who gets a review</h2>
 <p class="pg-text">Each repository has a <strong>Who gets a review</strong> card under its <strong>Settings</strong>. It is
-where the <a class="pg-a" href="review-policy.html">review policy</a> lives. The summary under <strong>In short</strong>
-says in plain sentences what the current choice does, and it updates as you edit
-the rules. <strong>Save</strong> stays off while the policy is not valid and the message says
+where the <a class="pg-a" href="review-policy.html">review policy</a> lives. <strong>How a pull request is
+decided</strong> draws the current choice from top to bottom, in the order the rules are
+read: each rule is a step, <strong>yes</strong> leaves to <strong>Reviewed</strong>, <strong>Not reviewed</strong> or
+<strong>Waits for a request</strong>, and <strong>no</strong> goes on to the next step. A warning above a
+step says that an earlier rule already gives some of its pull requests another
+result, or that the step is never reached. The drawing updates as you edit, move
+or remove rules, before you save. Below it are the sentences on who can ask for a
+review, the round limit and who can skip. <strong>Save</strong> stays off while the policy is not valid and the message says
 what to fix. A repository on <strong>Simple switches</strong> shows the three switches it had
 before. One on a policy shows <strong>How reviews run</strong>, which holds only the review
 scope and codegraph.</p>
