@@ -64,6 +64,8 @@ const BOT = "github-actions[bot]";
 const ANNOTATION_BATCH = 50;
 /** A comment body and a check summary stop at 65536 characters. */
 const BODY_LIMIT = 65_000;
+/** GitHub lists no more files of a pull request than this. */
+const LISTED_FILES_LIMIT = 3000;
 /** The artifact is the fork's to fill, so its size is bounded. */
 const ARTIFACT_LIMIT = 50_000_000;
 
@@ -220,8 +222,9 @@ async function headOf(client: GitHubClient, endpoint: string): Promise<Json> {
 }
 
 /** The check run on the pull request's head, and the one comment of the fork
- * review, edited by each later run. Writes nothing and returns false once the
- * head has moved. */
+ * review, edited by each later run. Returns false once the head has moved:
+ * the check run belongs to a commit, but the comment is shared by all runs,
+ * so the head is read again right before it is written. */
 async function post(
   client: ForkClient,
   repo: string,
@@ -235,11 +238,13 @@ async function post(
   },
 ): Promise<boolean> {
   // A review takes minutes, and a newer run may have posted meanwhile.
-  const head = await headOf(client, `repos/${repo}/pulls/${number}`);
-  if (head.sha !== headSha) {
+  const moved = async (): Promise<boolean> => {
+    const head = await headOf(client, `repos/${repo}/pulls/${number}`);
+    if (head.sha === headSha) return false;
     skip(MOVED);
-    return false;
-  }
+    return true;
+  };
+  if (await moved()) return false;
   // The text quotes a model that read a stranger's diff: it pings nobody.
   const markdown = clip(breakMentions(result.markdown));
   const output = (from: number) => ({
@@ -275,6 +280,7 @@ async function post(
       String(comment.body ?? "").startsWith(COMMENT_MARKER),
   );
   const body = `${COMMENT_MARKER}\n${markdown}`;
+  if (await moved()) return false;
   if (own) {
     await granted(
       client.patch(`repos/${repo}/issues/comments/${own.id}`, { body }),
@@ -326,6 +332,11 @@ export async function reviewFork(
   // From here the pull request is the right one, so a failure is said on it
   // too and not only in a log its author does not watch.
   try {
+    if (Number(pr.changed_files) > LISTED_FILES_LIMIT) {
+      throw rejected(
+        `it changes more than ${LISTED_FILES_LIMIT} files and GitHub lists only the first ${LISTED_FILES_LIMIT}.`,
+      );
+    }
     const artifact = await artifactJson(directory, FILES_FILE);
     const listed = await client.pages<Json>(`${endpoint}/files`);
     // The list is of the newest head, which may not be this run's any more.

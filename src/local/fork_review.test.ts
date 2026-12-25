@@ -37,7 +37,12 @@ const RUN: ForkRun = {
 type Write = { method: string; endpoint: string; body: Json };
 
 function github(
-  overrides: { head?: string; headRepo?: string; comments?: Json[] } = {},
+  overrides: {
+    head?: string;
+    headRepo?: string;
+    comments?: Json[];
+    changedFiles?: number;
+  } = {},
 ) {
   const writes: Write[] = [];
   const read: string[] = [];
@@ -47,6 +52,7 @@ function github(
       if (endpoint === "repos/o/r/pulls/7") {
         return Promise.resolve({
           base: { ref: "main" },
+          changed_files: overrides.changedFiles ?? 1,
           head: {
             sha: overrides.head ?? RUN.headSha,
             repo: { full_name: overrides.headRepo ?? RUN.headRepo },
@@ -202,6 +208,32 @@ test("an artifact that differs from GitHub's files is not reviewed", async () =>
   must(String(error).includes("not the files GitHub lists"), String(error));
   must(ai.requests.length === 0, "the model was asked");
   must(setup.writes[0]!.body.conclusion === "failure", setup.writes);
+});
+
+test("a pull request with more files than GitHub lists is not reviewed", async () => {
+  const setup = github({ changedFiles: 3001 });
+  const ai = model(0);
+  const error = await review(setup, ai.provider).catch((e) => e);
+  must(String(error).includes("more than 3000 files"), String(error));
+  must(ai.requests.length === 0, "the model was asked");
+  must(setup.writes[0]!.body.conclusion === "failure", setup.writes);
+});
+
+test("a commit that arrives while the check run is written gets no comment", async () => {
+  const overrides: { head?: string } = {};
+  const setup = github(overrides);
+  const write = setup.client.write!;
+  setup.client.write = <T>(endpoint: string, body: unknown) => {
+    overrides.head = "b".repeat(40);
+    return write<T>(endpoint, body);
+  };
+  const code = await review(setup, model(1).provider);
+  must(code === 0, code);
+  must(
+    setup.writes.length === 1 &&
+      setup.writes[0]!.endpoint === "repos/o/r/check-runs",
+    setup.writes,
+  );
 });
 
 test("an artifact that names another pull request writes nothing", async () => {
