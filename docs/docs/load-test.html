@@ -117,7 +117,11 @@ money.</p>
 <p class="pg-text">The wait is the time from the webhook to the start of the review. All rates,
 waits and budget hours below are in uncompressed time. A step takes 10 to 15
 minutes to run. It breaks when reviews can no longer start as they arrive. No
-pass mark is set in advance.</p></section>
+pass mark is set in advance.</p>
+<p class="pg-text">&quot;Limited by&quot; names what first holds a review back. In a rate budget step, the
+held reviews start when the next hour opens, and they go through the job slots.
+So their waits also depend on the machine: run these steps on an otherwise idle
+one.</p></section>
     <section class="pg-sec tight" aria-labelledby="1-5000-requests-per-hour-github-app-on-githubcom"><h2 class="pg-h3" id="1-5000-requests-per-hour-github-app-on-githubcom">1. 5,000 requests per hour (GitHub App on github.com)</h2>
 <div class="pg-tbl"><table aria-label="1. 5,000 requests per hour (GitHub App on github.com)"><thead><tr><th scope="col">PRs/hour</th><th scope="col">Median wait</th><th scope="col">95th percentile</th><th scope="col">Longest</th><th scope="col">Not started when the last one arrived</th><th scope="col">Requests in the busiest hour</th><th scope="col">Limited by</th></tr></thead><tbody>
 <tr><td data-k="PRs/hour">200</td><td data-k="Median wait">0.0 min</td><td data-k="95th percentile">0.0 min</td><td data-k="Longest">0.0 min</td><td data-k="Not started when the last one arrived">1</td><td data-k="Requests in the busiest hour">1,592</td><td data-k="Limited by">Nothing</td></tr>
@@ -187,12 +191,18 @@ not simulated.</li>
 longer keeps adding to the queue.</li>
 <li>Time is compressed, which makes the product&#39;s own work count 6 times larger
 in the waits.</li>
-<li>One machine, and the tables hold one run per step. A step limited by the rate
-budget repeats closely: 800 an hour at 5,000 gave the same 15.7 min 95th
-percentile again. A step limited by job slots depends on what else the machine
-is doing: six runs of 2,100 an hour with no limit gave a 95th percentile from
-6.3 to 18.6 min, the highest on the busiest machine. All six broke on job
-slots. Run such a step on an otherwise idle machine.</li>
+<li>One machine, and the tables hold one run per step.</li>
+<li>A rate budget step repeats on an idle machine. Run again on 0.7.61: 600 an
+hour at 5,000 gave the same 1.3 min 95th percentile, 800 an hour gave
+15.8 min (15.7 in the table) and 1,800 an hour at 15,000 gave 3.2 min (3.1 in
+the table).</li>
+<li>It does not repeat on a busy machine. A run of 800 an hour on a shared
+machine gave a 95th percentile of 20.2 min, with the same 238 reviews waiting
+and the same 4,497 requests. A run of 1,800 an hour beside another load run
+gave 6.2 min, and the job slots, not the budget, held its reviews back.</li>
+<li>A step limited by job slots depends on the machine throughout: six runs of
+2,100 an hour with no limit gave a 95th percentile from 6.3 to 18.6 min, the
+highest on the busiest machine. All six broke on job slots.</li>
 </ul></section>
     <section class="pg-sec tight" aria-labelledby="earlier-measurements-0746"><h2 class="pg-h3" id="earlier-measurements-0746">Earlier measurements (0.7.46)</h2>
 <p class="pg-text">These three are bursts, not a load raised over an hour.</p>

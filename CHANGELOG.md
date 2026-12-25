@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.63] - 2026-12-25
+
+### Added
+
+- **A script measures a branch that keeps review state.** `scripts/state_branch_measure.ts` creates a test repository and reports the size of such a branch, what concurrent workflows lose when they write it, and who can read it in a private repository. The product does not change.
+
+### Changed
+
+- **The review policy draws itself as a diagram.** On a repository's settings page, **Who gets a review** shows each rule as a step, in the order the rules are read, in place of the sentences under **In short**. It redraws as rules are edited, before saving, and warns when an earlier rule already gives some of a step's pull requests another result, or the step is never reached.
+- **The test GitHub refuses what GitHub refuses.** A review comment whose first and last line are in different diff hunks now gets a 422, and a login's repository permission can be any of admin, maintain, write, triage or read.
+- **The extension runner and serve start tests wait for events instead of fixed times.** A slow or busy machine no longer fails them without a bug, and a wait that runs out names what did not happen.
+
+### Fixed
+
+- **The list of failed sign-ins no longer grows without end.** An entry is removed once its 10 minute window has passed, and the list holds at most 10,000 addresses, dropping the oldest first. A locked address is never dropped before its lock ends, and a further attempt after the window no longer lifts the lock early.
+- **A reverse proxy without `--trust-proxy` is now named in the server log.** Every visitor then has the proxy's address, so one person's wrong passwords lock out everyone. `serve` says so once, on the first sign-in request that carries `X-Forwarded-For`.
+
 ## [0.7.62] - 2026-12-25
 
 ### Added
