@@ -15,7 +15,7 @@ import type { GitHubClient } from "../types.ts";
 import { log } from "../util/log.ts";
 import { ghArgsCall, noteDebugCall, setDebugCalls } from "./debug_calls.ts";
 import { interrupted } from "../util/interrupt.ts";
-import { CliError, EXIT_RUNTIME, EXIT_USAGE } from "../cli/error.ts";
+import { CliError, EXIT_RUNTIME, EXIT_USAGE } from "../errors.ts";
 import {
   commandOutput,
   commandWithInput,

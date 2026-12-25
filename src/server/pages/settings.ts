@@ -1,4 +1,4 @@
-import { effectiveField } from "../../cli/commands/config.ts";
+import { effectiveField } from "../../config_field.ts";
 import { METADATA_SCRIPT, metadataField } from "./metadata_field.ts";
 import {
   DISABLED_MESSAGE,

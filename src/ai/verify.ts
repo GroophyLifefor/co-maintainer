@@ -5,7 +5,7 @@
  * cloned. These call OpenRouter's own `/key` and `/models` endpoints so the
  * mistake is caught the moment it is typed. A network failure is not the
  * user's mistake, so it warns and saves instead of refusing. */
-import { CliError, EXIT_USAGE } from "../cli/error.ts";
+import { CliError, EXIT_USAGE } from "../errors.ts";
 import { getEnv } from "../util/runtime.ts";
 import { openAiBase } from "./openai.ts";
 import { anthropicBase, ANTHROPIC_VERSION } from "./anthropic.ts";

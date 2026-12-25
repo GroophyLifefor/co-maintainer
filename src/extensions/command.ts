@@ -3,10 +3,9 @@
  *
  * Management is CLI only. Every write goes through `config.json`, so `serve`
  * picks a change up on its next review without a restart. */
-import { CliError, die, EXIT_RUNTIME, exitWith } from "../cli/error.ts";
+import { CliError, die, EXIT_RUNTIME, exitWith } from "../errors.ts";
 import { askConfirm } from "../cli/prompt.ts";
 import { canPrompt } from "../tools/codegraph.ts";
-import { renderCommandHelp } from "../cli/commands/registry.ts";
 import { configPath } from "../config.ts";
 import {
   DEFAULT_MAX_REQUESTED_RETRIES,
@@ -391,10 +390,6 @@ async function debugRun(flags: Flags): Promise<void> {
 
 export async function runExtensionCommand(args: string[]): Promise<void> {
   const [sub, ...rest] = args;
-  if (!sub || sub === "--help" || sub === "-h" || sub === "help") {
-    console.log(renderCommandHelp("extension"));
-    return;
-  }
   if (!(SUBCOMMANDS as readonly string[]).includes(sub)) {
     die(
       `Unknown extension subcommand: ${sub}. Use one of: ${SUBCOMMANDS.join(", ")}`,

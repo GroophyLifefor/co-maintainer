@@ -4,7 +4,7 @@
  * a subscription) is a new id plus a new ops object here, with no change to
  * the command or to the experimental flag's plumbing. */
 import type { AiProvider } from "../../types.ts";
-import { CliError, EXIT_USAGE } from "../../cli/error.ts";
+import { CliError, EXIT_USAGE } from "../../errors.ts";
 import { SIWC_ALIAS, SIWC_LABEL, SIWC_PROVIDER } from "./ids.ts";
 import {
   SignInWithChatGptProvider,
