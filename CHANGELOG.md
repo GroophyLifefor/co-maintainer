@@ -9,14 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.64] - 2026-12-25
 
+### Changed
+
+- **The text of a review is built in its own module.** Comment bodies, the review summary and the failure note moved from `src/services/review.ts` to `src/services/review_text.ts`. What gets posted is unchanged.
+
 ### Added
 
 - **A server can let the co-maintainer MCP read its reviews.** It is off until you turn on **co-maintainer MCP access** under **Settings → Remote access**, and a remote token needs the new `mcp:read` permission, which existing tokens do not have. With both, three read endpoints serve the open findings of a pull request, one finding with its fix suggestion, and the repository rules and review settings.
 - **The GitHub Action can review without a server.** With `mode: serverless` the review runs on the runner with your own model key. It uses the rules in the `co-maintainer-state` branch when the repository has one. It is for FOSS on github.com: fork pull requests are skipped for now, and GitHub Enterprise Server uses CI with a server.
+- **`npm run coverage` reports test coverage.** It runs the same test files as `npm test` and prints line, branch and function percentages, with no threshold. CI writes the totals to the job summary.
 
 ### Changed
 
 - **The commit watch smoke test no longer fails at random.** It waits for the CI step to send its push before it makes the next commit in the same clone.
+- **Help lists every flag a command accepts.** `probe`, `estimate`, `init`, `sync` and `review` now show the flags they took without listing them, under **Also accepted** or **Performance**, and each says what it does there, or that it has no effect. The same list decides which flags are accepted.
+- **The downgrade check also goes back to the previous release.** `npm run downgrade:check` runs from 0.4.13 and from the newest release below the current version. When the upgrade runs no `app.db` migration, it checks that no backup was taken and starts the old release on the upgraded data.
 
 ### Fixed
 

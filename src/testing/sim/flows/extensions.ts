@@ -632,7 +632,8 @@ export default defineFlow({
         all.length > 0 &&
           argsOk &&
           [...envKeys].every((key) =>
-            ["PWD", "SHLVL", "_", "OLDPWD"].includes(key),
+            // Node itself adds NODE_V8_COVERAGE to a child under coverage.
+            ["PWD", "SHLVL", "_", "OLDPWD", "NODE_V8_COVERAGE"].includes(key),
           ) &&
           leaks.length === 0,
         `${all.length} runs · env keys ${[...envKeys].join(",") || "none"} · leaks ${leaks.join(", ") || "none"}`,
