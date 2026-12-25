@@ -305,6 +305,9 @@ export type UserConfig = {
    * offers them within the server's limits. The
    * `CM_REMOTE_CLIENT_TOOLS_POLICY` env var overrides this. */
   remoteClientToolsPolicy?: ClientToolsPolicy;
+  /** Whether this server answers co-maintainer MCP reads from a remote token
+   * with `mcp:read`. Unset means off. Only the dashboard writes it. */
+  coMaintainerMcpAccess?: boolean;
   /** The review policy new repositories start with: a template
    * name or a policy object. Unset means the old per repository switches. */
   reviewPolicy?: string | Record<string, unknown>;
