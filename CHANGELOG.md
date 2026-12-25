@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.64] - 2026-12-25
+
+### Added
+
+- **The GitHub Action can review without a server.** With `mode: serverless` the review runs on the runner with your own model key. It uses the rules in the `co-maintainer-state` branch when the repository has one. It is for FOSS on github.com: fork pull requests are skipped for now, and GitHub Enterprise Server uses CI with a server.
+- **`npm run coverage` reports test coverage.** It runs the same test files as `npm test` and prints line, branch and function percentages, with no threshold. CI writes the totals to the job summary.
+
+### Changed
+
+- **The commit watch smoke test no longer fails at random.** It waits for the CI step to send its push before it makes the next commit in the same clone.
+- **Help lists every flag a command accepts.** `probe`, `estimate`, `init`, `sync` and `review` now show the flags they took without listing them, under **Also accepted** or **Performance**, and each says what it does there, or that it has no effect. The same list decides which flags are accepted.
+- **The downgrade check also goes back to the previous release.** `npm run downgrade:check` runs from 0.4.13 and from the newest release below the current version. When the upgrade runs no `app.db` migration, it checks that no backup was taken and starts the old release on the upgraded data.
+
+### Fixed
+
+- **The Save changes and Reset to defaults buttons no longer touch the top of their card.** On a repository's settings page, a card without a heading now has the same space above its content as below it.
+- **A finding's references read as one line on the dashboard.** A rule or instruction was broken over several rows, with the commas alone on their own rows. Finding titles on the pull request and Findings pages now show `inline code` as code.
+
 ## [0.7.63] - 2026-12-25
 
 ### Changed
@@ -15,15 +33,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The Save changes and Reset to defaults buttons no longer touch the top of their card.** On a repository's settings page, a card without a heading now has the same space above its content as below it.
 - **Saving settings from two places at once keeps both changes.** When the dashboard and a CLI command, or two commands, wrote the config file at the same time, one change could be lost with no error. A write now waits up to 5 seconds for the other one, then fails and asks you to try again.
 
 ### Added
 
+- **The Server settings page takes an optional email address for security notices and release news.** Pressing **Save** sends only the address from your browser to Buttondown, which runs the mailing list. The server sends and stores nothing.
+- **`add --org <org>` adds a whole organisation with one command.** It lists the active repositories, those with a pull request opened in the last 30 days, or every one with `--all`, shows the cost estimate for them and asks before adding. `--yes` skips the question. Each added repository has its init queued, and `serve` runs them two at a time. Repositories already added are skipped and counted.
 - **A script measures a branch that keeps review state.** `scripts/state_branch_measure.ts` creates a test repository and reports the size of such a branch, what concurrent workflows lose when they write it, and who can read it in a private repository. The product does not change.
 
 ### Changed
 
+- **The contributing guide maps the code.** `CONTRIBUTING.md` now says what each folder holds, which folders may import which, how to set up a checkout and run the dashboard, and how to fix five common local failures.
 - **The review policy draws itself as a diagram.** On a repository's settings page, **Who gets a review** shows each rule as a step, in the order the rules are read, in place of the sentences under **In short**. It redraws as rules are edited, before saving, and warns when an earlier rule already gives some of a step's pull requests another result, or the step is never reached.
 - **The test GitHub refuses what GitHub refuses.** A review comment whose first and last line are in different diff hunks now gets a 422, and a login's repository permission can be any of admin, maintain, write, triage or read.
 - **The extension runner and serve start tests wait for events instead of fixed times.** A slow or busy machine no longer fails them without a bug, and a wait that runs out names what did not happen.

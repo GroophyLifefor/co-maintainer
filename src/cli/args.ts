@@ -20,17 +20,13 @@ import { reviewBlockingFrom } from "../review/blocking.ts";
 import { DiagramSettingError, diagramOptionsFrom } from "../review/diagram.ts";
 import { agentInstructionsError } from "../knowledge/instruction_files.ts";
 import {
+  findCommand,
+  type FlagSpec,
   renderCommandHelp,
   renderGlobalHelp,
   unknownCommandMessage,
   unknownOptionMessage,
 } from "./commands/registry.ts";
-
-const REVIEW_DIAGRAM_FLAGS = [
-  "diagram-runtime",
-  "plantuml-server",
-  "plantuml-output-format",
-];
 
 function numberOption(value: string, name: string): number {
   const number = Number(value);
@@ -40,35 +36,42 @@ function numberOption(value: string, name: string): number {
   return number;
 }
 
-const commands = [
+export const PARSED_COMMANDS = [
   "probe",
   "init",
   "sync",
   "remake",
   "review",
   "estimate",
+  "add",
 ] as const;
 
-/** The flags `estimate` takes a value for, and its switches. */
-const ESTIMATE_VALUES = [
-  "org",
-  "env",
-  "gh-concurrent",
-  "ai-concurrent",
-  "auth",
-  "github-pat",
-  "ai",
-  "token",
-  "ai-key",
-  "low-model",
-  "high-model",
-];
-const ESTIMATE_SWITCHES = ["--all", "--json", "--debug", "--log-time"];
-const NEEDS_ORG = "estimate needs an organisation: --org <org>";
+/** The flags the command's registry entry lists, the only ones it accepts. */
+function flagsOf(command: string): FlagSpec[] {
+  return findCommand(command)?.groups.flatMap((group) => group.flags) ?? [];
+}
 
-/** `estimate` names no repository: its arguments, with `--org <org>` joined
- * into `--org=<org>`, and the organisation. */
-function estimateArgs(args: string[]): { org: string; rest: string[] } {
+/** Whether `arg` is a listed flag in the form it takes: `--name=value` with a
+ * value, `--name` alone without one. */
+function accepts(command: string, arg: string): boolean {
+  const [head, ...value] = arg.split("=");
+  return flagsOf(command).some(
+    (flag) =>
+      head === `--${flag.name}` &&
+      (flag.value !== undefined) === value.length > 0,
+  );
+}
+
+const needsOrg = (command: string) =>
+  `${command} needs an organisation: --org <org>`;
+
+/** An organisation command names no repository: its arguments, with
+ * `--org <org>` joined into `--org=<org>`, and the organisation. */
+function orgArgs(
+  command: "estimate" | "add",
+  args: string[],
+): { org: string; rest: string[] } {
+  const flags = flagsOf(command);
   const rest: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const next = args[i + 1];
@@ -79,23 +82,23 @@ function estimateArgs(args: string[]): { org: string; rest: string[] } {
   }
   for (const arg of rest) {
     const [flag, ...value] = arg.split("=");
-    const name = ESTIMATE_VALUES.find((item) => flag === `--${item}`);
-    if (name) {
+    const spec = flags.find((item) => flag === `--${item.name}`);
+    if (spec?.value !== undefined) {
       // Alone, spaced from its value, or with nothing after `=`.
       if (value.join("=")) continue;
       die(
-        name === "org"
-          ? NEEDS_ORG
-          : `--${name} needs a value after "=": --${name}=<value>`,
+        spec.name === "org"
+          ? needsOrg(command)
+          : `--${spec.name} needs a value after "=": --${spec.name}=<value>`,
       );
     }
-    if (ESTIMATE_SWITCHES.includes(arg)) continue;
-    if (ESTIMATE_SWITCHES.includes(flag)) die(`${flag} takes no value`);
-    die(unknownOptionMessage(arg, "estimate"));
+    if (accepts(command, arg)) continue;
+    if (spec) die(`${flag} takes no value`);
+    die(unknownOptionMessage(arg, command));
   }
   const org = rest.find((arg) => arg.startsWith("--org="))?.slice(6);
   if (!org || !/^[A-Za-z0-9_.-]+$/.test(org)) {
-    die(NEEDS_ORG);
+    die(needsOrg(command));
   }
   return { org, rest };
 }
@@ -144,7 +147,7 @@ export async function parseArgs(args: string[]): Promise<Options> {
     console.log(renderGlobalHelp());
     process.exit(0);
   }
-  if (!commands.includes(command as (typeof commands)[number])) {
+  if (!PARSED_COMMANDS.includes(command as (typeof PARSED_COMMANDS)[number])) {
     die(unknownCommandMessage(command));
   }
   if (rest.includes("--help") || rest.includes("-h")) {
@@ -159,8 +162,8 @@ export async function parseArgs(args: string[]): Promise<Options> {
   // directory's git remote name it.
   let repoName = repo;
   let org: string | undefined;
-  if (command === "estimate") {
-    ({ org, rest } = estimateArgs(args.slice(1)));
+  if (command === "estimate" || command === "add") {
+    ({ org, rest } = orgArgs(command, args.slice(1)));
     // No repository is named, so no repository's saved settings apply.
     repoName = `${org}/*`;
   }
@@ -278,46 +281,9 @@ export async function parseArgs(args: string[]): Promise<Options> {
   };
 
   for (const arg of rest) {
-    const known =
-      includeNames.some((name) => arg === `--${name}`) ||
-      [
-        ...(command === "estimate" ? ["org"] : []),
-        "max-commits",
-        "max-pr-months",
-        "max-pull-request-change-lines",
-        "max-comment",
-        "pr-state",
-        "improve-matrix",
-        "env",
-        "gh-concurrent",
-        "ai-concurrent",
-        "auth",
-        "ai",
-        "token",
-        "ai-key",
-        "github-pat",
-        "low-model",
-        "high-model",
-        ...(command === "review" ? REVIEW_DIAGRAM_FLAGS : []),
-        "agent-instructions",
-        "agent-instructions-max-chars",
-      ].some((name) => arg.startsWith(`--${name}=`));
-    if (arg === "--codegraph") die("Unknown option: --codegraph");
-    if (
-      arg === "--debug" ||
-      arg === "--log-time" ||
-      arg === "--review-upstream" ||
-      arg === "--disable-codegraph" ||
-      arg === "--run" ||
-      arg === "--json" ||
-      arg === "--only-request-changed-pr" ||
-      arg === "--no-only-request-changed-pr" ||
-      arg === "--full-guide" ||
-      arg === "--experimental-siwc" ||
-      (arg === "--all" && command === "estimate")
-    )
-      continue;
-    if (arg.startsWith("--") && !known) die(unknownOptionMessage(arg, command));
+    if (arg.startsWith("--") && !accepts(command, arg)) {
+      die(unknownOptionMessage(arg, command));
+    }
   }
   // Only `review` takes the diagram flags. The repository's stored choice is
   // read the same way, so a bad stored value stops the run and names itself.
@@ -367,8 +333,10 @@ export async function parseArgs(args: string[]): Promise<Options> {
       `CO_MAINTAINER_AI/config.ai must be one of: ${AI_PROVIDERS.join(", ")}`,
     );
   }
-  // These two only read: they never ask for a key or a model.
-  const readOnly = command === "probe" || command === "estimate";
+  // These never ask for a key or a model: two only read, and `add` takes the
+  // saved ones.
+  const readOnly =
+    command === "probe" || command === "estimate" || command === "add";
   const configuredAi = configuredAiRaw as Options["ai"] | undefined;
   const configuredAuthRaw =
     env("CO_MAINTAINER_AUTH") ??
@@ -514,6 +482,7 @@ export async function parseArgs(args: string[]): Promise<Options> {
     command: command === "sync" ? "remake" : (command as Options["command"]),
     repo: repoName,
     ...(org ? { org, all: rest.includes("--all") } : {}),
+    ...(rest.includes("--yes") ? { yes: true } : {}),
     prNumber,
     debug: rest.includes("--debug"),
     logTime: rest.includes("--log-time"),

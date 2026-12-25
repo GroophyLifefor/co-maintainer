@@ -3761,6 +3761,10 @@ svg.ic {
 .ds .tbl code {
   white-space: nowrap;
 }
+/* Code in a title wraps with it: a long name must not widen the table. */
+.ds .tbl code.copy-val {
+  white-space: normal;
+}
 .ds .tbl .row-acts {
   display: flex;
   justify-content: flex-end;
