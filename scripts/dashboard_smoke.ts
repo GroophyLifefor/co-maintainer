@@ -1458,7 +1458,19 @@ try {
       const wide = (share: number, ...ids: string[]) =>
         ids.every((id) => box(id).width >= inner * share);
       const tick = getComputedStyle(rule.querySelector(".check")!);
+      const gaps = (nodes: Element[]) =>
+        nodes.slice(1).map((node, i) => {
+          const above = nodes[i]!.getBoundingClientRect().bottom;
+          return Math.round(node.getBoundingClientRect().top - above);
+        });
+      const list = rule.parentElement!;
+      const listGap = Math.round(parseFloat(getComputedStyle(list).rowGap));
       return {
+        "every row of the card is spaced alike":
+          new Set(gaps([...rule.children])).size === 1,
+        "rules are apart by the list gap only": gaps([...list.children]).every(
+          (gap) => gap === listGap,
+        ),
         "Name and Then share a row": row("name", "action"),
         "Name and Then take half each": wide(0.45, "name", "action"),
         "the yes or no selects share a row": row("fork", "draft", "bot"),

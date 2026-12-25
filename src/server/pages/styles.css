@@ -723,7 +723,6 @@ button,
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 12px 14px;
-  margin-bottom: 10px;
   background: var(--card);
 }
 
@@ -736,7 +735,6 @@ button,
   gap: 8px 12px;
   align-items: flex-end;
   flex-wrap: wrap;
-  margin-bottom: 12px;
 }
 
 .app .rule-head .field,
@@ -4195,8 +4193,10 @@ svg.ic {
 .ds .rule > .field .inp {
   max-width: none;
 }
-/* The older `.app .checks label` rows (divider, padding) do not apply here. */
-.ds .checks label.check {
+/* The older `.app .checks label` rows (divider, padding) do not apply to the repository settings lists. */
+.ds .rule .checks label.check,
+.ds #p-requesters label.check,
+.ds #p-skippers label.check {
   padding: 0;
   border: 0;
   gap: var(--sp-2);
