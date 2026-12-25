@@ -7,7 +7,7 @@
 - Latest version: 0.7.64, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
-- Commands: `probe`, `estimate`, `add`, `init`, `sync`, `review`, `config`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
+- Commands: `probe`, `estimate`, `add`, `init`, `sync`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
 - AI providers: OpenRouter, OpenAI, Anthropic and OpenCode, on your own model key.
 - Git platform: GitHub only.
 - Runs as a CLI on your machine, in CI, or as a self-hosted GitHub App with `serve`. A hosted service runs `serve` at cloud.co-maintainer.com.
@@ -2290,9 +2290,46 @@ Source: https://co-maintainer.com/docs/mcp.md
 # co-maintainer MCP
 
 The co-maintainer MCP gives a coding agent read access to what co-maintainer
-knows about a repository: the open findings of a pull request, one finding with
-its fix suggestion, and the repository rules and review settings. It changes
+knows about a repository: the open findings of a review, one finding with its
+fix suggestion, and the repository rules and review settings. It changes
 nothing.
+
+## Local reviews
+
+`co-maintainer mcp` is an MCP server over stdio. It answers from the reviews
+and guides on your computer, so it needs no server, no AI key and no GitHub
+access.
+
+Add it to your agent's MCP config:
+
+```json
+{
+  "mcpServers": {
+    "co-maintainer": {
+      "command": "co-maintainer",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+In Claude Code, the same is `claude mcp add co-maintainer -- co-maintainer mcp`.
+
+### Tools
+
+| Tool | Returns |
+| ---- | ------- |
+| `list_findings(repo, pr)` | The open findings of the last [review](local-pr-review.md) of the pull request: id, severity, title, file and lines |
+| `get_finding(repo, pr, id)` | One finding: its text, location, fix suggestion (when it has one) and references |
+| `get_repo_rules(repo)` | The repository rules from its guides, and the review settings |
+
+`repo` is `owner/repo`. For a [review of local changes](local-review.md), which
+has no pull request number, pass `branch` in place of `pr`. When two clones
+hold a branch with the same name, the one reviewed last answers.
+
+No tool starts a review, and none changes or closes a finding. Run
+`co-maintainer review` to get new findings. A repository, pull request or
+branch with no review on this computer is answered with an error that says so.
 
 ## Server
 
@@ -5386,6 +5423,14 @@ co-maintainer config path [--all]
 | Flag | Default | Description |
 |---|---|---|
 | `--all` |  | With `path`, also print the repos and cache directories. |
+
+## `co-maintainer mcp`
+
+Give a coding agent the findings and rules of your local reviews, read only.
+
+```
+co-maintainer mcp
+```
 
 ## `co-maintainer view`
 

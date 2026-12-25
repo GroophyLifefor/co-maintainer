@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>co-maintainer MCP · co-maintainer docs</title>
-<meta name="description" content="The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a pull request, one finding...">
+<meta name="description" content="The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a review, one finding with its...">
 <link rel="canonical" href="https://docs.co-maintainer.com/docs/mcp.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="co-maintainer">
 <meta property="og:title" content="co-maintainer MCP · co-maintainer docs">
-<meta property="og:description" content="The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a pull request, one finding...">
+<meta property="og:description" content="The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a review, one finding with its...">
 <meta property="og:url" content="https://docs.co-maintainer.com/docs/mcp.html">
 <meta property="og:image" content="https://co-maintainer.com/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="co-maintainer MCP · co-maintainer docs">
-<meta name="twitter:description" content="The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a pull request, one finding...">
+<meta name="twitter:description" content="The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a review, one finding with its...">
 <meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"co-maintainer MCP","description":"The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a pull request, one finding...","url":"https://docs.co-maintainer.com/docs/mcp.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/mcp.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"co-maintainer MCP","description":"The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a review, one finding with its...","url":"https://docs.co-maintainer.com/docs/mcp.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/mcp.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
 <link rel="stylesheet" href="../assets/fonts.css">
 <link rel="stylesheet" href="../assets/tokens.css">
 <link rel="stylesheet" href="../assets/landing.css">
@@ -95,10 +95,36 @@
     <div class="pg-col">
     <div class="pg-top"><h1 class="pg-h1">co-maintainer MCP</h1>
 <p class="pg-lede">The co-maintainer MCP gives a coding agent read access to what co-maintainer
-knows about a repository: the open findings of a pull request, one finding with
-its fix suggestion, and the repository rules and review settings. It changes
+knows about a repository: the open findings of a review, one finding with its
+fix suggestion, and the repository rules and review settings. It changes
 nothing.</p>
 </div>
+    <section class="pg-sec tight" aria-labelledby="local-reviews"><h2 class="pg-h3" id="local-reviews">Local reviews</h2>
+<p class="pg-text"><code>co-maintainer mcp</code> is an MCP server over stdio. It answers from the reviews
+and guides on your computer, so it needs no server, no AI key and no GitHub
+access.</p>
+<p class="pg-text">Add it to your agent&#39;s MCP config:</p>
+<div class="dc-code"><pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;co-maintainer&quot;: {
+      &quot;command&quot;: &quot;co-maintainer&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;]
+    }
+  }
+}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">In Claude Code, the same is <code class="copy-val">claude mcp add co-maintainer -- co-maintainer mcp</code>.</p>
+<h3 class="dc-h3" id="tools">Tools</h3>
+<div class="pg-tbl"><table aria-label="Local reviews"><thead><tr><th scope="col">Tool</th><th scope="col">Returns</th></tr></thead><tbody>
+<tr><td data-k="Tool"><code class="copy-val">list_findings(repo, pr)</code></td><td data-k="Returns">The open findings of the last <a class="pg-a" href="local-pr-review.html">review</a> of the pull request: id, severity, title, file and lines</td></tr>
+<tr><td data-k="Tool"><code class="copy-val">get_finding(repo, pr, id)</code></td><td data-k="Returns">One finding: its text, location, fix suggestion (when it has one) and references</td></tr>
+<tr><td data-k="Tool"><code class="copy-val">get_repo_rules(repo)</code></td><td data-k="Returns">The repository rules from its guides, and the review settings</td></tr>
+</tbody></table></div>
+<p class="pg-text"><code>repo</code> is <code>owner/repo</code>. For a <a class="pg-a" href="local-review.html">review of local changes</a>, which
+has no pull request number, pass <code>branch</code> in place of <code>pr</code>. When two clones
+hold a branch with the same name, the one reviewed last answers.</p>
+<p class="pg-text">No tool starts a review, and none changes or closes a finding. Run
+<code>co-maintainer review</code> to get new findings. A repository, pull request or
+branch with no review on this computer is answered with an error that says so.</p></section>
     <section class="pg-sec tight" aria-labelledby="server"><h2 class="pg-h3" id="server">Server</h2>
 <p class="pg-text">A server that runs <a class="pg-a" href="serve.html"><code>serve</code></a> answers these reads only when both of
 the following are true. Both are off until you turn them on.</p>
@@ -124,7 +150,7 @@ it can still run <a class="pg-a" href="remote-review.html">remote reviews</a>. D
 <p class="pg-text">Only findings of pull request reviews are served. Findings of a remote review
 of a local diff are not.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#server">Server</a></li><li><a href="#read-endpoints">Read endpoints</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#local-reviews">Local reviews</a></li><li><a href="#server">Server</a></li><li><a href="#read-endpoints">Read endpoints</a></li></ul></nav>
   </div>
 </div>
 </main>

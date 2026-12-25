@@ -104,6 +104,25 @@ export async function cacheDbExists(): Promise<boolean> {
   }
 }
 
+/** Every row under `namespace`, newest first, without writing anything: a
+ * missing cache.db stays missing and an existing one is opened read only. */
+export async function cacheRowsReadOnly(
+  namespace: string,
+): Promise<{ key: string; value: string; updatedAt: string }[]> {
+  if (!(await cacheDbExists())) return [];
+  const db = new Database(cacheDbPath(), { readOnly: true });
+  try {
+    return db
+      .prepare<{ key: string; value: string; updatedAt: string }>(
+        `SELECT cache_key AS key, value, updated_at AS updatedAt FROM cache
+         WHERE namespace = ? ORDER BY updated_at DESC`,
+      )
+      .all(namespace);
+  } finally {
+    db.close();
+  }
+}
+
 /** Escapes LIKE's own wildcards and the escape character. A repository name
  * may contain `_`, which LIKE would otherwise read as "any character". */
 function likePrefix(prefix: string): string {
