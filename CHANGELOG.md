@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The review policy draws itself as a diagram.** On a repository's settings page, **Who gets a review** shows each rule as a step, in the order the rules are read, in place of the sentences under **In short**. It redraws as rules are edited, before saving, and warns when an earlier rule already gives some of a step's pull requests another result, or the step is never reached.
 - **The test GitHub refuses what GitHub refuses.** A review comment whose first and last line are in different diff hunks now gets a 422, and a login's repository permission can be any of admin, maintain, write, triage or read.
+- **The extension runner and serve start tests wait for events instead of fixed times.** A slow or busy machine no longer fails them without a bug, and a wait that runs out names what did not happen.
 
 ### Fixed
 
@@ -36,7 +37,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The extension runner and serve start tests wait for events instead of fixed times.** A slow or busy machine no longer fails them without a bug, and a wait that runs out names what did not happen.
 - **The model retry tests clean up after themselves.** They remove their temporary directories, restore the environment and close the fake provider, also when a setup or cleanup step fails.
 - **The MCP feature is now called Review tools MCP.** The docs, the repository settings page, CLI help, warnings, errors and the Metadata line of a review use the new name. `--mcp-config`, the other flags and the stored config keys do not change.
 
