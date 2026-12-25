@@ -6,7 +6,7 @@
  * that goes stale with each new model. A model that refuses it fails with a
  * hint that says so. */
 import { randomUUID } from "node:crypto";
-import { CliError, EXIT_USAGE } from "../cli/error.ts";
+import { CliError, EXIT_USAGE } from "../errors.ts";
 import { getEnv } from "../util/runtime.ts";
 import { VERSION } from "../version.ts";
 import type { ChatHost } from "./openrouter.ts";
