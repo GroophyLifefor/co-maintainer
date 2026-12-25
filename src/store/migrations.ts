@@ -537,4 +537,7 @@ export const migrations: string[][] = [
      WHEN NEW.id IS NOT NULL AND EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id)
      BEGIN SELECT RAISE(ABORT, 'audit_log rows cannot be replaced'); END`,
   ],
+  // 30: `mcp:read`, the permission of a remote token to read reviews through
+  // the co-maintainer MCP. A token made before it has none.
+  [`ALTER TABLE remote_tokens ADD COLUMN mcp_read INTEGER NOT NULL DEFAULT 0`],
 ];

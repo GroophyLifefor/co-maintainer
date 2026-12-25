@@ -187,8 +187,8 @@ test("every page is written under docs/ with a description and canonical", async
       const html = await readTextFile(page);
       if (!html.includes('http-equiv="refresh"')) pages.push({ page, html });
     }
-    if (pages.length !== 28) {
-      throw new Error(`expected 28 doc pages, found ${pages.length}`);
+    if (pages.length !== 29) {
+      throw new Error(`expected 29 doc pages, found ${pages.length}`);
     }
     for (const { page, html } of pages) {
       if (!html.includes('name="description"')) {
@@ -677,6 +677,7 @@ test("llms.txt lists every page and llms-full.txt inlines them", async () => {
       "review",
       "local-review",
       "remote-review",
+      "mcp",
       "ci",
       "review-policy",
       "local-pr-review",

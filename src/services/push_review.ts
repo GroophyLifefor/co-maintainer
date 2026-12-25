@@ -81,10 +81,10 @@ import { recordAiCost } from "./setup.ts";
 import {
   aiFor,
   clientFor,
-  humanCopy,
   resolveInstallationId,
   reviewOptions,
 } from "./review.ts";
+import { humanCopy } from "./review_text.ts";
 import {
   changedLines,
   closeIssue,

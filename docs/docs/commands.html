@@ -62,6 +62,7 @@
         <li><a href="review.html">Review</a></li>
         <li><a href="local-review.html">Local review</a></li>
         <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="mcp.html">co-maintainer MCP</a></li>
         <li><a href="ci.html">CI</a></li>
         <li><a href="review-policy.html">Review policy</a></li>
         <li><a href="local-pr-review.html">PR review</a></li>
@@ -121,6 +122,32 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Print the underlying gh and HTTP calls.</td></tr>
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="also-accepted">Also accepted</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer probe"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code class="copy-val">--ai=<wbr>none|<wbr>openrouter|<wbr>openai|<wbr>anthropic|<wbr>opencode-zen|<wbr>opencode-go|<wbr>openai-compatible</code></td><td data-k="Default"></td><td data-k="Description">Provider for the cost estimate and for the init --run starts.</td></tr>
+<tr><td data-k="Flag"><code>--token=KEY</code></td><td data-k="Default"></td><td data-k="Description">The provider API key.</td></tr>
+<tr><td data-k="Flag"><code>--ai-key=KEY</code></td><td data-k="Default"></td><td data-k="Description">The same key as --token, named for what it is.</td></tr>
+<tr><td data-k="Flag"><code>--low-model=ID</code></td><td data-k="Default"></td><td data-k="Description">Model for extraction work.</td></tr>
+<tr><td data-k="Flag"><code>--high-model=ID</code></td><td data-k="Default"></td><td data-k="Description">Model for the review itself.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--experimental-siwc</code></td><td data-k="Default"></td><td data-k="Description">Run on your ChatGPT plan instead of an API key.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">Concurrent GitHub calls for this run.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">Concurrent AI calls for this run.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-codebase</code></td><td data-k="Default"></td><td data-k="Description">With --run, read the source tree.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-pull-requests</code></td><td data-k="Default"></td><td data-k="Description">With --run, read pull request history.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-pull-request-changes</code></td><td data-k="Default"></td><td data-k="Description">With --run, read the diffs of those pull requests.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-commit-history</code></td><td data-k="Default"></td><td data-k="Description">With --run, read commit history.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-how-repo-works</code></td><td data-k="Default"></td><td data-k="Description">With --run, read the docs and layout.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--agent-instructions=<wbr>REGEX</code></td><td data-k="Default"></td><td data-k="Description">With --run, the paths to read as agent instruction files.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--agent-instructions-max-chars=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">With --run, the cap on INSTRUCTIONS.md in characters.</td></tr>
+<tr><td data-k="Flag"><code>--max-comment=N</code></td><td data-k="Default"></td><td data-k="Description">With --run, cap the comments read per pull request.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--pr-state=<wbr>open,closed,merged</code></td><td data-k="Default"></td><td data-k="Description">With --run, which pull request states to read.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--only-request-changed-pr</code></td><td data-k="Default"></td><td data-k="Description">With --run, read only pull requests with a CHANGES_REQUESTED review.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--no-only-request-changed-pr</code></td><td data-k="Default"></td><td data-k="Description">With --run, turn a saved --only-request-changed-pr off.</td></tr>
+<tr><td data-k="Flag"><code>--full-guide</code></td><td data-k="Default"></td><td data-k="Description">No effect on probe.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--review-upstream</code></td><td data-k="Default"></td><td data-k="Description">No effect on probe.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--disable-codegraph</code></td><td data-k="Default"></td><td data-k="Description">No effect on probe.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--improve-matrix=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">No effect on probe.</td></tr>
 </tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="co-maintainer-estimate"><h2 class="pg-h3" id="co-maintainer-estimate"><code>co-maintainer estimate</code></h2>
 <p class="pg-text">Estimate what init would cost for a whole organisation, before anything starts.</p>
@@ -149,6 +176,11 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Print the underlying gh and HTTP calls.</td></tr>
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="performance">Performance</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer estimate"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">Concurrent GitHub calls while estimating.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">Concurrent AI calls the estimate assumes.</td></tr>
 </tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="co-maintainer-add"><h2 class="pg-h3" id="co-maintainer-add"><code>co-maintainer add</code></h2>
 <p class="pg-text">Add a whole organisation&#39;s repositories and queue their init.</p>
@@ -170,7 +202,7 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="performance">Performance</h3>
+<h3 class="dc-h3" id="performance-2">Performance</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer add"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">Concurrent GitHub calls while estimating.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">Concurrent AI calls the estimate assumes.</td></tr>
@@ -225,10 +257,18 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="performance-2">Performance</h3>
+<h3 class="dc-h3" id="performance-3">Performance</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Default">1</td><td data-k="Description">Concurrent GitHub calls for this run only. It does not change the saved default.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Default">3</td><td data-k="Description">Concurrent AI calls for this run only. It does not change the saved default.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="also-accepted-2">Also accepted</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--run</code></td><td data-k="Default"></td><td data-k="Description">No effect on init.</td></tr>
+<tr><td data-k="Flag"><code>--full-guide</code></td><td data-k="Default"></td><td data-k="Description">No effect on init.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--review-upstream</code></td><td data-k="Default"></td><td data-k="Description">No effect on init.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--disable-codegraph</code></td><td data-k="Default"></td><td data-k="Description">No effect on init.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--improve-matrix=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">No effect on init.</td></tr>
 </tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="co-maintainer-sync"><h2 class="pg-h3" id="co-maintainer-sync"><code>co-maintainer sync</code></h2>
 <p class="pg-text">Rebuild the review guides for a repository that already has them.</p>
@@ -280,7 +320,7 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="performance-3">Performance</h3>
+<h3 class="dc-h3" id="performance-4">Performance</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Default">1</td><td data-k="Description">Concurrent GitHub calls for this run only. It does not change the saved default.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Default">3</td><td data-k="Description">Concurrent AI calls for this run only. It does not change the saved default.</td></tr>
@@ -288,6 +328,13 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <h3 class="dc-h3" id="review-guide">Review guide</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--full-guide</code></td><td data-k="Default"></td><td data-k="Description">Rewrite the review guide in full now, instead of editing it, and start the count of --guide-full-every again.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="also-accepted-3">Also accepted</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--run</code></td><td data-k="Default"></td><td data-k="Description">No effect on sync.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--review-upstream</code></td><td data-k="Default"></td><td data-k="Description">No effect on sync.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--disable-codegraph</code></td><td data-k="Default"></td><td data-k="Description">No effect on sync.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--improve-matrix=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">No effect on sync.</td></tr>
 </tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="co-maintainer-review"><h2 class="pg-h3" id="co-maintainer-review"><code>co-maintainer review</code></h2>
 <p class="pg-text">Review a pull request, or the local changes in this workspace.</p>
@@ -369,6 +416,27 @@ co-maintainer review [options]</code></pre><button type="button" class="copy" ar
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
 <tr><td data-k="Flag"><code>--output=github</code></td><td data-k="Default"></td><td data-k="Description">Print GitHub workflow annotations and write the job summary instead of prose. Cannot be used with --json.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--include-extension-markdowns</code></td><td data-k="Default"></td><td data-k="Description">With --json, keep each extension&#39;s markdown. It is empty otherwise.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="also-accepted-4">Also accepted</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer review"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code class="copy-val">--include-codebase</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, read the source tree.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-pull-requests</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, read pull request history.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-pull-request-changes</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, read the diffs of those pull requests.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-commit-history</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, read commit history.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--include-how-repo-works</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, read the docs and layout.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--agent-instructions=<wbr>REGEX</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, the paths to read as agent instruction files.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--agent-instructions-max-chars=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, the cap on INSTRUCTIONS.md in characters.</td></tr>
+<tr><td data-k="Flag"><code>--max-comment=N</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, cap the comments read per pull request.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--pr-state=<wbr>open,closed,merged</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, which pull request states to read.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--only-request-changed-pr</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, read only pull requests with a CHANGES_REQUESTED review.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--no-only-request-changed-pr</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, turn a saved --only-request-changed-pr off.</td></tr>
+<tr><td data-k="Flag"><code>--max-commits=N</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, cap the commits read.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--max-pr-months=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, cap how far back pull requests are read.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--max-pull-request-change-lines=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, cap the diff size read.</td></tr>
+<tr><td data-k="Flag"><code>--full-guide</code></td><td data-k="Default"></td><td data-k="Description">With --sync-before-review, rewrite the review guide in full.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">Concurrent GitHub calls for this run.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">Concurrent AI calls for this run.</td></tr>
+<tr><td data-k="Flag"><code>--run</code></td><td data-k="Default"></td><td data-k="Description">No effect on review.</td></tr>
 </tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="co-maintainer-config"><h2 class="pg-h3" id="co-maintainer-config"><code>co-maintainer config</code></h2>
 <p class="pg-text">Read and edit the user config without opening the file.</p>
