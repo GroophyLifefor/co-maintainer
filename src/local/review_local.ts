@@ -52,7 +52,11 @@ import {
   withCliLogsToStderr,
 } from "../util/log.ts";
 import { printRunSummary, summaryFromMetrics } from "../util/run_summary.ts";
-import { emitGithubOutput } from "../cli/review_github.ts";
+import {
+  appendStepSummary,
+  emitGithubFailure,
+  emitGithubOutput,
+} from "../cli/review_github.ts";
 import { setCliInteractive } from "../cli/args.ts";
 import { prepareLocalCodegraph } from "./codegraph_prepare.ts";
 import { canPrompt } from "../tools/codegraph.ts";
@@ -66,6 +70,12 @@ import {
   ReviewCliError,
 } from "./git_ops.ts";
 import { EXIT_RUNTIME, exitWith } from "../errors.ts";
+import {
+  INIT_LINE,
+  isServerless,
+  loadStateBranch,
+  STATE_BRANCH,
+} from "./serverless.ts";
 import {
   armInterrupt,
   disarmInterrupt,
@@ -214,8 +224,21 @@ export async function runLocalReview(
           )
         : [];
 
+      const serverless = isServerless();
+      if (serverless) {
+        const names = await loadStateBranch(root, "origin", repo);
+        log(
+          "serverless",
+          names.length
+            ? `using the rules from the ${STATE_BRANCH} branch: ${names.join(", ")}`
+            : `no ${STATE_BRANCH} branch with review guides`,
+        );
+      }
+
       const guides = await loadGuides(repo);
-      if (!hasGuides(guides)) {
+      // Said at the end of the job summary when the review had no guides.
+      const footer = serverless && !hasGuides(guides) ? INIT_LINE : undefined;
+      if (!serverless && !hasGuides(guides)) {
         // A `ReviewCliError`, so `fail()` below prints it the way local review
         // always has, without the `[error] ` prefix the top level adds.
         const missing = notInitializedError(repo);
@@ -286,6 +309,13 @@ export async function runLocalReview(
         } else {
           console.log("No changes to review.");
         }
+        if (serverless) {
+          appendStepSummary(
+            ["## co-maintainer review", "", "No changes to review."]
+              .concat(footer ? ["", footer] : [])
+              .join("\n"),
+          );
+        }
         // `exitWith` only sets the code. Without the return the review went
         // on with an empty diff, called the model and printed a second report.
         exitWith(0);
@@ -355,13 +385,15 @@ export async function runLocalReview(
         kind: "tree",
         root,
         codegraph: codegraphPrep.tools,
-        mcp: true,
+        mcp: !serverless,
       };
+      if (serverless) extras.allowNoGuides = true;
       const stopHeartbeat = startHeartbeat("reviewing local changes");
       const started = performance.now();
       const aiMetrics = emptyAiMetrics();
       recordFailure = async (reason) => {
-        if (aiMetrics.calls === 0) return;
+        // A runner has no dashboard to record on.
+        if (serverless || aiMetrics.calls === 0) return;
         const durationMs = Math.round(performance.now() - started);
         await recordCliReview({
           kind: "local",
@@ -519,6 +551,7 @@ export async function runLocalReview(
             readConfig().repos?.[options.repo]?.reviewReferences === true,
           warnings,
           codegraphState,
+          footer,
           ...(companions.length
             ? { companions: companionsJson(companions) }
             : {}),
@@ -547,19 +580,20 @@ export async function runLocalReview(
       }
       // On the dashboard too, before the process exits.
       recordFailure = undefined;
-      await recordCliReview({
-        kind: "local",
-        repo,
-        branch,
-        headSha: sha,
-        model: options.highModel ?? "unknown",
-        tokensIn: aiMetrics.tokensIn,
-        tokensOut: aiMetrics.tokensOut,
-        tally: aiMetrics,
-        findings: allResolved.length,
-        startedAt: new Date(Date.now() - durationMs).toISOString(),
-        durationMs,
-      });
+      if (!serverless)
+        await recordCliReview({
+          kind: "local",
+          repo,
+          branch,
+          headSha: sha,
+          model: options.highModel ?? "unknown",
+          tokensIn: aiMetrics.tokensIn,
+          tokensOut: aiMetrics.tokensOut,
+          tally: aiMetrics,
+          findings: allResolved.length,
+          startedAt: new Date(Date.now() - durationMs).toISOString(),
+          durationMs,
+        });
       exitWith(
         exitCodeWithExtensions(
           reviewExitCodeFromResolved(allResolved, options.reviewBlocking),
@@ -576,6 +610,12 @@ export async function runLocalReview(
       await recordFailure?.(
         error instanceof Error ? error.message : String(error),
       );
+      // The step goes red, and says why where the findings would be.
+      if (isServerless()) {
+        emitGithubFailure(
+          error instanceof Error ? error.message : String(error),
+        );
+      }
       if (error instanceof ReviewCliError) {
         fail(error, json);
         return;

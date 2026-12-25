@@ -2,23 +2,33 @@
  *
  *   npm run downgrade:check
  *
- * Proves a user can upgrade and then go back. The published 0.4.13 writes a
- * config.json, a cache.db and an app.db, the branch's code upgrades them (its
- * migration takes a backup first), `rollback` restores the backup, and 0.4.13
- * runs against the restored directories and exits 0 on every step. A release
- * refuses an app.db newer than it knows, so the way back is the backup, not the
- * old code opening the new database.
+ * Proves a user can upgrade and then go back. It runs twice: with 0.4.13, and
+ * with the newest release on npm below the version in package.json. In each run
+ * the old release writes a config.json, a cache.db and an app.db, and the
+ * branch's code upgrades them. What happens next depends on whether that
+ * upgrade moved app.db's migration number:
  *
- * POSIX only for the 0.4.13 `init`. 0.4.13 has no `gh` override (the branch
- * added `CM_GH_BIN` for exactly that reason) and Node cannot spawn a `.cmd`
- * through PATH without a shell, so on Windows that step is reported as a skip
- * instead of pretending to pass. CI runs this in its own ubuntu job.
+ * - It did: the upgrade took a backup first, `rollback` restores it (with
+ *   config.json) and the old release runs against the restored directories. A
+ *   release refuses an app.db newer than it knows, so the way back is the
+ *   backup, not the old code opening the new database.
+ * - It did not: no backup is taken, so there is nothing to roll back to, and
+ *   the old release runs directly on the upgraded data.
+ *
+ * Either way the old release exits 0 on every step.
+ *
+ * POSIX only for the old release's `init`. 0.4.13 has no `gh` override (the
+ * branch added `CM_GH_BIN` for exactly that reason) and Node cannot spawn a
+ * `.cmd` through PATH without a shell, so on Windows that step is reported as a
+ * skip instead of pretending to pass. The newer baseline is skipped there too.
+ * CI runs this in its own ubuntu job.
  */
 import { createServer } from "node:net";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
 import {
   chmod,
   commandSpawn,
@@ -30,8 +40,9 @@ import {
 } from "../src/util/runtime.ts";
 import { runtimeExecPath, runtimeRunArgs } from "../src/testing/runtime.ts";
 import { startFakeOpenRouter } from "../src/testing/fake_openrouter.ts";
+import { newestEarlierRelease } from "./downgrade_baseline.ts";
 
-const OLD_VERSION = "0.4.13";
+const FIRST_BASELINE = "0.4.13";
 const PASSWORD = "downgrade-check-pass";
 const REPO = "fixture/repo";
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -224,212 +235,286 @@ function sandboxEnv(sandbox: string): Record<string, string | undefined> {
   };
 }
 
-const sandbox = await makeTempDir({ prefix: "cm-downgrade-" });
-const env = sandboxEnv(sandbox);
+/** Points a release with a `gh` override at the shared fake. */
+function fakeGhEnv(): Record<string, string> {
+  return { CM_GH_BIN: runtimeExecPath(), CM_GH_SCRIPT: fakeGh };
+}
 
-try {
-  // A `gh` on PATH that runs the shared fake. 0.4.13 has no override hook, so
-  // this is the only way to keep its `remake` off the network.
-  const ghDir = join(sandbox, "bin");
-  await mkdir(ghDir, { recursive: true });
-  await writeTextFile(
-    join(ghDir, "gh"),
-    `#!/bin/sh\nexec "${process.execPath}" "${fakeGh}" "$@"\n`,
-  );
-  await chmod(join(ghDir, "gh"), 0o755);
-  const pathWithFakeGh = `${ghDir}:${process.env.PATH ?? ""}`;
-
-  // --- 1. The published release writes the state that gets upgraded. ---
-  // Install into a fixed prefix and launch `dist/main.js` on this Node, not
-  // through `npx`: `npx` is a `.cmd` (unspawnable without a shell) and on
-  // Windows it also spawns the CLI as a detached grandchild, so killing the
-  // wrapper would leave `serve` listening and hang the run.
-  const oldPrefix = join(sandbox, "old");
-  const install = await run(
-    process.execPath,
-    [
-      npmCli,
-      "install",
-      "--prefix",
-      oldPrefix,
-      "--no-audit",
-      "--no-fund",
-      `co-maintainer@${OLD_VERSION}`,
-    ],
-    env,
-  );
-  if (!install.ok) {
-    throw new Error(`installing ${OLD_VERSION} failed: ${install.stderr}`);
-  }
-  const oldEntry = join(
-    oldPrefix,
-    "node_modules",
-    "co-maintainer",
-    "dist",
-    "main.js",
-  );
-
-  const version = await run(process.execPath, [oldEntry, "--version"], env);
-  record(
-    "0.4.13 --version exits 0",
-    version.ok && version.stdout.trim().startsWith(OLD_VERSION),
-    version.stdout.trim() || version.stderr.trim(),
-  );
-
-  const set = await run(
-    process.execPath,
-    [
-      oldEntry,
-      "set",
-      "--ai=none",
-      "--auth=gh",
-      "--low-model=test/low",
-      "--high-model=test/high",
-    ],
-    env,
-  );
-  record(
-    "0.4.13 set exits 0",
-    set.ok,
-    set.ok ? set.stdout.trim() : set.stderr.trim(),
-  );
-
-  if (isWindows()) {
-    recordSkip(
-      "0.4.13 init",
-      "0.4.13 has no gh override and Node cannot spawn a .cmd through PATH",
-    );
-  } else {
-    const oldInit = await run(
-      process.execPath,
-      [
-        oldEntry,
-        "init",
-        REPO,
-        "--ai=none",
-        "--auth=gh",
-        "--include-codebase",
-        "--include-pull-requests",
-        "--include-commit-history",
-      ],
-      { ...env, CM_FAKE_AI: "1", PATH: pathWithFakeGh },
-    );
-    record(
-      "0.4.13 init wrote config.json, repos and cache.db",
-      oldInit.ok,
-      oldInit.ok ? "" : oldInit.stderr.trim().slice(0, 400),
-    );
-  }
-
-  const oldFirst = await serveAndStop(process.execPath, [oldEntry], env);
-  record(
-    "0.4.13 serve created app.db and answered /api/health",
-    oldFirst.up,
-    oldFirst.detail,
-  );
-  if (!oldFirst.up) throw new Error("0.4.13's own serve is not healthy");
-  const configBefore = await readFile(env.CM_CONFIG_PATH!, "utf8");
-
-  // --- 2. The branch upgrades it: the migration must back up first. ---
-  const upgraded = await serveAndStop(
-    runtimeExecPath(),
-    runtimeRunArgs("main.ts", []),
-    { ...env, CM_FAKE_AI: "1" },
-  );
-  record(
-    "branch serve migrated app.db and answered /api/health",
-    upgraded.up,
-    upgraded.detail,
-  );
-  if (!upgraded.up) throw new Error("the branch's serve is not healthy");
-  record(
-    "the upgrade left a backup",
-    existsSync(join(sandbox, "backups", "previous", "manifest.json")),
-  );
-
-  // Data the upgrade writes, which the rollback is meant to discard.
-  // `init` now needs a provider, so it is pointed at a local fake OpenRouter
-  // over `CM_OPENROUTER_URL`: the check stays offline and spends nothing.
+/** `init` against a local fake OpenRouter over `CM_OPENROUTER_URL`, so the
+ * check stays offline and spends nothing. For releases that need a provider. */
+async function initWithFakeAi(
+  command: string,
+  prefixArgs: string[],
+  env: Record<string, string | undefined>,
+): Promise<RunResult> {
   const fakeAi = await startFakeOpenRouter("success");
-  let branchInit: Awaited<ReturnType<typeof run>>;
   try {
-    branchInit = await run(
-      runtimeExecPath(),
-      runtimeRunArgs("main.ts", [
+    return await run(
+      command,
+      [
+        ...prefixArgs,
         "init",
         REPO,
         "--ai=openrouter",
         "--token=fake",
         "--auth=gh",
         "--include-codebase",
-      ]),
+      ],
       {
         ...env,
         CM_OPENROUTER_URL: fakeAi.url,
         CM_FAKE_AI: "1",
-        CM_GH_BIN: runtimeExecPath(),
-        CM_GH_SCRIPT: fakeGh,
+        ...fakeGhEnv(),
       },
     );
   } finally {
     await fakeAi.close();
   }
-  record(
-    "branch init runs after the upgrade",
-    branchInit.ok,
-    branchInit.ok ? "" : branchInit.stderr.trim().slice(0, 400),
-  );
+}
 
-  // --- 3. Rolling back puts the old data back and 0.4.13 runs again. ---
-  const rollback = await run(
-    runtimeExecPath(),
-    runtimeRunArgs("main.ts", ["rollback", "--yes"]),
-    env,
-  );
-  record(
-    "branch rollback restored the backup",
-    rollback.ok,
-    rollback.ok ? "" : rollback.stderr.trim().slice(0, 400),
-  );
-  const configAfter = JSON.parse(
-    await readFile(env.CM_CONFIG_PATH!, "utf8"),
-  ) as Record<string, unknown>;
-  const configWas = JSON.parse(configBefore) as Record<string, unknown>;
-  const changed = [
-    ...new Set([...Object.keys(configWas), ...Object.keys(configAfter)]),
-  ].filter(
-    (key) =>
-      JSON.stringify(configWas[key]) !== JSON.stringify(configAfter[key]),
-  );
-  record(
-    "rollback restored config.json",
-    changed.length === 0,
-    changed.length ? `differs in: ${changed.join(", ")}` : "",
-  );
-
-  const oldAgain = await serveAndStop(process.execPath, [oldEntry], env);
-  record(
-    "0.4.13 serve opened the restored app.db and answered /api/health",
-    oldAgain.up,
-    oldAgain.detail,
-  );
-
-  const failures = steps.filter((step) => !step.ok);
-  if (failures.length > 0) {
-    throw new Error(
-      `downgrade check failed:\n${failures
-        .map((step) => `  ${step.step} · ${step.detail}`)
-        .join("\n")}`,
-    );
+/** app.db's migration number, the one `openAppDb` moves. */
+function appDbMigration(path: string): number {
+  const database = new DatabaseSync(path, { readOnly: true });
+  try {
+    return Number(database.prepare("PRAGMA user_version").get()?.user_version);
+  } finally {
+    database.close();
   }
-  console.log(
-    `downgrade check ok · ${steps.length} steps · the branch backed up, rolled back, and 0.4.13 ran on the restored data`,
-  );
-  if (skips.length > 0) {
+}
+
+/** One full upgrade and way back, from `oldVersion`. */
+async function checkFrom(oldVersion: string): Promise<void> {
+  console.log(`\n=== downgrade check from ${oldVersion} ===`);
+  const sandbox = await makeTempDir({ prefix: "cm-downgrade-" });
+  const env = sandboxEnv(sandbox);
+
+  try {
+    // A `gh` on PATH that runs the shared fake. 0.4.13 has no override hook, so
+    // this is the only way to keep its `remake` off the network.
+    const ghDir = join(sandbox, "bin");
+    await mkdir(ghDir, { recursive: true });
+    await writeTextFile(
+      join(ghDir, "gh"),
+      `#!/bin/sh\nexec "${process.execPath}" "${fakeGh}" "$@"\n`,
+    );
+    await chmod(join(ghDir, "gh"), 0o755);
+    const pathWithFakeGh = `${ghDir}:${process.env.PATH ?? ""}`;
+
+    // --- 1. The published release writes the state that gets upgraded. ---
+    // Install into a fixed prefix and launch `dist/main.js` on this Node, not
+    // through `npx`: `npx` is a `.cmd` (unspawnable without a shell) and on
+    // Windows it also spawns the CLI as a detached grandchild, so killing the
+    // wrapper would leave `serve` listening and hang the run.
+    const oldPrefix = join(sandbox, "old");
+    const install = await run(
+      process.execPath,
+      [
+        npmCli,
+        "install",
+        "--prefix",
+        oldPrefix,
+        "--no-audit",
+        "--no-fund",
+        `co-maintainer@${oldVersion}`,
+      ],
+      env,
+    );
+    if (!install.ok) {
+      throw new Error(`installing ${oldVersion} failed: ${install.stderr}`);
+    }
+    const oldEntry = join(
+      oldPrefix,
+      "node_modules",
+      "co-maintainer",
+      "dist",
+      "main.js",
+    );
+
+    const version = await run(process.execPath, [oldEntry, "--version"], env);
+    record(
+      `${oldVersion} --version exits 0`,
+      version.ok && version.stdout.trim() === oldVersion,
+      version.stdout.trim() || version.stderr.trim(),
+    );
+
+    const set = await run(
+      process.execPath,
+      [
+        oldEntry,
+        "set",
+        "--ai=none",
+        "--auth=gh",
+        "--low-model=test/low",
+        "--high-model=test/high",
+      ],
+      // Releases after 0.4.13 check the `gh` sign-in here, and CI has none.
+      { ...env, ...fakeGhEnv(), PATH: pathWithFakeGh },
+    );
+    record(
+      `${oldVersion} set exits 0`,
+      set.ok,
+      set.ok ? set.stdout.trim() : set.stderr.trim(),
+    );
+
+    if (isWindows()) {
+      recordSkip(
+        `${oldVersion} init`,
+        "0.4.13 has no gh override and Node cannot spawn a .cmd through PATH",
+      );
+    } else {
+      // 0.4.13 inits without a provider. Later releases refuse `--ai=none`.
+      const oldInit =
+        oldVersion === FIRST_BASELINE
+          ? await run(
+              process.execPath,
+              [
+                oldEntry,
+                "init",
+                REPO,
+                "--ai=none",
+                "--auth=gh",
+                "--include-codebase",
+                "--include-pull-requests",
+                "--include-commit-history",
+              ],
+              { ...env, CM_FAKE_AI: "1", PATH: pathWithFakeGh },
+            )
+          : await initWithFakeAi(process.execPath, [oldEntry], env);
+      record(
+        `${oldVersion} init wrote config.json, repos and cache.db`,
+        oldInit.ok,
+        oldInit.ok ? "" : oldInit.stderr.trim().slice(0, 400),
+      );
+    }
+
+    const oldFirst = await serveAndStop(process.execPath, [oldEntry], env);
+    record(
+      `${oldVersion} serve created app.db and answered /api/health`,
+      oldFirst.up,
+      oldFirst.detail,
+    );
+    if (!oldFirst.up) {
+      throw new Error(`${oldVersion}'s own serve is not healthy`);
+    }
+    const configBefore = await readFile(env.CM_CONFIG_PATH!, "utf8");
+
+    // --- 2. The branch upgrades it: a migration must back up first. ---
+    const migrationBefore = appDbMigration(env.CM_APP_DB!);
+    const upgraded = await serveAndStop(
+      runtimeExecPath(),
+      runtimeRunArgs("main.ts", []),
+      { ...env, CM_FAKE_AI: "1" },
+    );
+    record(
+      "branch serve opened app.db and answered /api/health",
+      upgraded.up,
+      upgraded.detail,
+    );
+    if (!upgraded.up) throw new Error("the branch's serve is not healthy");
+    // Data the upgrade writes, which a rollback is meant to discard.
+    const branchInit = await initWithFakeAi(
+      runtimeExecPath(),
+      runtimeRunArgs("main.ts", []),
+      env,
+    );
+    record(
+      "branch init runs after the upgrade",
+      branchInit.ok,
+      branchInit.ok ? "" : branchInit.stderr.trim().slice(0, 400),
+    );
+
+    // --- 3. The way back, which depends on what the upgrade did. ---
+    const migrationAfter = appDbMigration(env.CM_APP_DB!);
+    const manifest = join(sandbox, "backups", "previous", "manifest.json");
+    if (migrationAfter === migrationBefore) {
+      console.log(
+        `path from ${oldVersion}: no rollback, because the upgrade ran no app.db migration (still ${migrationAfter}). ${oldVersion} runs on the upgraded data.`,
+      );
+      record(`${oldVersion}: no backup was taken`, !existsSync(manifest));
+      const oldAgain = await serveAndStop(process.execPath, [oldEntry], env);
+      record(
+        `${oldVersion} serve opened the upgraded app.db and answered /api/health`,
+        oldAgain.up,
+        oldAgain.detail,
+      );
+      return;
+    }
     console.log(
-      `skipped ${skips.length} step(s), so this is a partial check · ${skips.join(", ")}`,
+      `path from ${oldVersion}: rollback, because the upgrade migrated app.db from ${migrationBefore} to ${migrationAfter}.`,
+    );
+    record(`${oldVersion}: the upgrade left a backup`, existsSync(manifest));
+    const rollback = await run(
+      runtimeExecPath(),
+      runtimeRunArgs("main.ts", ["rollback", "--yes"]),
+      env,
+    );
+    record(
+      "branch rollback restored the backup",
+      rollback.ok,
+      rollback.ok ? "" : rollback.stderr.trim().slice(0, 400),
+    );
+    const configAfter = JSON.parse(
+      await readFile(env.CM_CONFIG_PATH!, "utf8"),
+    ) as Record<string, unknown>;
+    const configWas = JSON.parse(configBefore) as Record<string, unknown>;
+    const changed = [
+      ...new Set([...Object.keys(configWas), ...Object.keys(configAfter)]),
+    ].filter(
+      (key) =>
+        JSON.stringify(configWas[key]) !== JSON.stringify(configAfter[key]),
+    );
+    record(
+      "rollback restored config.json",
+      changed.length === 0,
+      changed.length ? `differs in: ${changed.join(", ")}` : "",
+    );
+
+    const oldAgain = await serveAndStop(process.execPath, [oldEntry], env);
+    record(
+      `${oldVersion} serve opened the restored app.db and answered /api/health`,
+      oldAgain.up,
+      oldAgain.detail,
+    );
+  } finally {
+    await remove(sandbox, { recursive: true }).catch(() => {});
+  }
+}
+
+/** The version this branch is, and the newest release on npm below it. */
+async function newerBaseline(): Promise<string> {
+  const { version } = JSON.parse(
+    await readFile(join(projectRoot, "package.json"), "utf8"),
+  ) as { version: string };
+  const view = await run(
+    process.execPath,
+    [npmCli, "view", "co-maintainer", "versions", "--json"],
+    process.env,
+  );
+  if (!view.ok) {
+    throw new Error(
+      `downgrade check failed: npm view co-maintainer versions exited ${view.code}: ${view.stderr.trim().slice(0, 400)}`,
     );
   }
-} finally {
-  await remove(sandbox, { recursive: true }).catch(() => {});
+  return newestEarlierRelease(view.stdout, version);
+}
+
+const baselines = [...new Set([FIRST_BASELINE, await newerBaseline()])];
+console.log(`baselines: ${baselines.join(", ")}`);
+for (const baseline of baselines) await checkFrom(baseline);
+
+const failures = steps.filter((step) => !step.ok);
+if (failures.length > 0) {
+  throw new Error(
+    `downgrade check failed:\n${failures
+      .map((step) => `  ${step.step} · ${step.detail}`)
+      .join("\n")}`,
+  );
+}
+console.log(
+  `downgrade check ok · ${steps.length} steps · from ${baselines.join(" and ")}`,
+);
+if (skips.length > 0) {
+  console.log(
+    `skipped ${skips.length} step(s), so this is a partial check · ${skips.join(", ")}`,
+  );
 }

@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readDir, readTextFile } from "../util/runtime.ts";
-import { humanCopy } from "../services/review.ts";
+import { humanCopy } from "../services/review_text.ts";
 import {
   REVIEW_COPY_RULE,
   SEVERITY_LEGEND,

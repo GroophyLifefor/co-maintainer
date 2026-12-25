@@ -7,6 +7,7 @@ You need Node 24 or newer (CI uses Node 24) and git.
 ```sh
 npm ci                  # install exactly what package-lock.json names
 npm test                # all tests, under src/, ee/, scripts/ and benchmark/
+npm run coverage        # the same tests, with a coverage table
 npm run check           # TypeScript type check
 npm run lint            # oxlint
 npm run fmt             # format the tree, npm run fmt:check only checks
@@ -62,6 +63,20 @@ The dashboard serves generated files. After you edit
 
 `npm run dashboard:smoke` also needs a browser: run
 `npx playwright install chromium` once.
+
+## Coverage
+
+```sh
+npm run coverage
+```
+
+It runs the same test files as `npm test` with Node's built-in test coverage
+and prints a table. The last row, `all files`, gives the line, branch and
+function percentages. Test files and `src/testing/` are not measured, and a
+file that no test loads is not in the table at all.
+
+There is no threshold: the command fails only when a test fails. CI runs it in
+the `coverage` job and writes the `all files` row to the job summary.
 
 ## Architecture map
 

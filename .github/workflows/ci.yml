@@ -94,6 +94,44 @@ jobs:
         if: runner.os == 'Linux' || contains(github.event.pull_request.labels.*.name, 'e2e:windows')
         run: npm run e2e:simulate
 
+  # Line, branch and function coverage of the test files, written to the job
+  # summary. There is no threshold: only a failing test turns the job red.
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Full history, like the test run in `check`.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - name: Coverage
+        run: |
+          set -o pipefail
+          npm run coverage | tee "$RUNNER_TEMP/coverage.txt"
+        env:
+          CM_FAKE_AI: "1"
+      # Also after a failed test, when the table was still printed.
+      - name: Coverage in the job summary
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          row="$(grep -E 'all files +\|' "$RUNNER_TEMP/coverage.txt" | tail -n 1)"
+          IFS='|' read -r _ line branch funcs _ <<< "$row"
+          {
+            echo "### Coverage, all files"
+            echo
+            echo "| Lines % | Branches % | Functions % |"
+            echo "| --- | --- | --- |"
+            echo "| ${line// /} | ${branch// /} | ${funcs// /} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   # The image the publish workflow ships, built from the Dockerfile and not
   # pushed, so a file the image lacks fails the release pull request and not the
   # publish after the merge (0.7.56). No signing key is given to it.
@@ -361,8 +399,8 @@ jobs:
         run: node scripts/ee_ci_check.ts dist/ee
 
   # Its own job on Linux only: `npx` and the fake `gh` both need a POSIX
-  # spawn, and it downloads the published 0.4.13, so it must not slow the
-  # matrix above.
+  # spawn, and it downloads the published 0.4.13 and the newest earlier
+  # release, so it must not slow the matrix above.
   downgrade:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -442,6 +480,54 @@ jobs:
           remote-host: ${{ env.CLEAN_URL }}
           remote-token: ""
           to-branch: ${{ github.event.repository.default_branch }}
+      # Serverless mode: the same composite action with no server at all,
+      # against a fake model on the runner.
+      - name: Start two fake models
+        run: |
+          node scripts/fake_model_server.ts --findings=blocking --port=8791 &
+          node scripts/fake_model_server.ts --findings=none --port=8792 \
+            --log="$RUNNER_TEMP/model.log.json" &
+          sleep 1
+      - name: Serverless, a blocking finding must turn the step red
+        id: serverless-blocking
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: ./
+        with:
+          mode: serverless
+          provider: openai-compatible
+          base-url: http://127.0.0.1:8791/v1
+          low-model: fake
+          high-model: fake
+          to-branch: ${{ github.event.repository.default_branch }}
+      - name: Serverless, no findings must leave the step green
+        id: serverless-clean
+        if: github.event_name == 'pull_request'
+        uses: ./
+        with:
+          mode: serverless
+          provider: openai-compatible
+          base-url: http://127.0.0.1:8792/v1
+          low-model: fake
+          high-model: fake
+          to-branch: ${{ github.event.repository.default_branch }}
+      - name: Check what serverless mode did
+        if: github.event_name == 'pull_request'
+        env:
+          BLOCKING_OUTCOME: ${{ steps.serverless-blocking.outcome }}
+          CLEAN_OUTCOME: ${{ steps.serverless-clean.outcome }}
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          # A fork pull request is skipped green, and no model is asked.
+          if [ "$FORK" = true ]; then
+            test "$BLOCKING_OUTCOME" = success
+            test "$CLEAN_OUTCOME" = success
+            test ! -e "$RUNNER_TEMP/model.log.json"
+          else
+            test "$BLOCKING_OUTCOME" = failure
+            test "$CLEAN_OUTCOME" = success
+            test -s "$RUNNER_TEMP/model.log.json"
+          fi
       - name: Check what happened
         env:
           BLOCKING_OUTCOME: ${{ steps.blocking.outcome }}

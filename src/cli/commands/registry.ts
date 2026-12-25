@@ -326,6 +326,89 @@ const EXTENSION_COMMAND: CommandSpec = {
   ],
 };
 
+/** Flags a command takes beyond its own groups. `parseArgs` accepts exactly
+ * what a command lists, so each of them is listed with what it does there. */
+function alsoAccepted(flags: FlagSpec[]): FlagGroup {
+  return { title: "Also accepted", flags };
+}
+
+/** The flags that only say something to another command. */
+function noEffect(command: string, names: string[]): FlagSpec[] {
+  return names.map((name) => ({
+    name,
+    ...(name === "improve-matrix" ? { value: "N" } : {}),
+    description: `No effect on ${command}.`,
+  }));
+}
+
+/** The flags about what to read, for a command that runs `init` or `sync`
+ * itself. `when` says in which run that happens. */
+function sourceFlags(when: string): FlagSpec[] {
+  return [
+    { name: "include-codebase", description: `${when}, read the source tree.` },
+    {
+      name: "include-pull-requests",
+      description: `${when}, read pull request history.`,
+    },
+    {
+      name: "include-pull-request-changes",
+      description: `${when}, read the diffs of those pull requests.`,
+    },
+    {
+      name: "include-commit-history",
+      description: `${when}, read commit history.`,
+    },
+    {
+      name: "include-how-repo-works",
+      description: `${when}, read the docs and layout.`,
+    },
+    {
+      name: "agent-instructions",
+      value: "REGEX",
+      description: `${when}, the paths to read as agent instruction files.`,
+    },
+    {
+      name: "agent-instructions-max-chars",
+      value: "N",
+      description: `${when}, the cap on INSTRUCTIONS.md in characters.`,
+    },
+    {
+      name: "max-comment",
+      value: "N",
+      description: `${when}, cap the comments read per pull request.`,
+    },
+    {
+      name: "pr-state",
+      value: "open,closed,merged",
+      description: `${when}, which pull request states to read.`,
+    },
+    {
+      name: "only-request-changed-pr",
+      description: `${when}, read only pull requests with a CHANGES_REQUESTED review.`,
+    },
+    {
+      name: "no-only-request-changed-pr",
+      description: `${when}, turn a saved --only-request-changed-pr off.`,
+    },
+  ];
+}
+
+const CONCURRENCY_FLAGS: FlagGroup = {
+  title: "Performance",
+  flags: [
+    {
+      name: "gh-concurrent",
+      value: "N",
+      description: "Concurrent GitHub calls while estimating.",
+    },
+    {
+      name: "ai-concurrent",
+      value: "N",
+      description: "Concurrent AI calls the estimate assumes.",
+    },
+  ],
+};
+
 export const COMMANDS: CommandSpec[] = [
   {
     name: "probe",
@@ -363,6 +446,36 @@ export const COMMANDS: CommandSpec[] = [
         ],
       },
       OUTPUT_FLAGS,
+      alsoAccepted([
+        {
+          name: "ai",
+          value: AI_PROVIDERS.join("|"),
+          description:
+            "Provider for the cost estimate and for the init --run starts.",
+        },
+        ...AI_KEY_FLAGS,
+        {
+          name: "experimental-siwc",
+          description: "Run on your ChatGPT plan instead of an API key.",
+        },
+        {
+          name: "gh-concurrent",
+          value: "N",
+          description: "Concurrent GitHub calls for this run.",
+        },
+        {
+          name: "ai-concurrent",
+          value: "N",
+          description: "Concurrent AI calls for this run.",
+        },
+        ...sourceFlags("With --run"),
+        ...noEffect("probe", [
+          "full-guide",
+          "review-upstream",
+          "disable-codegraph",
+          "improve-matrix",
+        ]),
+      ]),
     ],
     examples: [
       "co-maintainer probe owner/repo",
@@ -406,11 +519,49 @@ export const COMMANDS: CommandSpec[] = [
         ],
       },
       OUTPUT_FLAGS,
+      CONCURRENCY_FLAGS,
     ],
     examples: [
       "co-maintainer estimate --org acme",
       "co-maintainer estimate --org acme --all --json",
       "co-maintainer estimate --org acme --ai=openrouter --token=KEY --low-model=ID --high-model=ID",
+    ],
+  },
+  {
+    name: "add",
+    summary: "Add a whole organisation's repositories and queue their init.",
+    usage: ["co-maintainer add --org <org> [options]"],
+    groups: [
+      {
+        title: "Repositories",
+        flags: [
+          {
+            name: "org",
+            value: "ORG",
+            description: "The GitHub organisation. Required.",
+          },
+          {
+            name: "all",
+            description:
+              "Add every repository. The default is the active ones, with a pull request opened in the last 30 days.",
+          },
+          {
+            name: "yes",
+            description:
+              "Add without asking. Without it the cost estimate is shown and nothing is added until you answer y.",
+          },
+        ],
+      },
+      GITHUB_FLAGS,
+      {
+        title: "Output and diagnostics",
+        flags: OUTPUT_FLAGS.flags.filter((flag) => flag.name !== "json"),
+      },
+      CONCURRENCY_FLAGS,
+    ],
+    examples: [
+      "co-maintainer add --org acme",
+      "co-maintainer add --org acme --all --yes",
     ],
   },
   {
@@ -506,6 +657,15 @@ export const COMMANDS: CommandSpec[] = [
           },
         ],
       },
+      alsoAccepted(
+        noEffect("init", [
+          "run",
+          "full-guide",
+          "review-upstream",
+          "disable-codegraph",
+          "improve-matrix",
+        ]),
+      ),
     ],
     examples: [
       "co-maintainer init owner/repo --include-codebase --include-pull-requests",
@@ -615,6 +775,14 @@ export const COMMANDS: CommandSpec[] = [
           },
         ],
       },
+      alsoAccepted(
+        noEffect("sync", [
+          "run",
+          "review-upstream",
+          "disable-codegraph",
+          "improve-matrix",
+        ]),
+      ),
     ],
     examples: [
       "co-maintainer sync owner/repo --include-codebase",
@@ -810,6 +978,41 @@ export const COMMANDS: CommandSpec[] = [
       EXPERIMENTAL_FLAGS,
       GITHUB_FLAGS,
       REVIEW_OUTPUT_FLAGS,
+      alsoAccepted([
+        ...sourceFlags("With --sync-before-review"),
+        {
+          name: "max-commits",
+          value: "N",
+          description: "With --sync-before-review, cap the commits read.",
+        },
+        {
+          name: "max-pr-months",
+          value: "N",
+          description:
+            "With --sync-before-review, cap how far back pull requests are read.",
+        },
+        {
+          name: "max-pull-request-change-lines",
+          value: "N",
+          description: "With --sync-before-review, cap the diff size read.",
+        },
+        {
+          name: "full-guide",
+          description:
+            "With --sync-before-review, rewrite the review guide in full.",
+        },
+        {
+          name: "gh-concurrent",
+          value: "N",
+          description: "Concurrent GitHub calls for this run.",
+        },
+        {
+          name: "ai-concurrent",
+          value: "N",
+          description: "Concurrent AI calls for this run.",
+        },
+        ...noEffect("review", ["run"]),
+      ]),
     ],
     examples: [
       "co-maintainer review owner/repo 42 --json",

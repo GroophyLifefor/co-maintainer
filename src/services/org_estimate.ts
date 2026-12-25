@@ -23,6 +23,8 @@ export type OrgRepo = {
   codeBytes: number;
   /** When its newest pull request was opened. */
   lastPullAt?: string;
+  /** Pull requests opened in the last `ACTIVE_DAYS` days, up to 100. */
+  recentPulls: number;
 };
 
 /** Low and high, as the single-repository estimate gives them. */
@@ -68,6 +70,8 @@ export type OrgEstimateOptions = {
   /** `--log-time`: print how long each phase took. */
   logTime: boolean;
   log?: (message: string) => void;
+  /** The organisation's repositories, when the caller has listed them. */
+  repos?: OrgRepo[];
   /** Test seams. */
   random?: () => number;
   now?: number;
@@ -80,7 +84,7 @@ const REPOS_QUERY = `query($org: String!, $after: String) {
       nodes {
         nameWithOwner
         languages(first: 1) { totalSize }
-        pullRequests(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { createdAt } }
+        pullRequests(first: 100, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { createdAt } }
       }
     }
   }
@@ -107,7 +111,9 @@ export async function listOrgRepos(
   client: GitHubClient,
   org: string,
   log: (message: string) => void = () => {},
+  now: number = Date.now(),
 ): Promise<OrgRepo[]> {
+  const since = activeSince(now);
   const repos: OrgRepo[] = [];
   let after: string | null = null;
   do {
@@ -128,12 +134,31 @@ export async function listOrgRepos(
         name: node.nameWithOwner,
         codeBytes: Number(node.languages?.totalSize ?? 0),
         lastPullAt: node.pullRequests?.nodes?.[0]?.createdAt,
+        recentPulls: (node.pullRequests?.nodes ?? []).filter(
+          (pull) => pull.createdAt && Date.parse(pull.createdAt) >= since,
+        ).length,
       });
     }
     log(`listed ${repos.length} repositories`);
     after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
   } while (after);
   return repos;
+}
+
+const activeSince = (now: number): number => now - ACTIVE_DAYS * 86_400_000;
+
+/** The repositories an organisation command covers: every one with `all`,
+ * else those with a pull request opened in the last `ACTIVE_DAYS` days. */
+export function selectRepos(
+  repos: OrgRepo[],
+  all: boolean,
+  now: number = Date.now(),
+): { active: OrgRepo[]; selected: OrgRepo[] } {
+  const since = activeSince(now);
+  const active = repos.filter(
+    (repo) => repo.lastPullAt && Date.parse(repo.lastPullAt) >= since,
+  );
+  return { active, selected: all ? repos : active };
 }
 
 /** `size` items picked at random, or all of them when there are no more. */
@@ -175,14 +200,12 @@ export async function estimateOrg(
   options: OrgEstimateOptions,
 ): Promise<OrgEstimate> {
   const say = options.log ?? (() => {});
-  const repos = await timed("list repositories", options.logTime, () =>
-    listOrgRepos(client, options.org, say),
-  );
-  const since = (options.now ?? Date.now()) - ACTIVE_DAYS * 86_400_000;
-  const active = repos.filter(
-    (repo) => repo.lastPullAt && Date.parse(repo.lastPullAt) >= since,
-  );
-  const selected = options.all ? repos : active;
+  const repos =
+    options.repos ??
+    (await timed("list repositories", options.logTime, () =>
+      listOrgRepos(client, options.org, say, options.now),
+    ));
+  const { active, selected } = selectRepos(repos, options.all, options.now);
   const picked = sample(selected, SAMPLE_SIZE, options.random);
 
   // Read the price list once, so the repositories below share the cached copy.
