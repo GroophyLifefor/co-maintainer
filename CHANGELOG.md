@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.63] - 2026-12-25
+
+### Fixed
+
+- **Saving settings from two places at once keeps both changes.** When the dashboard and a CLI command, or two commands, wrote the config file at the same time, one change could be lost with no error. A write now waits up to 5 seconds for the other one, then fails and asks you to try again.
+
 ## [0.7.62] - 2026-12-25
 
 ### Added
@@ -16,7 +22,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Saving settings from two places at once keeps both changes.** When the dashboard and a CLI command, or two commands, wrote the config file at the same time, one change could be lost with no error. A write now waits up to 5 seconds for the other one, then fails and asks you to try again.
 - **Text the model wrote no longer mentions anyone.** Review summaries, inline comments, replies and commit watch issues were posted as the model wrote them, so text planted in a diff or a comment could make the App ping a person or a team. An `@` in that text now gets an invisible zero-width space after it. Code, e-mail addresses and web links are left as they are.
 
 ### Changed
