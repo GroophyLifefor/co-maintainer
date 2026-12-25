@@ -10,6 +10,10 @@
  * Point the server at it with `CM_GITHUB_API_URL`. */
 import { spawnSync } from "node:child_process";
 import { createServer, type IncomingMessage, type Server } from "node:http";
+import {
+  collaboratorPermission,
+  type CollaboratorRole,
+} from "./collaborator.ts";
 
 export type FakeIssue = {
   number: number;
@@ -40,8 +44,8 @@ export type FakeGithubState = {
   /** When true, closing an issue answers 403, like an App without the
    * permission. */
   closeDenied: boolean;
-  /** Logins whose repository permission is read. Everyone else can write. */
-  readOnly: Set<string>;
+  /** Each login's repository role. A login with no role set writes. */
+  roles: Map<string, CollaboratorRole>;
 };
 
 export type FakeGithub = {
@@ -132,7 +136,7 @@ export async function startFakeGithub(opts: {
     requests: [],
     events: opts.events ?? ["pull_request", "issue_comment", "push"],
     closeDenied: false,
-    readOnly: new Set(),
+    roles: new Map(),
   };
   let nextId = 1000;
 
@@ -204,10 +208,10 @@ export async function startFakeGithub(opts: {
       }
       match = /^\/collaborators\/([^/]+)\/permission$/.exec(rest);
       if (method === "GET" && match) {
-        const role = state.readOnly.has(decodeURIComponent(match[1]!))
-          ? "read"
-          : "write";
-        return send(200, { permission: role, role_name: role });
+        return send(
+          200,
+          collaboratorPermission(state.roles, decodeURIComponent(match[1]!)),
+        );
       }
       if (method === "GET" && rest === "/commits") {
         const sha = url.searchParams.get("sha") ?? "HEAD";

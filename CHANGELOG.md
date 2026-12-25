@@ -12,10 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The Server settings page takes an optional email address for security notices and release news.** Pressing **Save** sends only the address from your browser to Buttondown, which runs the mailing list. The server sends and stores nothing.
+- **A script measures a branch that keeps review state.** `scripts/state_branch_measure.ts` creates a test repository and reports the size of such a branch, what concurrent workflows lose when they write it, and who can read it in a private repository. The product does not change.
 
 ### Changed
 
 - **The review policy draws itself as a diagram.** On a repository's settings page, **Who gets a review** shows each rule as a step, in the order the rules are read, in place of the sentences under **In short**. It redraws as rules are edited, before saving, and warns when an earlier rule already gives some of a step's pull requests another result, or the step is never reached.
+- **The test GitHub refuses what GitHub refuses.** A review comment whose first and last line are in different diff hunks now gets a 422, and a login's repository permission can be any of admin, maintain, write, triage or read.
+- **The extension runner and serve start tests wait for events instead of fixed times.** A slow or busy machine no longer fails them without a bug, and a wait that runs out names what did not happen.
+- **One helper now runs all bounded-concurrency work.** AI jobs, GitHub collection, large-diff summaries, the `init` preview and the organisation estimate shared six copies of the same loop. Concurrency limits and error handling are unchanged.
 
 ### Fixed
 
