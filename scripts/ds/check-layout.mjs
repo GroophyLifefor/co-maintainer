@@ -276,6 +276,16 @@ const AUDIT = `(() => {
   return { problems: [...new Set(left.map((f) => JSON.stringify([f.rule, f.selector, f.what])))].map((s) => JSON.parse(s)), used: [...used] };
 })()`;
 
+/** Runs in the page: the theme, no motion, and the allowed lines of this page. */
+function prepare(theme, allowed) {
+  const style = document.createElement("style");
+  style.textContent =
+    "*,*::before,*::after{transition:none!important\x3banimation:none!important}";
+  document.head.appendChild(style);
+  document.documentElement.setAttribute("data-theme", theme);
+  window.__allowed = allowed;
+}
+
 const pages = allPageList();
 const { send, close } = await launch({ tag: "layout" });
 const evaluate = async (expression) => {
@@ -307,7 +317,7 @@ try {
       );
       for (const theme of ["light", "dark"]) {
         await evaluate(
-          `(() => { const s = document.createElement('style'); s.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.appendChild(s); document.documentElement.setAttribute('data-theme', '${theme}'); window.__allowed = ${JSON.stringify(allowed)}; })()`,
+          `(${prepare})(${JSON.stringify(theme)}, ${JSON.stringify(allowed)})`,
         );
         await sleep(50);
         const got = await evaluate(AUDIT);
