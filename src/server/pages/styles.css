@@ -3080,9 +3080,10 @@ svg.ic {
 }
 /* A body below a heading leans on the heading's padding. One that is the
    card's first part pads its own top, the same as below. The hidden loading
-   slot in front of it does not count as a part. */
+   slot in front of it does not count as a part. While the card is busy the
+   slot is shown and the body only holds its place, so it takes no padding. */
 .ds .card > .card-body:not(.flush):first-child,
-.ds .card > .sk-slot:first-child + .card-body:not(.flush) {
+.ds .card:not(.busy) > .sk-slot:first-child + .card-body:not(.flush) {
   padding-top: var(--sp-4);
 }
 .ds .card-foot {
@@ -3449,7 +3450,7 @@ svg.ic {
     gap: var(--sp-3);
   }
   .ds .card > .card-body:not(.flush):first-child,
-  .ds .card > .sk-slot:first-child + .card-body:not(.flush) {
+  .ds .card:not(.busy) > .sk-slot:first-child + .card-body:not(.flush) {
     padding-top: var(--sp-3);
   }
   .ds .card-foot {
@@ -4559,7 +4560,7 @@ svg.ic {
     gap: var(--sp-3);
   }
   .ds .card > .card-body:not(.flush):first-child,
-  .ds .card > .sk-slot:first-child + .card-body:not(.flush) {
+  .ds .card:not(.busy) > .sk-slot:first-child + .card-body:not(.flush) {
     padding-top: var(--sp-3);
   }
   .ds .card-foot {

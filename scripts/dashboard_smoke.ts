@@ -144,6 +144,26 @@ async function checkHeadlessCard(
         text: `at ${width}px the save buttons sit ${gap?.top}px under the card top and ${gap?.bottom}px above its bottom`,
       });
     }
+    // A card that shows a loading slot while busy leaves the body below it
+    // hidden, only holding its place, so that body takes no top padding.
+    const slotted = await page.evaluate(() => {
+      const card = document.querySelector("#settings-footer");
+      const body = card?.querySelector(".card-body");
+      if (!card || !body) return undefined;
+      const slot = document.createElement("div");
+      slot.className = "sk-slot";
+      card.prepend(slot);
+      const idle = getComputedStyle(body).paddingTop;
+      card.classList.add("busy");
+      return { idle, busy: getComputedStyle(body).paddingTop };
+    });
+    if (!slotted || slotted.idle === "0px" || slotted.busy !== "0px") {
+      issues.push({
+        path,
+        kind: "text",
+        text: `at ${width}px a body behind a loading slot is padded ${slotted?.idle} at the top, ${slotted?.busy} while busy`,
+      });
+    }
   }
   await page.setViewportSize({ width: 1280, height: 720 });
 }
