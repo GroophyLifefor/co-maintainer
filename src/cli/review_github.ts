@@ -176,6 +176,8 @@ export type GithubSummaryInput = {
   /** Whether the review queried the call graph. A local review in CI skips
    * it, and the summary says so instead of looking like the same review. */
   codegraphState?: "used" | "disabled" | "unavailable" | null;
+  /** The last line of the summary, after everything else. */
+  footer?: string;
 };
 
 export function githubSummary(input: GithubSummaryInput): string {
@@ -237,7 +239,8 @@ export function githubSummary(input: GithubSummaryInput): string {
     );
   }
   if (input.run) lines.push("", formatRunSummary(input.run));
-  return jobSummaryWithExtensions(lines.join("\n"), input.extensions);
+  const summary = jobSummaryWithExtensions(lines.join("\n"), input.extensions);
+  return input.footer ? `${summary}\n\n${input.footer}` : summary;
 }
 
 /** Appends to `$GITHUB_STEP_SUMMARY` when it is set. A summary that cannot be
@@ -270,6 +273,17 @@ export function emitGithubOutput(input: GithubSummaryInput): void {
   }
   // Warnings go to the job summary only. Coverage has its own annotation.
   appendStepSummary(githubSummary(input));
+}
+
+/** A review that did not finish: one annotation and the cause in the job
+ * summary. The cause can quote a model provider, so it is escaped. */
+export function emitGithubFailure(cause: string): void {
+  console.log(`::error title=co-maintainer::${escapeData(cause)}`);
+  appendStepSummary(
+    ["## co-maintainer review", "", `Review failed: ${cell(cause, 500)}`].join(
+      "\n",
+    ),
+  );
 }
 
 /** Progress lines that come from somewhere else (the server's job log) are
