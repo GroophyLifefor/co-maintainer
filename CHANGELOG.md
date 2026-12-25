@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.64] - 2026-12-25
+
+### Changed
+
+- **The commit watch smoke test no longer fails at random.** It waits for the CI step to send its push before it makes the next commit in the same clone.
+
+### Fixed
+
+- **A finding's references read as one line on the dashboard.** A rule or instruction was broken over several rows, with the commas alone on their own rows. Finding titles on the pull request and Findings pages now show `inline code` as code.
+
 ## [0.7.63] - 2026-12-25
 
 ### Changed
@@ -21,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The GitHub Action can review without a server.** With `mode: serverless` the review runs on the runner with your own model key. It uses the rules in the `co-maintainer-state` branch when the repository has one. It is for FOSS on github.com: fork pull requests are skipped for now, and GitHub Enterprise Server uses CI with a server.
 
+- **The Server settings page takes an optional email address for security notices and release news.** Pressing **Save** sends only the address from your browser to Buttondown, which runs the mailing list. The server sends and stores nothing.
+- **`add --org <org>` adds a whole organisation with one command.** It lists the active repositories, those with a pull request opened in the last 30 days, or every one with `--all`, shows the cost estimate for them and asks before adding. `--yes` skips the question. Each added repository has its init queued, and `serve` runs them two at a time. Repositories already added are skipped and counted.
 - **A script measures a branch that keeps review state.** `scripts/state_branch_measure.ts` creates a test repository and reports the size of such a branch, what concurrent workflows lose when they write it, and who can read it in a private repository. The product does not change.
 
 ### Changed

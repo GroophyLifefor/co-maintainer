@@ -11,6 +11,7 @@ const PASSWORD = "dashboard-page-test";
 export type PageGet = (path: string) => Promise<{
   status: number;
   html: string;
+  headers: Headers;
 }>;
 
 /** A JSON call to the dashboard API as the signed-in user. */
@@ -49,7 +50,11 @@ export async function withDashboard(
               headers: { cookie: `cm=${token}` },
             }),
           );
-          return { status: response.status, html: await response.text() };
+          return {
+            status: response.status,
+            html: await response.text(),
+            headers: response.headers,
+          };
         },
         async (method, path, body) => {
           const response = await app.fetch(
