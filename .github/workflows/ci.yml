@@ -127,6 +127,8 @@ jobs:
         run: google-chrome --version
       - name: Docs audit can fail
         run: npm run ds:selftest:docs
+      - name: Layout audit can fail
+        run: node scripts/ds/selftest.mjs
 
   # Which design audits a pull request needs. `docs-design` and `panel-design`
   # are skipped only when this job ran and said "false": on a push, a manual

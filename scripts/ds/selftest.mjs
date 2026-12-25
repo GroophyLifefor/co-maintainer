@@ -6,6 +6,7 @@
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -27,6 +28,39 @@ const run = (audit, root) =>
     ],
     { encoding: "utf8" },
   );
+
+// The layout audit: each broken fixture is red on its own rule and the fixed copy of it is green.
+let blind = 0;
+for (const rule of [
+  "card-edge",
+  "overlap",
+  "select-value",
+  "bar-baseline",
+  "wrap-fragments",
+]) {
+  for (const [copy, want] of [
+    ["broken", 1],
+    ["fixed", 0],
+  ]) {
+    const r = run("check-layout.mjs", here(`fixtures/layout/${rule}-${copy}`));
+    const ok =
+      r.status === want && (!want || r.stdout.includes(`\n[${rule}] `));
+    console.log(
+      `${ok ? "ok  " : "FAIL"} check-layout.mjs: the ${copy} ${rule} page (exit ${r.status}, wanted ${want})`,
+    );
+    if (!ok) {
+      blind += 1;
+      console.log(`${r.stdout}${r.stderr}`);
+    }
+  }
+}
+if (blind) process.exitCode = 1;
+
+// The cases below are built from a page of the site, which lives in the website repository.
+if (!existsSync(site)) {
+  console.log("no site/ folder: the cases built from the site are left out");
+  process.exit();
+}
 
 // A tiny site in a temp folder, made from the real page site/ds.html with one more rule. The two bans are written
 // from parts, as check-mocks.mjs does, so this file never holds a banned rule as one string and no page ships one.

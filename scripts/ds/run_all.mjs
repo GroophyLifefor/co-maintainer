@@ -16,6 +16,7 @@ const AUDITS = [
   "check-spacing.mjs",
   "check-icons.mjs",
   "check-wrap.mjs",
+  "check-layout.mjs",
   "check-dead.mjs",
 ];
 const args = process.argv.slice(2);
