@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.62] - 2026-12-25
+
+### Changed
+
+- **The model retry tests clean up after themselves.** They remove their temporary directories, restore the environment and close the fake provider, also when a setup or cleanup step fails.
+
 ## [0.7.61] - 2026-12-24
 
 ### Added
@@ -21,7 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A broken Docker image or Windows build stops a release before it is published.** The image is now built, and the Windows tests run, on the pull request into `main` and nightly on the open release train. Pull requests into a release train no longer wait for Windows.
 - **Six boundary cases are now tested.** A finding on line 0, a `blocking` value of `"false"`, the pagination limit, a retry after HTTP 504, the `init` cost estimate and its GitHub quota wait could each break without failing a test.
 - **The webhook redelivery tests clean up after themselves.** They remove their temporary directories and restore the environment, also when a test or its setup fails.
-- **The model retry tests clean up after themselves.** They remove their temporary directories, restore the environment and close the fake provider, also when a setup or cleanup step fails.
 - **Tests now cover four access checks.** They fail if a short or empty webhook signature is accepted, if a delivery signed with an empty key is accepted without a webhook secret, if the login lockout never ends, or if the `maintain` role loses write access. No behaviour changes.
 
 ### Fixed
