@@ -21,6 +21,10 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import type { SimRepo, World } from "./world.ts";
 import { answerGraphql } from "./github_graphql.ts";
+import {
+  collaboratorPermission,
+  type CollaboratorRole,
+} from "../collaborator.ts";
 
 type Json = Record<string, unknown>;
 
@@ -174,6 +178,16 @@ const notFound = (): RouteResult => ({
 
 const ok = (body: unknown, status = 200): RouteResult => ({ status, body });
 
+function unresolved(): RouteResult {
+  return {
+    status: 422,
+    body: {
+      message: "Unprocessable Entity",
+      errors: ["Line could not be resolved"],
+    },
+  };
+}
+
 function asNumber(value: unknown): number | undefined {
   const number = typeof value === "string" ? Number(value) : value;
   return typeof number === "number" && Number.isFinite(number)
@@ -291,8 +305,8 @@ export class SimGithub {
     } as Record<string, string>,
     events: ["pull_request", "issue_comment", "pull_request_review_comment"],
   };
-  /** Logins whose repository permission is `read`. Everyone else writes. */
-  readonly readOnly = new Set<string>();
+  /** Repository role by login. Everyone not listed writes. */
+  readonly roles = new Map<string, CollaboratorRole>();
   /** The bot the App posts as, and the user a token or `gh` posts as. */
   readonly bot: SimUser = { login: "co-maintainer-sim[bot]", type: "Bot" };
   readonly tokenUser: SimUser = { login: "sim-maintainer", type: "User" };
@@ -817,18 +831,19 @@ export class SimGithub {
     });
   }
 
-  /** Line numbers a review comment may sit on in one file of a diff: on the
-   * RIGHT side the new file's added and context lines, on the LEFT the old
-   * file's removed and context lines. */
+  /** Line numbers a review comment may sit on in one file of a diff, each with
+   * the hunk that holds it: on the RIGHT side the new file's added and context
+   * lines, on the LEFT the old file's removed and context lines. */
   private commentableLines(
     repo: SimRepo,
     base: string,
     head: string,
     path: string,
     side: string,
-  ): Set<number> {
+  ): Map<number, number> {
     const file = this.files(repo, base, head).find((f) => f.filename === path);
-    const lines = new Set<number>();
+    const lines = new Map<number, number>();
+    let index = 0;
     let oldLine = 0;
     let newLine = 0;
     for (const line of (file?.patch ?? "").split("\n")) {
@@ -836,16 +851,17 @@ export class SimGithub {
       if (hunk) {
         oldLine = Number(hunk[1]);
         newLine = Number(hunk[2]);
+        index++;
         continue;
       }
       if (line.startsWith("+")) {
-        if (side === "RIGHT") lines.add(newLine);
+        if (side === "RIGHT") lines.set(newLine, index);
         newLine++;
       } else if (line.startsWith("-")) {
-        if (side === "LEFT") lines.add(oldLine);
+        if (side === "LEFT") lines.set(oldLine, index);
         oldLine++;
       } else if (!line.startsWith("\\")) {
-        lines.add(side === "RIGHT" ? newLine : oldLine);
+        lines.set(side === "RIGHT" ? newLine : oldLine, index);
         oldLine++;
         newLine++;
       }
@@ -854,7 +870,8 @@ export class SimGithub {
   }
 
   /** GitHub's 422 for a review comment it cannot place: its line, or its
-   * first line, is not in the diff of that file at that commit. */
+   * first line, is not in the diff of that file at that commit, or the two are
+   * in different hunks. */
   private unplaceable(
     repo: SimRepo,
     pull: SimPull,
@@ -895,19 +912,16 @@ export class SimGithub {
         body: { message: "Validation Failed", errors: ["line is required"] },
       };
     }
+    const hunks = new Set<number>();
     for (const [line, side] of wanted) {
       if (line === undefined) continue;
-      if (!this.commentableLines(repo, base, commit, path, side).has(line)) {
-        return {
-          status: 422,
-          body: {
-            message: "Unprocessable Entity",
-            errors: ["Line could not be resolved"],
-          },
-        };
-      }
+      const hunk = this.commentableLines(repo, base, commit, path, side).get(
+        line,
+      );
+      if (hunk === undefined) return unresolved();
+      hunks.add(hunk);
     }
-    return undefined;
+    return hunks.size > 1 ? unresolved() : undefined;
   }
 
   private commitJson(repo: SimRepo, sha: string): Json {
@@ -1321,10 +1335,7 @@ export class SimGithub {
     }
 
     if (get && (m = /^\/collaborators\/([^/]+)\/permission$/.exec(rest))) {
-      const role = this.readOnly.has(decodeURIComponent(m[1]!))
-        ? "read"
-        : "write";
-      return ok({ permission: role, role_name: role });
+      return ok(collaboratorPermission(this.roles, decodeURIComponent(m[1]!)));
     }
 
     if (get && rest === "/pulls") {

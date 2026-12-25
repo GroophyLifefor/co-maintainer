@@ -6,6 +6,7 @@ import { recordRateLimitWait } from "../services/rate_limit.ts";
 import { log } from "../util/log.ts";
 import { interrupted, interruptSignal } from "../util/interrupt.ts";
 import { OutputLimitError } from "./output_limit.ts";
+import { mapWithLimit } from "../util/map_limit.ts";
 
 type JobRecord = {
   status: "done" | "quarantine";
@@ -149,36 +150,26 @@ export class AiBatch {
       }
     }
 
-    let cursor = 0;
     log(
       "ai",
       `queue ${requests.length} jobs · ${pending.length} pending · concurrency ${this.concurrency}`,
     );
-    const worker = async () => {
-      while (cursor < pending.length) {
-        const item = pending[cursor++];
-        const startedAt = Date.now();
-        log("ai", `start ${item.request.job} ${item.id.slice(0, 8)}`);
-        const heartbeat = setInterval(() => {
-          const seconds = Math.round((Date.now() - startedAt) / 1000);
-          log(
-            "ai",
-            `still running ${item.request.job} ${item.id.slice(0, 8)} · ${seconds}s`,
-          );
-        }, 15_000);
-        try {
-          await this.completeUnit(item, results, usage, startedAt);
-        } finally {
-          clearInterval(heartbeat);
-        }
+    await mapWithLimit(pending, this.concurrency, async (item) => {
+      const startedAt = Date.now();
+      log("ai", `start ${item.request.job} ${item.id.slice(0, 8)}`);
+      const heartbeat = setInterval(() => {
+        const seconds = Math.round((Date.now() - startedAt) / 1000);
+        log(
+          "ai",
+          `still running ${item.request.job} ${item.id.slice(0, 8)} · ${seconds}s`,
+        );
+      }, 15_000);
+      try {
+        await this.completeUnit(item, results, usage, startedAt);
+      } finally {
+        clearInterval(heartbeat);
       }
-    };
-    await Promise.all(
-      Array.from(
-        { length: Math.min(this.concurrency, Math.max(1, pending.length)) },
-        () => worker(),
-      ),
-    );
+    });
     await this.saveChain;
     return results;
   }
