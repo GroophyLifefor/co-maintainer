@@ -142,8 +142,11 @@ export default defineFlow({
         try {
           checkout.git(["push", "-q", "origin", "co-maintainer-state"]);
         } finally {
-          process.env.GIT_ALLOW_PROTOCOL = before.GIT_ALLOW_PROTOCOL;
-          process.env.GIT_SSH_COMMAND = before.GIT_SSH_COMMAND;
+          // Assigning `undefined` to a variable would set the string.
+          for (const name of Object.keys(sshEnv(checkout))) {
+            if (before[name] === undefined) delete process.env[name];
+            else process.env[name] = before[name];
+          }
         }
         checkout.git(["checkout", "-qf", "feature"]);
         sim.state.taught = await review(sim, checkout);
