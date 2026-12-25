@@ -5694,6 +5694,365 @@ dialog.dlg::backdrop {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* The review policy drawn as a flow: one spine on the left, results on the
+   right. The first rule that says yes leaves the spine. */
+.ds .pf {
+  container: pf / inline-size;
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg) radial-gradient(var(--line-2) 1px, transparent 1px) 0
+    0 / var(--sp-4) var(--sp-4);
+}
+.ds .pf-title {
+  margin-bottom: var(--sp-4);
+  font: 600 var(--fs-caption) / var(--lh-caption) var(--font-text);
+}
+.ds .pf-title span {
+  display: block;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.ds .pf-list {
+  --pf-test: 300px;
+  --pf-arm: 64px;
+  --pf-out: 160px;
+  list-style: none;
+  width: calc(var(--pf-test) + var(--pf-arm) + var(--pf-out));
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+}
+.ds .pf-from {
+  display: flex;
+  justify-content: center;
+  width: var(--pf-test);
+}
+.ds .pf-start,
+.ds .pf-any {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  min-height: 40px;
+  border: 1px solid var(--text-3);
+  background: var(--surface);
+  font-weight: 600;
+  text-align: center;
+}
+.ds .pf-start {
+  white-space: nowrap;
+  border-color: var(--text);
+  border-radius: var(--r-full);
+  background: var(--text);
+  color: var(--bg);
+}
+.ds .pf-any {
+  min-width: 0;
+  border-radius: var(--r-md);
+}
+.ds .pf-row {
+  display: grid;
+  grid-template-columns: var(--pf-test) var(--pf-arm) minmax(0, 1fr);
+  align-items: center;
+}
+.ds .pf-test {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+  padding: var(--sp-3) 0;
+}
+.ds .pf-test > svg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ds .pf-test polygon {
+  fill: var(--surface);
+  stroke: var(--text-3);
+  vector-effect: non-scaling-stroke;
+}
+.ds .pf-cond {
+  width: 56%;
+  translate: 0 50%;
+  text-align: center;
+  font: 400 var(--fs-small) / var(--lh-compact) var(--font-text);
+  overflow-wrap: anywhere;
+}
+.ds .pf-cond b {
+  font-weight: 600;
+}
+.ds .pf-ghost {
+  visibility: hidden;
+}
+.ds .pf-or {
+  font-style: normal;
+  color: var(--text-2);
+}
+.ds .pf-and {
+  display: block;
+  width: max-content;
+  margin: var(--sp-0-5) auto;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  color: var(--text);
+  font: 600 var(--fs-caption) / var(--lh-caption) var(--font-text);
+}
+/* The name sits left of the wire, in the room the wire above already takes. A
+   long name grows the step instead of running into what is above it. */
+.ds .pf-name {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-content: end;
+  width: var(--pf-test);
+  min-height: var(--sp-8);
+  margin-top: calc(0px - var(--sp-8));
+  color: var(--text-2);
+  font: 600 var(--fs-caption) / var(--lh-caption) var(--font-text);
+  overflow-wrap: anywhere;
+}
+.ds .pf-name > * {
+  grid-column: 1;
+  padding-right: var(--sp-1);
+}
+.ds .pf-name b {
+  font-weight: 600;
+}
+.ds .pf-name span {
+  font-weight: 400;
+}
+.ds .pf-name::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--sp-1));
+  width: var(--sp-2);
+  height: var(--sp-2);
+  background: var(--text-3);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.ds .pf-name::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--text-3);
+}
+/* the name's wire replaces the one below a warning */
+.ds .pf-warning:has(+ .pf-name)::after {
+  content: none;
+}
+/* the arrow head is the name's when one follows, and a step with no "no" leads
+   nowhere */
+.ds li:has(+ li > .pf-name:first-child) .pf-down::after {
+  content: none;
+}
+.ds li:has(> .pf-down.none) + li > .pf-name:first-child::before,
+.ds li:has(> .pf-down.none) + li > .pf-name:first-child::after {
+  content: none;
+}
+
+/* the wires: "yes" to the right, "no" down to the next step */
+.ds .pf-yes,
+.ds .pf-down {
+  position: relative;
+  color: var(--text-2);
+  font: 600 var(--fs-caption) / var(--lh-caption) var(--font-text);
+}
+.ds .pf-yes {
+  height: var(--sp-6);
+}
+.ds .pf-yes::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--text-3);
+}
+.ds .pf-yes:not(.plain)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - var(--sp-1));
+  right: 0;
+  width: var(--sp-2);
+  height: var(--sp-2);
+  background: var(--text-3);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.ds .pf-yes > span {
+  position: absolute;
+  bottom: 50%;
+  left: var(--sp-2);
+}
+.ds .pf-down {
+  width: var(--pf-test);
+  height: var(--sp-8);
+}
+.ds .pf-down::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--text-3);
+}
+.ds .pf-down::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--sp-1));
+  width: var(--sp-2);
+  height: var(--sp-2);
+  background: var(--text-3);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.ds .pf-down > span {
+  position: absolute;
+  top: var(--sp-1);
+  left: calc(50% + var(--sp-2));
+}
+.ds .pf-down.none {
+  visibility: hidden;
+}
+
+/* the results */
+.ds .pf-result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: start;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  min-height: 40px;
+  border: 1px solid;
+  border-radius: var(--r-md);
+  font: 600 var(--fs-small) / var(--lh-compact) var(--font-text);
+}
+.ds .pf-result.pf-review {
+  color: var(--ok);
+  background: linear-gradient(var(--ok-soft), var(--ok-soft)) var(--surface);
+}
+.ds .pf-result.pf-skip {
+  color: var(--danger);
+  background: linear-gradient(var(--danger-soft), var(--danger-soft))
+    var(--surface);
+}
+.ds .pf-result.pf-on-request {
+  color: var(--accent);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft))
+    var(--surface);
+}
+.ds .pf-result.pf-on-request span {
+  color: var(--text);
+}
+.ds .pf-also {
+  margin-top: var(--sp-1);
+  color: var(--warn);
+  font: 600 var(--fs-caption) / var(--lh-caption) var(--font-text);
+}
+
+/* an earlier rule already decides some of what a step is about */
+.ds .pf-warning {
+  position: relative;
+  margin-bottom: var(--sp-8);
+  padding: var(--sp-3);
+  border: 1px dashed var(--warn);
+  border-radius: var(--r-md);
+  background: linear-gradient(var(--warn-soft), var(--warn-soft)) var(--surface);
+  font: 400 var(--fs-caption) / var(--lh-caption) var(--font-text);
+  overflow-wrap: anywhere;
+}
+.ds .pf-warning::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(var(--pf-test) / 2);
+  width: 1px;
+  height: var(--sp-8);
+  background: var(--text-3);
+}
+.ds .pf-warning .ic {
+  color: var(--warn);
+}
+.ds .pf-warning p,
+.ds .pf-warning b {
+  font-weight: 600;
+}
+.ds .pf-warning > p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+.ds .pf-warning ul {
+  padding-left: var(--sp-3);
+  list-style: disc;
+}
+.ds .pf-step.dead polygon {
+  stroke-dasharray: 4 4;
+}
+.ds .pf-step.dead .pf-cond {
+  color: var(--text-2);
+}
+.ds .pf-step.dead .pf-any {
+  border-style: dashed;
+  color: var(--text-2);
+}
+.ds .pf-step.dead .pf-result {
+  border-style: dashed;
+}
+.ds .pf-rest {
+  display: grid;
+  gap: var(--sp-1);
+  list-style: none;
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) 0 0;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font: 400 var(--fs-caption) / var(--lh-caption) var(--font-text);
+}
+@container pf (max-width: 520px) {
+  .ds .pf-list {
+    --pf-test: 168px;
+    --pf-arm: 24px;
+    --pf-out: 96px;
+  }
+  .ds .pf-start {
+    gap: var(--sp-1);
+    padding: var(--sp-2);
+    font-size: var(--fs-caption);
+    line-height: var(--lh-caption);
+  }
+  .ds .pf-cond {
+    width: 64%;
+    font: 400 var(--fs-caption) / var(--lh-caption) var(--font-text);
+  }
+  .ds .pf-yes > span {
+    left: var(--sp-0-5);
+  }
+  .ds .pf-result {
+    gap: var(--sp-1);
+    padding: var(--sp-2) var(--sp-1);
+    font: 600 var(--fs-caption) / var(--lh-caption) var(--font-text);
+  }
+  .ds .pf-also {
+    text-align: center;
+  }
+}
 /* The mark on an Activity row that finished with a problem. */
 .ds .warn-mark {
   display: inline-flex;

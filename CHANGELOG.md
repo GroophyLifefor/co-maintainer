@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The Server settings page takes an optional email address for security notices and release news.** Pressing **Save** sends only the address from your browser to Buttondown, which runs the mailing list. The server sends and stores nothing.
 
+### Changed
+
+- **The review policy draws itself as a diagram.** On a repository's settings page, **Who gets a review** shows each rule as a step, in the order the rules are read, in place of the sentences under **In short**. It redraws as rules are edited, before saving, and warns when an earlier rule already gives some of a step's pull requests another result, or the step is never reached.
+
 ## [0.7.62] - 2026-12-25
 
 ### Added
