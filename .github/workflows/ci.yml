@@ -399,8 +399,8 @@ jobs:
         run: node scripts/ee_ci_check.ts dist/ee
 
   # Its own job on Linux only: `npx` and the fake `gh` both need a POSIX
-  # spawn, and it downloads the published 0.4.13, so it must not slow the
-  # matrix above.
+  # spawn, and it downloads the published 0.4.13 and the newest earlier
+  # release, so it must not slow the matrix above.
   downgrade:
     runs-on: ubuntu-latest
     timeout-minutes: 15
