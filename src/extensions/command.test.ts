@@ -213,7 +213,7 @@ const details = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const diff = readFileSync(process.argv[4], "utf8");
 console.log(JSON.stringify({
   schemaVersion: 1, name: "probe", status: "ok", verdict: "request_changes",
-  findings: [{ severity: "P2", blocking: true, title: "env " + Object.keys(process.env).filter((k) => !["PWD", "SHLVL", "_"].includes(k)).join(","), body: "b" }],
+  findings: [{ severity: "P2", blocking: true, title: "env " + Object.keys(process.env).filter((k) => !["PWD", "SHLVL", "_", "NODE_V8_COVERAGE"].includes(k)).join(","), body: "b" }],
   data: { media: [{ kind: "video", label: "pr", url: "https://cdn.test/" + details.prNumber }] },
   extraData: { review: process.argv[3], diff: diff.length > 0 },
 }));
@@ -227,7 +227,8 @@ console.log(JSON.stringify({
           `--command=${process.execPath} ${script} {{details_path}} {{review_result_path}} {{diff_path}}`,
         ]);
         // The title lists every variable the command saw besides the ones
-        // the shell sets itself. An empty environment leaves none.
+        // the shell sets itself, and NODE_V8_COVERAGE, which Node adds to a
+        // child under `npm run coverage`. An empty environment leaves none.
         if (!/\[P2 · blocking\] env$/m.test(output)) {
           throw new Error(output);
         }

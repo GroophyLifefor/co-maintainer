@@ -5,18 +5,44 @@
 # old behavior. `@v0` moves to every stable release, so pin `@v0.5.1` or a full
 # commit SHA when a workflow must not change on its own.
 name: co-maintainer review
-description: Review a pull request, or a push to the default branch, with a co-maintainer server and show the findings as annotations.
+description: Review a pull request on the runner, or with a co-maintainer server, and show the findings as annotations.
 branding:
   icon: eye
   color: green
 
 inputs:
+  mode:
+    description: "`server` sends the diff to your co-maintainer server. `serverless` reviews the pull request on the runner with your model key and needs no server, for FOSS on github.com."
+    required: false
+    default: server
   remote-host:
-    description: URL of your co-maintainer server, for example https://review.example.com.
-    required: true
+    description: Server mode, required. URL of your co-maintainer server, for example https://review.example.com.
+    required: false
+    default: ""
   remote-token:
-    description: The remote review token from the server's dashboard. Pass it as a secret.
-    required: true
+    description: Server mode, required. The remote review token from the server's dashboard. Pass it as a secret.
+    required: false
+    default: ""
+  model-key:
+    description: Serverless mode. Your AI provider key, passed as a secret. Only openai-compatible servers may need none.
+    required: false
+    default: ""
+  provider:
+    description: "Serverless mode. The AI provider: openrouter, openai, anthropic, opencode-zen, opencode-go or openai-compatible."
+    required: false
+    default: openrouter
+  low-model:
+    description: Serverless mode, required. The model that summarizes large files.
+    required: false
+    default: ""
+  high-model:
+    description: Serverless mode, required. The model that reviews.
+    required: false
+    default: ""
+  base-url:
+    description: Serverless mode with the openai-compatible provider. The server's base URL.
+    required: false
+    default: ""
   remote-byok:
     description: Your own AI key, sent with the review so the server bills you and not itself. Pass it as a secret. Leave empty to use the server's key.
     required: false
@@ -53,6 +79,15 @@ runs:
       # Every input goes in by env. Pasting `${{ inputs.* }}` into the script
       # would let a value run as shell code.
       env:
+        MODE: ${{ inputs.mode }}
+        MODEL_KEY: ${{ inputs.model-key }}
+        PROVIDER: ${{ inputs.provider }}
+        LOW_MODEL_INPUT: ${{ inputs.low-model }}
+        HIGH_MODEL_INPUT: ${{ inputs.high-model }}
+        BASE_URL: ${{ inputs.base-url }}
+        API_URL: ${{ github.api_url }}
+        THIS_REPOSITORY: ${{ github.repository }}
+        HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
         REMOTE_HOST: ${{ inputs.remote-host }}
         REMOTE_TOKEN: ${{ inputs.remote-token }}
         REMOTE_BYOK: ${{ inputs.remote-byok }}
