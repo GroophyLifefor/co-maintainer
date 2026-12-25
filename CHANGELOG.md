@@ -9,9 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.64] - 2026-12-25
 
+### Changed
+
+- **The text of a review is built in its own module.** Comment bodies, the review summary and the failure note moved from `src/services/review.ts` to `src/services/review_text.ts`. What gets posted is unchanged.
+
 ### Added
 
 - **Serverless CI learns your repository and remembers its findings.** A `workflow_dispatch` run with `command: init` writes the rules and review guides to the `co-maintainer-state` branch. Each review saves the findings of its pull request there, and the next one labels them new, still open or closed in the job summary. The review job now needs `contents: write`.
+- **The dashboard's layout is checked on every change to it.** A new design audit fails on content touching a card's edge, controls covering each other, a selected value that cannot be read, chart bars off their baseline and a sentence broken into fragments.
+- **A server can let the co-maintainer MCP read its reviews.** It is off until you turn on **co-maintainer MCP access** under **Settings → Remote access**, and a remote token needs the new `mcp:read` permission, which existing tokens do not have. With both, three read endpoints serve the open findings of a pull request, one finding with its fix suggestion, and the repository rules and review settings.
 - **The GitHub Action can review without a server.** With `mode: serverless` the review runs on the runner with your own model key. It uses the rules in the `co-maintainer-state` branch when the repository has one. It is for FOSS on github.com: fork pull requests are skipped for now, and GitHub Enterprise Server uses CI with a server.
 - **`npm run coverage` reports test coverage.** It runs the same test files as `npm test` and prints line, branch and function percentages, with no threshold. CI writes the totals to the job summary.
 

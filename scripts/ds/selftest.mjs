@@ -1,11 +1,12 @@
 // The audits must be able to fail. This runs them against small sites: a clean page must pass every audit
-// that matters, fixtures/bad (a left edge bar and a raw color) and an empty folder must fail. CI runs it before the
+// that matters, a broken page and an empty folder must fail. CI runs it before the
 // real audit, so an audit that went blind turns CI red instead of green.
 //
 //   node scripts/ds/selftest.mjs
 import { spawnSync } from "node:child_process";
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -28,6 +29,64 @@ const run = (audit, root) =>
     { encoding: "utf8" },
   );
 
+// The layout audit: each broken fixture is red on its own rule and the fixed copy of it is green.
+let blind = 0;
+for (const rule of [
+  "card-edge",
+  "overlap",
+  "select-value",
+  "bar-baseline",
+  "wrap-fragments",
+]) {
+  for (const [copy, want] of [
+    ["broken", 1],
+    ["fixed", 0],
+  ]) {
+    const r = run("check-layout.mjs", here(`fixtures/layout/${rule}-${copy}`));
+    const ok =
+      r.status === want && (!want || r.stdout.includes(`\n[${rule}] `));
+    console.log(
+      `${ok ? "ok  " : "FAIL"} check-layout.mjs: the ${copy} ${rule} page (exit ${r.status}, wanted ${want})`,
+    );
+    if (!ok) {
+      blind += 1;
+      console.log(`${r.stdout}${r.stderr}`);
+    }
+  }
+}
+// Every folder made here, so the cleanup at the end also covers a setup that failed halfway.
+const made = [];
+process.on("exit", () => {
+  for (const d of made) rmSync(d, { recursive: true, force: true });
+});
+
+// An empty folder: an audit that looked at zero pages must be red, and say that this is why.
+const empty = mkdtempSync(join(tmpdir(), "ds-empty-"));
+made.push(empty);
+for (const audit of [
+  "check-layout.mjs",
+  "check-ds.mjs",
+  "check-mocks.mjs",
+  "check-docs-source.mjs",
+]) {
+  const r = run(audit, empty);
+  const ok = r.status === 1 && r.stdout.includes("zero pages");
+  console.log(
+    `${ok ? "ok  " : "FAIL"} ${audit}: zero pages fails (exit ${r.status}, wanted 1)`,
+  );
+  if (!ok) {
+    blind += 1;
+    console.log(`${r.stdout}${r.stderr}`);
+  }
+}
+if (blind) process.exitCode = 1;
+
+// The cases below are built from a page of the site, which lives in the website repository.
+if (!existsSync(site)) {
+  console.log("no site/ folder: the cases built from the site are left out");
+  process.exit();
+}
+
 // A tiny site in a temp folder, made from the real page site/ds.html with one more rule. The two bans are written
 // from parts, as check-mocks.mjs does, so this file never holds a banned rule as one string and no page ships one.
 const BAR = ["box-shadow: inset 3px", "0", "0", "var(--accent)"].join(" ");
@@ -39,11 +98,6 @@ const page = (css, body = "") => {
   if ((!css || html.includes(css)) && html.includes(body)) return html;
   throw new Error("site/ds.html has no </head> and </main> for the test page");
 };
-// Every folder made here, so the cleanup at the end also covers a setup that failed halfway.
-const made = [];
-process.on("exit", () => {
-  for (const d of made) rmSync(d, { recursive: true, force: true });
-});
 function makeSite(css, body = "") {
   const dir = mkdtempSync(join(tmpdir(), "ds-self-"));
   made.push(dir);
@@ -85,8 +139,6 @@ const unpublished = [
   "https://co-maintainer.com/demo/",
 ].map((href) => [href, linkTo(href)]);
 const docsLink = linkTo("https://docs.co-maintainer.com/getting-started.html");
-const empty = mkdtempSync(join(tmpdir(), "ds-empty-"));
-made.push(empty);
 const cases = [
   ["check-mocks.mjs", good, 0, "a clean page passes"],
   ["check-ds.mjs", good, 0, "a clean page passes the design system audit"],
@@ -114,7 +166,6 @@ const cases = [
     "a 2px border-inline in docs/ fails",
   ],
   ["check-docs-source.mjs", docsBar, 1, "an inset side shadow in docs/ fails"],
-  ["check-docs-source.mjs", empty, 1, "zero docs files fails"],
   ["check-mocks.mjs", raw, 1, "a page with a raw color fails"],
   [
     "check-ds.mjs",
@@ -123,8 +174,6 @@ const cases = [
     "a page with a raw color fails the design system audit",
   ],
   ["check-mocks.mjs", short, 1, "#123 in a style block fails"],
-  ["check-mocks.mjs", empty, 1, "zero pages fails"],
-  ["check-ds.mjs", empty, 1, "zero pages fails the design system audit"],
   ["check-dead.mjs", good, 0, "a clean page passes the dead control audit"],
   ["check-dead.mjs", docsLink, 0, "a link to the docs site passes"],
   ...unpublished.map(([href, root]) => [

@@ -982,7 +982,7 @@ function ownReply(sim: Sim): CheckResult {
 
 async function failure(sim: Sim): Promise<CheckResult> {
   const { REVIEW_FAILED_NOTE_START } =
-    await import("../../../services/review.ts");
+    await import("../../../services/review_text.ts");
   const pull = sim.state.failedPull as SimPull | undefined;
   const review = pull ? reviewRows(sim, pull.number)[0] : undefined;
   const job = sim.trace.jobs.find((item) => item.step === STEP.failed);
@@ -1033,7 +1033,7 @@ async function failure(sim: Sim): Promise<CheckResult> {
 }
 
 async function retry(sim: Sim): Promise<CheckResult[]> {
-  const { REVIEWED_NOTE } = await import("../../../services/review.ts");
+  const { REVIEWED_NOTE } = await import("../../../services/review_text.ts");
   const pull = sim.state.failedPull as SimPull | undefined;
   const notes = sim.github.comments.filter(
     (comment) =>

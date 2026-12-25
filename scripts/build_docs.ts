@@ -86,6 +86,7 @@ const NAV: NavSection[] = [
       { slug: "review", label: "Review" },
       { slug: "local-review", label: "Local review" },
       { slug: "remote-review", label: "Remote review" },
+      { slug: "mcp", label: "co-maintainer MCP" },
       { slug: "ci", label: "CI" },
       { slug: "review-policy", label: "Review policy" },
       { slug: "local-pr-review", label: "PR review" },
