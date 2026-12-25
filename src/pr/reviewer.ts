@@ -4,7 +4,7 @@ import { reasoningFields } from "../ai/reasoning.ts";
 import { clampToolRounds } from "./tool_rounds.ts";
 import { createAiProvider } from "../ai/provider.ts";
 import { countMasks, secretsMaskedWarning } from "../ai/mask_secrets.ts";
-import { CliError, EXIT_USAGE } from "../cli/error.ts";
+import { CliError, EXIT_USAGE } from "../errors.ts";
 import {
   completeWithMermaidTools,
   type StoppedLoopError,

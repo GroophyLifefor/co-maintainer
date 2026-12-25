@@ -335,8 +335,7 @@ export default defineFlow({
           ai: "anthropic",
           token: "saved-anthropic-key",
         });
-        const { effectiveField } =
-          await import("../../../cli/commands/config.ts");
+        const { effectiveField } = await import("../../../config_field.ts");
         const { readConfig } = await import("../../../config.ts");
         const token = await withEnv(
           {

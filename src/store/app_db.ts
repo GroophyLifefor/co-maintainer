@@ -4,7 +4,7 @@ import { cacheDbPath, configPath, getCacheDir } from "../config.ts";
 import { VERSION } from "../version.ts";
 import { log } from "../util/log.ts";
 import { takeBackup, type BackupPaths } from "./backup.ts";
-import { CliError, EXIT_RUNTIME, EXIT_USAGE } from "../cli/error.ts";
+import { CliError, EXIT_RUNTIME, EXIT_USAGE } from "../errors.ts";
 import { migrations } from "./migrations.ts";
 import {
   getEnv,

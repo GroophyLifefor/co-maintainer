@@ -14,7 +14,7 @@ import {
 import { COMPANION_MAX_FILES, companionsJson } from "../review/companions.ts";
 import { companionSearchTool } from "../pr/companion_tools.ts";
 import { COMPANIONS_FEATURE } from "./companions.ts";
-import { EXIT_RUNTIME, exitWith } from "../cli/error.ts";
+import { EXIT_RUNTIME, exitWith } from "../errors.ts";
 import {
   formatHumanReview,
   humanFindingsFromJson,
