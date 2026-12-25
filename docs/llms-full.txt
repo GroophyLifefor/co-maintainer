@@ -2313,7 +2313,7 @@ the message `co-maintainer MCP is turned off on this server.`
 A token with `mcp:read` can read **every active repository** of the server, and
 it can still run [remote reviews](remote-review.md). Delete one that leaks.
 
-### Read endpoints
+## Read endpoints
 
 Send the token as `Authorization: Bearer cmr_…`.
 
