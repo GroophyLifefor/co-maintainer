@@ -14,7 +14,7 @@ function runLog(
   const env = { ...process.env };
   delete env.CM_LOG_FORMAT;
   if (format !== undefined) env.CM_LOG_FORMAT = format;
-  const script = `const { log, timed, withCliLogsToStderr, withLogSink } = await import(${JSON.stringify(LOG_MODULE)});\n${body}`;
+  const script = `const { log, timed, withCliLogsToStderr, withLogSink } = await import(${JSON.stringify(LOG_MODULE)})\n${body}`;
   const done = spawnSync(
     process.execPath,
     ["--input-type=module", "-e", script],
@@ -39,14 +39,14 @@ function assertEntry(output: string, phase: string, message: string): void {
 }
 
 test("CM_LOG_FORMAT=json writes one JSON line to stdout", () => {
-  const out = runLog(`log("serve", "listening on 3000");`, "json");
+  const out = runLog(`log("serve", "listening on 3000")`, "json");
   assertEntry(out.stdout, "serve", "listening on 3000");
   assert.equal(out.stderr, "");
 });
 
 test("the JSON line goes to stderr inside withCliLogsToStderr", () => {
   const out = runLog(
-    `await withCliLogsToStderr(async () => log("review", "reading the diff"));`,
+    `await withCliLogsToStderr(async () => log("review", "reading the diff"))`,
     "json",
   );
   assert.equal(out.stdout, "");
@@ -55,17 +55,17 @@ test("the JSON line goes to stderr inside withCliLogsToStderr", () => {
 
 test("newlines and quotes stay inside one JSON line", () => {
   const message = 'first "quoted"\nsecond';
-  const out = runLog(`log("serve", ${JSON.stringify(message)});`, "json");
+  const out = runLog(`log("serve", ${JSON.stringify(message)})`, "json");
   assertEntry(out.stdout, "serve", message);
 });
 
 test("the variable is read at each call, not at import", () => {
   const out = runLog(
-    `log("a", "one");
-process.env.CM_LOG_FORMAT = "json";
-log("b", "two");
-delete process.env.CM_LOG_FORMAT;
-log("c", "three");`,
+    `log("a", "one")
+process.env.CM_LOG_FORMAT = "json"
+log("b", "two")
+delete process.env.CM_LOG_FORMAT
+log("c", "three")`,
   );
   const lines = out.stdout.split("\n");
   assert.equal(lines.length, 4, out.stdout);
@@ -75,7 +75,7 @@ log("c", "three");`,
 });
 
 test("timed() follows the JSON format", () => {
-  const out = runLog(`await timed("a step", true, async () => {});`, "json");
+  const out = runLog(`await timed("a step", true, async () => {})`, "json");
   const entry = parseOneLine(out.stdout);
   assert.equal(entry.phase, "time");
   assert.match(String(entry.message), /^a step · \d+\.\d\ds$/);
@@ -83,7 +83,7 @@ test("timed() follows the JSON format", () => {
 
 test("unset, empty and other values keep the text format", () => {
   for (const format of [undefined, "", "text", "JSON", "json "]) {
-    const out = runLog(`log("serve", "listening on 3000");`, format);
+    const out = runLog(`log("serve", "listening on 3000")`, format);
     assert.equal(
       out.stdout,
       "[serve] listening on 3000\n",
@@ -95,12 +95,12 @@ test("unset, empty and other values keep the text format", () => {
 
 test("inside a job the sink gets (phase, message) and the console gets nothing", () => {
   const out = runLog(
-    `const got = [];
+    `const got = []
 await withLogSink(
   (...args) => got.push(args),
   async () => log("job", 'a "quoted"\\nline'),
-);
-process.stdout.write(JSON.stringify(got));`,
+)
+process.stdout.write(JSON.stringify(got))`,
     "json",
   );
   assert.deepEqual(JSON.parse(out.stdout), [["job", 'a "quoted"\nline']]);
