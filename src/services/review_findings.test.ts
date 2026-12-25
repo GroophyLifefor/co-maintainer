@@ -27,8 +27,8 @@ const REPO = "acme/widgets";
 async function withDb(fn: () => void): Promise<void> {
   const original = getEnv("CM_APP_DB");
   const dir = tempDirSync();
-  setEnv("CM_APP_DB", `${dir}/app.db`);
   try {
+    setEnv("CM_APP_DB", `${dir}/app.db`);
     await openAppDb();
     for (const [id, round] of [
       ["first", 1],
@@ -48,10 +48,16 @@ async function withDb(fn: () => void): Promise<void> {
     }
     fn();
   } finally {
-    await closeAppDb();
-    await removePath(dir, { recursive: true });
-    if (original === undefined) deleteEnv("CM_APP_DB");
-    else setEnv("CM_APP_DB", original);
+    try {
+      await closeAppDb();
+    } finally {
+      try {
+        await removePath(dir, { recursive: true });
+      } finally {
+        if (original === undefined) deleteEnv("CM_APP_DB");
+        else setEnv("CM_APP_DB", original);
+      }
+    }
   }
 }
 
@@ -114,7 +120,7 @@ function earlier(id: string, path: string, anchorText: string): void {
 
 function carried(...ids: string[]): CarryPrevious {
   return {
-    files: ids.map((id) => file(`src/${id}.ts`, "const before = 1;")),
+    files: ids.map((id) => file(`src/${id}.ts`, "const before = 1")),
     visiblePaths: new Set(ids.map((id) => `src/${id}.ts`)),
     findings: ids.map((id) => ({
       id,
@@ -123,7 +129,7 @@ function carried(...ids: string[]): CarryPrevious {
       lineTo: 1,
       title: id,
       bodyMd: `${id} body`,
-      anchorText: "const before = 1;",
+      anchorText: "const before = 1",
       severity: "P1",
       firstSeenReviewId: "first",
     })),
@@ -144,7 +150,7 @@ const round = {
 
 test("a fresh round stores a new finding and ties a repeat to the earlier one", async () => {
   await withDb(() => {
-    earlier("a", "src/a.ts", "const a = 1;");
+    earlier("a", "src/a.ts", "const a = 1");
     const result = storeRoundFindings({
       ...round,
       response: answer(
@@ -152,8 +158,8 @@ test("a fresh round stores a new finding and ties a repeat to the earlier one", 
         ["src/a.ts", "src/b.ts"],
       ),
       revision: revision(
-        file("src/a.ts", "const a = 1;"),
-        file("src/b.ts", "const b = 2;"),
+        file("src/a.ts", "const a = 1"),
+        file("src/b.ts", "const b = 2"),
       ),
       carryPrevious: null,
     });
@@ -168,15 +174,15 @@ test("a fresh round stores a new finding and ties a repeat to the earlier one", 
     const added = rows.find((row) => row.path === "src/b.ts")!;
     assert.equal(added.first_seen_review_id, null);
     assert.equal(added.thread_comment_id, null);
-    assert.equal(added.anchor_text, "const b = 2;");
+    assert.equal(added.anchor_text, "const b = 2");
     assert.equal(added.state, "new");
   });
 });
 
 test("a carry-over round closes one carried finding and keeps the other open", async () => {
   await withDb(() => {
-    earlier("a", "src/a.ts", "const before = 1;");
-    earlier("b", "src/b.ts", "const before = 1;");
+    earlier("a", "src/a.ts", "const before = 1");
+    earlier("b", "src/b.ts", "const before = 1");
     const result = storeRoundFindings({
       ...round,
       response: answer(
@@ -184,8 +190,8 @@ test("a carry-over round closes one carried finding and keeps the other open", a
         ["src/a.ts", "src/b.ts"],
       ),
       revision: revision(
-        file("src/a.ts", "const after = 2;"),
-        file("src/b.ts", "const after = 2;"),
+        file("src/a.ts", "const after = 2"),
+        file("src/b.ts", "const after = 2"),
       ),
       carryPrevious: carried("a", "b"),
     });
@@ -205,11 +211,11 @@ test("a carry-over round closes one carried finding and keeps the other open", a
 
 test("an unreadable answer carries nothing", async () => {
   await withDb(() => {
-    earlier("a", "src/a.ts", "const before = 1;");
+    earlier("a", "src/a.ts", "const before = 1");
     const result = storeRoundFindings({
       ...round,
       response: answer("", ["src/a.ts"], "invalid_json"),
-      revision: revision(file("src/a.ts", "const after = 2;")),
+      revision: revision(file("src/a.ts", "const after = 2")),
       carryPrevious: carried("a"),
     });
     assert.equal(result.unreadable, true);
