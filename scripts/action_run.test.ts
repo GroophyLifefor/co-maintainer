@@ -472,3 +472,45 @@ test("serverless refuses a push, a missing key or model, and an unknown mode", (
   });
   if (keyless.code !== 0) throw new Error(keyless.stderr);
 });
+
+test("serverless stops a review that runs past its limit, with no timeout command", () => {
+  const bin = tempDirSync();
+  const npm = join(bin, "npm");
+  // punctuation: code, a shell script the test writes
+  writeFileSync(
+    npm,
+    `#!/usr/bin/env bash
+dest=""
+prev=""
+for a in "$@"; do
+  if [ "$prev" = "--prefix" ]; then dest="$a"; fi
+  prev="$a"
+done
+mkdir -p "$dest/node_modules/co-maintainer/dist"
+echo 'setInterval(() => {}, 1000);' > "$dest/node_modules/co-maintainer/dist/main.js"
+`,
+  );
+  chmodSync(npm, 0o755);
+  // A `timeout` that fails, so the limit can not come from it.
+  const timeout = join(bin, "timeout");
+  writeFileSync(timeout, "#!/usr/bin/env bash\nexit 99\n");
+  chmodSync(timeout, 0o755);
+  // punctuation: code, the PATH separator on Windows is a semicolon
+  const sep = process.platform === "win32" ? ";" : ":";
+  const result = run(
+    {
+      ...serverless,
+      CM_ACTION_DRY_RUN: "",
+      VERSION: "0.5.1",
+      REVIEW_TIMEOUT_MINUTES: "1",
+      CM_ACTION_MINUTE_MS: "500",
+    },
+    { path: `${bin}${sep}${process.env.PATH ?? ""}` },
+  );
+  if (
+    result.code !== 3 ||
+    !result.stderr.includes("did not finish in 1 minutes")
+  ) {
+    throw new Error(`exit ${result.code}\n${result.stderr}`);
+  }
+});

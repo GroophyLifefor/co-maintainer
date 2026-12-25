@@ -28,8 +28,9 @@
 #   THIS_REPOSITORY  github.repository
 #   HEAD_REPOSITORY  the repository of the pull request's head
 #
-# For tests only: CM_ACTION_PACKAGE replaces `co-maintainer@<version>`, and
-# CM_ACTION_DRY_RUN prints the command instead of running it.
+# For tests only: CM_ACTION_PACKAGE replaces `co-maintainer@<version>`,
+# CM_ACTION_DRY_RUN prints the command instead of running it, and
+# CM_ACTION_MINUTE_MS shortens the minute of a serverless review's limit.
 set -euo pipefail
 
 fail() {
@@ -236,12 +237,18 @@ if [ -n "${BASE_URL}" ]; then
   node "${CM_ENTRY}" set "--ai-base-url=${BASE_URL}" >/dev/null
 fi
 
-LIMIT=()
-if [ -n "${REVIEW_TIMEOUT_MINUTES:-}" ] && command -v timeout >/dev/null; then
-  LIMIT=(timeout "${REVIEW_TIMEOUT_MINUTES}m")
-fi
+# The limit is kept by node, not by `timeout`, which a macOS runner lacks.
+LIMIT_MS=$((10#${REVIEW_TIMEOUT_MINUTES:-0} * ${CM_ACTION_MINUTE_MS:-60000}))
 code=0
-${LIMIT[@]+"${LIMIT[@]}"} node "${CM_ENTRY}" "${ARGS[@]}" || code=$?
+node -e '
+  const [ms, ...args] = process.argv.slice(1);
+  const run = require("node:child_process").spawnSync(process.execPath, args, {
+    stdio: "inherit",
+    timeout: Number(ms),
+    killSignal: "SIGKILL",
+  });
+  process.exit(run.error?.code === "ETIMEDOUT" ? 124 : (run.status ?? 1));
+' -- "${LIMIT_MS}" "${CM_ENTRY}" "${ARGS[@]}" || code=$?
 if [ "${code}" -eq 124 ]; then
   fail 3 "The review did not finish in ${REVIEW_TIMEOUT_MINUTES} minutes."
 fi
