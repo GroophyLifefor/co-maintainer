@@ -1,7 +1,6 @@
 /** `init` in serverless mode: the guides are built on the runner and written
  * to the `co-maintainer-state` branch of the checkout's origin. */
 import { runInitOrRemake } from "../services/setup.ts";
-import { runCommand } from "../pr/checkout.ts";
 import type { Options } from "../types.ts";
 import { log } from "../util/log.ts";
 import { gitRoot } from "./git_ops.ts";
@@ -22,7 +21,6 @@ export async function runServerlessInit(options: Options): Promise<void> {
     "origin",
     await initChanges(options.repo),
     `Guides of ${options.repo}`,
-    runCommand,
   );
   log("serverless", `wrote the guides to the ${STATE_BRANCH} branch`);
 }
