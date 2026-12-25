@@ -29,7 +29,7 @@ export function mcpDisabled(): boolean {
 }
 
 export const MCP_DISABLED_MESSAGE =
-  "MCP servers are turned off on this machine (CM_MCP_DISABLED=1).";
+  "Review tools MCP is turned off on this machine (CM_MCP_DISABLED=1).";
 
 /** A server name becomes part of the tool name `mcp-<server>-<tool>`, which
  * every provider limits to letters, digits, dashes and underscores. A dash
@@ -127,15 +127,15 @@ export function parseMcpConfig(text: string): Record<string, McpServerConfig> {
   try {
     parsed = JSON.parse(text);
   } catch {
-    fail("The MCP config is not valid JSON.");
+    fail("The Review tools MCP config is not valid JSON.");
   }
   if (!isRecord(parsed) || !isRecord(parsed.mcpServers)) {
-    fail('The MCP config needs an "mcpServers" object.');
+    fail('The Review tools MCP config needs an "mcpServers" object.');
   }
   const entries = Object.entries(parsed.mcpServers);
   if (entries.length === 0) {
     fail(
-      "The MCP config has no servers. Use --unset=mcp-config to remove them.",
+      "The Review tools MCP config has no servers. Use --unset=mcp-config to remove them.",
     );
   }
   return Object.fromEntries(

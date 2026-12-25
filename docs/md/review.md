@@ -220,7 +220,7 @@ review: that file is `partial`.
 Besides the diff, the model can call tools while it reviews: codegraph for
 code (when it is on), `read-full-diff` for the rest of a cut diff,
 `search-non-code` for the files codegraph does not index, and the read-only
-tools of the repository's [MCP servers](#mcp-servers).
+tools of the repository's [Review tools MCP](#review-tools-mcp) servers.
 
 ### Searching docs and configuration
 
@@ -312,7 +312,9 @@ Every mode's `--json` reports what the tools did in `usage.tools`:
 characters the model received after the limits. The human output adds a
 `Tools:` line under the summary when a tool ran.
 
-### MCP servers
+### Review tools MCP
+
+Review tools MCP gives the reviewer extra tools while it reviews, and it is not the co-maintainer MCP server.
 
 Some context lives outside the repository and is private, such as an issue in
 a private tracker. A repository can give its reviews read-only tools from
@@ -342,7 +344,7 @@ co-maintainer set --repo=owner/repo --unset=mcp-config
 ```
 
 The file is read once and stored as `repos["owner/repo"].mcpServers` in
-`config.json`, see [Configuration](configuration.md#mcp-servers).
+`config.json`, see [Configuration](configuration.md#review-tools-mcp).
 
 | Key | Required | Meaning |
 | --- | -------- | ------- |
@@ -369,7 +371,7 @@ are supported: a server with a `url` is refused, and so is an unknown key.
   underscores, cannot be sent to the model. It is left out with an
   `mcp_tool_refused` warning.
 - A tool whose input schema is over 16 KB is left out with an
-  `mcp_tool_refused` warning. All MCP tool definitions of one review, name,
+  `mcp_tool_refused` warning. All tool definitions from Review tools MCP in one review, name,
   description and schema, stay within 64 KB together. A tool that would pass
   that budget is left out with an `mcp_tool_refused` warning.
 
@@ -405,22 +407,22 @@ Private results are never written to the JSON output, the log or the database.
 The check catches copied passages. It does not catch a single word, such as a
 customer's name, or a paraphrase.
 
-**Where MCP runs.**
+**Where Review tools MCP runs.**
 
-| Mode | MCP servers |
+| Mode | Review tools MCP servers |
 | ---- | ----------- |
 | Local | The repository's servers, on your machine |
 | CLI pull request | The repository's servers, on your machine |
-| App on `serve` | The server's config for the repository. A pull request from a fork gets no MCP tools unless the repository sets `--mcp-allow-forks=true` |
-| Remote | The server's config for the repository, as it runs its own extensions. The client's servers join as [client tools](remote-review.md#your-own-mcp-servers-as-client-tools) when the server's `remoteClientToolsPolicy` is `on` |
+| App on `serve` | The server's config for the repository. A pull request from a fork gets no tools from Review tools MCP unless the repository sets `--mcp-allow-forks=true` |
+| Remote | The server's config for the repository, as it runs its own extensions. The client's servers join as [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) when the server's `remoteClientToolsPolicy` is `on` |
 | Commit watch (`--remote --range`) | None |
 
-`CM_MCP_DISABLED=1` turns MCP off: `--mcp-config` is refused and no review
+`CM_MCP_DISABLED=1` turns Review tools MCP off: `--mcp-config` is refused and no review
 starts a server. co-maintainer cloud sets it, see
-[Cloud](cloud.md#mcp-servers-are-off).
+[Cloud](cloud.md#review-tools-mcp-is-off).
 
 An [extension](#extensions) is a command co-maintainer runs once per review,
-whose findings join the review, and the model never calls it. An MCP tool is
+whose findings join the review, and the model never calls it. A tool from Review tools MCP is
 called by the model during the review and adds no findings of its own.
 
 **Warnings.**
@@ -431,12 +433,12 @@ called by the model during the review and adds no findings of its own.
 | `mcp_tool_missing` | A listed tool is not on the server |
 | `mcp_tool_refused` | A listed tool is marked as not read-only, cannot be sent to the model, has a schema over 16 KB, or would pass the 64 KB budget |
 | `private_text_removed` | Passages copied from a private result were removed |
-| `client_tools_refused` | A remote review did not use the client's own MCP servers, or the server left out a declared tool, see [client tools](remote-review.md#your-own-mcp-servers-as-client-tools) |
+| `client_tools_refused` | A remote review did not use the client's own Review tools MCP servers, or the server left out a declared tool, see [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) |
 
-`byTool` in [`usage.tools`](#tool-usage) counts each MCP tool by its
+`byTool` in [`usage.tools`](#tool-usage) counts each tool of Review tools MCP by its
 `mcp-<server>-<tool>` name. The GitHub review's Metadata adds
-`- Tools: 11 calls · MCP: tracker`, with server names only, when a tool ran or
-an MCP server did.
+`- Tools: 11 calls · Review tools MCP: tracker`, with server names only, when a tool ran or
+a Review tools MCP server did.
 
 ## Diagrams
 
@@ -799,7 +801,7 @@ The names in a list:
 | `duration` | `Duration` |
 | `coverage` | `Coverage`, the [file counts](#large-diffs) |
 | `excluded` | `Excluded`, the file count and the exclude pattern |
-| `tools` | `Tools`, the [tool calls](#tool-usage) and MCP server names |
+| `tools` | `Tools`, the [tool calls](#tool-usage) and Review tools MCP server names |
 | `companions` | `Companions`, see [Companions](#companions) |
 | `extensions` | The lines [extensions](#extensions) add: `Extensions`, `Failed Extensions`, `Skipped Extensions` and `Requested changes` |
 

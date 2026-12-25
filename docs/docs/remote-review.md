@@ -8,8 +8,8 @@ once on [`serve`](serve.md). Developers clone, set host and token, and run
 The model runs on the server as part of that path. Codegraph tools (when enabled)
 and [`search-non-code`](review.md#searching-docs-and-configuration) still run on
 the laptop and return results through the tool bridge. A server older than
-0.7.10 ignores the search tool. Your own MCP servers can join as
-[client tools](#your-own-mcp-servers-as-client-tools) when the server allows it.
+0.7.10 ignores the search tool. Your own Review tools MCP servers can join as
+[client tools](#your-own-review-tools-mcp-servers-as-client-tools) when the server allows it.
 
 Overview: [`review`](review.md). Requires [`serve`](serve.md) and the
 [dashboard](dashboard.md).
@@ -196,18 +196,18 @@ review type `remote`, and the registrations on your own machine do not run. The
 extension has no working directory with your checkout, because the checkout is
 on your machine. Its findings, verdict and cost come back in the result.
 
-## MCP servers
+## Review tools MCP
 
 A remote review offers the model the tools of the
-[MCP servers](review.md#mcp-servers) the server has for the repository, set on
+[Review tools MCP](review.md#review-tools-mcp) servers the server has for the repository, set on
 the `serve` host with `co-maintainer set --repo=owner/repo --mcp-config=...`.
 They run on the server, as its extensions do. Their results stay on the server:
 the copied-passage check runs there before the result comes back, and the
 `mcp_*` and `private_text_removed` warnings come back with it.
 
-### Your own MCP servers as client tools
+### Your own Review tools MCP servers as client tools
 
-The MCP servers in your own `config.json` for the repository can take part too,
+The Review tools MCP servers in your own `config.json` for the repository can take part too,
 when the server allows it. Your CLI starts them, declares their tools to the
 server, and runs each call the server's model makes, on your machine.
 
@@ -226,7 +226,7 @@ server, and runs each call the server's model makes, on your machine.
   `client-<server>-<tool>` in lowercase, with any character other than a letter,
   a digit or a dash turned into a dash, for example `client-tracker-get-issue`.
   The same rules as on your machine apply first: only the tools in `tools`, and
-  never one the MCP server marks as not read-only.
+  never one the Review tools MCP server marks as not read-only.
 - **The server's limits.** At most 16 declared tools, 64 KB for all of them
   together, at most 16 KB per
   declaration, and a name of 2 to 64 lowercase letters, digits or dashes that

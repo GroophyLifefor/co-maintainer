@@ -67,11 +67,11 @@ shared context. The two do not conflict:
 `CM_EXTENSIONS_DISABLED=1` from outside the container, so nothing in your data
 can turn them on.
 
-## MCP servers are off
+## Review tools MCP is off
 
-[MCP servers](review.md#mcp-servers) are always off in the cloud. The hosted
+[Review tools MCP](review.md#review-tools-mcp) is always off in the cloud. The hosted
 service sets `CM_MCP_DISABLED=1` from outside the container, so
-`set --mcp-config` is refused and no review starts an MCP server.
+`set --mcp-config` is refused and no review starts a Review tools MCP server.
 
 ## Versions and updates
 
