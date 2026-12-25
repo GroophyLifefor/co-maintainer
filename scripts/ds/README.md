@@ -55,7 +55,8 @@ edge bar and a page with a raw color must turn their audits red.
   less than 8px inside a `.card`), `overlap` (two labels, buttons or fields cover each other), `select-value` (the
   selected value of a select or combobox is cut or not visible), `bar-baseline` (the bars of one chart, an svg,
   `.chart` or `.bars`, do not end on one line) and `wrap-fragments` (a sentence with links or code in a box over 200px
-  has a line of one word or under 12 characters). Every line starts with its rule. What the panel already had is in
+  has a line of one word or under 12 characters. One word of 12 or more that is too long to share a line with the word
+  before or after it, such as a long code name, is not counted). Every line starts with its rule. What the panel already had is in
   `ALLOWED` in the file, by page, rule, selector and task number (`new` when there is none). A line that no longer
   matches is printed: take it out. `fixtures/layout/` has a broken and a fixed page for each rule.
 - `check-dead.mjs`: clicks every control and lists those that do nothing. A link to `foss/`, `demo/` or `/demo/`, which are not published, is red. On a running server a write (anything but GET) is answered by the audit and never reaches it, so one click does not change what the next page shows.

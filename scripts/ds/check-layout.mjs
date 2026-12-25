@@ -9,7 +9,8 @@
 //   select-value    the selected value of a select or combobox cannot be read: cut, no width, or its background's color.
 //   bar-baseline    the bars of one chart (rects of an svg, bars of .chart or .bars) do not end on one line (1px).
 //   wrap-fragments  a sentence with links or code, in a box wider than 200px, has a line of one word or of fewer
-//                   than 12 characters, the last line included.
+//                   than 12 characters, the last line included. One word of 12 or more that is too long to share a
+//                   line with the word before or after it is not one: a long code name has nowhere else to go.
 import { pageUrl, allPageList, finish, launch, sleep } from "./chrome-cdp.mjs";
 
 /** Problems the dashboard already had when this audit arrived. `page` is the path as given to the audit, `rule` the
@@ -260,19 +261,28 @@ const AUDIT = `(() => {
       const range = document.createRange();
       for (const match of node.textContent.matchAll(/\\S+/g)) {
         range.setStart(node, match.index); range.setEnd(node, match.index + match[0].length);
-        for (const r of range.getClientRects()) {
-          if (r.width < 1) continue;
+        const rects = [...range.getClientRects()].filter((r) => r.width >= 1);
+        // a word broken over lines is as wide as its pieces together
+        const word = { text: match[0], width: rects.reduce((sum, r) => sum + r.width, 0) };
+        for (const r of rects) {
           const mid = (r.top + r.bottom) / 2;
           let line = lines.find((l) => Math.abs(l.mid - mid) < r.height / 2);
           if (!line) lines.push((line = { mid, words: [] }));
-          line.words.push(match[0]);
+          line.words.push(word);
         }
       }
     }
     lines.sort((a, b) => a.mid - b.mid);
     if (lines.length < 2) continue;
-    const short = lines.filter((l) => l.words.length === 1 || l.words.join(' ').length < 12);
-    if (short.length) add('wrap-fragments', block, lines.length + ' lines, with "' + short[0].words.join(' ').slice(0, 30) + '" alone on one');
+    const text = (l) => l.words.map((w) => w.text).join(' ');
+    const bs = getComputedStyle(block);
+    const room = block.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+    const space = parseFloat(bs.fontSize) / 4;
+    // too long to share a line with the word before or after it: its own line is the only place for it
+    const unavoidable = (l, i) => l.words.length === 1 && text(l).length >= 12 &&
+      [lines[i - 1]?.words.at(-1), lines[i + 1]?.words[0]].every((near) => !near || near === l.words[0] || l.words[0].width + space + near.width > room);
+    const short = lines.filter((l, i) => (l.words.length === 1 || text(l).length < 12) && !unavoidable(l, i));
+    if (short.length) add('wrap-fragments', block, lines.length + ' lines, with "' + text(short[0]).slice(0, 30) + '" alone on one');
   }
 
   const allowed = window.__allowed || [];
