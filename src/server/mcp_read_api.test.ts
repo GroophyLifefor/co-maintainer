@@ -82,7 +82,7 @@ async function seed(): Promise<void> {
     path: "src/time.ts",
     lineFrom: 4,
     title: "Wrong duration unit",
-    bodyMd: "Use milliseconds.\n\n```suggestion\nconst ms = s * 1000;\n```",
+    bodyMd: "Use milliseconds.\n\n```suggestion\nconst ms = s * 1000\n```",
   });
   insertFinding({
     id: "closed-1",
@@ -238,7 +238,7 @@ test("access on: a token with mcp:read gets the data", async () => {
     const detail = await read(ENDPOINTS[1]!);
     assert.ok(detail.includes("Wrong duration unit"), detail);
     assert.ok(detail.includes("src/time.ts"), detail);
-    assert.ok(detail.includes("const ms = s * 1000;"), detail);
+    assert.ok(detail.includes("const ms = s * 1000"), detail);
 
     const rules = await read(ENDPOINTS[2]!);
     assert.ok(rules.includes(RULE), rules);
