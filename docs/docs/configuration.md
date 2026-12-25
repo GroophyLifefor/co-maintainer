@@ -474,6 +474,7 @@ GitHub.
 | -------- | ------ |
 | `CM_CONFIG_PATH` | Replace `config.json` location (tests) |
 | `CM_REPOS_DIR` | Replace generated guides root (must match `serve` for server init) |
+| `CM_INIT_CONCURRENCY` | On `serve`, how many init jobs run at once. Default `2`. Reviews and other jobs start ahead of a queued init |
 | `CO_MAINTAINER_AI` | The AI provider, the same as `--ai`, for the CLI and `serve` |
 | `CM_DEBUG` | On `serve`, `1` does what `--debug` does: the `/__ui` component gallery |
 
