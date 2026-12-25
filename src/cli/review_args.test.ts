@@ -360,7 +360,7 @@ test("parseReviewArgs: a per-run file over the repository's cap is refused", asy
   }
 });
 
-test("parseReviewArgs: --exclude is repeatable, reaches PR options and is not a parseArgs flag", async () => {
+test("parseReviewArgs: --exclude is repeatable, reaches PR options and is stripped before parseArgs", async () => {
   const parsed = await parseReviewArgs([
     "owner/repo",
     "42",
