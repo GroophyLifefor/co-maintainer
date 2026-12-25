@@ -115,6 +115,77 @@ function updateRunningJobArgs(args: unknown): void {
   }
 }
 
+/** Seeds two earlier days that cost more and less than each other, then
+ * measures the Usage page's daily chart. Every bar, the empty days included,
+ * has to end where the chart does. */
+async function checkCostBars(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
+  const path = "/usage?range=7d";
+  const add = (text: string): void => {
+    issues.push({ path, kind: "text", text });
+  };
+  const db = sandboxDatabase();
+  try {
+    for (const [id, daysAgo, cost] of [
+      ["rev-bar-high", 3, 4],
+      ["rev-bar-low", 1, 1],
+    ] as const) {
+      db.prepare(
+        `INSERT INTO reviews
+         (id, kind, repo, pr_number, job_id, head_sha, base_sha, scope, model,
+          status, created_at, round, cost, cost_status, billed_to)
+       VALUES (?, 'pr', ?, 7, ?, 'bar', 'cafebabe', 'whole-pr', 'fake',
+          'posted', ?, 1, ?, 'known', 'server')`,
+      ).run(
+        id,
+        REPO,
+        `job-${id}`,
+        new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+        cost,
+      );
+    }
+  } finally {
+    db.close();
+  }
+
+  await page.goto(`${base}${path}`, { waitUntil: "load" });
+  const chart = await page.evaluate(() => {
+    const box = document.querySelector(".bars");
+    if (!box) return undefined;
+    return {
+      baseline: box.getBoundingClientRect().bottom,
+      bars: [...box.querySelectorAll("i")].map((bar) => {
+        const rect = bar.getBoundingClientRect();
+        return { bottom: rect.bottom, height: rect.height };
+      }),
+    };
+  });
+  if (!chart || chart.bars.length !== 7) {
+    add(`the cost chart has ${chart?.bars.length ?? "no"} bars, want 7`);
+    return;
+  }
+  const off = chart.bars.filter(
+    (bar) => Math.abs(bar.bottom - chart.baseline) > 0.5,
+  );
+  if (off.length > 0) {
+    add(
+      `${off.length} cost bars do not end on the baseline ${chart.baseline}: ${off.map((bar) => bar.bottom).join(", ")}`,
+    );
+  }
+  // Oldest first, so three days ago is the fourth bar and yesterday the sixth.
+  const high = chart.bars[3]!.height;
+  const low = chart.bars[5]!.height;
+  const empty = chart.bars[0]!.height;
+  if (!(high > low && low > empty)) {
+    add(
+      `bar heights do not follow cost: $4 ${high}px, $1 ${low}px, none ${empty}px`,
+    );
+  }
+}
+
 /** The repository settings controls the mock shows: Speed, scheduled sync,
  * blocking, the policy choices and the single Save footer. Every check records
  * an issue instead of throwing, so one missing card still reports the rest. */
@@ -862,6 +933,11 @@ try {
     await page.setViewportSize({ width: 1280, height: 720 });
     console.log("wide tables fit at desktop width");
 
+    // --- Usage: the daily cost bars stand on one baseline, and a dearer day
+    // is a taller bar. Only a browser can see where a bar ends up.
+    await checkCostBars(page, base, issues);
+    console.log("cost bars stand on the baseline");
+
     // --- Server page: the status rows describe this process, not just the
     // saved config. The port and data directory are unique to this sandbox.
     await page.goto(`${base}/settings/server`, { waitUntil: "load" });
@@ -1335,12 +1411,10 @@ try {
         }
         return problems;
       });
-    const summaryHas = async (text: string): Promise<void> => {
+    const flowHas = async (text: string): Promise<void> => {
       await page.waitForFunction(
         (wanted) =>
-          document
-            .querySelector("#policy-summary")
-            ?.textContent?.includes(wanted),
+          document.querySelector("#policy-flow")?.textContent?.includes(wanted),
         text,
         { timeout: 5000 },
       );
@@ -1360,13 +1434,13 @@ try {
     await shot("policy-legacy");
 
     await page.selectOption("#policy-template", "trusted-auto");
-    await summaryHas("waits for a maintainer request");
+    await flowHas("Waits for a request");
     await page.click("#policy-details summary");
     await page.click("#add-rule");
     await page.fill("#r3-name", "newcomers");
     await page.check("#r3-a-FIRST_TIME_CONTRIBUTOR");
     await page.selectOption("#r3-action", "skip");
-    await summaryHas("first time contributors are not reviewed");
+    await flowHas("author is First time contributor");
     if ((await page.locator("#policy-template").inputValue()) !== "custom") {
       throw new Error(
         "editing a rule must turn the template into custom rules",

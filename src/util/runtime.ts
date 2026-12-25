@@ -158,7 +158,7 @@ export function readFile(path: string | URL): Promise<Uint8Array> {
 export function writeTextFile(
   path: string | URL,
   text: string,
-  options?: { mode?: number },
+  options?: { mode?: number; flag?: string },
 ): Promise<void> {
   return fsWriteFile(path, text, options);
 }

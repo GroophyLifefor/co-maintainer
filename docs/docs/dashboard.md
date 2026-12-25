@@ -82,6 +82,12 @@ Open `http://<host>:<port>/`.
 
 Sessions use an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS).
 
+Five wrong passwords from one address lock sign-in from that address for ten
+minutes. Behind a reverse proxy you control, start `serve` with
+`--trust-proxy`, or every visitor shares the proxy's address and anyone's wrong
+passwords lock out everyone, see
+[Behind a reverse proxy](serve.md#behind-a-reverse-proxy).
+
 ## Get started (`/setup`)
 
 `/setup` is a step by step wizard. The progress across the top names every
@@ -293,7 +299,7 @@ Each section is its own page in the left menu:
 | GitHub | `gh` or PAT for init/sync and server-side Git reads, the GitHub App (**Create GitHub App**) and the webhook URL |
 | Review defaults | Limits for new repositories, the [review policy](review-policy.md) template they start with, and the blocking rule every repository uses unless it has its own |
 | Remote access | `cmr_…` tokens (secret shown once, with copy) and the **Client key policy (BYOK)**, see [your own key](remote-review.md#your-own-ai-key) |
-| Server | Version, port and data folder, [Updates](#updates), the job queue and remote limits |
+| Server | Version, port and data folder, [Updates](#updates), [Security notices](#security-notices), the job queue and remote limits |
 | Sign-in | Password vs GitHub sign-in toggles, and the password. A change applies to the next request, without a restart, and signs out the sessions opened before it. A `serve` flag (`--disable-auth`, `--enable-auth`) still wins |
 | Extensions | Register, enable, disable and remove [extensions](extensions.md) |
 | Audit log | Who did what, see [Audit log](#audit-log) |
@@ -327,6 +333,26 @@ the field, focuses it and marks it for a moment.
 Settings pages and **Repository settings** show their save state at the top:
 **Unsaved changes** once a field changed, **Saving** while a save runs, **All
 changes saved** when nothing is left, and **Not saved** when a save failed.
+
+## Security notices
+
+**Settings**, **Server**, **Security notices** takes one optional email address.
+We send security notices and release news to it.
+
+Privacy:
+
+- **What is sent:** only the email address (with `embed=1`, which the sign-up
+  form of the mailing service needs). No server URL, version, repository name
+  or anything else is in the form.
+- **When:** only when you press **Save** in this box. The server sends nothing
+  and does not store the address, so the field is empty after a reload.
+- **Where:** from your browser to [Buttondown](https://buttondown.com), which
+  runs the mailing list. Buttondown therefore sees the IP address of your
+  browser, as with any web form. No referrer is sent.
+
+Buttondown answers in a new tab. If it asks for a CAPTCHA, finish it there. If
+that tab shows an error or does not load, the address is still in the field, so
+you can press **Save** again.
 
 ## Audit log
 
@@ -382,9 +408,14 @@ the [Audit log](#audit-log). See [Cloud: Versions and updates](cloud.md#versions
 ## Who gets a review
 
 Each repository has a **Who gets a review** card under its **Settings**. It is
-where the [review policy](review-policy.md) lives. The summary under **In short**
-says in plain sentences what the current choice does, and it updates as you edit
-the rules. **Save** stays off while the policy is not valid and the message says
+where the [review policy](review-policy.md) lives. **How a pull request is
+decided** draws the current choice from top to bottom, in the order the rules are
+read: each rule is a step, **yes** leaves to **Reviewed**, **Not reviewed** or
+**Waits for a request**, and **no** goes on to the next step. A warning above a
+step says that an earlier rule already gives some of its pull requests another
+result, or that the step is never reached. The drawing updates as you edit, move
+or remove rules, before you save. Below it are the sentences on who can ask for a
+review, the round limit and who can skip. **Save** stays off while the policy is not valid and the message says
 what to fix. A repository on **Simple switches** shows the three switches it had
 before. One on a policy shows **How reviews run**, which holds only the review
 scope and codegraph.

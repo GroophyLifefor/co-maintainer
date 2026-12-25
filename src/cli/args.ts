@@ -47,28 +47,52 @@ const commands = [
   "remake",
   "review",
   "estimate",
+  "add",
 ] as const;
 
-/** The flags `estimate` takes a value for, and its switches. */
-const ESTIMATE_VALUES = [
-  "org",
-  "env",
-  "gh-concurrent",
-  "ai-concurrent",
-  "auth",
-  "github-pat",
-  "ai",
-  "token",
-  "ai-key",
-  "low-model",
-  "high-model",
-];
-const ESTIMATE_SWITCHES = ["--all", "--json", "--debug", "--log-time"];
-const NEEDS_ORG = "estimate needs an organisation: --org <org>";
+/** The commands that take an organisation instead of a repository, with the
+ * flags each takes a value for, and its switches. */
+const ORG_FLAGS = {
+  estimate: {
+    values: [
+      "org",
+      "env",
+      "gh-concurrent",
+      "ai-concurrent",
+      "auth",
+      "github-pat",
+      "ai",
+      "token",
+      "ai-key",
+      "low-model",
+      "high-model",
+    ],
+    switches: ["--all", "--json", "--debug", "--log-time"],
+  },
+  // No AI flags: the queued inits use the saved settings.
+  add: {
+    values: [
+      "org",
+      "env",
+      "gh-concurrent",
+      "ai-concurrent",
+      "auth",
+      "github-pat",
+    ],
+    switches: ["--all", "--yes", "--debug", "--log-time"],
+  },
+};
 
-/** `estimate` names no repository: its arguments, with `--org <org>` joined
- * into `--org=<org>`, and the organisation. */
-function estimateArgs(args: string[]): { org: string; rest: string[] } {
+const needsOrg = (command: string) =>
+  `${command} needs an organisation: --org <org>`;
+
+/** An organisation command names no repository: its arguments, with
+ * `--org <org>` joined into `--org=<org>`, and the organisation. */
+function orgArgs(
+  command: keyof typeof ORG_FLAGS,
+  args: string[],
+): { org: string; rest: string[] } {
+  const { values, switches } = ORG_FLAGS[command];
   const rest: string[] = [];
   for (let i = 0; i < args.length; i++) {
     const next = args[i + 1];
@@ -79,23 +103,23 @@ function estimateArgs(args: string[]): { org: string; rest: string[] } {
   }
   for (const arg of rest) {
     const [flag, ...value] = arg.split("=");
-    const name = ESTIMATE_VALUES.find((item) => flag === `--${item}`);
+    const name = values.find((item) => flag === `--${item}`);
     if (name) {
       // Alone, spaced from its value, or with nothing after `=`.
       if (value.join("=")) continue;
       die(
         name === "org"
-          ? NEEDS_ORG
+          ? needsOrg(command)
           : `--${name} needs a value after "=": --${name}=<value>`,
       );
     }
-    if (ESTIMATE_SWITCHES.includes(arg)) continue;
-    if (ESTIMATE_SWITCHES.includes(flag)) die(`${flag} takes no value`);
-    die(unknownOptionMessage(arg, "estimate"));
+    if (switches.includes(arg)) continue;
+    if (switches.includes(flag)) die(`${flag} takes no value`);
+    die(unknownOptionMessage(arg, command));
   }
   const org = rest.find((arg) => arg.startsWith("--org="))?.slice(6);
   if (!org || !/^[A-Za-z0-9_.-]+$/.test(org)) {
-    die(NEEDS_ORG);
+    die(needsOrg(command));
   }
   return { org, rest };
 }
@@ -159,8 +183,8 @@ export async function parseArgs(args: string[]): Promise<Options> {
   // directory's git remote name it.
   let repoName = repo;
   let org: string | undefined;
-  if (command === "estimate") {
-    ({ org, rest } = estimateArgs(args.slice(1)));
+  if (command === "estimate" || command === "add") {
+    ({ org, rest } = orgArgs(command, args.slice(1)));
     // No repository is named, so no repository's saved settings apply.
     repoName = `${org}/*`;
   }
@@ -281,7 +305,7 @@ export async function parseArgs(args: string[]): Promise<Options> {
     const known =
       includeNames.some((name) => arg === `--${name}`) ||
       [
-        ...(command === "estimate" ? ["org"] : []),
+        ...(org ? ["org"] : []),
         "max-commits",
         "max-pr-months",
         "max-pull-request-change-lines",
@@ -314,7 +338,8 @@ export async function parseArgs(args: string[]): Promise<Options> {
       arg === "--no-only-request-changed-pr" ||
       arg === "--full-guide" ||
       arg === "--experimental-siwc" ||
-      (arg === "--all" && command === "estimate")
+      (arg === "--all" && org) ||
+      (arg === "--yes" && command === "add")
     )
       continue;
     if (arg.startsWith("--") && !known) die(unknownOptionMessage(arg, command));
@@ -367,8 +392,10 @@ export async function parseArgs(args: string[]): Promise<Options> {
       `CO_MAINTAINER_AI/config.ai must be one of: ${AI_PROVIDERS.join(", ")}`,
     );
   }
-  // These two only read: they never ask for a key or a model.
-  const readOnly = command === "probe" || command === "estimate";
+  // These never ask for a key or a model: two only read, and `add` takes the
+  // saved ones.
+  const readOnly =
+    command === "probe" || command === "estimate" || command === "add";
   const configuredAi = configuredAiRaw as Options["ai"] | undefined;
   const configuredAuthRaw =
     env("CO_MAINTAINER_AUTH") ??
@@ -514,6 +541,7 @@ export async function parseArgs(args: string[]): Promise<Options> {
     command: command === "sync" ? "remake" : (command as Options["command"]),
     repo: repoName,
     ...(org ? { org, all: rest.includes("--all") } : {}),
+    ...(rest.includes("--yes") ? { yes: true } : {}),
     prNumber,
     debug: rest.includes("--debug"),
     logTime: rest.includes("--log-time"),

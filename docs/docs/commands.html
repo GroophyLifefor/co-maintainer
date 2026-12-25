@@ -150,6 +150,31 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
 </tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="co-maintainer-add"><h2 class="pg-h3" id="co-maintainer-add"><code>co-maintainer add</code></h2>
+<p class="pg-text">Add a whole organisation&#39;s repositories and queue their init.</p>
+<div class="dc-code"><pre><code>co-maintainer add --org &lt;org&gt; [options]</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<h3 class="dc-h3" id="repositories-2">Repositories</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer add"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--org=ORG</code></td><td data-k="Default"></td><td data-k="Description">The GitHub organisation. Required.</td></tr>
+<tr><td data-k="Flag"><code>--all</code></td><td data-k="Default"></td><td data-k="Description">Add every repository. The default is the active ones, with a pull request opened in the last 30 days.</td></tr>
+<tr><td data-k="Flag"><code>--yes</code></td><td data-k="Default"></td><td data-k="Description">Add without asking. Without it the cost estimate is shown and nothing is added until you answer y.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="github-access-3">GitHub access</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer add"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--auth=gh|pat</code></td><td data-k="Default">gh</td><td data-k="Description">Use the gh CLI or a personal access token.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--github-pat=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The token when --auth=pat.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="output-and-diagnostics-3">Output and diagnostics</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer add"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Print the underlying gh and HTTP calls.</td></tr>
+<tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
+<tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="performance">Performance</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer add"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">Concurrent GitHub calls while estimating.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Default"></td><td data-k="Description">Concurrent AI calls the estimate assumes.</td></tr>
+</tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="co-maintainer-init"><h2 class="pg-h3" id="co-maintainer-init"><code>co-maintainer init</code></h2>
 <p class="pg-text">Build the review guides for a repository for the first time.</p>
 <div class="dc-code"><pre><code>co-maintainer init owner/repo [options]</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
@@ -188,19 +213,19 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--experimental-siwc</code></td><td data-k="Default"></td><td data-k="Description">Run on your ChatGPT plan through Sign in with ChatGPT instead of an API key. Cannot be combined with --ai. Set up with co-maintainer oauth.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="github-access-3">GitHub access</h3>
+<h3 class="dc-h3" id="github-access-4">GitHub access</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--auth=gh|pat</code></td><td data-k="Default">gh</td><td data-k="Description">Use the gh CLI or a personal access token.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--github-pat=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The token when --auth=pat.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="output-and-diagnostics-3">Output and diagnostics</h3>
+<h3 class="dc-h3" id="output-and-diagnostics-4">Output and diagnostics</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Default"></td><td data-k="Description">Print machine-readable JSON instead of prose.</td></tr>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Print the underlying gh and HTTP calls.</td></tr>
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="performance">Performance</h3>
+<h3 class="dc-h3" id="performance-2">Performance</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Default">1</td><td data-k="Description">Concurrent GitHub calls for this run only. It does not change the saved default.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Default">3</td><td data-k="Description">Concurrent AI calls for this run only. It does not change the saved default.</td></tr>
@@ -243,19 +268,19 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--experimental-siwc</code></td><td data-k="Default"></td><td data-k="Description">Run on your ChatGPT plan through Sign in with ChatGPT instead of an API key. Cannot be combined with --ai. Set up with co-maintainer oauth.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="github-access-4">GitHub access</h3>
+<h3 class="dc-h3" id="github-access-5">GitHub access</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--auth=gh|pat</code></td><td data-k="Default">gh</td><td data-k="Description">Use the gh CLI or a personal access token.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--github-pat=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The token when --auth=pat.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="output-and-diagnostics-4">Output and diagnostics</h3>
+<h3 class="dc-h3" id="output-and-diagnostics-5">Output and diagnostics</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Default"></td><td data-k="Description">Print machine-readable JSON instead of prose.</td></tr>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Print the underlying gh and HTTP calls.</td></tr>
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="performance-2">Performance</h3>
+<h3 class="dc-h3" id="performance-3">Performance</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Default">1</td><td data-k="Description">Concurrent GitHub calls for this run only. It does not change the saved default.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Default">3</td><td data-k="Description">Concurrent AI calls for this run only. It does not change the saved default.</td></tr>
@@ -331,12 +356,12 @@ co-maintainer review [options]</code></pre><button type="button" class="copy" ar
 <div class="pg-tbl"><table aria-label="co-maintainer review"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--experimental-siwc</code></td><td data-k="Default"></td><td data-k="Description">Run on your ChatGPT plan through Sign in with ChatGPT instead of an API key. Cannot be combined with --ai. Set up with co-maintainer oauth.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="github-access-5">GitHub access</h3>
+<h3 class="dc-h3" id="github-access-6">GitHub access</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer review"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--auth=gh|pat</code></td><td data-k="Default">gh</td><td data-k="Description">Use the gh CLI or a personal access token.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--github-pat=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The token when --auth=pat.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="output-and-diagnostics-5">Output and diagnostics</h3>
+<h3 class="dc-h3" id="output-and-diagnostics-6">Output and diagnostics</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer review"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Default"></td><td data-k="Description">Print machine-readable JSON instead of prose.</td></tr>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Print the underlying gh and HTTP calls.</td></tr>
@@ -415,7 +440,7 @@ co-maintainer oauth list-models --provider=sign-in-with-chatgpt</code></pre><but
 <tr><td data-k="Flag"><code class="copy-val">--ai-region=<wbr>REGION</code></td><td data-k="Default"></td><td data-k="Description">The AWS region, for --ai-preset=bedrock.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--ai-allow-http=<wbr>true|<wbr>false</code></td><td data-k="Default">false</td><td data-k="Description">Allow plain http to another machine. The key is never sent there.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="github-access-6">GitHub access</h3>
+<h3 class="dc-h3" id="github-access-7">GitHub access</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer set"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--auth=gh|pat</code></td><td data-k="Default">gh</td><td data-k="Description">Use the gh CLI or a personal access token.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--github-pat=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The token when --auth=pat.</td></tr>
@@ -494,7 +519,7 @@ co-maintainer oauth list-models --provider=sign-in-with-chatgpt</code></pre><but
 <tr><td data-k="Flag"><code>--trust-proxy</code></td><td data-k="Default"></td><td data-k="Description">Trust x-forwarded-for and x-forwarded-proto.</td></tr>
 <tr><td data-k="Flag"><code>--inject-500</code></td><td data-k="Default"></td><td data-k="Description">Return 500 for mutating requests. Debugging only.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="output-and-diagnostics-6">Output and diagnostics</h3>
+<h3 class="dc-h3" id="output-and-diagnostics-7">Output and diagnostics</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer serve"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Turn on the /__ui component gallery. CM_DEBUG=1 does the same.</td></tr>
 </tbody></table></div></section>
@@ -553,7 +578,7 @@ co-maintainer extension debug-run --name=NAME [--command=COMMAND]</code></pre><b
 <p class="pg-text">See <a class="pg-a" href="configuration.html">Configuration</a> for the <code>config.json</code> keys, and
 <a class="pg-a" href="troubleshooting.html">Troubleshooting</a> for a failing command.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#co-maintainer-probe">co-maintainer probe</a></li><li><a href="#co-maintainer-estimate">co-maintainer estimate</a></li><li><a href="#co-maintainer-init">co-maintainer init</a></li><li><a href="#co-maintainer-sync">co-maintainer sync</a></li><li><a href="#co-maintainer-review">co-maintainer review</a></li><li><a href="#co-maintainer-config">co-maintainer config</a></li><li><a href="#co-maintainer-view">co-maintainer view</a></li><li><a href="#co-maintainer-clear">co-maintainer clear</a></li><li><a href="#co-maintainer-uninstall">co-maintainer uninstall</a></li><li><a href="#co-maintainer-oauth">co-maintainer oauth</a></li><li><a href="#co-maintainer-set">co-maintainer set</a></li><li><a href="#co-maintainer-serve">co-maintainer serve</a></li><li><a href="#co-maintainer-extension">co-maintainer extension</a></li><li><a href="#co-maintainer-rollback">co-maintainer rollback</a></li><li><a href="#co-maintainer-login-link">co-maintainer login-link</a></li><li><a href="#co-maintainer-version">co-maintainer version</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#co-maintainer-probe">co-maintainer probe</a></li><li><a href="#co-maintainer-estimate">co-maintainer estimate</a></li><li><a href="#co-maintainer-add">co-maintainer add</a></li><li><a href="#co-maintainer-init">co-maintainer init</a></li><li><a href="#co-maintainer-sync">co-maintainer sync</a></li><li><a href="#co-maintainer-review">co-maintainer review</a></li><li><a href="#co-maintainer-config">co-maintainer config</a></li><li><a href="#co-maintainer-view">co-maintainer view</a></li><li><a href="#co-maintainer-clear">co-maintainer clear</a></li><li><a href="#co-maintainer-uninstall">co-maintainer uninstall</a></li><li><a href="#co-maintainer-oauth">co-maintainer oauth</a></li><li><a href="#co-maintainer-set">co-maintainer set</a></li><li><a href="#co-maintainer-serve">co-maintainer serve</a></li><li><a href="#co-maintainer-extension">co-maintainer extension</a></li><li><a href="#co-maintainer-rollback">co-maintainer rollback</a></li><li><a href="#co-maintainer-login-link">co-maintainer login-link</a></li><li><a href="#co-maintainer-version">co-maintainer version</a></li></ul></nav>
   </div>
 </div>
 </main>
