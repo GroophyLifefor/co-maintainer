@@ -7,11 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.7.61] - 2026-12-24
+## [0.7.62] - 2026-12-25
 
 ### Added
 
 - **Adding many repositories no longer holds up reviews.** At most 2 init jobs run at once, or the number in `CM_INIT_CONCURRENCY`, and a queued review starts before a queued init. The Activity page lists the queued inits in the order they will start.
+
+## [0.7.61] - 2026-12-24
+
+### Added
+
 - **The Metadata block of a posted review can be hidden or trimmed.** Set `--review-metadata=none`, or name the lines to keep, such as `duration,coverage`, for the server or for one repository, in the dashboard or with `CO_MAINTAINER_REVIEW_METADATA`. Every line is still shown by default, and the Activity page keeps every value.
 - **The load test page says where `serve` breaks.** The load is raised step by step at 5,000 and 15,000 GitHub requests an hour and with no limit, with the review wait at every step. `LOAD_RATE` and `LOAD_SPEED` let you run a step yourself.
 
