@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.64] - 2026-12-25
 
+### Added
+
+- **The GitHub Action can review without a server.** With `mode: serverless` the review runs on the runner with your own model key. It uses the rules in the `co-maintainer-state` branch when the repository has one. It is for FOSS on github.com: fork pull requests are skipped for now, and GitHub Enterprise Server uses CI with a server.
+
 ### Changed
 
 - **The commit watch smoke test no longer fails at random.** It waits for the CI step to send its push before it makes the next commit in the same clone.
@@ -28,8 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Saving settings from two places at once keeps both changes.** When the dashboard and a CLI command, or two commands, wrote the config file at the same time, one change could be lost with no error. A write now waits up to 5 seconds for the other one, then fails and asks you to try again.
 
 ### Added
-
-- **The GitHub Action can review without a server.** With `mode: serverless` the review runs on the runner with your own model key. It uses the rules in the `co-maintainer-state` branch when the repository has one. It is for FOSS on github.com: fork pull requests are skipped for now, and GitHub Enterprise Server uses CI with a server.
 
 - **The Server settings page takes an optional email address for security notices and release news.** Pressing **Save** sends only the address from your browser to Buttondown, which runs the mailing list. The server sends and stores nothing.
 - **`add --org <org>` adds a whole organisation with one command.** It lists the active repositories, those with a pull request opened in the last 30 days, or every one with `--all`, shows the cost estimate for them and asks before adding. `--yes` skips the question. Each added repository has its init queued, and `serve` runs them two at a time. Repositories already added are skipped and counted.
