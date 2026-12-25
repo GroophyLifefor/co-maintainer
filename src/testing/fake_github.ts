@@ -44,7 +44,7 @@ export type FakeGithubState = {
   /** When true, closing an issue answers 403, like an App without the
    * permission. */
   closeDenied: boolean;
-  /** Logins whose repository permission is read. Everyone else can write. */
+  /** Each login's repository role. A login with no role set writes. */
   roles: Map<string, CollaboratorRole>;
 };
 

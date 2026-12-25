@@ -2,6 +2,8 @@
  * computes for them, and the writes it records. */
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import { hasWriteAccess } from "../../github/write_access.ts";
+import type { GitHubClient } from "../../types.ts";
 import { daysAgo, type RouteRequest } from "./github.ts";
 import { SAMPLE_REPO, SAMPLE_REPO_NAME } from "./sample_repo.ts";
 import { createWorld } from "./world.ts";
@@ -529,4 +531,25 @@ test("collaborator permission answers each role as GitHub does", () => {
     permission: "write",
     role_name: "write",
   });
+});
+
+test("the product's write access check follows the role set here", async () => {
+  const client: GitHubClient = {
+    request: <T>(path: string) => Promise.resolve(call("GET", path).body as T),
+    pages: () => Promise.resolve([]),
+  };
+  for (const [role, allowed] of [
+    ["admin", true],
+    ["maintain", true],
+    ["write", true],
+    ["triage", false],
+    ["read", false],
+  ] as const) {
+    github.roles.set(`can-${role}`, role);
+    assert.equal(
+      await hasWriteAccess(client, SAMPLE_REPO_NAME, `can-${role}`),
+      allowed,
+      role,
+    );
+  }
 });
