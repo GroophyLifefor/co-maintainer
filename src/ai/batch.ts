@@ -1,7 +1,7 @@
 import { cacheGet, cacheSet } from "../store/cache_db.ts";
 import type { AiProvider, AiRequest, AiResponse } from "../types.ts";
 import { isNotFound, readTextFile } from "../util/runtime.ts";
-import { formatError } from "../cli/error.ts";
+import { formatError } from "../errors.ts";
 import { recordRateLimitWait } from "../services/rate_limit.ts";
 import { log } from "../util/log.ts";
 import { interrupted, interruptSignal } from "../util/interrupt.ts";

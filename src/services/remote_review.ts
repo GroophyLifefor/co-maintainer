@@ -4,7 +4,7 @@ import {
   parseStoredReferences,
   withResolvedReferences,
 } from "../review/references.ts";
-import { CliError } from "../cli/error.ts";
+import { CliError } from "../errors.ts";
 import {
   resolvedFromFirstReview,
   reviewCoverageFields,

@@ -70,7 +70,7 @@ import {
 import { applyWatchNotes, withMaintainerNotes } from "./watch_notes.ts";
 import { addResponseCost, emptyTally, type CostTally } from "../util/cost.ts";
 import { costLabel } from "../util/run_summary.ts";
-import { formatError } from "../cli/error.ts";
+import { formatError } from "../errors.ts";
 import { buildSetupJson } from "../cli/command_json.ts";
 import {
   buildInstructions,

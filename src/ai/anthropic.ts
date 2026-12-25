@@ -54,7 +54,7 @@ import {
   EXIT_USAGE,
   networkFailure,
   readBody,
-} from "../cli/error.ts";
+} from "../errors.ts";
 
 /** Required on every Messages request and the only version the errors below
  * are written against. */

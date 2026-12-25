@@ -6,7 +6,7 @@
  * repository with hundreds of them must not turn one synthesis call into a
  * book, so there is a cap on the count and on the total size. */
 
-import { CliError, EXIT_USAGE } from "../cli/error.ts";
+import { CliError, EXIT_USAGE } from "../errors.ts";
 
 /** The default `--agent-instructions`: every `AGENTS.md`, at any depth. */
 export const DEFAULT_AGENT_INSTRUCTIONS = "(^|/)AGENTS\\.md$";

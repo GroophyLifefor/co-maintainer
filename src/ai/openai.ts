@@ -50,7 +50,7 @@ import {
   connectionCut,
   networkFailure,
   readBody,
-} from "../cli/error.ts";
+} from "../errors.ts";
 
 /** `CM_OPENAI_URL` points at a local fake in tests. Unset means the real
  * endpoint, so production behavior is unchanged. */
