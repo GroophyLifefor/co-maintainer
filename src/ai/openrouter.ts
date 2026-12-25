@@ -8,6 +8,7 @@ import type { AiProvider, AiRequest, AiResponse, Json } from "../types.ts";
 import { getEnv } from "../util/runtime.ts";
 import { interruptSignal } from "../util/interrupt.ts";
 import { aiTimeoutInit } from "./timeout.ts";
+import { callModel } from "./retry.ts";
 import {
   CliError,
   EXIT_RUNTIME,
@@ -197,33 +198,37 @@ export class OpenRouterProvider implements AiProvider {
   async complete(request: AiRequest): Promise<AiResponse> {
     let current = request;
     for (;;) {
-      const response = await this.post(
-        this.host.body
-          ? this.host.body(this.model, current)
-          : chatBody(this.model, current),
+      const { response, body: text } = await callModel(
+        current,
+        () =>
+          this.post(
+            this.host.body
+              ? this.host.body(this.model, current)
+              : chatBody(this.model, current),
+          ),
+        (answer) => readBody(this.host.endpoint, answer),
       );
       if (response.ok) {
         return noteReasoningDropped(
           current,
           request,
           parseChatResponse(
-            JSON.parse(await readBody(this.host.endpoint, response)) as Json,
+            JSON.parse(text) as Json,
             this.host.provider,
             this.model,
           ),
         );
       }
-      const detail = await readBody(this.host.endpoint, response);
       const lighter =
-        this.host.lighter?.(current, detail, response.status) ??
+        this.host.lighter?.(current, text, response.status) ??
         (response.status === 400
           ? withoutRefusedPart(
               current,
-              detail,
+              text,
               /response_format|json_schema|structured/i,
             )
           : undefined);
-      if (!lighter) throw this.fail(response.status, detail);
+      if (!lighter) throw this.fail(response.status, text);
       current = lighter;
     }
   }

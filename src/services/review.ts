@@ -4,6 +4,7 @@ import { loadExtensionReport } from "../store/extensions.ts";
 import { setGitHubAuth } from "../pr/git_auth.ts";
 import { VERSION } from "../version.ts";
 import { createAiProvider } from "../ai/provider.ts";
+import { withRetrySignal } from "../ai/retry.ts";
 import { FakeAiProvider } from "../ai/fake.ts";
 import { clientFor, resolveInstallationId } from "./app_access.ts";
 import {
@@ -59,6 +60,14 @@ import {
   DEFAULT_REVIEW_BLOCKING,
   type ReviewBlocking,
 } from "../review/blocking.ts";
+import {
+  isOwnReviewBody,
+  isReviewOfJob,
+  METADATA_LINES,
+  metadataLinesFrom,
+  withReviewMarker,
+  type MetadataLine,
+} from "../review/metadata.ts";
 import { matchRepeat } from "../pr/rounds.ts";
 import type { Snapshot } from "../pr/snapshot.ts";
 import {
@@ -129,6 +138,7 @@ import {
   splitExtensionFindings,
   standingExtensionFindings,
 } from "../extensions/render_review.ts";
+import { closeFences } from "../extensions/render_markdown.ts";
 import {
   parseStoredReferences,
   referencesBlock,
@@ -306,6 +316,35 @@ export function splitInline(
   return { inline, leftover };
 }
 
+/** The comments on files GitHub sends no patch for (binary, very large, a pure
+ * rename). Their line cannot be checked, and GitHub can refuse a whole review
+ * over one of them. */
+function commentsWithoutDiff<T extends { path: string }>(
+  comments: T[],
+  files: Json[],
+): T[] {
+  const bare = new Set(
+    files
+      .filter((file) => !file.patch)
+      .map((file) => String(file.filename ?? "")),
+  );
+  return comments.filter((comment) => bare.has(comment.path));
+}
+
+/** The review body with those comments written out under their own heading. */
+function bodyWithUndiffed(
+  body: string,
+  comments: { path: string; line: number; body: string }[],
+): string {
+  const entries = comments.map(
+    (comment) =>
+      `${postedPathSpan(comment.path)} line ${comment.line}\n\n${closeFences(comment.body)}`,
+  );
+  return [body, "#### Comments on files without a diff", ...entries].join(
+    "\n\n",
+  );
+}
+
 /** The GitHub review event for a set of stored findings (#137).
  *
  * Only open findings count, and the event follows the same blocking rule as
@@ -346,6 +385,9 @@ export interface ReviewMetadata {
   excluded?: { count: number; pattern: string };
   /** The model answer could not be read: the review failed. */
   unreadable?: boolean;
+  /** The lines the repository's `reviewMetadata` shows. Left out shows every
+   * line. */
+  shown?: ReadonlySet<MetadataLine>;
 }
 
 /** `- Tools: 11 calls · MCP: tracker`, or nothing when no tool ran and no
@@ -391,19 +433,26 @@ function metadataBlock({
   mcpServers,
   companions,
   excluded,
+  shown = new Set(METADATA_LINES),
 }: ReviewMetadata): string {
-  return (
-    `\n\n<details>\n<summary>Metadata</summary>\n\n` +
-    `- Activity: ${jobId}\n` +
-    `- co-maintainer version: ${VERSION}\n` +
-    `- Model: ${model}\n` +
-    `- Duration: ${formatDuration(durationMs)}\n` +
-    (coverage ? `- Coverage: ${coverageCounts(coverage)}\n` : "") +
-    (excluded ? excludedMetadataLine(excluded) : "") +
-    toolsMetadataLine(tools, mcpServers) +
-    (companions ?? "") +
-    `</details>`
-  );
+  const line = (name: MetadataLine, text: string) =>
+    shown.has(name) ? text : "";
+  const lines =
+    line("activity", `- Activity: ${jobId}\n`) +
+    line("version", `- co-maintainer version: ${VERSION}\n`) +
+    line("model", `- Model: ${model}\n`) +
+    line("duration", `- Duration: ${formatDuration(durationMs)}\n`) +
+    line(
+      "coverage",
+      coverage ? `- Coverage: ${coverageCounts(coverage)}\n` : "",
+    ) +
+    line("excluded", excluded ? excludedMetadataLine(excluded) : "") +
+    line("tools", toolsMetadataLine(tools, mcpServers)) +
+    line("companions", companions ?? "");
+  // No line to show, so no block: an empty fold says nothing.
+  return lines
+    ? `\n\n<details>\n<summary>Metadata</summary>\n\n${lines}</details>`
+    : "";
 }
 
 /** The files this round never sent to the model, as a list under the
@@ -912,11 +961,19 @@ async function publish(
         : undefined,
     }));
   const extensionSplit = splitExtensionFindings(extensions, files, humanCopy);
-  const body = reviewBodyWithExtensions(
-    reviewBody(summaryFindings, metadata, stillOpen),
-    extensions,
-    extensionSplit.listed,
-    humanCopy,
+  const shown = metadataLinesFrom(
+    resolveRepoSettings(readConfig(), job.repo).reviewMetadata.value,
+  );
+  const body = withReviewMarker(
+    reviewBodyWithExtensions(
+      reviewBody(summaryFindings, { ...metadata, shown }, stillOpen),
+      extensions,
+      extensionSplit.listed,
+      humanCopy,
+      shown.has("extensions"),
+    ),
+    job.id,
+    shown,
   );
   const aiComments = inline.map(({ finding, anchor, suggestion }) => ({
     path: finding.path,
@@ -956,11 +1013,24 @@ async function publish(
   const postedStatus = metadata.unreadable ? "failed" : "posted";
   setReviewStatus(reviewId, "posting");
   try {
-    const posted = await post(
-      client,
-      `repos/${job.repo}/pulls/${job.pr_number}/reviews`,
-      payload,
-    );
+    const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
+    let posted: Json;
+    try {
+      posted = await post(client, reviews, payload);
+    } catch (error) {
+      const moved = commentsWithoutDiff(comments, files);
+      const refused = error instanceof GitHubHttpError && error.status === 422;
+      if (!refused || moved.length === 0) throw error;
+      log(
+        "info",
+        `review rejected, posting again with ${moved.length} comment(s) on files without a diff in the body`,
+      );
+      posted = await post(client, reviews, {
+        ...payload,
+        body: bodyWithUndiffed(body, moved),
+        comments: comments.filter((comment) => !moved.includes(comment)),
+      });
+    }
     setReviewStatus(reviewId, postedStatus, {
       posted_review_id: String(posted.id ?? ""),
       findings_count: stored.length,
@@ -1015,7 +1085,8 @@ async function publish(
 }
 
 /** True when this App's own review of this commit is among the reviews.
- * Its body names the job (`- Activity: <id>`) and the version, which another
+ * Its body names the job (`- Activity: <id>`) and the version, or carries the
+ * hidden marker when those lines are turned off, which another
  * bot's review of the same commit does not carry, and its author is this
  * App's bot when that login is known. Without the login the body alone
  * decides. */
@@ -1031,8 +1102,7 @@ export function ownReviewOfHead(
       String(item.commit_id ?? "") === headSha &&
       String(user?.type ?? "") === "Bot" &&
       (botLogin === undefined || String(user?.login ?? "") === botLogin) &&
-      body.includes("- Activity: ") &&
-      body.includes("- co-maintainer version: ")
+      isOwnReviewBody(body)
     );
   });
 }
@@ -1065,7 +1135,7 @@ export async function reconcileReview(
     return (
       String(item.commit_id ?? "") === review.head_sha &&
       String(user?.type ?? "") === "Bot" &&
-      String(item.body ?? "").includes(`- Activity: ${job.id}`)
+      isReviewOfJob(String(item.body ?? ""), job.id)
     );
   });
   const findings = listFindingsForReview(review.id);
@@ -1124,7 +1194,9 @@ export async function runReviewJob(
   signal?: AbortSignal,
 ): Promise<void> {
   try {
-    await runReviewJobCore(job, log, client, ai, signal);
+    await withRetrySignal(signal, () =>
+      runReviewJobCore(job, log, client, ai, signal),
+    );
   } catch (error) {
     const review = getReviewByJobId(job.id);
     // A review that stopped before it posted would read as running forever.
@@ -1202,6 +1274,9 @@ const EXPLICIT_REQUESTS = new Set([
   "request-comment",
   "manual",
 ]);
+
+/** The most files GitHub's compare endpoint lists. */
+const COMPARE_FILE_CAP = 300;
 
 async function runReviewJobCore(
   job: JobRow,
@@ -1414,11 +1489,25 @@ async function runReviewJobCore(
           `repos/${job.repo}/compare/${args.sinceCommit}...${headSha}`,
         );
         files = (compare.files as Json[]) ?? [];
-        snapshot = {
-          base: args.sinceCommit,
-          commit: headSha,
-          before: "9999-12-31T23:59:59.999Z",
-        };
+        // The compare endpoint lists at most 300 files and does not say
+        // that it left some out, so a full answer may be a cut one.
+        if (files.length >= COMPARE_FILE_CAP) {
+          log(
+            "info",
+            "the compare answer is at GitHub's 300-file cap, reviewing the whole pull request",
+          );
+          scope = "whole-pr";
+          reviewBase = mergeBase;
+          files = await github.pages<Json>(
+            `repos/${job.repo}/pulls/${job.pr_number}/files`,
+          );
+        } else {
+          snapshot = {
+            base: args.sinceCommit,
+            commit: headSha,
+            before: "9999-12-31T23:59:59.999Z",
+          };
+        }
       } catch (error) {
         if (
           isAccessDenied(error) ||

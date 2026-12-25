@@ -175,6 +175,9 @@ export type AiRequest = {
    * limit, up to its attempt count, instead of with the same limit. A thinking
    * model can spend the whole limit thinking, and the same limit cuts it again. */
   growOnCutOff?: boolean;
+  /** The caller retries a failed call itself, as the init and sync batch
+   * does, so the provider sends it once. */
+  callerRetries?: boolean;
 };
 
 export type AiResponse = {

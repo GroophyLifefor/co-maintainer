@@ -1,5 +1,9 @@
 import { AI_PROVIDERS } from "../../ai/provider.ts";
 import {
+  METADATA_SETTING_HELP,
+  reviewMetadataProblem,
+} from "../../review/metadata.ts";
+import {
   DiagramSettingError,
   diagramOptionsFrom,
 } from "../../review/diagram.ts";
@@ -422,6 +426,20 @@ export async function handleReposRoute(
             422,
             "invalid_review_blocking",
             "reviewBlocking must be model or severity",
+          );
+        }
+      }
+      if ("reviewMetadata" in body) {
+        const raw = body.reviewMetadata;
+        if (raw === null || raw === "") {
+          blockingPatch.reviewMetadata = undefined;
+        } else if (typeof raw === "string" && !reviewMetadataProblem(raw)) {
+          blockingPatch.reviewMetadata = raw;
+        } else {
+          return errorResponse(
+            422,
+            "invalid_review_metadata",
+            `reviewMetadata must be ${METADATA_SETTING_HELP}`,
           );
         }
       }
