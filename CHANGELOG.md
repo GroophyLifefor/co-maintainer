@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.63] - 2026-12-25
+
+### Changed
+
+- **The review policy draws itself as a diagram.** On a repository's settings page, **Who gets a review** shows each rule as a step, in the order the rules are read, in place of the sentences under **In short**. It redraws as rules are edited, before saving, and warns when an earlier rule already gives some of a step's pull requests another result, or the step is never reached.
+
 ## [0.7.62] - 2026-12-25
 
 ### Added
@@ -20,7 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The review policy draws itself as a diagram.** On a repository's settings page, **Who gets a review** shows each rule as a step, in the order the rules are read, in place of the sentences under **In short**. It redraws as rules are edited, before saving, and warns when an earlier rule already gives some of a step's pull requests another result, or the step is never reached.
 - **The model retry tests clean up after themselves.** They remove their temporary directories, restore the environment and close the fake provider, also when a setup or cleanup step fails.
 - **The MCP feature is now called Review tools MCP.** The docs, the repository settings page, CLI help, warnings, errors and the Metadata line of a review use the new name. `--mcp-config`, the other flags and the stored config keys do not change.
 
