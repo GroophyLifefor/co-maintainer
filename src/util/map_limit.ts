@@ -1,6 +1,6 @@
 /** `fn` over `items` with at most `limit` calls running at once, results in
  * input order. A limit below 1 counts as 1. The first call that throws rejects
- * the whole run; the other workers are not cancelled and go on through the rest
+ * the whole run. The other workers are not cancelled and go on through the rest
  * of the items. A caller that wants to go on past a failure catches it in
  * `fn`. */
 export async function mapWithLimit<T, R>(
