@@ -25,7 +25,7 @@ const BODY = [
   "Suggestion: `src/a.ts:3`",
   "",
   "```suggestion",
-  "for (let i = 0; i < list.length; i++) {",
+  "for (const item of list) {",
   "```",
 ].join("\n");
 
@@ -161,7 +161,7 @@ test("the three tools answer from the reviews on this computer and write nothing
       path: "src/a.ts",
       from: 3,
       to: 3,
-      code: "for (let i = 0; i < list.length; i++) {",
+      code: "for (const item of list) {",
     });
     unchanged();
 
