@@ -30,7 +30,7 @@ import {
 } from "../review/revision.ts";
 import { type PreviousRun, storedFindings } from "../cli/review_carry.ts";
 import { writeTextFileAtomic } from "../util/atomic.ts";
-import { getEnv, mkdir, readTextFile } from "../util/runtime.ts";
+import { getEnv, isNotFound, mkdir, readTextFile } from "../util/runtime.ts";
 
 export const STATE_BRANCH = "co-maintainer-state";
 
@@ -216,9 +216,14 @@ export async function writeStateBranch(
 export async function initChanges(repo: string): Promise<StateChanges> {
   const changes: StateChanges = {};
   for (const name of INIT_FILES) {
-    changes[name] = await readTextFile(`${reposDir()}/${repo}/${name}`).catch(
-      () => null,
-    );
+    try {
+      changes[name] = await readTextFile(`${reposDir()}/${repo}/${name}`);
+    } catch (error) {
+      // Only a missing file leaves the branch. Any other failure stops the
+      // write, so a guide is never deleted because it could not be read.
+      if (!isNotFound(error)) throw error;
+      changes[name] = null;
+    }
   }
   return changes;
 }
@@ -254,6 +259,21 @@ function patchHash(patch: string): string {
   return createHash("sha256").update(normalizeBody(patch)).digest("hex");
 }
 
+/** An array of objects that each hold a string under every one of `keys`. */
+function isArrayOf(value: unknown, keys: string[]): boolean {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (entry: unknown) =>
+        typeof entry === "object" &&
+        entry !== null &&
+        keys.every(
+          (key) => typeof (entry as Record<string, unknown>)[key] === "string",
+        ),
+    )
+  );
+}
+
 /** `null` on the first review of the pull request. A file that cannot be read
  * as a state counts as none, and the next write replaces it. */
 export async function loadPullState(
@@ -274,9 +294,10 @@ export async function loadPullState(
     const state = JSON.parse(shown.stdout) as PullState;
     const readable =
       state.version === 1 &&
-      Array.isArray(state.files) &&
+      isArrayOf(state.files, ["path", "patchHash"]) &&
       Array.isArray(state.visiblePaths) &&
-      Array.isArray(state.findings);
+      state.visiblePaths.every((path) => typeof path === "string") &&
+      isArrayOf(state.findings, ["id", "title", "bodyMd", "state"]);
     return readable ? state : null;
   } catch {
     return null;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { githubSummary } from "../cli/review_github.ts";
@@ -12,6 +13,9 @@ import {
   nextPullState,
   previousFromState,
   writeStateBranch,
+  initChanges,
+  loadPullState,
+  pullStatePath,
 } from "./serverless.ts";
 
 function git(cwd: string, ...args: string[]): string {
@@ -194,4 +198,54 @@ test("the serverless summary labels new, still open and closed findings", () => 
   const plain = githubSummary({ title: "t", findings });
   assert.ok(!plain.includes("the closed one"));
   assert.match(plain, /1 new · 1 open · 1 closed/);
+});
+
+test("a stored state with a malformed entry reads as no state", async () => {
+  const { checkout } = repository();
+  const valid = nextPullState({
+    previous: null,
+    headSha: "1",
+    guideBuiltAt: null,
+    files: [file("a.ts", "+a")],
+    visiblePaths: ["a.ts"],
+    resolved: [row("x", "new")],
+  });
+  const load = async (state: unknown) => {
+    await writeStateBranch(
+      checkout,
+      "origin",
+      { [pullStatePath(1)]: JSON.stringify(state) },
+      "state",
+    );
+    return await loadPullState(checkout, "origin", 1);
+  };
+  assert.deepEqual(await load(valid), valid);
+  for (const broken of [
+    { files: [null] },
+    { files: [{ path: "a.ts" }] },
+    { visiblePaths: [1] },
+    { findings: [null] },
+    { findings: [{ id: "x" }] },
+  ]) {
+    assert.equal(await load({ ...valid, ...broken }), null);
+  }
+});
+
+test("only a missing init output is removed from the branch", async () => {
+  const before = process.env.CM_REPOS_DIR;
+  const repos = tempDirSync({ prefix: "cm-repos-" });
+  process.env.CM_REPOS_DIR = repos;
+  try {
+    mkdirSync(join(repos, "o/r"), { recursive: true });
+    writeFileSync(join(repos, "o/r/RULES.json"), "{}");
+    const changes = await initChanges("o/r");
+    assert.equal(changes["RULES.json"], "{}");
+    assert.equal(changes["INSTRUCTIONS.md"], null);
+    // A directory in the file's place: it is there and cannot be read.
+    mkdirSync(join(repos, "o/r/INSTRUCTIONS.md"));
+    await assert.rejects(initChanges("o/r"));
+  } finally {
+    if (before === undefined) delete process.env.CM_REPOS_DIR;
+    else process.env.CM_REPOS_DIR = before;
+  }
 });
