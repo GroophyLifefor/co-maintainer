@@ -2,14 +2,10 @@
  * clearly without claiming it listens, and a fresh install points at /setup
  * on the right port. Each run gets its own sandbox so nothing touches the
  * machine's real config or databases. */
+import { spawn } from "node:child_process";
 import { createServer, type Server } from "node:net";
 import { join } from "node:path";
-import {
-  commandOutput,
-  commandSpawn,
-  makeTempDir,
-  remove,
-} from "../../util/runtime.ts";
+import { commandOutput, makeTempDir, remove } from "../../util/runtime.ts";
 import { runtimeExecPath, runtimeRunArgs } from "../../testing/runtime.ts";
 import { test } from "node:test";
 import { isolateTestFile } from "../../testing/locations.ts";
@@ -94,33 +90,42 @@ test("a fresh install prints the /setup address on the chosen port after it list
   const free = await hold();
   const port = free.port;
   await new Promise<void>((resolve) => free.server.close(() => resolve()));
-  const serve = commandSpawn(runtimeExecPath(), {
-    args: runtimeRunArgs("main.ts", [
+  const serve = spawn(
+    runtimeExecPath(),
+    runtimeRunArgs("main.ts", [
       "serve",
       `--port=${port}`,
       "--password=serve-start-pass",
     ]),
-    cwd: ROOT,
-    env,
-    stdout: "piped",
-    stderr: "piped",
-  });
+    { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] },
+  );
+  let out = "";
+  let err = "";
+  serve.stderr.setEncoding("utf8").on("data", (chunk) => (err += chunk));
+  const closed = new Promise<void>((resolve) => serve.on("close", resolve));
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const deadline = Date.now() + 30_000;
-    let up = false;
-    while (Date.now() < deadline && !up) {
-      try {
-        up = (await fetch(`http://127.0.0.1:${port}/login`)).status < 500;
-      } catch {
-        await new Promise((resolve) => setTimeout(resolve, 200));
-      }
-    }
-    if (!up) throw new Error("serve never came up");
+    // The webhook line is the last one of the startup banner, so the listening
+    // and /setup lines are already written when it arrives.
+    await new Promise<void>((resolve, reject) => {
+      const fail = (why: string) =>
+        reject(new Error(`${why}\nstdout:\n${out}\nstderr:\n${err}`));
+      serve.stdout.setEncoding("utf8").on("data", (chunk) => {
+        out += chunk;
+        if (/^\[serve\] webhook URL: .*\n/m.test(out)) resolve();
+      });
+      serve.on("error", reject);
+      void closed.then(() => fail("serve exited before it was ready"));
+      timer = setTimeout(
+        () => fail("serve did not print its startup lines in 30s"),
+        30_000,
+      );
+    });
   } finally {
+    clearTimeout(timer);
     serve.kill("SIGTERM");
   }
-  const result = await serve.output();
-  const out = new TextDecoder().decode(result.stdout);
+  await closed;
   await remove(dir, { recursive: true }).catch(() => {});
   const listening = out.indexOf(`listening on http://localhost:${port}`);
   const setup = out.indexOf(`finish setup at http://localhost:${port}/setup`);
