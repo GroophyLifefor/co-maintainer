@@ -82,6 +82,12 @@ Open `http://<host>:<port>/`.
 
 Sessions use an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS).
 
+Five wrong passwords from one address lock sign-in from that address for ten
+minutes. Behind a reverse proxy you control, start `serve` with
+`--trust-proxy`, or every visitor shares the proxy's address and anyone's wrong
+passwords lock out everyone, see
+[Behind a reverse proxy](serve.md#behind-a-reverse-proxy).
+
 ## Get started (`/setup`)
 
 `/setup` is a step by step wizard. The progress across the top names every
