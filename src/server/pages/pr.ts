@@ -26,7 +26,7 @@ import {
 import { getJob } from "../../store/jobs.ts";
 import { failureExplanation } from "./activity.ts";
 import {
-  displayTitle,
+  titleHtml,
   findingAnchor,
   FINDING_ACTIONS_SCRIPT,
   findingActionButton,
@@ -124,8 +124,8 @@ export function renderPr(
       <div class="finding-head"><span data-state>${stateBadge(
         finding.state,
         finding.close_reason,
-      )}</span>${dsSeverity(finding.severity, severityName(finding.severity))}<b>${text(
-        displayTitle(finding.title),
+      )}</span>${dsSeverity(finding.severity, severityName(finding.severity))}<b>${titleHtml(
+        finding.title,
       )}</b>${
         finding.first_seen_review_id
           ? `<span class="hint">Seen in an earlier round</span>`

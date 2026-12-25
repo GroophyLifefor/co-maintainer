@@ -234,7 +234,9 @@ async function seed(): Promise<void> {
     path: "src/app.ts",
     lineFrom: 4,
     lineTo: 4,
-    title: "unused value",
+    // Long code in a title: the smoke checks that it wraps.
+    title:
+      "unused value: call `resolveRepositorySettingsForPullRequestReviewWithFallbackDefaults(repository, pullRequest, options)` once",
     bodyMd: "Use the argument or drop it.",
     firstSeenReviewId: "rev-0",
   });
