@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **A script measures a branch that keeps review state.** `scripts/state_branch_measure.ts` creates a test repository and reports the size of such a branch, what concurrent workflows lose when they write it, and who can read it in a private repository. The product does not change.
+- **See what `init` would cost for a whole organisation before anything starts.** `co-maintainer estimate --org <org>` covers the repositories with a pull request opened in the last 30 days, or every repository with `--all`. Above 20 repositories it estimates a random sample of 20 and scales it up, and names the sampled repositories with the mean, lowest and highest per repository. `--json` gives the same fields.
+- **Adding many repositories no longer holds up reviews.** At most 2 init jobs run at once, or the number in `CM_INIT_CONCURRENCY`, and a queued review starts before a queued init. The Activity page lists the queued inits in the order they will start.
 
 ### Fixed
 
@@ -19,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The model retry tests clean up after themselves.** They remove their temporary directories, restore the environment and close the fake provider, also when a setup or cleanup step fails.
 - **The MCP feature is now called Review tools MCP.** The docs, the repository settings page, CLI help, warnings, errors and the Metadata line of a review use the new name. `--mcp-config`, the other flags and the stored config keys do not change.
 
 ## [0.7.61] - 2026-12-24

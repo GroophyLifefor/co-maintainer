@@ -86,16 +86,36 @@ export function listJobs(
     .all(...params);
 }
 
-/** Queued jobs, oldest first, a page at a time. The scheduler reads a page,
- * not the whole queue, so a long queue does not cost a full read on every
- * pass. */
-export function listQueuedOldestFirst(limit: number, offset: number): JobRow[] {
+/** The order queued jobs start in: every other job before any init, the
+ * others oldest first, inits the most active repository first (`recentPulls`
+ * in the job's arguments, none counts as 0) and then oldest first. */
+const START_ORDER = `type = 'init' ASC,
+  CASE WHEN type = 'init'
+    THEN COALESCE(json_extract(args, '$.recentPulls'), 0) END DESC,
+  created_at ASC, rowid ASC`;
+
+/** Queued jobs in the order they start, a page at a time. The scheduler reads
+ * a page, not the whole queue, so a long queue does not cost a full read on
+ * every pass. */
+export function listQueuedInStartOrder(
+  limit: number,
+  offset: number,
+): JobRow[] {
   return getAppDb()
     .prepare<JobRow>(
       `SELECT * FROM jobs WHERE status = 'queued'
-       ORDER BY created_at ASC, rowid ASC LIMIT ? OFFSET ?`,
+       ORDER BY ${START_ORDER} LIMIT ? OFFSET ?`,
     )
     .all(limit, offset);
+}
+
+export function listQueuedInits(): JobRow[] {
+  return getAppDb()
+    .prepare<JobRow>(
+      `SELECT * FROM jobs WHERE status = 'queued' AND type = 'init'
+       ORDER BY ${START_ORDER}`,
+    )
+    .all();
 }
 
 export function countQueuedJobs(): number {
