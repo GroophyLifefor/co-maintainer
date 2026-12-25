@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.63] - 2026-12-25
 
+### Added
+
+- **A script measures a branch that keeps review state.** `scripts/state_branch_measure.ts` creates a test repository and reports the size of such a branch, what concurrent workflows lose when they write it, and who can read it in a private repository. The product does not change.
+
 ### Changed
 
 - **The review policy draws itself as a diagram.** On a repository's settings page, **Who gets a review** shows each rule as a step, in the order the rules are read, in place of the sentences under **In short**. It redraws as rules are edited, before saving, and warns when an earlier rule already gives some of a step's pull requests another result, or the step is never reached.
@@ -23,7 +27,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **A script measures a branch that keeps review state.** `scripts/state_branch_measure.ts` creates a test repository and reports the size of such a branch, what concurrent workflows lose when they write it, and who can read it in a private repository. The product does not change.
 - **See what `init` would cost for a whole organisation before anything starts.** `co-maintainer estimate --org <org>` covers the repositories with a pull request opened in the last 30 days, or every repository with `--all`. Above 20 repositories it estimates a random sample of 20 and scales it up, and names the sampled repositories with the mean, lowest and highest per repository. `--json` gives the same fields.
 - **Adding many repositories no longer holds up reviews.** At most 2 init jobs run at once, or the number in `CM_INIT_CONCURRENCY`, and a queued review starts before a queued init. The Activity page lists the queued inits in the order they will start.
 
