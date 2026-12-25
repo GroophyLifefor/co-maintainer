@@ -2707,9 +2707,10 @@ Leave it blank for no limit.
 ### In the dashboard
 
 - **Repository settings**, card **Who gets a review.** Pick a template, read the
-  plain sentences under **In short**, and open **Edit the rules** to change them.
-  The sentences update as you edit, and **Save** is disabled while the policy is
-  not valid. Editing a template turns it into custom rules.
+  diagram under **How a pull request is decided**, and open **Edit the rules** to
+  change them. The diagram updates as you edit and marks a rule that an earlier
+  one gets in the way of. **Save** is disabled while the policy is not valid.
+  Editing a template turns it into custom rules.
 - **Settings**, **Defaults for new repositories.** The template a repository
   starts with. Custom rules are set with a file, see below.
 - **Add repository.** After the preview, the plan step lists the templates with
@@ -4061,6 +4062,12 @@ Open `http://<host>:<port>/`.
 
 Sessions use an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS).
 
+Five wrong passwords from one address lock sign-in from that address for ten
+minutes. Behind a reverse proxy you control, start `serve` with
+`--trust-proxy`, or every visitor shares the proxy's address and anyone's wrong
+passwords lock out everyone, see
+[Behind a reverse proxy](serve.md#behind-a-reverse-proxy).
+
 ## Get started (`/setup`)
 
 `/setup` is a step by step wizard. The progress across the top names every
@@ -4361,9 +4368,14 @@ the [Audit log](#audit-log). See [Cloud: Versions and updates](cloud.md#versions
 ## Who gets a review
 
 Each repository has a **Who gets a review** card under its **Settings**. It is
-where the [review policy](review-policy.md) lives. The summary under **In short**
-says in plain sentences what the current choice does, and it updates as you edit
-the rules. **Save** stays off while the policy is not valid and the message says
+where the [review policy](review-policy.md) lives. **How a pull request is
+decided** draws the current choice from top to bottom, in the order the rules are
+read: each rule is a step, **yes** leaves to **Reviewed**, **Not reviewed** or
+**Waits for a request**, and **no** goes on to the next step. A warning above a
+step says that an earlier rule already gives some of its pull requests another
+result, or that the step is never reached. The drawing updates as you edit, move
+or remove rules, before you save. Below it are the sentences on who can ask for a
+review, the round limit and who can skip. **Save** stays off while the policy is not valid and the message says
 what to fix. A repository on **Simple switches** shows the three switches it had
 before. One on a policy shows **How reviews run**, which holds only the review
 scope and codegraph.

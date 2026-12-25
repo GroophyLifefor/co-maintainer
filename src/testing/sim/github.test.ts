@@ -2,6 +2,8 @@
  * computes for them, and the writes it records. */
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import { hasWriteAccess } from "../../github/write_access.ts";
+import type { GitHubClient } from "../../types.ts";
 import { daysAgo, type RouteRequest } from "./github.ts";
 import { SAMPLE_REPO, SAMPLE_REPO_NAME } from "./sample_repo.ts";
 import { createWorld } from "./world.ts";
@@ -459,4 +461,95 @@ test("a bot is a Bot, and the pull request list leaves out what only pulls/N has
   }
   const single = call("GET", `${BASE}/pulls/${pull.number}`).body;
   assert.equal(single.changed_files, 1);
+});
+
+test("a multi-line comment must start and end in one hunk", () => {
+  const lines = Array.from({ length: 40 }, (_, i) => `line ${i + 1}`);
+  const text = () => `${lines.join("\n")}\n`;
+  const base = github.openPull(SAMPLE_REPO_NAME, {
+    title: "Forty lines",
+    files: { "long.txt": text() },
+  });
+  github.merge(base);
+  // Two edits far apart: hunks at lines 2-8 and 27-33 on both sides.
+  lines[4] = "changed 5";
+  lines[29] = "changed 30";
+  const pull = github.openPull(SAMPLE_REPO_NAME, {
+    title: "Two hunks",
+    files: { "long.txt": text() },
+  });
+  const post = (comment: Json) =>
+    call("POST", `${BASE}/pulls/${pull.number}/comments`, {
+      path: "long.txt",
+      body: "range",
+      commit_id: pull.headSha,
+      ...comment,
+    });
+
+  const across = post({ start_line: 5, line: 30 });
+  assert.equal(across.status, 422);
+  assert.deepEqual(across.body.errors, ["Line could not be resolved"]);
+  assert.equal(
+    post({ start_line: 5, start_side: "LEFT", line: 30 }).status,
+    422,
+    "across hunks and sides",
+  );
+  const review = call("POST", `${BASE}/pulls/${pull.number}/reviews`, {
+    event: "COMMENT",
+    body: "s",
+    commit_id: pull.headSha,
+    comments: [{ path: "long.txt", start_line: 5, line: 30, body: "range" }],
+  });
+  assert.equal(review.status, 422);
+
+  assert.equal(post({ start_line: 3, line: 7 }).status, 201);
+  assert.equal(
+    post({ start_line: 5, start_side: "LEFT", line: 6 }).status,
+    201,
+    "both sides of one hunk",
+  );
+  assert.equal(post({ line: 30 }).status, 201);
+});
+
+test("collaborator permission answers each role as GitHub does", () => {
+  const permission = (login: string) =>
+    call("GET", `${BASE}/collaborators/${login}/permission`).body;
+  for (const [role, level] of [
+    ["admin", "admin"],
+    ["maintain", "write"],
+    ["write", "write"],
+    ["triage", "read"],
+    ["read", "read"],
+  ] as const) {
+    github.roles.set(`is-${role}`, role);
+    assert.deepEqual(permission(`is-${role}`), {
+      permission: level,
+      role_name: role,
+    });
+  }
+  assert.deepEqual(permission("unknown"), {
+    permission: "write",
+    role_name: "write",
+  });
+});
+
+test("the product's write access check follows the role set here", async () => {
+  const client: GitHubClient = {
+    request: <T>(path: string) => Promise.resolve(call("GET", path).body as T),
+    pages: () => Promise.resolve([]),
+  };
+  for (const [role, allowed] of [
+    ["admin", true],
+    ["maintain", true],
+    ["write", true],
+    ["triage", false],
+    ["read", false],
+  ] as const) {
+    github.roles.set(`can-${role}`, role);
+    assert.equal(
+      await hasWriteAccess(client, SAMPLE_REPO_NAME, `can-${role}`),
+      allowed,
+      role,
+    );
+  }
 });

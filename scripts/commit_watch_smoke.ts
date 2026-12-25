@@ -912,7 +912,7 @@ async function main(): Promise<void> {
     );
     // MEMBER is organization membership, not write access: the job asks
     // GitHub and drops the comment before any AI call.
-    github.state.readOnly.add("reader");
+    github.state.roles.set("reader", "read");
     const classified = aiRequests().filter(
       (r) => r.job === "watch_comment_classify",
     ).length;

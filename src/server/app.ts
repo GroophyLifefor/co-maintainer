@@ -15,7 +15,11 @@ import {
 } from "./auth.ts";
 import { memoryPasswordStore } from "./auth.ts";
 import { type AuthOverrides, liveAuth } from "./live_auth.ts";
-import { clientAddress, forwardedHttps } from "./proxy_headers.ts";
+import {
+  clientAddress,
+  forwardedHttps,
+  warnUntrustedProxy,
+} from "./proxy_headers.ts";
 import type { AuthMethods, PasswordStore } from "./auth.ts";
 import {
   aiConfigured,
@@ -92,6 +96,9 @@ export type AppDeps = {
 export type App = {
   fetch(request: Request, remoteAddr?: string): Promise<Response>;
 };
+
+/** The requests that sign in, each counted by the lockout. */
+const LOGIN_PATHS = ["/api/login", "/login", "/login/link"];
 
 function setupStatus() {
   const config = readConfig();
@@ -215,6 +222,14 @@ export function createApp(deps: AppDeps): App {
       const mutating = ["POST", "PATCH", "PUT", "DELETE"].includes(
         request.method,
       );
+
+      if (
+        !deps.trustProxy &&
+        request.method === "POST" &&
+        LOGIN_PATHS.includes(url.pathname)
+      ) {
+        warnUntrustedProxy(request);
+      }
 
       if (url.pathname === "/api/health" && request.method === "GET") {
         return health();

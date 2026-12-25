@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import type { AiProvider, AiRequest, AiResponse } from "../types.ts";
 import type { DiffFile } from "./diff_plan.ts";
-import { mapWithLimit, prepareReviewDiff } from "./review_diff.ts";
+import { prepareReviewDiff } from "./review_diff.ts";
 
 function same(actual: unknown, expected: unknown, what: string): void {
   const a = JSON.stringify(actual);
@@ -67,20 +67,6 @@ function input(files: DiffFile[], provider: AiProvider, concurrency = 3) {
     report: () => {},
   };
 }
-
-test("mapWithLimit keeps input order and never runs more than the limit", async () => {
-  let running = 0;
-  let peak = 0;
-  const out = await mapWithLimit([5, 1, 4, 2, 3], 2, async (value) => {
-    running++;
-    peak = Math.max(peak, running);
-    await new Promise((resolve) => setTimeout(resolve, value));
-    running--;
-    return value * 10;
-  });
-  same(out, [50, 10, 40, 20, 30], "order");
-  same(peak, 2, "peak");
-});
 
 test("a diff that fits builds no provider and offers no read tool", async () => {
   let built = false;

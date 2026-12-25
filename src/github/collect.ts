@@ -18,6 +18,7 @@ import {
   matchInstructionPaths,
   MAX_INSTRUCTION_FILES,
 } from "../knowledge/instruction_files.ts";
+import { mapWithLimit } from "../util/map_limit.ts";
 
 function decodeBase64(value: string): string {
   const binary = atob(value.replaceAll("\n", ""));
@@ -258,7 +259,9 @@ async function listPullRequestPages(
       { length: concurrency },
       (_, index) => page + index,
     );
-    const pages = await mapPool(batch, concurrency, (item) => fetchPage(item));
+    const pages = await mapWithLimit(batch, concurrency, (item) =>
+      fetchPage(item),
+    );
     for (let index = 0; index < pages.length; index++) {
       if (ingest(batch[index], pages[index])) {
         done = true;
@@ -296,29 +299,6 @@ async function listPullRequestPages(
     selected,
   );
   return selected;
-}
-
-async function mapPool<T, R>(
-  items: T[],
-  concurrency: number,
-  fn: (item: T, index: number) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = new Array(items.length);
-  if (items.length === 0) return results;
-  let cursor = 0;
-  const worker = async () => {
-    while (cursor < items.length) {
-      const index = cursor++;
-      results[index] = await fn(items[index], index);
-    }
-  };
-  await Promise.all(
-    Array.from(
-      { length: Math.min(Math.max(1, concurrency), items.length) },
-      worker,
-    ),
-  );
-  return results;
 }
 
 async function file(
@@ -460,7 +440,7 @@ async function codebase(
     branch,
     important.filter((path) => !unchanged(path)),
   );
-  await mapPool(important, concurrency, async (path) => {
+  await mapWithLimit(important, concurrency, async (path) => {
     if (
       previous?.treeSha?.[path] &&
       previous.treeSha[path] === treeSha[path] &&
@@ -531,7 +511,7 @@ async function readInstructionFiles(
     reason: `over the ${MAX_INSTRUCTION_FILES}-file cap`,
   }));
   log("fetch", `instruction files · ${wanted.length} matched`);
-  const contents = await mapPool(wanted, concurrency, async (path) => {
+  const contents = await mapWithLimit(wanted, concurrency, async (path) => {
     const cached = previous?.instructionFiles?.[path];
     if (
       cached !== undefined &&
@@ -613,7 +593,7 @@ async function pullRequests(
     `${selected.length} pull requests · concurrency=${options.ghConcurrent}`,
   );
 
-  await mapPool(selected, options.ghConcurrent, async (pr, index) => {
+  await mapWithLimit(selected, options.ghConcurrent, async (pr, index) => {
     const number = Number(pr.number);
     const cached = prCache.get(number);
     const listedAdditions = Number(pr.additions);
