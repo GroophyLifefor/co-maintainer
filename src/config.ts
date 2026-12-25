@@ -1,4 +1,5 @@
 import { writeTextFileAtomic } from "./util/atomic.ts";
+import { withFileLock } from "./util/file_lock.ts";
 import { guardTestLocation } from "./util/test_location_guard.ts";
 import {
   currentPlatform,
@@ -801,43 +802,59 @@ async function writeConfig(config: UserConfig): Promise<void> {
   );
 }
 
+/** Every change to config.json reads, changes and writes it under one lock, so
+ * the dashboard and the CLI saving at the same time keep both changes. */
+function withConfigLock<T>(fn: () => Promise<T>): Promise<T> {
+  return withFileLock(
+    configPath(),
+    "The config file is locked by another co-maintainer process. Try again.",
+    fn,
+  );
+}
+
 /** Merges `patch` into `repos[repo]` in config.json, dropping undefined
  * fields. Never call this with a token or other secret. */
 export async function writeRepoConfig(
   repo: string,
   patch: RepoConfig,
 ): Promise<void> {
-  const config = readConfig();
-  const repos = { ...config.repos };
-  repos[repo] = Object.fromEntries(
-    Object.entries({ ...repos[repo], ...patch }).filter(
-      ([, value]) => value !== undefined,
-    ),
-  );
-  await writeConfig({ ...config, repos });
+  await withConfigLock(async () => {
+    const config = readConfig();
+    const repos = { ...config.repos };
+    repos[repo] = Object.fromEntries(
+      Object.entries({ ...repos[repo], ...patch }).filter(
+        ([, value]) => value !== undefined,
+      ),
+    );
+    await writeConfig({ ...config, repos });
+  });
 }
 
 /** Drops `repos[repo]` from config.json. `clear` uses this so the repository
  * goes back to "never inited": the next run resolves its flags again. Returns
  * whether there was an entry to drop. */
 export async function removeRepoConfig(repo: string): Promise<boolean> {
-  const config = readConfig();
-  if (!config.repos || !(repo in config.repos)) return false;
-  const repos = { ...config.repos };
-  delete repos[repo];
-  await writeConfig({
-    ...config,
-    repos: Object.keys(repos).length > 0 ? repos : undefined,
+  return await withConfigLock(async () => {
+    const config = readConfig();
+    if (!config.repos || !(repo in config.repos)) return false;
+    const repos = { ...config.repos };
+    delete repos[repo];
+    await writeConfig({
+      ...config,
+      repos: Object.keys(repos).length > 0 ? repos : undefined,
+    });
+    return true;
   });
-  return true;
 }
 
 /** Drops every per-repo entry. `clear all` forgets every repository it knows. */
 export async function removeAllRepoConfig(): Promise<boolean> {
-  const config = readConfig();
-  if (!config.repos || Object.keys(config.repos).length === 0) return false;
-  await writeConfig({ ...config, repos: undefined });
-  return true;
+  return await withConfigLock(async () => {
+    const config = readConfig();
+    if (!config.repos || Object.keys(config.repos).length === 0) return false;
+    await writeConfig({ ...config, repos: undefined });
+    return true;
+  });
 }
 
 /** Merges `patch` into the top-level (global, cross-repo) config,
@@ -857,26 +874,30 @@ const NOT_KEPT_WHEN_CLEARED = new Set<string>([
 export async function writeUserConfig(
   patch: Partial<UserConfig>,
 ): Promise<void> {
-  const config = readConfig();
-  // A setting that had a value and is cleared now is soft-deleted: it moves
-  // to `clearedSettings`, which nothing reads, instead of disappearing.
-  // Secrets are the exception, see `SECRET_KEYS`.
-  const cleared = { ...config.clearedSettings };
-  const now = new Date().toISOString();
-  for (const [key, value] of Object.entries(patch)) {
-    if (value !== undefined || NOT_KEPT_WHEN_CLEARED.has(key)) continue;
-    const previous = config[key as keyof UserConfig];
-    if (previous === undefined) continue;
-    cleared[key] = { value: previous, clearedAt: now };
-  }
-  const merged = Object.fromEntries(
-    Object.entries({
-      ...config,
-      ...patch,
-      ...(Object.keys(cleared).length > 0 ? { clearedSettings: cleared } : {}),
-    }).filter(([, value]) => value !== undefined),
-  ) as UserConfig;
-  await writeConfig(merged);
+  await withConfigLock(async () => {
+    const config = readConfig();
+    // A setting that had a value and is cleared now is soft-deleted: it moves
+    // to `clearedSettings`, which nothing reads, instead of disappearing.
+    // Secrets are the exception, see `SECRET_KEYS`.
+    const cleared = { ...config.clearedSettings };
+    const now = new Date().toISOString();
+    for (const [key, value] of Object.entries(patch)) {
+      if (value !== undefined || NOT_KEPT_WHEN_CLEARED.has(key)) continue;
+      const previous = config[key as keyof UserConfig];
+      if (previous === undefined) continue;
+      cleared[key] = { value: previous, clearedAt: now };
+    }
+    const merged = Object.fromEntries(
+      Object.entries({
+        ...config,
+        ...patch,
+        ...(Object.keys(cleared).length > 0
+          ? { clearedSettings: cleared }
+          : {}),
+      }).filter(([, value]) => value !== undefined),
+    ) as UserConfig;
+    await writeConfig(merged);
+  });
 }
 
 export function prepareConfig(args: string[]): {
