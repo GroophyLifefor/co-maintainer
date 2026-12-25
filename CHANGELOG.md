@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The dashboard's layout is checked on every change to it.** A new design audit fails on content touching a card's edge, controls covering each other, a selected value that cannot be read, chart bars off their baseline and a sentence broken into fragments.
+- **A server can let the co-maintainer MCP read its reviews.** It is off until you turn on **co-maintainer MCP access** under **Settings → Remote access**, and a remote token needs the new `mcp:read` permission, which existing tokens do not have. With both, three read endpoints serve the open findings of a pull request, one finding with its fix suggestion, and the repository rules and review settings.
 - **The GitHub Action can review without a server.** With `mode: serverless` the review runs on the runner with your own model key. It uses the rules in the `co-maintainer-state` branch when the repository has one. It is for FOSS on github.com: fork pull requests are skipped for now, and GitHub Enterprise Server uses CI with a server.
 - **`npm run coverage` reports test coverage.** It runs the same test files as `npm test` and prints line, branch and function percentages, with no threshold. CI writes the totals to the job summary.
 
@@ -27,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Every field of a review policy rule can be read.** On a repository's settings page, a rule under **Edit the rules** squeezed its fields into a narrow column, so names, choices and labels were cut off. The fields now use the whole rule, and the tick boxes in a rule and in the two lists of people no longer draw lines under each choice.
+- **The Save changes and Reset to defaults buttons no longer touch the top of their card.** On a repository's settings page, a card without a heading now has the same space above its content as below it.
 - **A finding's references read as one line on the dashboard.** A rule or instruction was broken over several rows, with the commas alone on their own rows. Finding titles on the pull request and Findings pages now show `inline code` as code.
 
 ## [0.7.63] - 2026-12-25

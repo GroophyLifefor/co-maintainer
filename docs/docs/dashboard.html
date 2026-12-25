@@ -62,6 +62,7 @@
         <li><a href="review.html">Review</a></li>
         <li><a href="local-review.html">Local review</a></li>
         <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="mcp.html">co-maintainer MCP</a></li>
         <li><a href="ci.html">CI</a></li>
         <li><a href="review-policy.html">Review policy</a></li>
         <li><a href="local-pr-review.html">PR review</a></li>
@@ -328,7 +329,7 @@ extensions spent.</p>
 <tr><td data-k="Page">AI models</td><td data-k="What you configure">Provider (OpenRouter, OpenAI, Anthropic, OpenCode Zen or OpenCode Go, see <a class="pg-a" href="providers.html">AI providers</a>), token, high model (reviews and synthesis), low model (history extraction). No model is pre-filled</td></tr>
 <tr><td data-k="Page">GitHub</td><td data-k="What you configure"><code>gh</code> or PAT for init/sync and server-side Git reads, the GitHub App (<strong>Create GitHub App</strong>) and the webhook URL</td></tr>
 <tr><td data-k="Page">Review defaults</td><td data-k="What you configure">Limits for new repositories, the <a class="pg-a" href="review-policy.html">review policy</a> template they start with, and the blocking rule every repository uses unless it has its own</td></tr>
-<tr><td data-k="Page">Remote access</td><td data-k="What you configure"><code>cmr_…</code> tokens (secret shown once, with copy) and the <strong>Client key policy (BYOK)</strong>, see <a class="pg-a" href="remote-review.html#your-own-ai-key">your own key</a></td></tr>
+<tr><td data-k="Page">Remote access</td><td data-k="What you configure"><code>cmr_…</code> tokens (secret shown once, with copy, and an optional <code>mcp:read</code> permission), <strong>co-maintainer MCP access</strong> (off by default, see <a class="pg-a" href="mcp.html#server">co-maintainer MCP</a>) and the <strong>Client key policy (BYOK)</strong>, see <a class="pg-a" href="remote-review.html#your-own-ai-key">your own key</a></td></tr>
 <tr><td data-k="Page">Server</td><td data-k="What you configure">Version, port and data folder, <a class="pg-a" href="#updates">Updates</a>, <a class="pg-a" href="#security-notices">Security notices</a>, the job queue and remote limits</td></tr>
 <tr><td data-k="Page">Sign-in</td><td data-k="What you configure">Password vs GitHub sign-in toggles, and the password. A change applies to the next request, without a restart, and signs out the sessions opened before it. A <code>serve</code> flag (<code>--disable-auth</code>, <code>--enable-auth</code>) still wins</td></tr>
 <tr><td data-k="Page">Extensions</td><td data-k="What you configure">Register, enable, disable and remove <a class="pg-a" href="extensions.html">extensions</a></td></tr>

@@ -115,6 +115,59 @@ function updateRunningJobArgs(args: unknown): void {
   }
 }
 
+/** A card with no heading pads its buttons the same above as below, on a wide
+ * and on a narrow screen. Only a browser can see which rule wins. */
+async function checkHeadlessCard(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
+  const path = `/repos/${REPO}/settings`;
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(`${base}${path}`, { waitUntil: "load" });
+    const gap = await page.evaluate(() => {
+      const card = document.querySelector("#settings-footer");
+      const row = card?.querySelector(".actions");
+      if (!card || !row) return undefined;
+      const outer = card.getBoundingClientRect();
+      const inner = row.getBoundingClientRect();
+      return {
+        top: inner.top - outer.top,
+        bottom: outer.bottom - inner.bottom,
+      };
+    });
+    if (!gap || gap.bottom < 8 || Math.abs(gap.top - gap.bottom) > 0.5) {
+      issues.push({
+        path,
+        kind: "text",
+        text: `at ${width}px the save buttons sit ${gap?.top}px under the card top and ${gap?.bottom}px above its bottom`,
+      });
+    }
+    // A card that shows a loading slot while busy leaves the body below it
+    // hidden, only holding its place, so that body takes no top padding.
+    const slotted = await page.evaluate(() => {
+      const card = document.querySelector("#settings-footer");
+      const body = card?.querySelector(".card-body");
+      if (!card || !body) return undefined;
+      const slot = document.createElement("div");
+      slot.className = "sk-slot";
+      card.prepend(slot);
+      const idle = getComputedStyle(body).paddingTop;
+      card.classList.add("busy");
+      return { idle, busy: getComputedStyle(body).paddingTop };
+    });
+    if (!slotted || slotted.idle === "0px" || slotted.busy !== "0px") {
+      issues.push({
+        path,
+        kind: "text",
+        text: `at ${width}px a body behind a loading slot is padded ${slotted?.idle} at the top, ${slotted?.busy} while busy`,
+      });
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
+
 /** Seeds two earlier days that cost more and less than each other, then
  * measures the Usage page's daily chart. Every bar, the empty days included,
  * has to end where the chart does. */
@@ -959,6 +1012,9 @@ try {
     // is a taller bar. Only a browser can see where a bar ends up.
     await checkCostBars(page, base, issues);
     console.log("cost bars stand on the baseline");
+
+    await checkHeadlessCard(page, base, issues);
+    console.log("a card without a heading keeps its top padding");
 
     // --- Server page: the status rows describe this process, not just the
     // saved config. The port and data directory are unique to this sandbox.
