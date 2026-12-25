@@ -930,6 +930,28 @@ try {
         });
       }
     }
+    // A finding title with a long name in code wraps: neither Findings page
+    // scrolls sideways, at desktop or phone width.
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const path of [
+        "/findings?state=all",
+        `/repos/${REPO}/findings?state=all`,
+      ]) {
+        await page.goto(`${base}${path}`, { waitUntil: "load" });
+        await sleep(150);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        );
+        if (overflow > 1) {
+          issues.push({
+            path,
+            kind: "text",
+            text: `the page scrolls sideways by ${overflow}px at ${width}px`,
+          });
+        }
+      }
+    }
     await page.setViewportSize({ width: 1280, height: 720 });
     console.log("wide tables fit at desktop width");
 
