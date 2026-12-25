@@ -220,7 +220,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     SERVER,
     "security-email",
     "Security notices",
-    "An optional email address that receives security notices.",
+    "An optional email address for security notices and release news.",
   ),
   entry(
     "Audit log",

@@ -4310,7 +4310,7 @@ changes saved** when nothing is left, and **Not saved** when a save failed.
 ## Security notices
 
 **Settings**, **Server**, **Security notices** takes one optional email address.
-We send only security notices to it.
+We send security notices and release news to it.
 
 Privacy:
 

@@ -25,7 +25,7 @@ test("the settings pages render the security notices form and nothing else in it
       assert.equal(headers.get("referrer-policy"), "no-referrer", path);
       assert.ok(
         html.includes(
-          "We send only security notices to this address. No other data leaves this server.",
+          "We send security notices and release news to this address. No other data leaves this server.",
         ),
       );
       const forms = html.match(
