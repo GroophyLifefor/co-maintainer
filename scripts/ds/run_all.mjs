@@ -21,7 +21,10 @@ const AUDITS = [
 ];
 const args = process.argv.slice(2);
 const red = [];
+// check-layout measures the panel's shapes: the docs run (run_docs.mjs, --only=docs/) leaves it out.
+const docs = args.includes("--only=docs/");
 for (const audit of AUDITS) {
+  if (docs && audit === "check-layout.mjs") continue;
   console.log(`\n== ${audit}`);
   // check-tokens reads design/tokens.css and check-docs-source reads docs/, not the root, so they take no arguments here.
   const given = /^check-(tokens|docs-source)\.mjs$/.test(audit) ? [] : args;

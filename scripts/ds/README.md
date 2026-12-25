@@ -68,7 +68,7 @@ page with an edge bar, a page with a raw color and an empty folder must all turn
   `assets/`, and for Enterprise Docs `data-edition="enterprise"`, 4px corners, no shadow, a 20% line on opened layers.
   `node scripts/ds/check-docs.mjs --root=<folder of docs pages>` runs it, `--list` prints the rules, and every problem line starts
   with its rule, `[nav-height] docs/enterprise.html: ...`. A page that only redirects (`<meta http-equiv="refresh">`) is not a page and is not checked.
-- `run_docs.mjs` (`npm run ds:docs`, the `docs-design` job in CI): `check-docs.mjs` and every audit of `run_all.mjs` on the built docs, with
+- `run_docs.mjs` (`npm run ds:docs`, the `docs-design` job in CI): `check-docs.mjs` and every audit of `run_all.mjs` but `check-layout.mjs` (a panel audit) on the built docs, with
   `--root=docs --only=docs/`: the pages under `docs/docs/` and the style sheets and scripts they load. Every audit prints 28 pages
   (check-tokens reads `site/tokens.css`, one file). With `--only`, an audit leaves the old pages and styles beside the docs alone.
 - `selftest-docs.mjs` (`npm run ds:selftest:docs`, a CI step in the `design` job): the two mock pages in

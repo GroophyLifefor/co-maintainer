@@ -64,6 +64,7 @@ export const ALLOWED = [
     selector: "div.card > p.hint",
     task: "new",
   },
+  // The webhook notice: its URL holds the server's port, so whether a line comes out short changes between runs.
   {
     page: "/repos/acme/widgets",
     rule: "wrap-fragments",
@@ -197,7 +198,7 @@ const AUDIT = `(() => {
     return [255, 255, 255, 255];
   };
   for (const el of document.querySelectorAll('select,[role=combobox]')) {
-    if (!el.getClientRects().length || el.closest('[hidden],dialog:not([open]),details:not([open]) > :not(summary)')) continue;
+    if (!shown(el)) continue;
     const select = el.tagName === 'SELECT';
     const value = (select ? [...el.selectedOptions].map((o) => o.text).join(', ') : el.tagName === 'INPUT' ? el.value : el.textContent).trim();
     if (!value || el.multiple) continue;
