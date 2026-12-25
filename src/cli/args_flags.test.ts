@@ -16,11 +16,11 @@ const target = (command: string) =>
 
 test("parseArgs takes every flag the registry lists and no other", async () => {
   const dir = await makeTempDir();
-  // `--env` loads the file before the flags are checked, so it has to exist.
-  const envFile = join(dir, "empty.env");
-  await writeTextFile(envFile, "");
-  setCliInteractive(false);
   try {
+    // `--env` loads the file before the flags are checked, so it has to exist.
+    const envFile = join(dir, "empty.env");
+    await writeTextFile(envFile, "");
+    setCliInteractive(false);
     for (const command of PARSED_COMMANDS) {
       const flags = findCommand(command)!.groups.flatMap(
         (group) => group.flags,
