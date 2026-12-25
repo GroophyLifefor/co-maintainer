@@ -55,6 +55,20 @@ async function removeStaleLock(lock: string): Promise<void> {
   }
 }
 
+/** Removes the lock if it is still ours. A lock of ours that has gone stale
+ * (a process that stalled) is removed the way any stale one is, under
+ * `<lock>.break`: removing it beside a waiter that is breaking it would let
+ * that waiter delete the lock taken next. */
+async function release(lock: string, owner: string): Promise<void> {
+  try {
+    if ((await readTextFile(lock)) !== owner) return;
+    if (await isStale(lock)) await removeStaleLock(lock);
+    else await remove(lock);
+  } catch {
+    // What is left behind goes stale. The result of the write stands.
+  }
+}
+
 /** Runs `fn` while holding `<path>.lock`, so only one process at a time reads,
  * changes and writes `path`. Fails with `busyMessage` when the lock is not
  * free within 5 seconds. */
@@ -75,9 +89,6 @@ export async function withFileLock<T>(
   try {
     return await fn();
   } finally {
-    // A process that stalled past the stale age may have lost the lock to
-    // another one, whose lock stays.
-    const holder = await readTextFile(lock).catch(() => undefined);
-    if (holder === owner) await remove(lock).catch(() => {});
+    await release(lock, owner);
   }
 }
