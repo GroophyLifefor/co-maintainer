@@ -173,6 +173,9 @@ export type ReviewExtras = {
   mcpForkRule?: boolean;
   /** `--with` companions: read as context, never reviewed. */
   companions?: ReviewCompanions;
+  /** Review a repository that has no guides, instead of stopping with
+   * `not_initialized`. Only the serverless GitHub Action sets it. */
+  allowNoGuides?: boolean;
 };
 
 /** The review's tools, and the private text of its companions, which goes
@@ -1088,9 +1091,10 @@ async function workspaceReview(
   report(modelSummary(options));
   const guides = await loadGuides(options.repo);
   const { shortGuide, detailed, codebase, skill } = guides;
-  const guide = shortGuide || skill;
+  let guide = shortGuide || skill;
   if (!guide) {
-    throw notInitializedError(options.repo);
+    if (!extras?.allowNoGuides) throw notInitializedError(options.repo);
+    guide = "None recorded.";
   }
   // The repository's exclude pattern applies here too, the same as on a pull
   // request: local, remote and push reviews all come through this path.

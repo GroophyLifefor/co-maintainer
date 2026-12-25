@@ -21,6 +21,13 @@
 #   REVIEW_TIMEOUT_MINUTES  review-timeout-minutes input, how long a pull
 #                 request review may take before the step fails
 #
+#   MODE          mode input, `server` (default) or `serverless`
+# Serverless mode also reads:
+#   MODEL_KEY, PROVIDER, LOW_MODEL_INPUT, HIGH_MODEL_INPUT, BASE_URL  inputs
+#   API_URL          github.api_url
+#   THIS_REPOSITORY  github.repository
+#   HEAD_REPOSITORY  the repository of the pull request's head
+#
 # For tests only: CM_ACTION_PACKAGE replaces `co-maintainer@<version>`, and
 # CM_ACTION_DRY_RUN prints the command instead of running it.
 set -euo pipefail
@@ -46,24 +53,68 @@ PUSH_AFTER="${PUSH_AFTER:-}"
 REF_NAME="${REF_NAME:-}"
 TIMEOUT_MINUTES="${TIMEOUT_MINUTES:-10}"
 
-if [ -z "${REMOTE_HOST}" ]; then
-  fail 2 "remote-host is empty. ${SECRETS_NOTE}"
-fi
-if [ -z "${REMOTE_TOKEN}" ]; then
-  fail 2 "remote-token is empty. ${SECRETS_NOTE}"
+MODE="${MODE:-server}"
+MODEL_KEY="${MODEL_KEY:-}"
+PROVIDER="${PROVIDER:-openrouter}"
+LOW_MODEL_INPUT="${LOW_MODEL_INPUT:-}"
+HIGH_MODEL_INPUT="${HIGH_MODEL_INPUT:-}"
+BASE_URL="${BASE_URL:-}"
+API_URL="${API_URL:-}"
+
+SERVERLESS=""
+case "${MODE}" in
+  server) ;;
+  serverless) SERVERLESS=1 ;;
+  *) fail 2 "mode must be server or serverless." ;;
+esac
+
+if [ -n "${SERVERLESS}" ]; then
+  # These checks come before anything is installed or sent to a model.
+  if [ "${API_URL%/}" != "https://api.github.com" ]; then
+    fail 2 "Serverless CI works with github.com only. On GitHub Enterprise Server use CI with a server: https://docs.co-maintainer.com/docs/ci.html#ci-with-a-server"
+  fi
+  case "${EVENT_NAME}" in
+    pull_request | pull_request_target) ;;
+    *) fail 2 "Serverless CI reviews pull requests only. Run it on pull_request." ;;
+  esac
+  # A head repository that is gone is a fork's.
+  if [ "${HEAD_REPOSITORY:-}" != "${THIS_REPOSITORY:-}" ]; then
+    SKIP="Fork pull requests are not reviewed yet, so this one was skipped."
+    echo "::notice title=co-maintainer::${SKIP}"
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+      printf '## co-maintainer review\n\n%s\n' "${SKIP}" >>"${GITHUB_STEP_SUMMARY}"
+    fi
+    exit 0
+  fi
+  if [ -z "${MODEL_KEY}" ] && [ "${PROVIDER}" != "openai-compatible" ]; then
+    fail 2 "model-key is empty. Add your AI provider key as a repository secret."
+  fi
+  if [ -z "${LOW_MODEL_INPUT}" ] || [ -z "${HIGH_MODEL_INPUT}" ]; then
+    fail 2 "low-model and high-model are required in serverless mode."
+  fi
+else
+  if [ -z "${REMOTE_HOST}" ]; then
+    fail 2 "remote-host is empty. ${SECRETS_NOTE}"
+  fi
+  if [ -z "${REMOTE_TOKEN}" ]; then
+    fail 2 "remote-token is empty. ${SECRETS_NOTE}"
+  fi
 fi
 
 # `::add-mask::` reads one line, so a value with a line break would leak the
 # rest into the log. A real token never has one.
-for name in REMOTE_TOKEN REMOTE_BYOK; do
+SECRETS=(REMOTE_TOKEN REMOTE_BYOK)
+if [ -n "${SERVERLESS}" ]; then
+  SECRETS=(MODEL_KEY)
+fi
+for name in "${SECRETS[@]}"; do
   case "${!name}" in
     *$'\n'* | *$'\r'*) fail 2 "${name//_/-} must be a single line." ;;
   esac
+  if [ -n "${!name}" ]; then
+    echo "::add-mask::${!name}"
+  fi
 done
-echo "::add-mask::${REMOTE_TOKEN}"
-if [ -n "${REMOTE_BYOK}" ]; then
-  echo "::add-mask::${REMOTE_BYOK}"
-fi
 
 if [ -z "${VERSION}" ]; then
   VERSION="$(node -p "require(process.argv[1]).version" "${ACTION_PATH}/package.json")"
@@ -112,9 +163,14 @@ if [ -n "${TO_BRANCH}" ]; then
 fi
 
 ARGS=(review --remote --output=github)
+if [ -n "${SERVERLESS}" ]; then
+  # A local review on the runner. The codegraph index is not built here.
+  ARGS=(review --output=github --disable-codegraph "--ai=${PROVIDER}"
+    "--low-model=${LOW_MODEL_INPUT}" "--high-model=${HIGH_MODEL_INPUT}")
+fi
 if [ -n "${PUSH_MODE}" ]; then
   ARGS+=("--range=${PUSH_BEFORE}..${PUSH_AFTER}" "--branch=${REF_NAME}" "--timeout-minutes=${TIMEOUT_MINUTES}")
-elif [ -n "${REVIEW_TIMEOUT_MINUTES:-}" ]; then
+elif [ -z "${SERVERLESS}" ] && [ -n "${REVIEW_TIMEOUT_MINUTES:-}" ]; then
   ARGS+=("--timeout-minutes=${REVIEW_TIMEOUT_MINUTES}")
 fi
 if [ -n "${TO_BRANCH}" ]; then
@@ -123,7 +179,7 @@ fi
 if [ -n "${HEAD_REF}" ]; then
   ARGS+=("--branch=${HEAD_REF}")
 fi
-if [ -n "${REMOTE_BYOK}" ]; then
+if [ -z "${SERVERLESS}" ] && [ -n "${REMOTE_BYOK}" ]; then
   ARGS+=(--remote-byok)
 fi
 
@@ -141,11 +197,13 @@ if [ -n "${CM_ACTION_DRY_RUN:-}" ]; then
 fi
 
 # The host and the keys go by environment, so they never show in the process
-# list. The token is already masked in the log above.
-export CM_REMOTE_HOST="${REMOTE_HOST}"
-export CM_REMOTE_TOKEN="${REMOTE_TOKEN}"
-if [ -n "${REMOTE_BYOK}" ]; then
-  export CM_REMOTE_BYOK="${REMOTE_BYOK}"
+# list. They are already masked in the log above.
+if [ -z "${SERVERLESS}" ]; then
+  export CM_REMOTE_HOST="${REMOTE_HOST}"
+  export CM_REMOTE_TOKEN="${REMOTE_TOKEN}"
+  if [ -n "${REMOTE_BYOK}" ]; then
+    export CM_REMOTE_BYOK="${REMOTE_BYOK}"
+  fi
 fi
 
 # Install into a throwaway dir with a neutral npm config and no lifecycle
@@ -159,4 +217,32 @@ if ! ( cd "${CM_RUN_DIR}" \
        --ignore-scripts --userconfig "${CM_RUN_DIR}/.npmrc" "${PACKAGE}" ); then
   fail 4 "Could not install ${PACKAGE}."
 fi
-node "${CM_ENTRY}" "${ARGS[@]}"
+if [ -z "${SERVERLESS}" ]; then
+  node "${CM_ENTRY}" "${ARGS[@]}"
+  exit
+fi
+
+# Serverless mode starts from an empty config and repos directory, so nothing
+# a self-hosted runner has saved, a license included, takes part.
+STATE_DIR="${CM_RUN_DIR}/state"
+mkdir -p "${STATE_DIR}"
+export CM_SERVERLESS=1 CM_MCP_DISABLED=1
+export CM_CONFIG_PATH="${STATE_DIR}/config.json" CM_REPOS_DIR="${STATE_DIR}/repos"
+export XDG_CONFIG_HOME="${STATE_DIR}" XDG_CACHE_HOME="${STATE_DIR}/cache"
+export APPDATA="${STATE_DIR}" LOCALAPPDATA="${STATE_DIR}/cache"
+export CO_MAINTAINER_TOKEN="${MODEL_KEY}"
+unset CM_GITHUB_API_URL
+if [ -n "${BASE_URL}" ]; then
+  node "${CM_ENTRY}" set "--ai-base-url=${BASE_URL}" >/dev/null
+fi
+
+LIMIT=()
+if [ -n "${REVIEW_TIMEOUT_MINUTES:-}" ] && command -v timeout >/dev/null; then
+  LIMIT=(timeout "${REVIEW_TIMEOUT_MINUTES}m")
+fi
+code=0
+${LIMIT[@]+"${LIMIT[@]}"} node "${CM_ENTRY}" "${ARGS[@]}" || code=$?
+if [ "${code}" -eq 124 ]; then
+  fail 3 "The review did not finish in ${REVIEW_TIMEOUT_MINUTES} minutes."
+fi
+exit "${code}"
