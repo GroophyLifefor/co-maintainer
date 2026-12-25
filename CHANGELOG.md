@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.63] - 2026-12-25
 
+### Fixed
+
+- **The Usage page's Cost per day chart stands upright.** Its bars grow up from the date axis instead of hanging from the top of the chart.
+
 ### Changed
 
 - **The review policy draws itself as a diagram.** On a repository's settings page, **Who gets a review** shows each rule as a step, in the order the rules are read, in place of the sentences under **In short**. It redraws as rules are edited, before saving, and warns when an earlier rule already gives some of a step's pull requests another result, or the step is never reached.
