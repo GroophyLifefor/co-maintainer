@@ -19,6 +19,7 @@ import {
 import { mermaidToolFields } from "../review/diagram.ts";
 import { loadGuides } from "../review/guides.ts";
 import { getEnv } from "../util/runtime.ts";
+import { breakMentions } from "../util/mentions.ts";
 import { hasWriteAccess } from "../github/write_access.ts";
 import { getWatchIssue, insertWatchNote } from "../store/watch.ts";
 import { registerHandler, type LogFn } from "./jobs.ts";
@@ -243,7 +244,7 @@ ${args.body.slice(0, 6000)}`,
     throw error;
   });
   await usage(answer);
-  const text = humanCopy(answer.text).trim();
+  const text = breakMentions(humanCopy(answer.text).trim());
   if (!text) throw new Error("the AI returned an empty answer");
   if (signal?.aborted) {
     log("info", "stopped before posting the answer, nothing was posted");

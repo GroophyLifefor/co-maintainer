@@ -150,24 +150,27 @@ async function localReview(root: string, url: string) {
 
 test("CLI review: a 503 then a review succeeds after 2 calls", async () => {
   const root = await makeTempDir({ prefix: "cm-retry-cli-" });
-  const provider = await startProvider((call) =>
-    call === 1 ? { status: 503 } : undefined,
-  );
   try {
-    const { args, options } = await localReview(root, provider.url);
-    const result = await new Command(runtimeExecPath(), {
-      args,
-      ...options,
-      stdout: "piped",
-      stderr: "piped",
-    }).output();
-    const output =
-      new TextDecoder().decode(result.stdout) +
-      new TextDecoder().decode(result.stderr);
-    assert.equal(result.code, 0, output);
-    assert.equal(provider.prompts.length, 2, output);
+    const provider = await startProvider((call) =>
+      call === 1 ? { status: 503 } : undefined,
+    );
+    try {
+      const { args, options } = await localReview(root, provider.url);
+      const result = await new Command(runtimeExecPath(), {
+        args,
+        ...options,
+        stdout: "piped",
+        stderr: "piped",
+      }).output();
+      const output =
+        new TextDecoder().decode(result.stdout) +
+        new TextDecoder().decode(result.stderr);
+      assert.equal(result.code, 0, output);
+      assert.equal(provider.prompts.length, 2, output);
+    } finally {
+      await provider.close();
+    }
   } finally {
-    await provider.close();
     await remove(root, { recursive: true });
   }
 });
@@ -178,42 +181,45 @@ test(
   { skip: process.platform === "win32" },
   async () => {
     const root = await makeTempDir({ prefix: "cm-retry-int-" });
-    const provider = await startProvider(() => ({
-      status: 429,
-      retryAfter: "60",
-    }));
     try {
-      const { args, options } = await localReview(root, provider.url);
-      const child = spawn(runtimeExecPath(), args, {
-        ...options,
-        stdio: "ignore",
-      });
-      let ended = false;
-      const exit = new Promise<void>((resolve) =>
-        child.on("exit", () => {
-          ended = true;
-          resolve();
-        }),
-      );
+      const provider = await startProvider(() => ({
+        status: 429,
+        retryAfter: "60",
+      }));
       try {
-        const pause = (ms: number) =>
-          new Promise((resolve) => setTimeout(resolve, ms));
-        const deadline = Date.now() + 30_000;
-        while (!provider.prompts.length && !ended && Date.now() < deadline) {
-          await pause(50);
+        const { args, options } = await localReview(root, provider.url);
+        const child = spawn(runtimeExecPath(), args, {
+          ...options,
+          stdio: "ignore",
+        });
+        let ended = false;
+        const exit = new Promise<void>((resolve) =>
+          child.on("exit", () => {
+            ended = true;
+            resolve();
+          }),
+        );
+        try {
+          const pause = (ms: number) =>
+            new Promise((resolve) => setTimeout(resolve, ms));
+          const deadline = Date.now() + 30_000;
+          while (!provider.prompts.length && !ended && Date.now() < deadline) {
+            await pause(50);
+          }
+          await pause(1_000);
+          assert.ok(!ended, "the review did not wait to try again");
+          child.kill("SIGINT");
+          await Promise.race([exit, pause(10_000)]);
+          assert.ok(ended, "Ctrl-C did not end the wait");
+          assert.equal(provider.prompts.length, 1);
+        } finally {
+          if (!ended) child.kill("SIGKILL");
+          await exit;
         }
-        await pause(1_000);
-        assert.ok(!ended, "the review did not wait to try again");
-        child.kill("SIGINT");
-        await Promise.race([exit, pause(10_000)]);
-        assert.ok(ended, "Ctrl-C did not end the wait");
-        assert.equal(provider.prompts.length, 1);
       } finally {
-        if (!ended) child.kill("SIGKILL");
-        await exit;
+        await provider.close();
       }
     } finally {
-      await provider.close();
       await remove(root, { recursive: true });
     }
   },
@@ -221,23 +227,26 @@ test(
 
 test("init: a unit answered with 529 is called no more times than the batch allows", async () => {
   const provider = await startProvider(() => ({ status: 529 }));
-  const harness = await createCliHarness();
   try {
-    await writeHarnessConfig(`${harness.home}/config/config.json`, CONFIG);
-    const result = await harness.run({
-      args: ["init", "fixture/repo", "--include-codebase"],
-      openrouterUrl: provider.url,
-      env: { CM_FAKE_AI: undefined, CM_FAKE_REVIEW_FILE: undefined },
-    });
-    const calls = new Map<string, number>();
-    for (const prompt of provider.prompts) {
-      calls.set(prompt, (calls.get(prompt) ?? 0) + 1);
+    const harness = await createCliHarness();
+    try {
+      await writeHarnessConfig(`${harness.home}/config/config.json`, CONFIG);
+      const result = await harness.run({
+        args: ["init", "fixture/repo", "--include-codebase"],
+        openrouterUrl: provider.url,
+        env: { CM_FAKE_AI: undefined, CM_FAKE_REVIEW_FILE: undefined },
+      });
+      const calls = new Map<string, number>();
+      for (const prompt of provider.prompts) {
+        calls.set(prompt, (calls.get(prompt) ?? 0) + 1);
+      }
+      assert.ok(calls.size > 0, `${result.stdout}${result.stderr}`);
+      // MAX_ATTEMPTS in src/ai/batch.ts.
+      for (const count of calls.values()) assert.equal(count, 3);
+    } finally {
+      await harness.cleanup();
     }
-    assert.ok(calls.size > 0, `${result.stdout}${result.stderr}`);
-    // MAX_ATTEMPTS in src/ai/batch.ts.
-    for (const count of calls.values()) assert.equal(count, 3);
   } finally {
-    await harness.cleanup();
     await provider.close();
   }
 });
