@@ -46,6 +46,7 @@ export function validateRemoteTokenName(name: string): string | null {
 
 export async function createRemoteToken(
   name: string,
+  options: { mcpRead?: boolean } = {},
 ): Promise<{ id: string; name: string; token: string }> {
   const err = validateRemoteTokenName(name);
   if (err) throw new Error(err);
@@ -56,7 +57,7 @@ export async function createRemoteToken(
   const id = crypto.randomUUID();
   const token = generateRemoteBearerToken();
   const tokenHash = await hashRemoteBearerToken(token);
-  insertRemoteToken(id, trimmed, tokenHash);
+  insertRemoteToken(id, trimmed, tokenHash, options.mcpRead);
   return { id, name: trimmed, token };
 }
 

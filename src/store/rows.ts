@@ -229,6 +229,8 @@ export type RemoteTokenRow = {
   active: number;
   created_at: string;
   last_used_at: string | null;
+  /** 1 when the token has `mcp:read`. */
+  mcp_read: number;
 };
 
 export type RemoteReviewInputRow = {
