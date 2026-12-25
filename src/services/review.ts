@@ -4,6 +4,7 @@ import { loadExtensionReport } from "../store/extensions.ts";
 import { setGitHubAuth } from "../pr/git_auth.ts";
 import { VERSION } from "../version.ts";
 import { createAiProvider } from "../ai/provider.ts";
+import { withRetrySignal } from "../ai/retry.ts";
 import { FakeAiProvider } from "../ai/fake.ts";
 import { clientFor, resolveInstallationId } from "./app_access.ts";
 import {
@@ -137,6 +138,7 @@ import {
   splitExtensionFindings,
   standingExtensionFindings,
 } from "../extensions/render_review.ts";
+import { closeFences } from "../extensions/render_markdown.ts";
 import {
   parseStoredReferences,
   referencesBlock,
@@ -312,6 +314,35 @@ export function splitInline(
     else leftover.push(finding);
   }
   return { inline, leftover };
+}
+
+/** The comments on files GitHub sends no patch for (binary, very large, a pure
+ * rename). Their line cannot be checked, and GitHub can refuse a whole review
+ * over one of them. */
+function commentsWithoutDiff<T extends { path: string }>(
+  comments: T[],
+  files: Json[],
+): T[] {
+  const bare = new Set(
+    files
+      .filter((file) => !file.patch)
+      .map((file) => String(file.filename ?? "")),
+  );
+  return comments.filter((comment) => bare.has(comment.path));
+}
+
+/** The review body with those comments written out under their own heading. */
+function bodyWithUndiffed(
+  body: string,
+  comments: { path: string; line: number; body: string }[],
+): string {
+  const entries = comments.map(
+    (comment) =>
+      `${postedPathSpan(comment.path)} line ${comment.line}\n\n${closeFences(comment.body)}`,
+  );
+  return [body, "#### Comments on files without a diff", ...entries].join(
+    "\n\n",
+  );
 }
 
 /** The GitHub review event for a set of stored findings (#137).
@@ -982,11 +1013,24 @@ async function publish(
   const postedStatus = metadata.unreadable ? "failed" : "posted";
   setReviewStatus(reviewId, "posting");
   try {
-    const posted = await post(
-      client,
-      `repos/${job.repo}/pulls/${job.pr_number}/reviews`,
-      payload,
-    );
+    const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
+    let posted: Json;
+    try {
+      posted = await post(client, reviews, payload);
+    } catch (error) {
+      const moved = commentsWithoutDiff(comments, files);
+      const refused = error instanceof GitHubHttpError && error.status === 422;
+      if (!refused || moved.length === 0) throw error;
+      log(
+        "info",
+        `review rejected, posting again with ${moved.length} comment(s) on files without a diff in the body`,
+      );
+      posted = await post(client, reviews, {
+        ...payload,
+        body: bodyWithUndiffed(body, moved),
+        comments: comments.filter((comment) => !moved.includes(comment)),
+      });
+    }
     setReviewStatus(reviewId, postedStatus, {
       posted_review_id: String(posted.id ?? ""),
       findings_count: stored.length,
@@ -1150,7 +1194,9 @@ export async function runReviewJob(
   signal?: AbortSignal,
 ): Promise<void> {
   try {
-    await runReviewJobCore(job, log, client, ai, signal);
+    await withRetrySignal(signal, () =>
+      runReviewJobCore(job, log, client, ai, signal),
+    );
   } catch (error) {
     const review = getReviewByJobId(job.id);
     // A review that stopped before it posted would read as running forever.
@@ -1228,6 +1274,9 @@ const EXPLICIT_REQUESTS = new Set([
   "request-comment",
   "manual",
 ]);
+
+/** The most files GitHub's compare endpoint lists. */
+const COMPARE_FILE_CAP = 300;
 
 async function runReviewJobCore(
   job: JobRow,
@@ -1440,11 +1489,25 @@ async function runReviewJobCore(
           `repos/${job.repo}/compare/${args.sinceCommit}...${headSha}`,
         );
         files = (compare.files as Json[]) ?? [];
-        snapshot = {
-          base: args.sinceCommit,
-          commit: headSha,
-          before: "9999-12-31T23:59:59.999Z",
-        };
+        // The compare endpoint lists at most 300 files and does not say
+        // that it left some out, so a full answer may be a cut one.
+        if (files.length >= COMPARE_FILE_CAP) {
+          log(
+            "info",
+            "the compare answer is at GitHub's 300-file cap, reviewing the whole pull request",
+          );
+          scope = "whole-pr";
+          reviewBase = mergeBase;
+          files = await github.pages<Json>(
+            `repos/${job.repo}/pulls/${job.pr_number}/files`,
+          );
+        } else {
+          snapshot = {
+            base: args.sinceCommit,
+            commit: headSha,
+            before: "9999-12-31T23:59:59.999Z",
+          };
+        }
       } catch (error) {
         if (
           isAccessDenied(error) ||

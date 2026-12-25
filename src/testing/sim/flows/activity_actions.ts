@@ -70,7 +70,12 @@ async function activity(
 }
 
 async function failOnce(sim: Sim, key: string, title: string): Promise<string> {
-  sim.faults.add({ target: "ai", kind: "500", job: "review_pull_request" });
+  sim.faults.add({
+    target: "ai",
+    kind: "500",
+    job: "review_pull_request",
+    times: 3,
+  });
   const pull = sim.github.openPull(APP_REPO, {
     title,
     files: { [`docs/${key}.md`]: `# ${title}\n` },

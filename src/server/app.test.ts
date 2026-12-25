@@ -182,6 +182,26 @@ test("five wrong passwords lock out the sixth attempt, even the right one", asyn
   });
 });
 
+test("the lockout ends after ten minutes", async (t) => {
+  await withTempDb(async () => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    const app = createApp({ password: PASSWORD });
+    const ip = "203.0.113.3";
+    const login = (password: string) =>
+      app.fetch(postJson("/api/login", { password }, withCsrf()), ip);
+    for (let i = 0; i < 5; i++) await login("nope");
+    const locked = await login(PASSWORD);
+    if (locked.status !== 401) {
+      throw new Error(`the address was not locked out, got ${locked.status}`);
+    }
+    t.mock.timers.tick(10 * 60 * 1000);
+    const later = await login(PASSWORD);
+    if (later.status !== 200) {
+      throw new Error(`still locked after ten minutes, got ${later.status}`);
+    }
+  });
+});
+
 test("password sign-in disabled by auth.password rejects /api/login", async () => {
   await withTempDb(async () => {
     const app = createApp({

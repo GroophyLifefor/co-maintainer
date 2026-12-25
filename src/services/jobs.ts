@@ -1,3 +1,4 @@
+import { withRetrySignal } from "../ai/retry.ts";
 import { readConfig } from "../config.ts";
 import {
   budgetVersion,
@@ -123,8 +124,11 @@ async function runJob(job: JobRow): Promise<void> {
   const controller = new AbortController();
   running.set(job.id, controller);
   try {
+    // A cancel also ends the wait before a model call is tried again.
     await withRateLimitJob(job.id, () =>
-      handler.run(job, logFn, controller.signal),
+      withRetrySignal(controller.signal, () =>
+        handler.run(job, logFn, controller.signal),
+      ),
     );
     const status = controller.signal.aborted ? "canceled" : "done";
     // What a finished review cost in GitHub requests teaches its

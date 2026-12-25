@@ -729,7 +729,13 @@ test("AI faults and scripted errors reach the product as its own errors", async 
             sim.world.secrets.aiKey,
             "simulate/low",
           );
-          sim.faults.add({ target: "ai", kind: "timeout", job: "fine" });
+          // One call makes three attempts, so all three time out.
+          sim.faults.add({
+            target: "ai",
+            kind: "timeout",
+            job: "fine",
+            times: 3,
+          });
           const outcomes: string[] = [];
           for (const job of ["cut", "limit", "refused", "fine", "fine"]) {
             outcomes.push(
