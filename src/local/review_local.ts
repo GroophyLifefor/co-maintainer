@@ -519,7 +519,6 @@ export async function runLocalReview(
 
       if (pullNumber !== null) {
         const state = nextPullState({
-          previous: pullState,
           headSha: sha,
           guideBuiltAt: response.guideBuiltAt,
           files: revision.files,

@@ -128,7 +128,6 @@ const row = (
 test("the stored state holds no code and carries only the findings still open", () => {
   const files = [file("a.ts", "@@ -1 +1 @@\n+same"), file("b.ts", "+old")];
   const first = nextPullState({
-    previous: null,
     headSha: "1",
     guideBuiltAt: null,
     files,
@@ -146,7 +145,6 @@ test("the stored state holds no code and carries only the findings still open", 
   assert.equal(previous.files[0]!.patch, files[0]!.patch);
   assert.notEqual(previous.files[1]!.patch, "+new");
   const second = nextPullState({
-    previous: first,
     headSha: "2",
     guideBuiltAt: null,
     files,
@@ -159,6 +157,17 @@ test("the stored state holds no code and carries only the findings still open", 
       ["x2", "open"],
       ["y", "closed"],
     ],
+  );
+  const third = nextPullState({
+    headSha: "3",
+    guideBuiltAt: null,
+    files,
+    visiblePaths: [],
+    resolved: [row("x3", "open", "x2")],
+  });
+  assert.deepEqual(
+    third.findings.map((f) => f.id),
+    ["x3"],
   );
   assert.deepEqual(
     previousFromState(second, {
@@ -203,7 +212,6 @@ test("the serverless summary labels new, still open and closed findings", () => 
 test("a stored state with a malformed entry reads as no state", async () => {
   const { checkout } = repository();
   const valid = nextPullState({
-    previous: null,
     headSha: "1",
     guideBuiltAt: null,
     files: [file("a.ts", "+a")],
@@ -226,6 +234,10 @@ test("a stored state with a malformed entry reads as no state", async () => {
     { visiblePaths: [1] },
     { findings: [null] },
     { findings: [{ id: "x" }] },
+    { findings: [{ ...valid.findings[0], path: 1 }] },
+    { findings: [{ ...valid.findings[0], lineFrom: "1" }] },
+    { findings: [{ ...valid.findings[0], references: [null] }] },
+    { headSha: undefined },
   ]) {
     assert.equal(await load({ ...valid, ...broken }), null);
   }

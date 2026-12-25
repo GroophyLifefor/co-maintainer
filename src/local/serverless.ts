@@ -259,20 +259,67 @@ function patchHash(patch: string): string {
   return createHash("sha256").update(normalizeBody(patch)).digest("hex");
 }
 
-/** An array of objects that each hold a string under every one of `keys`. */
-function isArrayOf(value: unknown, keys: string[]): boolean {
-  return (
-    Array.isArray(value) &&
-    value.every(
-      (entry: unknown) =>
-        typeof entry === "object" &&
-        entry !== null &&
-        keys.every(
-          (key) => typeof (entry as Record<string, unknown>)[key] === "string",
-        ),
-    )
-  );
-}
+type Check = (value: unknown) => boolean;
+
+const text: Check = (value) => typeof value === "string";
+const count: Check = (value) => typeof value === "number";
+const flag: Check = (value) => typeof value === "boolean";
+const orNull =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+const optional =
+  (check: Check): Check =>
+  (value) =>
+    value === undefined || check(value);
+const listOf =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.every(check);
+const shape =
+  (fields: Record<string, Check>): Check =>
+  (value) =>
+    typeof value === "object" &&
+    value !== null &&
+    Object.entries(fields).every(([key, check]) =>
+      check((value as Record<string, unknown>)[key]),
+    );
+
+/** Every field the next review reads, so a state that was edited by hand or
+ * cut short is dropped whole and never half used. */
+const isPullState = shape({
+  version: (value) => value === 1,
+  headSha: text,
+  guideBuiltAt: orNull(text),
+  visiblePaths: listOf(text),
+  files: listOf(
+    shape({
+      path: text,
+      previousPath: orNull(text),
+      status: text,
+      binary: flag,
+      additions: count,
+      deletions: count,
+      patchHash: text,
+    }),
+  ),
+  findings: listOf(
+    shape({
+      id: text,
+      path: orNull(text),
+      lineFrom: orNull(count),
+      lineTo: orNull(count),
+      title: text,
+      bodyMd: text,
+      anchorText: orNull(text),
+      severity: text,
+      firstSeenReviewId: orNull(text),
+      state: text,
+      replies: optional(listOf(text)),
+      references: optional(listOf(shape({ kind: text }))),
+    }),
+  ),
+});
 
 /** `null` on the first review of the pull request. A file that cannot be read
  * as a state counts as none, and the next write replaces it. */
@@ -291,14 +338,8 @@ export async function loadPullState(
   );
   if (shown.code !== 0) return null;
   try {
-    const state = JSON.parse(shown.stdout) as PullState;
-    const readable =
-      state.version === 1 &&
-      isArrayOf(state.files, ["path", "patchHash"]) &&
-      Array.isArray(state.visiblePaths) &&
-      state.visiblePaths.every((path) => typeof path === "string") &&
-      isArrayOf(state.findings, ["id", "title", "bodyMd", "state"]);
-    return readable ? state : null;
+    const state: unknown = JSON.parse(shown.stdout);
+    return isPullState(state) ? (state as PullState) : null;
   } catch {
     return null;
   }
@@ -330,10 +371,10 @@ export function previousFromState(
   };
 }
 
-/** The state after one review. A finding closed in an earlier round stays
- * listed as closed. */
+/** The state after one review: the findings that are live, and those this
+ * review closed. Findings closed earlier are not kept, so the file does not
+ * grow with every round. */
 export function nextPullState(input: {
-  previous: PullState | null;
   headSha: string;
   guideBuiltAt: string | null;
   files: RevisionFile[];
@@ -371,7 +412,6 @@ export function nextPullState(input: {
         state: live.get(finding.id)!,
       })),
       ...closedNow,
-      ...(input.previous?.findings.filter((f) => f.state === "closed") ?? []),
     ],
   };
 }
