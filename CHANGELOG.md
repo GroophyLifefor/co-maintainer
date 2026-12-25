@@ -7,11 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.7.61] - 2026-12-24
+## [0.7.62] - 2026-12-25
 
 ### Added
 
 - **See what `init` would cost for a whole organisation before anything starts.** `co-maintainer estimate --org <org>` covers the repositories with a pull request opened in the last 30 days, or every repository with `--all`. Above 20 repositories it estimates a random sample of 20 and scales it up, and names the sampled repositories with the mean, lowest and highest per repository. `--json` gives the same fields.
+
+## [0.7.61] - 2026-12-24
+
+### Added
+
 - **The Metadata block of a posted review can be hidden or trimmed.** Set `--review-metadata=none`, or name the lines to keep, such as `duration,coverage`, for the server or for one repository, in the dashboard or with `CO_MAINTAINER_REVIEW_METADATA`. Every line is still shown by default, and the Activity page keeps every value.
 - **The load test page says where `serve` breaks.** The load is raised step by step at 5,000 and 15,000 GitHub requests an hour and with no limit, with the review wait at every step. `LOAD_RATE` and `LOAD_SPEED` let you run a step yourself.
 
