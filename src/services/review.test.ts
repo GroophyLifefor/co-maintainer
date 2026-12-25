@@ -15,12 +15,8 @@ import {
 } from "../store/findings.ts";
 import { GitHubHttpError } from "../github/client.ts";
 import { FAKE_REVIEW_JSON, FakeAiProvider } from "../ai/fake.ts";
-import {
-  humanCopy,
-  reconcileReview,
-  reviewBody,
-  runReviewJob,
-} from "./review.ts";
+import { reconcileReview, runReviewJob } from "./review.ts";
+import { humanCopy, reviewBody } from "./review_text.ts";
 import type { AiRequest, AiResponse, GitHubClient, Json } from "../types.ts";
 import type { JobRow } from "../store/rows.ts";
 import {

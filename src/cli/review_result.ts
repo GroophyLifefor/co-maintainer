@@ -21,7 +21,7 @@ import {
   fullCoverage,
   type Coverage,
 } from "../review/coverage.ts";
-import { humanCopy } from "../services/review.ts";
+import { humanCopy } from "../services/review_text.ts";
 import type { BilledTo, CostReason, CostStatus } from "../util/cost.ts";
 import type { ExtensionReport } from "../extensions/report.ts";
 import { toolsLine, type ToolUsage } from "../ai/tool_gate.ts";
