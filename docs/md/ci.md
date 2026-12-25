@@ -84,8 +84,8 @@ with a default that keeps the old behavior.
 - **Job summary.** A table of every finding with its severity, state and
   location, the cost of the review, and how long it took, a push review
   included. An unknown cost reads `cost unknown` with the reason, never `$0`.
-  The warnings the terminal would print, such as a stale guide or an MCP
-  server that failed, follow as a list and as warning annotations, and a
+  The warnings the terminal would print, such as a stale guide or a Review tools
+  MCP server that failed, follow as a list and as warning annotations, and a
   review that ran without the call graph says so.
 - **Exit status.** The step fails when a finding that is still open blocks,
   the same rule as `review` on the command line. A finding a later round

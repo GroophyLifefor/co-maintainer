@@ -99,8 +99,8 @@ test("a schema over 16 KB is refused and the definitions stop at 64 KB per revie
     assert.deepEqual(
       session.warnings().map((warning) => warning.message),
       [
-        "The tool big_schema of the MCP server tracker has an input schema over 16 KB, so it was not offered.",
-        "The tool wide_5 of the MCP server tracker would take the MCP tool definitions of this review over 64 KB, so it was not offered.",
+        "The tool big_schema of the Review tools MCP server tracker has an input schema over 16 KB, so it was not offered.",
+        "The tool wide_5 of the Review tools MCP server tracker would take the tool definitions from Review tools MCP in this review over 64 KB, so it was not offered.",
       ],
     );
   } finally {
@@ -150,7 +150,7 @@ test("a server that does not start warns mcp_unavailable and the others still ru
     assert.deepEqual(codes(session), ["mcp_unavailable"]);
     assert.match(
       session.warnings()[0]!.message,
-      /^The MCP server broken did not start \(did not answer initialize within 0\.3 seconds\), so the review went on without it\.$/,
+      /^The Review tools MCP server broken did not start \(did not answer initialize within 0\.3 seconds\), so the review went on without it\.$/,
     );
   } finally {
     await session.stop();
@@ -165,11 +165,11 @@ test("a server that stops answering warns once and later calls get a fixed answe
     const [slow, issue] = session.tools;
     assert.equal(
       await slow!.run({}),
-      "The MCP server tracker stopped answering. Answer without it.",
+      "The Review tools MCP server tracker stopped answering. Answer without it.",
     );
     assert.equal(
       await issue!.run({}),
-      "The MCP server tracker is not available. Answer without it.",
+      "The Review tools MCP server tracker is not available. Answer without it.",
     );
     assert.deepEqual(codes(session), ["mcp_unavailable"]);
     assert.deepEqual(session.privateResults(), []);
@@ -184,7 +184,7 @@ test("stop ends every server and may be called twice", async () => {
   await session.stop();
   assert.equal(
     await session.tools[0]!.run({}),
-    "The MCP server tracker is not available. Answer without it.",
+    "The Review tools MCP server tracker is not available. Answer without it.",
   );
   await emptyMcpSession().stop();
 });

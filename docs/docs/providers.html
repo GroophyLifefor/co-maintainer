@@ -136,7 +136,7 @@ remote review client cannot send its own key to it.</li>
 <li><strong>The check.</strong> <code>set</code> and the dashboard send one small request with a tool to
 the review model, and refuse a key or model the server refuses. When <code>set</code>
 finds a model that refuses tools, it saves that, and the model&#39;s reviews run
-without the codegraph and MCP tools. <code>--no-verify</code> skips the check.</li>
+without the codegraph tools and Review tools MCP. <code>--no-verify</code> skips the check.</li>
 <li><strong>Request fields.</strong> co-maintainer sends <code>max_completion_tokens</code>, <code>temperature</code>
 and <code>reasoning_effort</code>. A field the server refuses is left out and the request
 sent again, once per field, and what each model refused is remembered.</li>

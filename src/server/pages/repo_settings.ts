@@ -591,14 +591,14 @@ export function renderRepoSettings(
           checked: config.reviewReferences === true,
           cli: "--review-references=on|off",
         })}
-        <div class="field wide"><span class="lbl">MCP servers</span><p class="hint">${
+        <div class="field wide"><span class="lbl">Review tools MCP</span><p class="hint">${
           config.mcpServers && Object.keys(config.mcpServers).length > 0
             ? text(mcpServersSummary(config.mcpServers))
             : "None. Servers are read from a file with the command below, because their commands and secrets do not belong in a form."
         }</p>${cliFold(`set --repo=${text(name)} --mcp-config=mcp.json`)}</div>
         ${toggle({
           id: "mcp-allow-forks",
-          label: "Offer the MCP tools on pull requests from forks too",
+          label: "Offer Review tools MCP on pull requests from forks too",
           checked: config.mcpAllowForks === true,
           cli: "--mcp-allow-forks=true|false",
         })}
