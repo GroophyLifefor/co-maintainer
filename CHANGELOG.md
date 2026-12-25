@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.63] - 2026-12-25
 
+### Changed
+
+- **A failing cleanup step no longer stops the review retry test cleanup.** Every step still runs, and the failures are reported together at the end.
+
 ### Fixed
 
 - **Saving settings from two places at once keeps both changes.** When the dashboard and a CLI command, or two commands, wrote the config file at the same time, one change could be lost with no error. A write now waits up to 5 seconds for the other one, then fails and asks you to try again.
@@ -27,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The Usage page's Cost per day chart stands upright.** Its bars grow up from the date axis instead of hanging from the top of the chart.
 - **The list of failed sign-ins no longer grows without end.** An entry is removed once its 10 minute window has passed, and the list holds at most 10,000 addresses, dropping the oldest first. A locked address is never dropped before its lock ends, and a further attempt after the window no longer lifts the lock early.
 - **A reverse proxy without `--trust-proxy` is now named in the server log.** Every visitor then has the proxy's address, so one person's wrong passwords lock out everyone. `serve` says so once, on the first sign-in request that carries `X-Forwarded-For`.
 
