@@ -4,7 +4,8 @@
 //   node scripts/ds/check-layout.mjs [--root=<folder or address>] [paths ...]
 //
 //   card-edge       a button, field or text inside a .card sits less than 8px from the card's inner border.
-//   overlap         two labels, buttons or fields cover each other by more than 1px.
+//   overlap         two labels, buttons or fields cover each other by more than 1px. Only within one layer: a fixed or
+//                   sticky bar over the content that scrolls under it is meant to be there and is not compared.
 //   select-value    the selected value of a select or combobox cannot be read: cut, no width, or its background's color.
 //   bar-baseline    the bars of one chart (rects of an svg, bars of .chart or .bars) do not end on one line (1px).
 //   wrap-fragments  a sentence with links or code, in a box wider than 200px, has a line of one word or of fewer
@@ -220,10 +221,18 @@ const AUDIT = `(() => {
   for (const chart of document.querySelectorAll('svg,.chart,.bars')) {
     if (!shown(chart) || chart.parentElement.closest('svg')) continue;
     const whole = chart.getBoundingClientRect();
-    const bars = (chart.tagName.toLowerCase() === 'svg'
+    const svg = chart.tagName.toLowerCase() === 'svg';
+    let bars = (svg
       ? [...chart.querySelectorAll('rect')].filter((r) => { const b = r.getBoundingClientRect(); return b.width < whole.width * 0.9; })
       : [...chart.querySelectorAll('*')].filter((e) => !e.children.length && !e.textContent.trim() && !e.closest('svg'))
     ).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+    // In an svg, rects above one another are one column (a stacked bar, a diagram): its bottom is the lowest of them.
+    if (svg) bars = bars.sort((a, b) => a.left - b.left).reduce((columns, r) => {
+      const last = columns[columns.length - 1];
+      if (last && r.left < last.right - 1) { last.right = Math.max(last.right, r.right); last.bottom = Math.max(last.bottom, r.bottom); }
+      else columns.push({ left: r.left, right: r.right, bottom: r.bottom });
+      return columns;
+    }, []);
     // icons are drawn with rects too: a chart is at least three bars side by side
     if (bars.length < 3 || whole.width < 64) continue;
     const low = Math.max(...bars.map((r) => r.bottom));
