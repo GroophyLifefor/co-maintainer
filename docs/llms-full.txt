@@ -4312,9 +4312,9 @@ We send only security notices to it.
 
 Privacy:
 
-- **What is sent:** the email address and the `security` tag (with `embed=1`,
-  which the sign-up form of the mailing service needs). No server URL, version,
-  repository name or anything else is in the form.
+- **What is sent:** only the email address (with `embed=1`, which the sign-up
+  form of the mailing service needs). No server URL, version, repository name
+  or anything else is in the form.
 - **When:** only when you press **Save** in this box. The server sends nothing
   and does not store the address, so the field is empty after a reload.
 - **Where:** from your browser to [Buttondown](https://buttondown.com), which

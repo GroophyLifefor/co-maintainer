@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **The Server settings page takes an optional email address for security notices.** Pressing **Save** sends the address and a `security` tag from your browser to Buttondown, which runs the mailing list. The server sends and stores nothing.
+- **The Server settings page takes an optional email address for security notices.** Pressing **Save** sends only the address from your browser to Buttondown, which runs the mailing list. The server sends and stores nothing.
 
 ## [0.7.61] - 2026-12-24
 

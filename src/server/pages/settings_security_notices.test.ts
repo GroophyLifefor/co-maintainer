@@ -1,6 +1,6 @@
 /** The "Security notices" box of the dashboard settings: a plain HTML form
- * from the admin's browser to Buttondown, with an address, a tag and nothing
- * else. */
+ * from the admin's browser to Buttondown, with an address and nothing else
+ * about the server. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { withDashboard } from "../../testing/dashboard_pages.ts";
@@ -46,7 +46,6 @@ test("the settings pages render the security notices form and nothing else in it
       assert.deepEqual(
         named.map((control) => [control.name, control.value ?? ""]),
         [
-          ["tag", "security"],
           ["embed", "1"],
           ["email", ""],
         ],
