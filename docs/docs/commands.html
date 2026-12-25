@@ -122,6 +122,34 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
 <tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
 </tbody></table></div></section>
+    <section class="pg-sec tight" aria-labelledby="co-maintainer-estimate"><h2 class="pg-h3" id="co-maintainer-estimate"><code>co-maintainer estimate</code></h2>
+<p class="pg-text">Estimate what init would cost for a whole organisation, before anything starts.</p>
+<div class="dc-code"><pre><code>co-maintainer estimate --org &lt;org&gt; [options]</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<h3 class="dc-h3" id="repositories">Repositories</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer estimate"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--org=ORG</code></td><td data-k="Default"></td><td data-k="Description">The GitHub organisation. Required.</td></tr>
+<tr><td data-k="Flag"><code>--all</code></td><td data-k="Default"></td><td data-k="Description">Cover every repository. The default is the active ones, with a pull request opened in the last 30 days. Above 20 repositories, a random sample of 20 is estimated and scaled up.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="github-access-2">GitHub access</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer estimate"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--auth=gh|pat</code></td><td data-k="Default">gh</td><td data-k="Description">Use the gh CLI or a personal access token.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--github-pat=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The token when --auth=pat.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="ai">AI</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer estimate"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code class="copy-val">--ai=<wbr>none|<wbr>openrouter|<wbr>openai|<wbr>anthropic|<wbr>opencode-zen|<wbr>opencode-go|<wbr>openai-compatible</code></td><td data-k="Default">none</td><td data-k="Description">Which provider init would use. Every provider but none needs --low-model, --high-model and, except openai-compatible, --token. Only openrouter gives a dollar figure, the others give tokens.</td></tr>
+<tr><td data-k="Flag"><code>--token=KEY</code></td><td data-k="Default"></td><td data-k="Description">The provider API key.</td></tr>
+<tr><td data-k="Flag"><code>--ai-key=KEY</code></td><td data-k="Default"></td><td data-k="Description">The same key as --token, named for what it is.</td></tr>
+<tr><td data-k="Flag"><code>--low-model=ID</code></td><td data-k="Default"></td><td data-k="Description">Model for extraction work.</td></tr>
+<tr><td data-k="Flag"><code>--high-model=ID</code></td><td data-k="Default"></td><td data-k="Description">Model for the review itself.</td></tr>
+</tbody></table></div>
+<h3 class="dc-h3" id="output-and-diagnostics-2">Output and diagnostics</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer estimate"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--json</code></td><td data-k="Default"></td><td data-k="Description">Print machine-readable JSON instead of prose.</td></tr>
+<tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Print the underlying gh and HTTP calls.</td></tr>
+<tr><td data-k="Flag"><code>--log-time</code></td><td data-k="Default"></td><td data-k="Description">Print how long each phase took.</td></tr>
+<tr><td data-k="Flag"><code>--env=PATH</code></td><td data-k="Default"></td><td data-k="Description">Read environment variables from a .env file first. A variable already set wins.</td></tr>
+</tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="co-maintainer-init"><h2 class="pg-h3" id="co-maintainer-init"><code>co-maintainer init</code></h2>
 <p class="pg-text">Build the review guides for a repository for the first time.</p>
 <div class="dc-code"><pre><code>co-maintainer init owner/repo [options]</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
@@ -148,7 +176,7 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <tr><td data-k="Flag"><code class="copy-val">--only-request-changed-pr</code></td><td data-k="Default"></td><td data-k="Description">Read only the pull requests with at least one CHANGES_REQUESTED review. Saved for the repository.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--no-only-request-changed-pr</code></td><td data-k="Default"></td><td data-k="Description">Read every pull request again, turning a saved --only-request-changed-pr off.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="ai">AI</h3>
+<h3 class="dc-h3" id="ai-2">AI</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--ai=<wbr>openrouter|<wbr>openai|<wbr>anthropic|<wbr>opencode-zen|<wbr>opencode-go|<wbr>openai-compatible</code></td><td data-k="Default"></td><td data-k="Description">Which provider writes the guides. Required: init and sync cannot run without one.</td></tr>
 <tr><td data-k="Flag"><code>--token=KEY</code></td><td data-k="Default"></td><td data-k="Description">The provider API key.</td></tr>
@@ -160,12 +188,12 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--experimental-siwc</code></td><td data-k="Default"></td><td data-k="Description">Run on your ChatGPT plan through Sign in with ChatGPT instead of an API key. Cannot be combined with --ai. Set up with co-maintainer oauth.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="github-access-2">GitHub access</h3>
+<h3 class="dc-h3" id="github-access-3">GitHub access</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--auth=gh|pat</code></td><td data-k="Default">gh</td><td data-k="Description">Use the gh CLI or a personal access token.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--github-pat=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The token when --auth=pat.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="output-and-diagnostics-2">Output and diagnostics</h3>
+<h3 class="dc-h3" id="output-and-diagnostics-3">Output and diagnostics</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Default"></td><td data-k="Description">Print machine-readable JSON instead of prose.</td></tr>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Print the underlying gh and HTTP calls.</td></tr>
@@ -203,7 +231,7 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <tr><td data-k="Flag"><code class="copy-val">--only-request-changed-pr</code></td><td data-k="Default"></td><td data-k="Description">Read only the pull requests with at least one CHANGES_REQUESTED review. Saved for the repository.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--no-only-request-changed-pr</code></td><td data-k="Default"></td><td data-k="Description">Read every pull request again, turning a saved --only-request-changed-pr off.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="ai-2">AI</h3>
+<h3 class="dc-h3" id="ai-3">AI</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--ai=<wbr>openrouter|<wbr>openai|<wbr>anthropic|<wbr>opencode-zen|<wbr>opencode-go|<wbr>openai-compatible</code></td><td data-k="Default"></td><td data-k="Description">Which provider writes the guides. Required: init and sync cannot run without one.</td></tr>
 <tr><td data-k="Flag"><code>--token=KEY</code></td><td data-k="Default"></td><td data-k="Description">The provider API key.</td></tr>
@@ -215,12 +243,12 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--experimental-siwc</code></td><td data-k="Default"></td><td data-k="Description">Run on your ChatGPT plan through Sign in with ChatGPT instead of an API key. Cannot be combined with --ai. Set up with co-maintainer oauth.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="github-access-3">GitHub access</h3>
+<h3 class="dc-h3" id="github-access-4">GitHub access</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--auth=gh|pat</code></td><td data-k="Default">gh</td><td data-k="Description">Use the gh CLI or a personal access token.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--github-pat=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The token when --auth=pat.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="output-and-diagnostics-3">Output and diagnostics</h3>
+<h3 class="dc-h3" id="output-and-diagnostics-4">Output and diagnostics</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer sync"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Default"></td><td data-k="Description">Print machine-readable JSON instead of prose.</td></tr>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Print the underlying gh and HTTP calls.</td></tr>
@@ -291,7 +319,7 @@ co-maintainer review [options]</code></pre><button type="button" class="copy" ar
 <tr><td data-k="Flag"><code class="copy-val">--improve-matrix=<wbr>N</code></td><td data-k="Default">1</td><td data-k="Description">How many passes the review model makes over its own findings. Capped at 4, and each pass costs more.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--review-upstream</code></td><td data-k="Default"></td><td data-k="Description">On a pull request, review the code merged in from the base branch too, not only what the author wrote.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="ai-3">AI</h3>
+<h3 class="dc-h3" id="ai-4">AI</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer review"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--ai=<wbr>openrouter|<wbr>openai|<wbr>anthropic|<wbr>opencode-zen|<wbr>opencode-go|<wbr>openai-compatible</code></td><td data-k="Default"></td><td data-k="Description">Which provider writes the review. With no provider saved, OpenRouter. A review cannot run without one.</td></tr>
 <tr><td data-k="Flag"><code>--token=KEY</code></td><td data-k="Default"></td><td data-k="Description">The provider API key.</td></tr>
@@ -303,12 +331,12 @@ co-maintainer review [options]</code></pre><button type="button" class="copy" ar
 <div class="pg-tbl"><table aria-label="co-maintainer review"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--experimental-siwc</code></td><td data-k="Default"></td><td data-k="Description">Run on your ChatGPT plan through Sign in with ChatGPT instead of an API key. Cannot be combined with --ai. Set up with co-maintainer oauth.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="github-access-4">GitHub access</h3>
+<h3 class="dc-h3" id="github-access-5">GitHub access</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer review"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--auth=gh|pat</code></td><td data-k="Default">gh</td><td data-k="Description">Use the gh CLI or a personal access token.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--github-pat=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The token when --auth=pat.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="output-and-diagnostics-4">Output and diagnostics</h3>
+<h3 class="dc-h3" id="output-and-diagnostics-5">Output and diagnostics</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer review"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Default"></td><td data-k="Description">Print machine-readable JSON instead of prose.</td></tr>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Print the underlying gh and HTTP calls.</td></tr>
@@ -371,7 +399,7 @@ co-maintainer oauth list-models --provider=sign-in-with-chatgpt</code></pre><but
     <section class="pg-sec tight" aria-labelledby="co-maintainer-set"><h2 class="pg-h3" id="co-maintainer-set"><code>co-maintainer set</code></h2>
 <p class="pg-text">Persist defaults and secrets to the user config file.</p>
 <div class="dc-code"><pre><code>co-maintainer set [options]</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
-<h3 class="dc-h3" id="ai-4">AI</h3>
+<h3 class="dc-h3" id="ai-5">AI</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer set"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code class="copy-val">--ai=<wbr>none|<wbr>openrouter|<wbr>openai|<wbr>anthropic|<wbr>opencode-zen|<wbr>opencode-go|<wbr>openai-compatible</code></td><td data-k="Default">none</td><td data-k="Description">Which provider writes the review. <code>none</code> turns AI off.</td></tr>
 <tr><td data-k="Flag"><code>--token=KEY</code></td><td data-k="Default"></td><td data-k="Description">The provider API key.</td></tr>
@@ -387,7 +415,7 @@ co-maintainer oauth list-models --provider=sign-in-with-chatgpt</code></pre><but
 <tr><td data-k="Flag"><code class="copy-val">--ai-region=<wbr>REGION</code></td><td data-k="Default"></td><td data-k="Description">The AWS region, for --ai-preset=bedrock.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--ai-allow-http=<wbr>true|<wbr>false</code></td><td data-k="Default">false</td><td data-k="Description">Allow plain http to another machine. The key is never sent there.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="github-access-5">GitHub access</h3>
+<h3 class="dc-h3" id="github-access-6">GitHub access</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer set"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--auth=gh|pat</code></td><td data-k="Default">gh</td><td data-k="Description">Use the gh CLI or a personal access token.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--github-pat=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The token when --auth=pat.</td></tr>
@@ -405,7 +433,7 @@ co-maintainer oauth list-models --provider=sign-in-with-chatgpt</code></pre><but
 <tr><td data-k="Flag"><code class="copy-val">--remote-host=<wbr>URL</code></td><td data-k="Default"></td><td data-k="Description">The remote review server.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--remote-token=<wbr>TOKEN</code></td><td data-k="Default"></td><td data-k="Description">The remote review token.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--remote-byok-policy=<wbr>off|<wbr>allow|<wbr>require</code></td><td data-k="Default">off</td><td data-k="Description">Whether a remote client may send its own AI key.</td></tr>
-<tr><td data-k="Flag"><code class="copy-val">--remote-client-tools-policy=<wbr>off|<wbr>on</code></td><td data-k="Default">off</td><td data-k="Description">Whether a remote review offers the model the tools a client declares, such as its own MCP servers.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--remote-client-tools-policy=<wbr>off|<wbr>on</code></td><td data-k="Default">off</td><td data-k="Description">Whether a remote review offers the model the tools a client declares, such as its own Review tools MCP servers.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--remote-byok=<wbr>KEY</code></td><td data-k="Default"></td><td data-k="Description">Your own AI key to send with a remote review.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--remote-byok-default=<wbr>on|<wbr>off</code></td><td data-k="Default">off</td><td data-k="Description">Send remote-byok on every --remote review by default.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--review-policy=<wbr>everyone|<wbr>trusted-auto|<wbr>on-request-only</code></td><td data-k="Default"></td><td data-k="Description">The review policy new repositories start with.</td></tr>
@@ -427,8 +455,8 @@ co-maintainer oauth list-models --provider=sign-in-with-chatgpt</code></pre><but
 <tr><td data-k="Flag"><code class="copy-val">--review-file-patch-max-chars=<wbr>N</code></td><td data-k="Default">12000</td><td data-k="Description">Where one file&#39;s patch is cut and marked partial. Needs --repo. 0 or -1 means no limit.</td></tr>
 <tr><td data-k="Flag"><code>--license=FILE</code></td><td data-k="Default"></td><td data-k="Description">Use an enterprise license file for this installation. Use it alone, or with --confirm-license-change.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--confirm-license-change</code></td><td data-k="Default"></td><td data-k="Description">With --license, accept a file that gives less than the one in use, such as fewer modules or seats.</td></tr>
-<tr><td data-k="Flag"><code class="copy-val">--mcp-config=<wbr>PATH</code></td><td data-k="Default"></td><td data-k="Description">Read the repository&#39;s MCP servers from this JSON file and store them. Reviews offer their listed read-only tools to the model. Needs --repo. Refused when CM_MCP_DISABLED=1.</td></tr>
-<tr><td data-k="Flag"><code class="copy-val">--mcp-allow-forks=<wbr>true|<wbr>false</code></td><td data-k="Default">false</td><td data-k="Description">Offer MCP tools in serve reviews of pull requests from forks. Needs --repo.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--mcp-config=<wbr>PATH</code></td><td data-k="Default"></td><td data-k="Description">Read the repository&#39;s Review tools MCP servers from this JSON file and store them. Reviews offer their listed read-only tools to the model. Needs --repo. Refused when CM_MCP_DISABLED=1.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--mcp-allow-forks=<wbr>true|<wbr>false</code></td><td data-k="Default">false</td><td data-k="Description">Offer Review tools MCP in serve reviews of pull requests from forks. Needs --repo.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--guide-full-every=<wbr>N</code></td><td data-k="Default">10</td><td data-k="Description">Every N-th sync whose input changed rewrites the review guide in full, the others edit it. 1 always rewrites, 0 never after init. Needs --repo.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--companions=<wbr>owner/<wbr>repo,...</code></td><td data-k="Default"></td><td data-k="Description">Repositories whose pull requests a review of this one may read as companions, up to 5. A Companion: owner/repo#N line in the pull request body names one, otherwise an open pull request with the same branch name is used. Needs --repo.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--review-exclude-glob=<wbr>GLOB,...</code></td><td data-k="Default"></td><td data-k="Description">Path globs a review of this repository leaves out of the diff, in every review: CLI, App, remote and push. Same syntax as review --exclude, separated by commas. A blank value clears it. Needs --repo.</td></tr>
@@ -466,7 +494,7 @@ co-maintainer oauth list-models --provider=sign-in-with-chatgpt</code></pre><but
 <tr><td data-k="Flag"><code>--trust-proxy</code></td><td data-k="Default"></td><td data-k="Description">Trust x-forwarded-for and x-forwarded-proto.</td></tr>
 <tr><td data-k="Flag"><code>--inject-500</code></td><td data-k="Default"></td><td data-k="Description">Return 500 for mutating requests. Debugging only.</td></tr>
 </tbody></table></div>
-<h3 class="dc-h3" id="output-and-diagnostics-5">Output and diagnostics</h3>
+<h3 class="dc-h3" id="output-and-diagnostics-6">Output and diagnostics</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer serve"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
 <tr><td data-k="Flag"><code>--debug</code></td><td data-k="Default"></td><td data-k="Description">Turn on the /__ui component gallery. CM_DEBUG=1 does the same.</td></tr>
 </tbody></table></div></section>
@@ -525,7 +553,7 @@ co-maintainer extension debug-run --name=NAME [--command=COMMAND]</code></pre><b
 <p class="pg-text">See <a class="pg-a" href="configuration.html">Configuration</a> for the <code>config.json</code> keys, and
 <a class="pg-a" href="troubleshooting.html">Troubleshooting</a> for a failing command.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#co-maintainer-probe">co-maintainer probe</a></li><li><a href="#co-maintainer-init">co-maintainer init</a></li><li><a href="#co-maintainer-sync">co-maintainer sync</a></li><li><a href="#co-maintainer-review">co-maintainer review</a></li><li><a href="#co-maintainer-config">co-maintainer config</a></li><li><a href="#co-maintainer-view">co-maintainer view</a></li><li><a href="#co-maintainer-clear">co-maintainer clear</a></li><li><a href="#co-maintainer-uninstall">co-maintainer uninstall</a></li><li><a href="#co-maintainer-oauth">co-maintainer oauth</a></li><li><a href="#co-maintainer-set">co-maintainer set</a></li><li><a href="#co-maintainer-serve">co-maintainer serve</a></li><li><a href="#co-maintainer-extension">co-maintainer extension</a></li><li><a href="#co-maintainer-rollback">co-maintainer rollback</a></li><li><a href="#co-maintainer-login-link">co-maintainer login-link</a></li><li><a href="#co-maintainer-version">co-maintainer version</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#co-maintainer-probe">co-maintainer probe</a></li><li><a href="#co-maintainer-estimate">co-maintainer estimate</a></li><li><a href="#co-maintainer-init">co-maintainer init</a></li><li><a href="#co-maintainer-sync">co-maintainer sync</a></li><li><a href="#co-maintainer-review">co-maintainer review</a></li><li><a href="#co-maintainer-config">co-maintainer config</a></li><li><a href="#co-maintainer-view">co-maintainer view</a></li><li><a href="#co-maintainer-clear">co-maintainer clear</a></li><li><a href="#co-maintainer-uninstall">co-maintainer uninstall</a></li><li><a href="#co-maintainer-oauth">co-maintainer oauth</a></li><li><a href="#co-maintainer-set">co-maintainer set</a></li><li><a href="#co-maintainer-serve">co-maintainer serve</a></li><li><a href="#co-maintainer-extension">co-maintainer extension</a></li><li><a href="#co-maintainer-rollback">co-maintainer rollback</a></li><li><a href="#co-maintainer-login-link">co-maintainer login-link</a></li><li><a href="#co-maintainer-version">co-maintainer version</a></li></ul></nav>
   </div>
 </div>
 </main>

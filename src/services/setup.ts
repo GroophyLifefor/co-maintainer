@@ -1062,6 +1062,9 @@ export function enqueueSetup(
   repo: string,
   command: "init" | "remake",
   overrides: Partial<Options> = {},
+  /** Pull requests opened in the last 30 days. Queued inits start in this
+   * order, highest first. */
+  recentPulls?: number,
 ): { id: string; debounced: boolean } {
   const concurrency = resolveConcurrency(repo);
   return enqueue({
@@ -1071,6 +1074,7 @@ export function enqueueSetup(
       ghConcurrent: concurrency.gh,
       aiConcurrent: concurrency.ai,
       ...overrides,
+      recentPulls,
     },
     queueKey: `setup:${repo}`,
   });

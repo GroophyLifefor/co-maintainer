@@ -50,7 +50,7 @@ co-maintainer set --ai-base-url=https://llm.example.com/v1 --ai-key=... --low-mo
 - **The check.** `set` and the dashboard send one small request with a tool to
   the review model, and refuse a key or model the server refuses. When `set`
   finds a model that refuses tools, it saves that, and the model's reviews run
-  without the codegraph and MCP tools. `--no-verify` skips the check.
+  without the codegraph tools and Review tools MCP. `--no-verify` skips the check.
 - **Request fields.** co-maintainer sends `max_completion_tokens`, `temperature`
   and `reasoning_effort`. A field the server refuses is left out and the request
   sent again, once per field, and what each model refused is remembered.
