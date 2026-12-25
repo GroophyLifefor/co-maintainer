@@ -4207,8 +4207,24 @@ svg.ic {
   font-weight: 500;
 }
 .ds .rule .fields {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-3) var(--sp-4);
+}
+.ds .rule .fields.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* Labels and branches take the whole card, past the older `.field` cap. */
+.ds .rule > .field,
+.ds .rule > .field .inp {
+  max-width: none;
+}
+/* The older `.app .checks label` rows (divider, padding) do not apply here. */
+.ds .checks label.check {
+  padding: 0;
+  border: 0;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
 }
 .ds .steps {
   display: flex;
@@ -4529,9 +4545,6 @@ svg.ic {
   .ds .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ds .rule .fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 767px) {
   .ds .page {
@@ -4591,6 +4604,7 @@ svg.ic {
   .ds .fields,
   .ds .fields.one,
   .ds .rule .fields,
+  .ds .rule .fields.three,
   .ds .split {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--sp-3);
@@ -4676,7 +4690,7 @@ svg.ic {
 }
 
 .ds .add-rule {
-  margin-top: var(--sp-3);
+  margin-block: var(--sp-3) var(--sp-4);
 }
 
 .ds .facts {

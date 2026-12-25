@@ -1370,6 +1370,46 @@ try {
         "editing a rule must turn the template into custom rules",
       );
     }
+    // The rule card's rows, measured in the browser: a grid rule that leaks
+    // into it squeezes every field to a fraction of the card.
+    const layout = await page.evaluate(() => {
+      const rule = document.querySelector("#r3-name")!.closest(".rule")!;
+      const inner = rule.clientWidth - 2 * 16;
+      const box = (id: string) =>
+        document.getElementById(`r3-${id}`)!.getBoundingClientRect();
+      const row = (...ids: string[]) =>
+        new Set(ids.map((id) => Math.round(box(id).top))).size === 1;
+      const wide = (share: number, ...ids: string[]) =>
+        ids.every((id) => box(id).width >= inner * share);
+      const tick = getComputedStyle(rule.querySelector(".check")!);
+      return {
+        "Name and Then share a row": row("name", "action"),
+        "Name and Then take half each": wide(0.45, "name", "action"),
+        "the yes or no selects share a row": row("fork", "draft", "bot"),
+        "the yes or no selects take a third each": wide(
+          0.3,
+          "fork",
+          "draft",
+          "bot",
+        ),
+        "labels and branches take the whole card": wide(
+          0.95,
+          "labels",
+          "branches",
+        ),
+        "the line counts share a row": row("min", "max"),
+        "a tick box row has no divider": tick.borderBottomWidth === "0px",
+      };
+    });
+    for (const [rule, holds] of Object.entries(layout)) {
+      if (!holds) {
+        issues.push({
+          path: `/repos/${REPO}/settings`,
+          kind: "text",
+          text: `rule card layout: ${rule} does not hold`,
+        });
+      }
+    }
     const editorIssues = await controlIssues("#policy-card");
     for (const problem of editorIssues) {
       issues.push({
