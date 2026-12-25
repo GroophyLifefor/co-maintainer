@@ -157,7 +157,12 @@ Leaving it on the server default keeps the repository following it.</p></section
 <li><strong>GitHub</strong> (optional): <strong>Continue with GitHub</strong> for the one allowed user.
 OAuth setup lives on <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code></a>.</li>
 </ul>
-<p class="pg-text">Sessions use an <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie (<code>Secure</code> on HTTPS).</p></section>
+<p class="pg-text">Sessions use an <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie (<code>Secure</code> on HTTPS).</p>
+<p class="pg-text">Five wrong passwords from one address lock sign-in from that address for ten
+minutes. Behind a reverse proxy you control, start <code>serve</code> with
+<code>--trust-proxy</code>, or every visitor shares the proxy&#39;s address and anyone&#39;s wrong
+passwords lock out everyone, see
+<a class="pg-a" href="serve.html#behind-a-reverse-proxy">Behind a reverse proxy</a>.</p></section>
     <section class="pg-sec tight" aria-labelledby="get-started-setup"><h2 class="pg-h3" id="get-started-setup">Get started (<code>/setup</code>)</h2>
 <p class="pg-text"><code>/setup</code> is a step by step wizard. The progress across the top names every
 step and marks the done ones, and each step is its own URL (<code>/setup?step=ai</code>),
