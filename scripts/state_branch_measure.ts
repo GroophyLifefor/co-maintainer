@@ -83,7 +83,9 @@ function write(dir: string, path: string, text: string): void {
   writeFileSync(join(dir, path), text);
 }
 
-/** A local repository that pushes to `name` as the logged in `gh` user. */
+/** A local repository that pushes to `name` as the logged in `gh` user. Its
+ * commits carry their own identity and are not signed, so the global git config
+ * of the machine is not needed. */
 function localRepo(name: string, label: string): (...args: string[]) => string {
   const dir = join(work, label);
   mkdirSync(dir);
@@ -95,6 +97,12 @@ function localRepo(name: string, label: string): (...args: string[]) => string {
         "credential.helper=",
         "-c",
         "credential.helper=!gh auth git-credential",
+        "-c",
+        "user.name=state-measure",
+        "-c",
+        "user.email=state-measure@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
         ...args,
       ],
       dir,
