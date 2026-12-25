@@ -15,7 +15,7 @@ import { getEnv } from "../util/runtime.ts";
 import { runFromResult, serverShowsReferences } from "./client.ts";
 import { VERSION } from "../version.ts";
 import type { ReviewCliArgs } from "../cli/review_args.ts";
-import { EXIT_RUNTIME, exitWith } from "../cli/error.ts";
+import { EXIT_RUNTIME, exitWith } from "../errors.ts";
 import { toolUsageFromJson } from "../ai/tool_gate.ts";
 import {
   formatHumanReview,

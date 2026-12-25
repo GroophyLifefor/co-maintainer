@@ -293,7 +293,7 @@ export async function writeInstructionsAndRules(input: {
   repo: string;
   /** `init` names a skip even with nothing to remove, so a first build says
    * why it has no `INSTRUCTIONS.md`. A `sync` stays quiet then. */
-  command: "init" | "remake" | "probe" | "review" | "estimate";
+  command: "init" | "remake" | "probe" | "review" | "estimate" | "add";
   documents: ReviewDocuments | undefined;
   signalCount: number;
   instructions: InstructionsOutcome;

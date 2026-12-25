@@ -6,7 +6,7 @@ import { openCodeHost } from "./opencode.ts";
 import { EXPERIMENTAL_OAUTH_PROVIDER, oauthOps } from "./oauth/registry.ts";
 import { withSecretMask } from "./mask_secrets.ts";
 import { withCopyRule } from "./copy_rule.ts";
-import { die } from "../cli/error.ts";
+import { die } from "../errors.ts";
 import { OutputLimitError } from "./output_limit.ts";
 import type {
   AiMessage,
