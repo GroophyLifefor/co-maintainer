@@ -42,6 +42,47 @@ co-maintainer probe owner/repo [options]
 | `--log-time` |  | Print how long each phase took. |
 | `--env=PATH` |  | Read environment variables from a .env file first. A variable already set wins. |
 
+## `co-maintainer estimate`
+
+Estimate what init would cost for a whole organisation, before anything starts.
+
+```
+co-maintainer estimate --org <org> [options]
+```
+
+### Repositories
+
+| Flag | Default | Description |
+|---|---|---|
+| `--org=ORG` |  | The GitHub organisation. Required. |
+| `--all` |  | Cover every repository. The default is the active ones, with a pull request opened in the last 30 days. Above 20 repositories, a random sample of 20 is estimated and scaled up. |
+
+### GitHub access
+
+| Flag | Default | Description |
+|---|---|---|
+| `--auth=gh\|pat` | gh | Use the gh CLI or a personal access token. |
+| `--github-pat=TOKEN` |  | The token when --auth=pat. |
+
+### AI
+
+| Flag | Default | Description |
+|---|---|---|
+| `--ai=none\|openrouter\|openai\|anthropic\|opencode-zen\|opencode-go\|openai-compatible` | none | Which provider init would use. Every provider but none needs --low-model, --high-model and, except openai-compatible, --token. Only openrouter gives a dollar figure, the others give tokens. |
+| `--token=KEY` |  | The provider API key. |
+| `--ai-key=KEY` |  | The same key as --token, named for what it is. |
+| `--low-model=ID` |  | Model for extraction work. |
+| `--high-model=ID` |  | Model for the review itself. |
+
+### Output and diagnostics
+
+| Flag | Default | Description |
+|---|---|---|
+| `--json` |  | Print machine-readable JSON instead of prose. |
+| `--debug` |  | Print the underlying gh and HTTP calls. |
+| `--log-time` |  | Print how long each phase took. |
+| `--env=PATH` |  | Read environment variables from a .env file first. A variable already set wins. |
+
 ## `co-maintainer init`
 
 Build the review guides for a repository for the first time.

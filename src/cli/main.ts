@@ -11,6 +11,7 @@ import { runView } from "./commands/view.ts";
 import { runClear } from "./commands/clear.ts";
 import { runUninstall } from "./commands/uninstall.ts";
 import { runProbe } from "./commands/probe.ts";
+import { runEstimate } from "./commands/estimate.ts";
 import { runReviewFromCli } from "./commands/review.ts";
 import { runExtensionCommand } from "../extensions/command.ts";
 import { runInitOrRemake } from "../services/setup.ts";
@@ -127,6 +128,7 @@ export async function run(args: string[]): Promise<void> {
   }
   const options = await parseArgs(args);
   if (options.command === "probe") await runProbe(options);
+  else if (options.command === "estimate") await runEstimate(options);
   else await runInitOrRemake(options);
 }
 
