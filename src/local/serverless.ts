@@ -5,7 +5,7 @@
  * repository is read from its `co-maintainer-state` branch, with the same file
  * names the repos directory uses, at the root of the branch. */
 import { reposDir } from "../config.ts";
-import { CliError, EXIT_RUNTIME } from "../cli/error.ts";
+import { CliError, EXIT_RUNTIME } from "../errors.ts";
 import { runCommand } from "../pr/checkout.ts";
 import { INSTRUCTIONS_FILE, RULES_FILE } from "../knowledge/rules.ts";
 import { writeTextFileAtomic } from "../util/atomic.ts";
