@@ -22,6 +22,7 @@ import {
 } from "../cli/review_github.ts";
 import {
   humanFindingsFromResolved,
+  humanShortTitle,
   sortHumanFindings,
   type HumanFinding,
 } from "../cli/review_result.ts";
@@ -174,13 +175,17 @@ function annotationsOf(findings: HumanFinding[]): Json[] {
     if (row.state === "closed" || !row.path) return [];
     const from = row.lineFrom ?? 0;
     if (from <= 0) return [];
+    const short = humanShortTitle(row);
+    const title = short
+      ? `${row.severity}: ${short}`
+      : `${row.severity} finding`;
     return [
       {
         path: row.path,
         start_line: from,
         end_line: Math.max(from, row.lineTo ?? from),
         annotation_level: row.blocking ? "failure" : "warning",
-        title: `${row.severity}: ${row.title}`.slice(0, 255),
+        title: title.slice(0, 255),
         message: (row.body || row.title).slice(0, BODY_LIMIT),
       },
     ];

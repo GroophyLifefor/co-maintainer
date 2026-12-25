@@ -167,6 +167,7 @@ test("a blocking finding becomes a failed check run and a comment that pings nob
   must(check!.body.conclusion === "failure", check!.body);
   const output = check!.body.output as { annotations: Json[] };
   must(output.annotations[0]!.path === "src/math.ts", output);
+  must(output.annotations[0]!.title === "P1 finding", output);
   must(comment!.endpoint === "repos/o/r/issues/7/comments", comment);
   const body = String(comment!.body.body);
   must(body.startsWith(COMMENT_MARKER), body);

@@ -60,7 +60,7 @@ async function main(): Promise<void> {
   const prepared: ForkPull = { number: pull.number, headSha: pull.head.sha };
   writeFileSync(join(directory, PULL_FILE), JSON.stringify(prepared));
   writeFileSync(join(directory, FILES_FILE), JSON.stringify(forkFiles(files)));
-  const note = `Prepared ${files.length} changed files for the fork review workflow.`;
+  const note = `Prepared the changed files (${files.length}) for the fork review workflow.`;
   console.log(note);
   // The action uploads the artifact only when this says there is one.
   if (process.env.GITHUB_OUTPUT) {
