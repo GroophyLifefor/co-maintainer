@@ -56,45 +56,81 @@ export function randomToken(): string {
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-type Attempt = {
-  failures: number;
-  firstFailureAt: number;
-  lockedUntil?: number;
-};
-// ponytail: an in-memory Map, one entry per distinct IP that has ever failed
-// a login. Fine for a single self-hosted admin. Add eviction if this ever
-// needs to survive a hostile flood of spoofed source IPs.
+const MAX_FAILURE_ENTRIES = 10_000;
+
+type Attempt = { failures: number; firstFailureAt: number };
+type Lock = { firstFailureAt: number; lockedUntil: number };
+
+// In memory, one entry per address, in one of two maps. A Map iterates in
+// insertion order, so `attempts` is oldest first and `locks` is soonest to end
+// first, and clearing the dead entries stops at the first live one.
 const attempts = new Map<string, Attempt>();
+const locks = new Map<string, Lock>();
 
 export function recordAuthFailure(ip: string): void {
   recordFailure(ip);
 }
 
 export function isLockedOut(ip: string): boolean {
-  const attempt = attempts.get(ip);
-  if (!attempt?.lockedUntil) return false;
-  if (Date.now() >= attempt.lockedUntil) {
-    attempts.delete(ip);
+  const lock = locks.get(ip);
+  if (!lock) return false;
+  if (Date.now() >= lock.lockedUntil) {
+    locks.delete(ip);
     return false;
   }
   return true;
 }
 
+function removeExpired(now: number): void {
+  for (const [ip, attempt] of attempts) {
+    if (now - attempt.firstFailureAt <= LOCKOUT_WINDOW_MS) break;
+    attempts.delete(ip);
+  }
+  for (const [ip, lock] of locks) {
+    if (now < lock.lockedUntil) break;
+    locks.delete(ip);
+  }
+}
+
+function lock(ip: string, firstFailureAt: number, now: number): void {
+  attempts.delete(ip);
+  // Deleted first so that a longer lock moves to the back of the order.
+  locks.delete(ip);
+  locks.set(ip, { firstFailureAt, lockedUntil: now + LOCKOUT_DURATION_MS });
+}
+
 function recordFailure(ip: string): void {
   const now = Date.now();
-  const attempt = attempts.get(ip);
-  if (!attempt || now - attempt.firstFailureAt > LOCKOUT_WINDOW_MS) {
-    attempts.set(ip, { failures: 1, firstFailureAt: now });
+  removeExpired(now);
+  const held = locks.get(ip);
+  if (held) {
+    // Inside the window a further failure pushes the end of the lock out.
+    // After it the lock runs out as it stands.
+    if (now - held.firstFailureAt <= LOCKOUT_WINDOW_MS) {
+      lock(ip, held.firstFailureAt, now);
+    }
     return;
   }
-  attempt.failures++;
-  if (attempt.failures >= LOCKOUT_THRESHOLD) {
-    attempt.lockedUntil = now + LOCKOUT_DURATION_MS;
+  const attempt = attempts.get(ip);
+  if (attempt) {
+    attempt.failures++;
+    if (attempt.failures >= LOCKOUT_THRESHOLD) {
+      lock(ip, attempt.firstFailureAt, now);
+    }
+    return;
   }
+  if (attempts.size + locks.size >= MAX_FAILURE_ENTRIES) {
+    const oldest = attempts.keys().next().value;
+    // A list of nothing but locks has no room: none of them may be dropped.
+    if (oldest === undefined) return;
+    attempts.delete(oldest);
+  }
+  attempts.set(ip, { failures: 1, firstFailureAt: now });
 }
 
 function recordSuccess(ip: string): void {
   attempts.delete(ip);
+  locks.delete(ip);
 }
 
 export function hasCsrfHeader(request: Request): boolean {

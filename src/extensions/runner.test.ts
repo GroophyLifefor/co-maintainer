@@ -1,6 +1,7 @@
 /** The runner: when each extension starts, what a failure does to the ones
  * waiting on it, retries, the timeout, the process group kill and a restart. */
 import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import {
   deleteEnv,
   getEnv,
@@ -89,6 +90,39 @@ function deferred(): {
   return { promise, resolve };
 }
 
+/** One deadline for all the waits of a test. A wait that outlasts it fails and
+ * names what did not happen. It is shorter than the `sleep 30` the tests kill,
+ * so a command that was not killed cannot end in time by itself. */
+function deadline(ms = 20_000) {
+  const end = Date.now() + ms;
+  const missed = (what: string) =>
+    new Error(`timed out after ${ms / 1000}s waiting for ${what}`);
+  return {
+    async within<T>(what: string, promise: Promise<T>): Promise<T> {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(missed(what)), end - Date.now());
+      });
+      try {
+        return await Promise.race([promise, late]);
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    /** For what gives no event: a file another process writes, or the exit of
+     * a process that is not our child. */
+    async until(
+      what: string,
+      check: () => boolean | Promise<boolean>,
+    ): Promise<void> {
+      while (!(await check())) {
+        if (Date.now() >= end) throw missed(what);
+        await delay(20);
+      }
+    },
+  };
+}
+
 function byName(results: ExtensionResult[]): Map<string, ExtensionResult> {
   return new Map(results.map((result) => [result.name, result]));
 }
@@ -103,6 +137,7 @@ test(
       const write = (name: string) =>
         `echo ${name} {{review_result_path}} >> '${log}'; echo '${OK}'`;
       const review = deferred();
+      const wait = deadline();
       const running = runExtensions({
         registrations: [
           registration({ name: "early", command: write("early") }),
@@ -127,20 +162,25 @@ test(
         rerunOnRestart: () => true,
       });
       // The review is still running: only the parallel chain may have run.
-      // Poll for the parallel chain instead of sleeping a fixed time: a loaded
-      // runner can take longer than a fixed wait to start two shell commands.
-      let before = "";
-      const deadline = Date.now() + 10_000;
-      while (Date.now() < deadline) {
-        before = await readTextFile(log).catch(() => "");
-        if (before.includes("early \n") && before.includes("after-early \n")) {
-          break;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 50));
+      // Every extension that is ready at once is recorded as started before
+      // any of them can finish, so once the chain has finished, a wrongly
+      // early one is in the record.
+      let state = { started: [] as string[], finished: [] as string[] };
+      await wait.until("early and after-early to finish", async () => {
+        state = await readTextFile(`${folder.dir}/state.json`)
+          .then((text) => JSON.parse(text))
+          .catch(() => state);
+        return ["early", "after-early"].every((name) =>
+          state.finished.includes(name),
+        );
+      });
+      const early = ["serial", "after-review"].filter((name) =>
+        state.started.includes(name),
+      );
+      if (early.length > 0) {
+        throw new Error(`started before the review finished: ${early.join()}`);
       }
-      // Give a wrongly early extension a moment to show up before checking.
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      before = await readTextFile(log);
+      const before = await readTextFile(log);
       if (before.includes("serial") || before.includes("after-review")) {
         throw new Error(`started before the review finished:\n${before}`);
       }
@@ -151,7 +191,9 @@ test(
       }
       await writeReviewResult(folder, { schemaVersion: 1, findings: [] });
       review.resolve(true);
-      const results = byName(await running);
+      const results = byName(
+        await wait.within("every extension to finish", running),
+      );
       for (const name of ["early", "after-early", "serial", "after-review"]) {
         if (results.get(name)?.status !== "ok") {
           throw new Error(`${name}: ${JSON.stringify(results.get(name))}`);
@@ -321,15 +363,19 @@ test(
       const done = deferred();
       done.resolve(true);
       const started = performance.now();
-      const [result] = await runExtensions({
-        registrations: [
-          registration({ name: "slow", command, timeoutSeconds: 0.4 }),
-        ],
-        folder,
-        reviewDone: done.promise,
-        rerunOnRestart: () => true,
-        killGraceMs: 200,
-      });
+      const wait = deadline();
+      const [result] = await wait.within(
+        "the timed out extension to end",
+        runExtensions({
+          registrations: [
+            registration({ name: "slow", command, timeoutSeconds: 0.4 }),
+          ],
+          folder,
+          reviewDone: done.promise,
+          rerunOnRestart: () => true,
+          killGraceMs: 200,
+        }),
+      );
       if (
         result?.status !== "failed" ||
         result.reason !== "timed out after 0.4s"
@@ -339,9 +385,10 @@ test(
       if (performance.now() - started > 10_000)
         throw new Error("it waited for sleep 30");
       const pid = Number((await readTextFile(pidFile)).trim());
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      if (isProcessAlive(pid))
-        throw new Error(`child ${pid} survived the kill`);
+      await wait.until(
+        `child ${pid} to exit after the kill`,
+        () => !isProcessAlive(pid),
+      );
     });
   },
 );
@@ -353,6 +400,8 @@ test(
     await withFolder(async (folder) => {
       const controller = new AbortController();
       const review = deferred();
+      const longStarted = deferred();
+      const wait = deadline();
       const running = runExtensions({
         registrations: [
           registration({ name: "long", command: "sleep 30" }),
@@ -363,11 +412,18 @@ test(
         signal: controller.signal,
         rerunOnRestart: () => true,
         killGraceMs: 200,
+        // The command is spawned in the same tick as this line.
+        log: (message) => {
+          if (message === "extension long: attempt 1")
+            longStarted.resolve(true);
+        },
       });
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      await wait.within("the long extension to start", longStarted.promise);
       controller.abort();
       review.resolve(false);
-      const results = byName(await running);
+      const results = byName(
+        await wait.within("the cancelled run to end", running),
+      );
       if (results.get("long")?.reason !== "the review was cancelled") {
         throw new Error(JSON.stringify(results.get("long")));
       }
