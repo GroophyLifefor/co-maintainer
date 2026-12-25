@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.63] - 2026-12-25
+
+### Changed
+
+- **A failing cleanup step no longer stops the review retry test cleanup.** Every step still runs, and the failures are reported together at the end.
+
 ## [0.7.62] - 2026-12-25
 
 ### Added
