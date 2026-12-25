@@ -285,9 +285,9 @@ export async function verifyCompatible(
 ): Promise<
   | { status: "ok"; tools?: boolean }
   | { status: "unreachable"; reason: string }
-  | { status: "rejected"; error: import("../cli/error.ts").CliError }
+  | { status: "rejected"; error: import("../errors.ts").CliError }
 > {
-  const { CliError } = await import("../cli/error.ts");
+  const { CliError } = await import("../errors.ts");
   const { OpenRouterProvider } = await import("./openrouter.ts");
   if (!model) return { status: "ok" };
   let host: ChatHost;

@@ -1,7 +1,7 @@
 /** The one place the GitHub API address comes from. */
 import { existsSync } from "node:fs";
 import { peekLicenseState } from "../../ee/license/bind.ts";
-import { CliError } from "../cli/error.ts";
+import { CliError } from "../errors.ts";
 import { appDbPath, getAppDb, isAppDbOpen } from "../store/app_db.ts";
 import { Database } from "../store/sqlite.ts";
 import { getEnv } from "../util/runtime.ts";

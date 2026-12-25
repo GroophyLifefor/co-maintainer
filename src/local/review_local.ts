@@ -69,7 +69,7 @@ import {
   headSha,
   ReviewCliError,
 } from "./git_ops.ts";
-import { EXIT_RUNTIME, exitWith } from "../cli/error.ts";
+import { EXIT_RUNTIME, exitWith } from "../errors.ts";
 import {
   INIT_LINE,
   isServerless,

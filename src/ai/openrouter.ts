@@ -15,7 +15,7 @@ import {
   EXIT_USAGE,
   networkFailure,
   readBody,
-} from "../cli/error.ts";
+} from "../errors.ts";
 
 /** A service that speaks OpenAI-compatible Chat Completions. OpenRouter is
  * one, OpenCode Zen and OpenCode Go are the others, so they share this client
