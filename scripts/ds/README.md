@@ -35,8 +35,9 @@ Chrome is `google-chrome`, or the program in `CHROME_BIN`. A signed-in panel is 
 
 Every audit ends with `<name>: <n> pages checked`. Zero pages is red, because an audit that looked at nothing proves
 nothing. `node scripts/ds/selftest.mjs` (a CI step in the `design` job) shows the audits can fail: each broken page in
-`fixtures/layout/` must be red on its rule and its fixed copy green. With a `site/` folder it also runs the site cases: a
-page with an edge bar, a page with a raw color and an empty folder must all turn their audits red.
+`fixtures/layout/` must be red on its rule and its fixed copy green, and an empty folder must turn `check-layout`,
+`check-ds`, `check-mocks` and `check-docs-source` red. With a `site/` folder it also runs the site cases: a page with an
+edge bar and a page with a raw color must turn their audits red.
 
 - `check-tokens.mjs`: `site/tokens.css` is a copy of the design system's `tokens.css`. Its first line holds the
   sha256 of the source, and the rest of the file must hash to it. To update, copy the source and put its hash in the
