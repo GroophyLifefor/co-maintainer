@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The list of failed sign-ins no longer grows without end.** An entry is removed once its 10 minute window has passed, and the list holds at most 10,000 addresses, dropping the oldest first. A locked address is never dropped before its lock ends, and a further attempt after the window no longer lifts the lock early.
+- **A reverse proxy without `--trust-proxy` is now named in the server log.** Every visitor then has the proxy's address, so one person's wrong passwords lock out everyone. `serve` says so once, on the first sign-in request that carries `X-Forwarded-For`.
 - **Text the model wrote no longer mentions anyone.** Review summaries, inline comments, replies and commit watch issues were posted as the model wrote them, so text planted in a diff or a comment could make the App ping a person or a team. An `@` in that text now gets an invisible zero-width space after it. Code, e-mail addresses and web links are left as they are.
 
 ### Changed
