@@ -104,10 +104,13 @@ export async function cacheDbExists(): Promise<boolean> {
   }
 }
 
-/** Every row under `namespace`, newest first, without writing anything: a
- * missing cache.db stays missing and an existing one is opened read only. */
+/** The rows under `namespace` whose key starts with `prefix`, newest first,
+ * without writing anything: a missing cache.db stays missing and an existing
+ * one is opened read only. The prefix is matched as a key range, because LIKE
+ * stops at the NUL that separates the parts of a local review key. */
 export async function cacheRowsReadOnly(
   namespace: string,
+  prefix: string,
 ): Promise<{ key: string; value: string; updatedAt: string }[]> {
   if (!(await cacheDbExists())) return [];
   const db = new Database(cacheDbPath(), { readOnly: true });
@@ -115,9 +118,10 @@ export async function cacheRowsReadOnly(
     return db
       .prepare<{ key: string; value: string; updatedAt: string }>(
         `SELECT cache_key AS key, value, updated_at AS updatedAt FROM cache
-         WHERE namespace = ? ORDER BY updated_at DESC`,
+         WHERE namespace = ? AND cache_key >= ? AND cache_key < ?
+         ORDER BY updated_at DESC`,
       )
-      .all(namespace);
+      .all(namespace, prefix, `${prefix}\u{10ffff}`);
   } finally {
     db.close();
   }

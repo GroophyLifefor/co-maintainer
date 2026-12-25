@@ -127,10 +127,10 @@ export type StoredReview = {
 /** Every review of `repo` kept on this computer, newest first. Read only. A
  * snapshot is parsed when asked for, so one broken row fails only itself. */
 export async function listStoredReviews(repo: string): Promise<StoredReview[]> {
-  const rows = await cacheRowsReadOnly(NS);
+  const rows = await cacheRowsReadOnly(NS, `${repo}\0`);
   return rows.flatMap((row) => {
-    const [name, middle, last] = row.key.split("\0");
-    if (name !== repo || middle === undefined || last === undefined) return [];
+    const [, middle, last] = row.key.split("\0");
+    if (middle === undefined || last === undefined) return [];
     return [
       {
         ...(middle === PR_PART ? { prNumber: Number(last) } : { branch: last }),

@@ -60,6 +60,12 @@ async function saveFixtures(root: string): Promise<void> {
     subjectId: localSubjectId(REPO, "/work/widget", "feature"),
     findings: [finding("f2", "Branch finding")],
   });
+  // A repository whose name starts with the same letters is another one.
+  await savePrCarry({
+    ...snapshot,
+    subjectId: prSubjectId(`${REPO}-docs`, 99),
+    findings: [finding("f3", "Another repository")],
+  });
   const guides = `${root}/repos/${REPO}`;
   await mkdirPath(guides, { recursive: true });
   await writeTextFile(`${guides}/PR_REVIEW_GUIDE.md`, "- Test it [R1]\n");
