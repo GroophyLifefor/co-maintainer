@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The commit watch smoke test no longer fails at random.** It waits for the CI step to send its push before it makes the next commit in the same clone.
 - **A failing cleanup step no longer stops the review retry test cleanup.** Every step still runs, and the failures are reported together at the end.
 
 ### Fixed
