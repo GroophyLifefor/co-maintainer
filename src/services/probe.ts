@@ -186,6 +186,10 @@ export async function probePlan(
     ghConcurrent: number;
     logTime?: boolean;
     log?: (message: string) => void;
+    /** Read only what `init`'s AI cost depends on: the metadata, the newest
+     * release and the pull request counts. The AI estimate is the same as a
+     * full probe's, everything else in the plan is not to be used. */
+    costOnly?: boolean;
   },
 ): Promise<ProbePlan> {
   const say = opts.log ?? (() => {});
@@ -211,9 +215,9 @@ export async function probePlan(
   }
 
   const pullData = await timedRun("probe pull request counts", () =>
-    readProbePulls(client, repo, meta, say),
+    readProbePulls(client, repo, meta, say, opts.costOnly),
   );
-  const samplePulls = pullData.targets ?? [];
+  const samplePulls = opts.costOnly ? [] : (pullData.targets ?? []);
 
   const detailSamples: Json[] = [...(pullData.details ?? [])];
   if (samplePulls.length) {
@@ -252,9 +256,11 @@ export async function probePlan(
 
   const branch = String(meta.default_branch ?? "main");
   say(`sampled ${detailSamples.length} PR details · reading ${branch} commits`);
-  const history = await timedRun("probe commit history", () =>
-    readProbeCommits(client, repo, meta, say),
-  );
+  const history = opts.costOnly
+    ? { commits: [], total: 0 }
+    : await timedRun("probe commit history", () =>
+        readProbeCommits(client, repo, meta, say),
+      );
   const commits = history.commits;
   say(
     history.total > commits.length
@@ -273,10 +279,14 @@ export async function probePlan(
   );
 
   const reviewSample = await timedRun("probe review sample", () =>
-    sampleReviews(client, repo, detailSamples, opts.ghConcurrent, say),
+    opts.costOnly
+      ? Promise.resolve([])
+      : sampleReviews(client, repo, detailSamples, opts.ghConcurrent, say),
   );
-  const codebase = await countCodebaseCalls(client, repo, branch);
-  const quota = await readQuota(githubClient);
+  const codebase = opts.costOnly
+    ? undefined
+    : await countCodebaseCalls(client, repo, branch);
+  const quota = opts.costOnly ? undefined : await readQuota(githubClient);
   const cap = analysis.maxPullRequestChangeLines;
   const sampledLines = detailSamples.map(
     (detail) => Number(detail.additions ?? 0) + Number(detail.deletions ?? 0),

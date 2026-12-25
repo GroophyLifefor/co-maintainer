@@ -67,19 +67,23 @@ export function countsQuery(
   repo: string,
   firstYear: number,
   currentYear: number,
+  /** No sample pull requests: the counts alone, a much lighter query. */
+  countsOnly = false,
 ): string {
   const base = `repo:${repo} is:pr`;
   const search = (alias: string, query: string, nodes: number) =>
     `${alias}: search(type: ISSUE, first: ${Math.max(1, nodes)}, query: ${JSON.stringify(
       `${base} ${query}`.trim(),
     )}) { issueCount${nodes > 0 ? ` nodes { ... on PullRequest { ${PULL_FIELDS} } }` : ""} }`;
-  const parts = [search("total", "sort:updated-desc", SAMPLE_HEAD)];
+  const head = countsOnly ? 0 : SAMPLE_HEAD;
+  const perYear = countsOnly ? 0 : SAMPLE_PER_YEAR;
+  const parts = [search("total", "sort:updated-desc", head)];
   for (let y = firstYear; y <= currentYear; y++) {
     parts.push(
       search(
         `y${y}`,
         `updated:${y}-01-01..${y}-12-31 sort:updated-desc`,
-        SAMPLE_PER_YEAR,
+        perYear,
       ),
     );
   }
@@ -95,6 +99,7 @@ async function withGraphql(
   client: GitHubClient,
   repo: string,
   createdAt: string,
+  countsOnly?: boolean,
 ): Promise<ProbePulls> {
   const currentYear = new Date().getFullYear();
   const created = new Date(createdAt).getFullYear();
@@ -103,7 +108,7 @@ async function withGraphql(
     : currentYear;
   const data = await graphql<Record<string, SearchAnswer>>(
     client,
-    countsQuery(repo, firstYear, currentYear),
+    countsQuery(repo, firstYear, currentYear, countsOnly),
   );
   const byYear = new Map<number, number>();
   const sample = new Map<number, Json>();
@@ -177,6 +182,7 @@ export function readProbePulls(
   repo: string,
   meta: Json,
   say: (message: string) => void,
+  countsOnly?: boolean,
 ): Promise<ProbePulls> {
   // A renamed or transferred repository answers the old name with zero
   // matches, so ask by the name GitHub reports now.
@@ -189,7 +195,12 @@ export function readProbePulls(
     "counting pull requests",
     () => {
       say("counting pull requests");
-      return withGraphql(client, name, String(meta.created_at ?? ""));
+      return withGraphql(
+        client,
+        name,
+        String(meta.created_at ?? ""),
+        countsOnly,
+      );
     },
     () => {
       say("reading pull request list");

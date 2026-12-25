@@ -46,7 +46,8 @@ import {
   type RetryTarget,
   retryTarget,
 } from "../../services/activity_actions.ts";
-import type { DeliveryRow, ReviewRow } from "../../store/rows.ts";
+import type { DeliveryRow, JobRow, ReviewRow } from "../../store/rows.ts";
+import { listQueuedInits } from "../../store/jobs.ts";
 
 /** The label of a review row whose job row is gone. */
 function reviewKindText(review: ReviewRow): string {
@@ -372,6 +373,34 @@ function skippedCard(
   });
 }
 
+/** Inits waiting for their turn, first to start on top. A card each would
+ * bury the page when a whole organisation is added, so they are one table. */
+function queuedSetupsCard(queued: JobRow[]): string {
+  return dsCard({
+    title: "Queued setups",
+    lead: "Repositories waiting to be set up, in the order they start. The most active go first, and reviews go ahead of all of them.",
+    flush: true,
+    body: dsTable({
+      id: "queued-setups",
+      columns: [
+        { label: "Position" },
+        { label: "Repository" },
+        { label: "Queued" },
+        { label: "Actions", action: true },
+      ],
+      rows: queued.map((job, index) => ({
+        href: `/activity/${job.id}`,
+        cells: [
+          String(index + 1),
+          `<span class="t"><a href="/activity/${text(job.id)}">${text(job.repo)}</a></span>`,
+          `<span class="nowrap muted">${when(job.created_at)}</span>`,
+          `<div class="row-acts"><button class="btn sm" type="button" data-cancel="${text(job.id)}">Cancel</button></div>`,
+        ],
+      })),
+    }),
+  });
+}
+
 const STATUS_LABELS: Record<string, string> = {
   running: "Running",
   done: "Done",
@@ -467,9 +496,11 @@ export function renderActivity(
   stamp = "",
 ): Response {
   const filtered = isFiltered(query);
-  const live = running.length
-    ? `<div class="cards">${running.map(liveCard).join("")}</div>`
-    : "";
+  const queuedInits = listQueuedInits();
+  const waiting = new Set(queuedInits.map((job) => job.id));
+  const cards = running.filter((job) => !waiting.has(job.id)).map(liveCard);
+  if (queuedInits.length) cards.push(queuedSetupsCard(queuedInits));
+  const live = cards.length ? `<div class="cards">${cards.join("")}</div>` : "";
   const configured = readConfig().highModel || undefined;
   const recent =
     feed.items.length === 0

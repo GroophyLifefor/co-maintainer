@@ -101,8 +101,8 @@ once on <a class="pg-a" href="serve.html"><code>serve</code></a>. Developers clo
     <section class="pg-sec tight"><p class="pg-text">The model runs on the server as part of that path. Codegraph tools (when enabled)
 and <a class="pg-a" href="review.html#searching-docs-and-configuration"><code>search-non-code</code></a> still run on
 the laptop and return results through the tool bridge. A server older than
-0.7.10 ignores the search tool. Your own MCP servers can join as
-<a class="pg-a" href="#your-own-mcp-servers-as-client-tools">client tools</a> when the server allows it.</p>
+0.7.10 ignores the search tool. Your own Review tools MCP servers can join as
+<a class="pg-a" href="#your-own-review-tools-mcp-servers-as-client-tools">client tools</a> when the server allows it.</p>
 <p class="pg-text">Overview: <a class="pg-a" href="review.html"><code>review</code></a>. Requires <a class="pg-a" href="serve.html"><code>serve</code></a> and the
 <a class="pg-a" href="dashboard.html">dashboard</a>.</p></section>
     <section class="pg-sec tight" aria-labelledby="before-you-run"><h2 class="pg-h3" id="before-you-run">Before you run</h2>
@@ -244,15 +244,15 @@ sign. See <a class="pg-a" href="cost.html">Cost</a>.</p></section>
 review type <code>remote</code>, and the registrations on your own machine do not run. The
 extension has no working directory with your checkout, because the checkout is
 on your machine. Its findings, verdict and cost come back in the result.</p></section>
-    <section class="pg-sec tight" aria-labelledby="mcp-servers"><h2 class="pg-h3" id="mcp-servers">MCP servers</h2>
+    <section class="pg-sec tight" aria-labelledby="review-tools-mcp"><h2 class="pg-h3" id="review-tools-mcp">Review tools MCP</h2>
 <p class="pg-text">A remote review offers the model the tools of the
-<a class="pg-a" href="review.html#mcp-servers">MCP servers</a> the server has for the repository, set on
+<a class="pg-a" href="review.html#review-tools-mcp">Review tools MCP</a> servers the server has for the repository, set on
 the <code>serve</code> host with <code class="copy-val">co-maintainer set --repo=<wbr>owner/<wbr>repo --mcp-config=<wbr>...</code>.
 They run on the server, as its extensions do. Their results stay on the server:
 the copied-passage check runs there before the result comes back, and the
 <code>mcp_*</code> and <code>private_text_removed</code> warnings come back with it.</p>
-<h3 class="dc-h3" id="your-own-mcp-servers-as-client-tools">Your own MCP servers as client tools</h3>
-<p class="pg-text">The MCP servers in your own <code>config.json</code> for the repository can take part too,
+<h3 class="dc-h3" id="your-own-review-tools-mcp-servers-as-client-tools">Your own Review tools MCP servers as client tools</h3>
+<p class="pg-text">The Review tools MCP servers in your own <code>config.json</code> for the repository can take part too,
 when the server allows it. Your CLI starts them, declares their tools to the
 server, and runs each call the server&#39;s model makes, on your machine.</p>
 <ul class="dc-list">
@@ -271,7 +271,7 @@ older CLI with a newer server sends tool names only, and nothing changes.</li>
 <code>client-&lt;server&gt;-&lt;tool&gt;</code> in lowercase, with any character other than a letter,
 a digit or a dash turned into a dash, for example <code>client-tracker-get-issue</code>.
 The same rules as on your machine apply first: only the tools in <code>tools</code>, and
-never one the MCP server marks as not read-only.</li>
+never one the Review tools MCP server marks as not read-only.</li>
 <li><strong>The server&#39;s limits.</strong> At most 16 declared tools, 64 KB for all of them
 together, at most 16 KB per
 declaration, and a name of 2 to 64 lowercase letters, digits or dashes that
@@ -353,7 +353,7 @@ tool batch is not taken for a client that went away.</li>
 <li>Only your <strong>diff</strong> leaves the machine. The CLI shows a one-time notice per host.</li>
 </ul></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#token-scope">Token scope</a></li><li><a href="#reading-the-servers-guides">Reading the server&#39;s guides</a></li><li><a href="#your-own-ai-key">Your own AI key</a></li><li><a href="#extensions">Extensions</a></li><li><a href="#mcp-servers">MCP servers</a></li><li><a href="#the-intent-file">The intent file</a></li><li><a href="#companions">Companions</a></li><li><a href="#errors-from-the-server">Errors from the server</a></li><li><a href="#limits">Limits</a></li><li><a href="#security">Security</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#token-scope">Token scope</a></li><li><a href="#reading-the-servers-guides">Reading the server&#39;s guides</a></li><li><a href="#your-own-ai-key">Your own AI key</a></li><li><a href="#extensions">Extensions</a></li><li><a href="#review-tools-mcp">Review tools MCP</a></li><li><a href="#the-intent-file">The intent file</a></li><li><a href="#companions">Companions</a></li><li><a href="#errors-from-the-server">Errors from the server</a></li><li><a href="#limits">Limits</a></li><li><a href="#security">Security</a></li></ul></nav>
   </div>
 </div>
 </main>

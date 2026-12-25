@@ -40,7 +40,65 @@ function numberOption(value: string, name: string): number {
   return number;
 }
 
-const commands = ["probe", "init", "sync", "remake", "review"] as const;
+const commands = [
+  "probe",
+  "init",
+  "sync",
+  "remake",
+  "review",
+  "estimate",
+] as const;
+
+/** The flags `estimate` takes a value for, and its switches. */
+const ESTIMATE_VALUES = [
+  "org",
+  "env",
+  "gh-concurrent",
+  "ai-concurrent",
+  "auth",
+  "github-pat",
+  "ai",
+  "token",
+  "ai-key",
+  "low-model",
+  "high-model",
+];
+const ESTIMATE_SWITCHES = ["--all", "--json", "--debug", "--log-time"];
+const NEEDS_ORG = "estimate needs an organisation: --org <org>";
+
+/** `estimate` names no repository: its arguments, with `--org <org>` joined
+ * into `--org=<org>`, and the organisation. */
+function estimateArgs(args: string[]): { org: string; rest: string[] } {
+  const rest: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const next = args[i + 1];
+    if (args[i] === "--org" && next && !next.startsWith("-")) {
+      rest.push(`--org=${next}`);
+      i++;
+    } else rest.push(args[i]);
+  }
+  for (const arg of rest) {
+    const [flag, ...value] = arg.split("=");
+    const name = ESTIMATE_VALUES.find((item) => flag === `--${item}`);
+    if (name) {
+      // Alone, spaced from its value, or with nothing after `=`.
+      if (value.join("=")) continue;
+      die(
+        name === "org"
+          ? NEEDS_ORG
+          : `--${name} needs a value after "=": --${name}=<value>`,
+      );
+    }
+    if (ESTIMATE_SWITCHES.includes(arg)) continue;
+    if (ESTIMATE_SWITCHES.includes(flag)) die(`${flag} takes no value`);
+    die(unknownOptionMessage(arg, "estimate"));
+  }
+  const org = rest.find((arg) => arg.startsWith("--org="))?.slice(6);
+  if (!org || !/^[A-Za-z0-9_.-]+$/.test(org)) {
+    die(NEEDS_ORG);
+  }
+  return { org, rest };
+}
 
 let cliInteractive = true;
 
@@ -73,7 +131,8 @@ async function ask(
 }
 
 export async function parseArgs(args: string[]): Promise<Options> {
-  const [command, repo, ...rest] = args;
+  const [command, repo, ...tail] = args;
+  let rest = tail;
   if (
     !command ||
     command === "help" ||
@@ -99,13 +158,19 @@ export async function parseArgs(args: string[]): Promise<Options> {
   // `probe` (and only probe, for now) may omit the repo and let the current
   // directory's git remote name it.
   let repoName = repo;
+  let org: string | undefined;
+  if (command === "estimate") {
+    ({ org, rest } = estimateArgs(args.slice(1)));
+    // No repository is named, so no repository's saved settings apply.
+    repoName = `${org}/*`;
+  }
   if ((!repoName || repoName.startsWith("-")) && command === "probe") {
     repoName = await detectRemoteRepo(process.cwd());
   }
   if (!repoName || !/^[^/]+\/[^/]+$/.test(repoName)) {
     die("Repository must look like owner/repo");
   }
-  repoName = canonicalRepoName(repoName);
+  if (!org) repoName = canonicalRepoName(repoName);
 
   const { config, envPath } = prepareConfig(args);
   const env = (name: string): string | undefined => getEnv(name);
@@ -216,6 +281,7 @@ export async function parseArgs(args: string[]): Promise<Options> {
     const known =
       includeNames.some((name) => arg === `--${name}`) ||
       [
+        ...(command === "estimate" ? ["org"] : []),
         "max-commits",
         "max-pr-months",
         "max-pull-request-change-lines",
@@ -247,7 +313,8 @@ export async function parseArgs(args: string[]): Promise<Options> {
       arg === "--only-request-changed-pr" ||
       arg === "--no-only-request-changed-pr" ||
       arg === "--full-guide" ||
-      arg === "--experimental-siwc"
+      arg === "--experimental-siwc" ||
+      (arg === "--all" && command === "estimate")
     )
       continue;
     if (arg.startsWith("--") && !known) die(unknownOptionMessage(arg, command));
@@ -300,6 +367,8 @@ export async function parseArgs(args: string[]): Promise<Options> {
       `CO_MAINTAINER_AI/config.ai must be one of: ${AI_PROVIDERS.join(", ")}`,
     );
   }
+  // These two only read: they never ask for a key or a model.
+  const readOnly = command === "probe" || command === "estimate";
   const configuredAi = configuredAiRaw as Options["ai"] | undefined;
   const configuredAuthRaw =
     env("CO_MAINTAINER_AUTH") ??
@@ -344,7 +413,7 @@ export async function parseArgs(args: string[]): Promise<Options> {
         }
         ai = "openrouter";
       }
-    } else if (!explicitAi && !configuredAi && command !== "probe") {
+    } else if (!explicitAi && !configuredAi && !readOnly) {
       const selected = await ask(
         `AI provider (${AI_PROVIDERS.filter((p) => p !== "none").join("|")})`,
         "openrouter",
@@ -400,7 +469,7 @@ export async function parseArgs(args: string[]): Promise<Options> {
     // as init and sync do. Without a default to fall back on, ask here too.
     lowModel ??= await ask("low model", undefined, true);
     highModel ??= await ask("high model", undefined, true);
-  } else if (ai !== "none" && command !== "probe") {
+  } else if (ai !== "none" && !readOnly) {
     // No house pick for any provider: models go stale and a shipped build
     // cannot fetch a fresher one, so the model to use is the user's call,
     // set once in config or passed every time (Murat, 2026-09-28).
@@ -444,6 +513,7 @@ export async function parseArgs(args: string[]): Promise<Options> {
   return {
     command: command === "sync" ? "remake" : (command as Options["command"]),
     repo: repoName,
+    ...(org ? { org, all: rest.includes("--all") } : {}),
     prNumber,
     debug: rest.includes("--debug"),
     logTime: rest.includes("--log-time"),

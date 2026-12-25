@@ -135,7 +135,7 @@ export async function startMcpSession(
     down.add(server);
     warnings.push({
       code: "mcp_unavailable",
-      message: `The MCP server ${server} ${why}, so the review went on without it.`,
+      message: `The Review tools MCP server ${server} ${why}, so the review went on without it.`,
     });
   };
 
@@ -171,14 +171,14 @@ export async function startMcpSession(
       if (!tool) {
         warnings.push({
           code: "mcp_tool_missing",
-          message: `The MCP server ${server} has no tool named ${wanted}, so it was not offered.`,
+          message: `The Review tools MCP server ${server} has no tool named ${wanted}, so it was not offered.`,
         });
         continue;
       }
       if (tool.annotations?.readOnlyHint === false) {
         warnings.push({
           code: "mcp_tool_refused",
-          message: `The MCP server ${server} marks ${wanted} as not read-only, so it was not offered.`,
+          message: `The Review tools MCP server ${server} marks ${wanted} as not read-only, so it was not offered.`,
         });
         continue;
       }
@@ -187,14 +187,14 @@ export async function startMcpSession(
       if (!TOOL_NAME.test(name) || !parameters) {
         warnings.push({
           code: "mcp_tool_refused",
-          message: `The tool ${wanted} of the MCP server ${server} cannot be sent to the model as ${name}, so it was not offered.`,
+          message: `The tool ${wanted} of the Review tools MCP server ${server} cannot be sent to the model as ${name}, so it was not offered.`,
         });
         continue;
       }
       if (jsonBytes(parameters) > MAX_MCP_SCHEMA_BYTES) {
         warnings.push({
           code: "mcp_tool_refused",
-          message: `The tool ${wanted} of the MCP server ${server} has an input schema over ${MAX_MCP_SCHEMA_BYTES / 1024} KB, so it was not offered.`,
+          message: `The tool ${wanted} of the Review tools MCP server ${server} has an input schema over ${MAX_MCP_SCHEMA_BYTES / 1024} KB, so it was not offered.`,
         });
         continue;
       }
@@ -215,7 +215,7 @@ export async function startMcpSession(
       if (definitionBytes + bytes > MAX_MCP_TOOLS_BYTES) {
         warnings.push({
           code: "mcp_tool_refused",
-          message: `The tool ${wanted} of the MCP server ${server} would take the MCP tool definitions of this review over ${MAX_MCP_TOOLS_BYTES / 1024} KB, so it was not offered.`,
+          message: `The tool ${wanted} of the Review tools MCP server ${server} would take the tool definitions from Review tools MCP in this review over ${MAX_MCP_TOOLS_BYTES / 1024} KB, so it was not offered.`,
         });
         continue;
       }
@@ -226,7 +226,7 @@ export async function startMcpSession(
         tool: definition,
         run: async (args) => {
           if (!client.alive || down.has(server)) {
-            return `The MCP server ${server} is not available. Answer without it.`;
+            return `The Review tools MCP server ${server} is not available. Answer without it.`;
           }
           try {
             const result = await client.call(wanted, args, timeoutMs);
@@ -239,10 +239,10 @@ export async function startMcpSession(
               log("mcp", `${server} stopped answering · ${error.message}`);
               unavailable(server, `stopped answering (${error.message})`);
               void client.stop();
-              return `The MCP server ${server} stopped answering. Answer without it.`;
+              return `The Review tools MCP server ${server} stopped answering. Answer without it.`;
             }
             // A JSON-RPC error: the server is still up.
-            return `The MCP server ${server} could not run ${wanted}: ${
+            return `The Review tools MCP server ${server} could not run ${wanted}: ${
               error instanceof Error ? error.message : String(error)
             }.`;
           }

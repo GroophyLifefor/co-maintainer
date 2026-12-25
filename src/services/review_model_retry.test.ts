@@ -150,19 +150,11 @@ async function review(
   check: (run: Run) => Promise<void>,
 ): Promise<void> {
   const saved = ENV.map((name) => [name, getEnv(name)] as const);
-  const dir = tempDirSync();
-  for (const name of ENV) deleteEnv(name);
-  setEnv("CM_APP_DB", `${dir}/app.db`);
-  setEnv("CM_REPOS_DIR", `${dir}/repos`);
-  setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
-  const offline = offlineEnv(dir);
-  const refused = globalThis.fetch;
   const lines: string[] = [];
-  const consoles = (["log", "info", "warn", "error"] as const).map((name) =>
-    mock.method(console, name, (...parts: unknown[]) => {
-      lines.push(parts.map(String).join(" "));
-    }),
-  );
+  const consoles: { mock: { restore: () => void } }[] = [];
+  const cancel = new AbortController();
+  let dir: string | undefined;
+  let offline: ReturnType<typeof offlineEnv> | undefined;
   let calls = 0;
   let mocked = false;
   const unmock = () => {
@@ -171,38 +163,51 @@ async function review(
     // A wait imported from node:timers/promises follows the mock too.
     syncBuiltinESMExports();
   };
-  globalThis.fetch = ((input: unknown, init?: RequestInit) => {
-    const url = String(input);
-    if (!/\/(messages|responses|chat\/completions)$/.test(url)) {
-      return refused(url, init);
-    }
-    const answer = answers[calls++] ?? "review";
-    // The clock is mocked from the first failed call to the last answer.
-    if (calls >= answers.length) unmock();
-    else if (!mocked) {
-      mock.timers.enable({ apis: ["setTimeout"] });
-      syncBuiltinESMExports();
-      mocked = true;
-    }
-    if (answer === "network") {
-      return Promise.reject(new TypeError("fetch failed"));
-    }
-    if (answer === "review") {
-      return Promise.resolve(
-        new Response(reviewBody(provider), { status: 200 }),
+  try {
+    dir = tempDirSync();
+    for (const name of ENV) deleteEnv(name);
+    setEnv("CM_APP_DB", `${dir}/app.db`);
+    setEnv("CM_REPOS_DIR", `${dir}/repos`);
+    setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
+    offline = offlineEnv(dir);
+    const refused = globalThis.fetch;
+    for (const name of ["log", "info", "warn", "error"] as const) {
+      consoles.push(
+        mock.method(console, name, (...parts: unknown[]) => {
+          lines.push(parts.map(String).join(" "));
+        }),
       );
     }
-    return Promise.resolve(
-      new Response(errorBody(answer), {
-        status: answer.status,
-        headers: answer.retryAfter
-          ? { "retry-after": answer.retryAfter }
-          : undefined,
-      }),
-    );
-  }) as typeof fetch;
-  const cancel = new AbortController();
-  try {
+    globalThis.fetch = ((input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      if (!/\/(messages|responses|chat\/completions)$/.test(url)) {
+        return refused(url, init);
+      }
+      const answer = answers[calls++] ?? "review";
+      // The clock is mocked from the first failed call to the last answer.
+      if (calls >= answers.length) unmock();
+      else if (!mocked) {
+        mock.timers.enable({ apis: ["setTimeout"] });
+        syncBuiltinESMExports();
+        mocked = true;
+      }
+      if (answer === "network") {
+        return Promise.reject(new TypeError("fetch failed"));
+      }
+      if (answer === "review") {
+        return Promise.resolve(
+          new Response(reviewBody(provider), { status: 200 }),
+        );
+      }
+      return Promise.resolve(
+        new Response(errorBody(answer), {
+          status: answer.status,
+          headers: answer.retryAfter
+            ? { "retry-after": answer.retryAfter }
+            : undefined,
+        }),
+      );
+    }) as typeof fetch;
     await mkdirPath(`${dir}/repos/acme/widgets`, { recursive: true });
     await writeTextFile(
       `${dir}/repos/acme/widgets/PR_REVIEW_GUIDE.md`,
@@ -273,12 +278,16 @@ async function review(
     unmock();
     cancel.abort();
     for (const spy of consoles) spy.mock.restore();
-    await closeAppDb();
-    offline.restore();
-    await removePath(dir, { recursive: true });
-    for (const [name, value] of saved) {
-      if (value === undefined) deleteEnv(name);
-      else setEnv(name, value);
+    // A failed step must not skip the ones after it.
+    try {
+      await closeAppDb();
+    } finally {
+      offline?.restore();
+      for (const [name, value] of saved) {
+        if (value === undefined) deleteEnv(name);
+        else setEnv(name, value);
+      }
+      if (dir) await removePath(dir, { recursive: true });
     }
   }
 }

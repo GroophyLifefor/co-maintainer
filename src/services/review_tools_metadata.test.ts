@@ -9,12 +9,12 @@ test("the Tools line counts calls and names MCP servers only", () => {
   const usage = { ...emptyToolUsage(), calls: 11 };
   assert.equal(
     toolsMetadataLine(usage, ["tracker"]),
-    "- Tools: 11 calls · MCP: tracker\n",
+    "- Tools: 11 calls · Review tools MCP: tracker\n",
   );
   assert.equal(toolsMetadataLine({ ...usage, calls: 1 }), "- Tools: 1 call\n");
   assert.equal(
     toolsMetadataLine(emptyToolUsage(), ["tracker", "wiki"]),
-    "- Tools: 0 calls · MCP: tracker, wiki\n",
+    "- Tools: 0 calls · Review tools MCP: tracker, wiki\n",
   );
 });
 
