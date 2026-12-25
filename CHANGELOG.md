@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Every field of a review policy rule can be read.** On a repository's settings page, a rule under **Edit the rules** squeezed its fields into a narrow column, so names, choices and labels were cut off. The fields now use the whole rule, and the tick boxes on the page no longer draw lines under each choice.
+- **The Usage page's Cost per day chart stands upright.** Its bars grow up from the date axis instead of hanging from the top of the chart.
 - **The list of failed sign-ins no longer grows without end.** An entry is removed once its 10 minute window has passed, and the list holds at most 10,000 addresses, dropping the oldest first. A locked address is never dropped before its lock ends, and a further attempt after the window no longer lifts the lock early.
 - **A reverse proxy without `--trust-proxy` is now named in the server log.** Every visitor then has the proxy's address, so one person's wrong passwords lock out everyone. `serve` says so once, on the first sign-in request that carries `X-Forwarded-For`.
 
