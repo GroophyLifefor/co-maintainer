@@ -223,6 +223,30 @@ export function daysAgo(days: number): string {
   return new Date(Date.now() - days * DAY_MS).toISOString();
 }
 
+/** An installation's hour of requests. `windowS` makes the fake GitHub start
+ * a new window by itself once `resetAt` has passed, the way GitHub does, with
+ * an hour as short as a compressed run needs. Without it the flow resets it.
+ * `used` counts this window's requests and `mostUsed` the busiest one. */
+export type SimBudget = {
+  limit: number;
+  remaining: number;
+  resetAt: number;
+  windowS?: number;
+  used?: number;
+  mostUsed?: number;
+};
+
+/** Starts the windows that have begun by `nowMs`. */
+export function rollBudget(budget: SimBudget, nowMs: number): void {
+  budget.mostUsed = Math.max(budget.mostUsed ?? 0, budget.used ?? 0);
+  if (!budget.windowS || nowMs < budget.resetAt * 1000) return;
+  const passed =
+    Math.floor((nowMs / 1000 - budget.resetAt) / budget.windowS) + 1;
+  budget.resetAt += passed * budget.windowS;
+  budget.remaining = budget.limit;
+  budget.used = 0;
+}
+
 export class SimGithub {
   readonly world: World;
   readonly pulls: SimPull[] = [];
@@ -232,12 +256,14 @@ export class SimGithub {
   readonly issues: SimIssue[] = [];
   /** What the installation has left this hour. Unset, answers carry no limit
    * headers, as before. Set, every answer carries them and spends one. */
-  budget: { limit: number; remaining: number; resetAt: number } | undefined;
+  budget: SimBudget | undefined;
 
   /** The limit headers of the next answer, spending one request. */
   rateHeaders(): Record<string, string> {
     const budget = this.budget;
     if (!budget) return {};
+    rollBudget(budget, Date.now());
+    budget.used = (budget.used ?? 0) + 1;
     budget.remaining = Math.max(0, budget.remaining - 1);
     return {
       "x-ratelimit-limit": String(budget.limit),
