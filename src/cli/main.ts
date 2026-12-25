@@ -118,6 +118,11 @@ export async function run(args: string[]): Promise<void> {
     return;
   }
   if (args[0] === "extension") {
+    const sub = args[1];
+    if (!sub || sub === "--help" || sub === "-h" || sub === "help") {
+      console.log(renderCommandHelp("extension"));
+      return;
+    }
     await runExtensionCommand(args.slice(1));
     return;
   }

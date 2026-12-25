@@ -3,7 +3,7 @@
  * The init and sync batch retries on its own, so it turns this off with
  * `AiRequest.callerRetries`. */
 import { AsyncLocalStorage } from "node:async_hooks";
-import { CliError } from "../cli/error.ts";
+import { CliError } from "../errors.ts";
 import { interruptSignal } from "../util/interrupt.ts";
 import { log } from "../util/log.ts";
 import type { AiRequest } from "../types.ts";

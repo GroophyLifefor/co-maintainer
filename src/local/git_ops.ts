@@ -1,7 +1,7 @@
 import { runCommand, type Run } from "../pr/checkout.ts";
 import { normalizeGithubRemote } from "./git_parse.ts";
 import { stat } from "../util/runtime.ts";
-import { CliError, EXIT_USAGE } from "../cli/error.ts";
+import { CliError, EXIT_USAGE } from "../errors.ts";
 import { canonicalRepoName } from "../util/repo_name.ts";
 
 export async function gitRoot(

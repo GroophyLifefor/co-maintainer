@@ -4,7 +4,7 @@
 
 import { createHash } from "node:crypto";
 import { log } from "../util/log.ts";
-import { networkFailure } from "../cli/error.ts";
+import { networkFailure } from "../errors.ts";
 import { missingHint, refusalHint } from "./permissions.ts";
 import {
   currentRateLimitJobId,

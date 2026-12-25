@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The test GitHub refuses what GitHub refuses.** A review comment whose first and last line are in different diff hunks now gets a 422, and a login's repository permission can be any of admin, maintain, write, triage or read.
 - **The extension runner and serve start tests wait for events instead of fixed times.** A slow or busy machine no longer fails them without a bug, and a wait that runs out names what did not happen.
 - **One helper now runs all bounded-concurrency work.** AI jobs, GitHub collection, large-diff summaries, the `init` preview and the organisation estimate shared six copies of the same loop. Concurrency limits and error handling are unchanged.
+- **Library code no longer depends on the command line for its errors.** The error types now live in `src/errors.ts`, and a test fails when code outside `src/cli/` imports CLI errors or CLI commands. Messages and exit codes are unchanged.
 
 ### Fixed
 
