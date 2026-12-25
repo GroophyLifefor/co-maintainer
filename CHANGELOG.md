@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A script measures a branch that keeps review state.** `scripts/state_branch_measure.ts` creates a test repository and reports the size of such a branch, what concurrent workflows lose when they write it, and who can read it in a private repository. The product does not change.
 
+### Fixed
+
+- **Text the model wrote no longer mentions anyone.** Review summaries, inline comments, replies and commit watch issues were posted as the model wrote them, so text planted in a diff or a comment could make the App ping a person or a team. An `@` in that text now gets an invisible zero-width space after it. Code, e-mail addresses and web links are left as they are.
+
 ### Changed
 
 - **The MCP feature is now called Review tools MCP.** The docs, the repository settings page, CLI help, warnings, errors and the Metadata line of a review use the new name. `--mcp-config`, the other flags and the stored config keys do not change.

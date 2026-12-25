@@ -33,6 +33,7 @@ import {
   withdrawFinding,
 } from "../store/findings.ts";
 import { plainSuggestionFences } from "../pr/suggestion.ts";
+import { breakMentions } from "../util/mentions.ts";
 import { enqueue, type LogFn, registerHandler } from "./jobs.ts";
 import { recordAiCost } from "./setup.ts";
 import { getJob } from "../store/jobs.ts";
@@ -470,7 +471,7 @@ async function runReplyJobCore(
       ],
     });
   }
-  const body = `${marker}\n${plainSuggestionFences(text)}`;
+  const body = `${marker}\n${breakMentions(plainSuggestionFences(text))}`;
   setReplyStatus(request.id, "posting");
   const posted = await postReply(github, request, body);
   setReplyStatus(request.id, "posted", {

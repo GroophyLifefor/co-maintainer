@@ -39,6 +39,7 @@ import {
   UNREADABLE_ANSWER_SUMMARY,
 } from "../review/failed_answer.ts";
 import type { ToolUsage } from "../ai/tool_gate.ts";
+import { breakMentions } from "../util/mentions.ts";
 import {
   coverageCounts,
   notReviewedLines,
@@ -480,7 +481,10 @@ function summaryLine(finding: ParsedFinding, since?: string): string {
       "",
   );
   const first = since ? ` (first found in ${since.slice(0, 7)})` : "";
-  return `- ${title}${summary ? `: ${summary}` : ""}${first}`;
+  // The whole line at once: a backtick in the title can pair with one in the
+  // summary.
+  const line = breakMentions(`- ${title}${summary ? `: ${summary}` : ""}`);
+  return `${line}${first}`;
 }
 
 /** Short summary on the review itself, one line per open finding, split
@@ -546,8 +550,7 @@ function inlineCommentText(finding: ParsedFinding, suggestion = false): string {
   const at = excerpt.indexOf(marker);
   const rest =
     at >= 0 ? excerpt.slice(at + marker.length).trim() : excerpt.trim();
-  if (!rest) return heading;
-  return `${heading}\n\n${rest}`;
+  return breakMentions(rest ? `${heading}\n\n${rest}` : heading);
 }
 
 function rowFinding(row: FindingRow): ParsedFinding {
@@ -561,7 +564,13 @@ function rowFinding(row: FindingRow): ParsedFinding {
 }
 
 function sameBody(a: string, b: string): boolean {
-  const clean = (text: string) => text.replace(/\r\n/g, "\n").trim();
+  // Comments posted before mentions were broken still match.
+  const clean = (text: string) =>
+    text
+      .replace(/\r\n/g, "\n")
+      // Also the one after an `@` written as an entity.
+      .replaceAll(String.fromCharCode(0x200b), "")
+      .trim();
   return clean(a) === clean(b);
 }
 
@@ -768,8 +777,8 @@ function checkAnnotations(
             : finding.severity === "P2"
               ? "warning"
               : "notice",
-        message: humanCopy(stripSuggestion(finding.body_md)),
-        title: humanCopy(finding.title),
+        message: breakMentions(humanCopy(stripSuggestion(finding.body_md))),
+        title: breakMentions(humanCopy(finding.title)),
       };
     });
 }
