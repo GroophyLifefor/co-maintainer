@@ -224,6 +224,27 @@ test("a newer head and a private repository are skipped without a model call", a
   }
 });
 
+test("a commit that arrives while the model works leaves nothing posted", async () => {
+  for (const fails of [false, true]) {
+    const overrides: { head?: string } = {};
+    const setup = github(overrides);
+    const ai = model(1);
+    const complete = ai.provider.complete;
+    ai.provider.complete = (request) => {
+      overrides.head = "b".repeat(40);
+      return fails
+        ? Promise.reject(new Error("model down"))
+        : complete(request);
+    };
+    const outcome = await review(setup, ai.provider).catch(String);
+    must(
+      fails ? String(outcome).includes("model down") : outcome === 0,
+      outcome,
+    );
+    must(setup.writes.length === 0, setup.writes);
+  }
+});
+
 test("only a workflow_run after pull_request starts a fork review", () => {
   const event = {
     repository: { full_name: "o/r", private: false },

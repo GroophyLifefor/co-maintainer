@@ -212,8 +212,16 @@ async function granted<T>(call: Promise<T>): Promise<T> {
   }
 }
 
+const MOVED =
+  "The pull request has a newer commit, its own run reviews that one.";
+
+async function headOf(client: GitHubClient, endpoint: string): Promise<Json> {
+  return (await client.request<Json>(endpoint)).head as Json;
+}
+
 /** The check run on the pull request's head, and the one comment of the fork
- * review, edited by each later run. */
+ * review, edited by each later run. Writes nothing and returns false once the
+ * head has moved. */
 async function post(
   client: ForkClient,
   repo: string,
@@ -225,7 +233,13 @@ async function post(
     markdown: string;
     annotations: Json[];
   },
-): Promise<void> {
+): Promise<boolean> {
+  // A review takes minutes, and a newer run may have posted meanwhile.
+  const head = await headOf(client, `repos/${repo}/pulls/${number}`);
+  if (head.sha !== headSha) {
+    skip(MOVED);
+    return false;
+  }
   // The text quotes a model that read a stranger's diff: it pings nobody.
   const markdown = clip(breakMentions(result.markdown));
   const output = (from: number) => ({
@@ -270,6 +284,7 @@ async function post(
       client.write(`repos/${repo}/issues/${number}/comments`, { body }),
     );
   }
+  return true;
 }
 
 function skip(why: string): void {
@@ -295,18 +310,16 @@ export async function reviewFork(
     throw rejected("the artifact names no pull request.");
   }
   const endpoint = `repos/${run.repo}/pulls/${pull.number}`;
-  const headOf = (pr: Json) => pr.head as Json;
   const pr = await client.request<Json>(endpoint);
-  const headRepo = String((headOf(pr).repo as Json | null)?.full_name ?? "");
+  const head = pr.head as Json;
+  const headRepo = String((head.repo as Json | null)?.full_name ?? "");
   if (!run.headRepo || headRepo !== run.headRepo || headRepo === run.repo) {
     throw rejected(
       `the artifact names #${pull.number}, which is not the fork pull request this run started for.`,
     );
   }
-  const moved =
-    "The pull request has a newer commit, its own run reviews that one.";
-  if (headOf(pr).sha !== run.headSha) {
-    skip(moved);
+  if (head.sha !== run.headSha) {
+    skip(MOVED);
     return 0;
   }
 
@@ -316,8 +329,8 @@ export async function reviewFork(
     const artifact = await artifactJson(directory, FILES_FILE);
     const listed = await client.pages<Json>(`${endpoint}/files`);
     // The list is of the newest head, which may not be this run's any more.
-    if (headOf(await client.request<Json>(endpoint)).sha !== run.headSha) {
-      skip(moved);
+    if ((await headOf(client, endpoint)).sha !== run.headSha) {
+      skip(MOVED);
       return 0;
     }
     if (
@@ -386,13 +399,13 @@ export async function reviewFork(
     );
     const markdown = githubSummary(summary);
     appendStepSummary(markdown);
-    await post(client, run.repo, pull.number, run.headSha, {
+    const posted = await post(client, run.repo, pull.number, run.headSha, {
       conclusion: blocking ? "failure" : "success",
       title: blocking ? "A finding blocks" : "No finding blocks",
       markdown,
       annotations: annotationsOf(summary.findings),
     });
-    return blocking ? 1 : 0;
+    return posted && blocking ? 1 : 0;
   } catch (error) {
     const cause = maskSecrets(
       error instanceof Error ? error.message : String(error),

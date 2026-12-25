@@ -44,6 +44,8 @@ async function main(): Promise<void> {
           Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
           "X-GitHub-Api-Version": "2022-11-28",
         },
+        // Covers the body too.
+        signal: AbortSignal.timeout(30_000),
       },
     );
     if (!response.ok) {
