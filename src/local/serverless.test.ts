@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { githubSummary } from "../cli/review_github.ts";
 import type { HumanFinding } from "../cli/review_result.ts";
 import { runCommand } from "../pr/checkout.ts";
@@ -24,9 +24,10 @@ function git(cwd: string, ...args: string[]): string {
   return result.stdout.trim();
 }
 
-/** A bare origin and a checkout of it. */
-function repository(): { origin: string; checkout: string } {
+/** A bare origin and a checkout of it, removed when the test ends. */
+function repository(t: TestContext): { origin: string; checkout: string } {
   const dir = tempDirSync();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   git(dir, "init", "-q", "--bare", "origin.git");
   git(dir, "clone", "-q", "origin.git", "checkout");
   return {
@@ -40,8 +41,8 @@ const branch = (origin: string) => ({
   files: git(origin, "ls-tree", "-r", "--name-only", "co-maintainer-state"),
 });
 
-test("every write leaves one commit that keeps the files of earlier writes", async () => {
-  const { origin, checkout } = repository();
+test("every write leaves one commit that keeps the files of earlier writes", async (t) => {
+  const { origin, checkout } = repository(t);
   await writeStateBranch(checkout, "origin", { "RULES.json": "{}" }, "one");
   await writeStateBranch(
     checkout,
@@ -72,8 +73,8 @@ function racing(times: number, other: () => Promise<void>): typeof runCommand {
   };
 }
 
-test("a write onto a branch that moved is made again on the new head", async () => {
-  const { origin, checkout } = repository();
+test("a write onto a branch that moved is made again on the new head", async (t) => {
+  const { origin, checkout } = repository(t);
   let n = 0;
   const other = () =>
     writeStateBranch(checkout, "origin", { [`other-${++n}`]: "x" }, "other");
@@ -209,8 +210,8 @@ test("the serverless summary labels new, still open and closed findings", () => 
   assert.match(plain, /1 new · 1 open · 1 closed/);
 });
 
-test("a stored state with a malformed entry reads as no state", async () => {
-  const { checkout } = repository();
+test("a stored state with a malformed entry reads as no state", async (t) => {
+  const { checkout } = repository(t);
   const valid = nextPullState({
     headSha: "1",
     guideBuiltAt: null,
@@ -243,9 +244,10 @@ test("a stored state with a malformed entry reads as no state", async () => {
   }
 });
 
-test("only a missing init output is removed from the branch", async () => {
+test("only a missing init output is removed from the branch", async (t) => {
   const before = process.env.CM_REPOS_DIR;
   const repos = tempDirSync({ prefix: "cm-repos-" });
+  t.after(() => rmSync(repos, { recursive: true, force: true }));
   process.env.CM_REPOS_DIR = repos;
   try {
     mkdirSync(join(repos, "o/r"), { recursive: true });
