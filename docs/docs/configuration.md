@@ -90,7 +90,7 @@ provider, so both models are saved the first time. See
 | `--remote-byok=KEY` | `remoteByok` | `review --remote`, your own AI key, see [Remote review](remote-review.md#your-own-ai-key) |
 | `--remote-byok-default=on\|off` | `remoteByokDefault` | Whether `review --remote` sends `remote-byok` without being asked |
 | `--remote-byok-policy=off\|allow\|require` | `remoteByokPolicy` | `serve`, whether remote clients may send their own key |
-| `--remote-client-tools-policy=off\|on` | `remoteClientToolsPolicy` | `serve`, whether a remote review offers the tools a client declares, see [client tools](remote-review.md#your-own-mcp-servers-as-client-tools) |
+| `--remote-client-tools-policy=off\|on` | `remoteClientToolsPolicy` | `serve`, whether a remote review offers the tools a client declares, see [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) |
 | `--review-policy=everyone\|trusted-auto\|on-request-only` | `reviewPolicy` | `serve`, the [review policy](review-policy.md) new repositories start with |
 | `--review-policy-file=PATH` | `reviewPolicy` (the parsed policy) | The same, from a JSON file. A bad policy is refused and nothing is saved |
 | `--extension-rerun-on-restart=true\|false` | `extensionRerunOnRestart` | `serve` and the CLI, whether an [extension](extensions.md) cut off by a restart runs again. A registration's own `--rerun-on-restart` wins. Unset means `true` |
@@ -108,8 +108,8 @@ provider, so both models are saved the first time. See
 | `--review-diff-max-chars=N` | `repos[owner/repo].reviewDiffMaxChars` | Most characters of the DIFF section a review prompt carries. Raise it for a model with a large context. Needs `--repo`. `0` or `-1` means no limit. Default `240000` |
 | `--review-file-patch-max-chars=N` | `repos[owner/repo].reviewFilePatchMaxChars` | Where one file's patch is cut and marked partial. Needs `--repo`. `0` or `-1` means no limit. Default `12000` |
 | `--review-event=auto\|comment\|auto-forks` | `reviewEvent`, `repos[owner/repo].reviewEvent` | How the App posts a review, see [Comment only](review-policy.md#comment-only). `auto` only comments on pull requests from forks, `auto-forks` approves them too. With `--repo`, for that repository. Default `auto` |
-| `--mcp-config=PATH` | `repos[owner/repo].mcpServers` | Reads the repository's [MCP servers](#mcp-servers) from a JSON file and stores them. Needs `--repo`. Refused when `CM_MCP_DISABLED=1` |
-| `--mcp-allow-forks=true\|false` | `repos[owner/repo].mcpAllowForks` | Offers MCP tools in `serve` reviews of pull requests from forks. Needs `--repo`. Default `false` |
+| `--mcp-config=PATH` | `repos[owner/repo].mcpServers` | Reads the repository's [Review tools MCP](#review-tools-mcp) servers from a JSON file and stores them. Needs `--repo`. Refused when `CM_MCP_DISABLED=1` |
+| `--mcp-allow-forks=true\|false` | `repos[owner/repo].mcpAllowForks` | Offers Review tools MCP in `serve` reviews of pull requests from forks. Needs `--repo`. Default `false` |
 | `--companions=owner/repo,...` | `repos[owner/repo].companions` | Repositories whose pull requests a review may read as [companions](companions.md#companion-pull-requests), up to 5. Needs `--repo`. A blank value clears it |
 
 ### App private key: inline, file contents, or path
@@ -390,9 +390,9 @@ context limit and `agentInstructions`. A companion's `read-full-diff` answers
 use the cap of the repository under review, and its results count toward that
 repository's budget.
 
-## MCP servers
+## Review tools MCP
 
-What the servers do in a review is in [Review tools](review.md#mcp-servers).
+What the servers do in a review is in [Review tools](review.md#review-tools-mcp).
 `--mcp-config` reads a JSON file with an `mcpServers` object and stores it, so a
 review never depends on the file staying where it was:
 
@@ -513,4 +513,4 @@ their variable is set.
 | Variable | Effect |
 | -------- | ------ |
 | `CM_EXTENSIONS_DISABLED` | The exact value `1` turns [extensions](extensions.md) off. `register` and `debug-run` refuse, and no review runs an extension. The hosted cloud sets it from outside the container |
-| `CM_MCP_DISABLED` | The exact value `1` turns [MCP servers](review.md#mcp-servers) off. `set --mcp-config` refuses, and no review starts a server. The hosted cloud sets it from outside the container |
+| `CM_MCP_DISABLED` | The exact value `1` turns [Review tools MCP](review.md#review-tools-mcp) off. `set --mcp-config` refuses, and no review starts a server. The hosted cloud sets it from outside the container |

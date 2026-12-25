@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **See what `init` would cost for a whole organisation before anything starts.** `co-maintainer estimate --org <org>` covers the repositories with a pull request opened in the last 30 days, or every repository with `--all`. Above 20 repositories it estimates a random sample of 20 and scales it up, and names the sampled repositories with the mean, lowest and highest per repository. `--json` gives the same fields.
 
+### Changed
+
+- **The MCP feature is now called Review tools MCP.** The docs, the repository settings page, CLI help, warnings, errors and the Metadata line of a review use the new name. `--mcp-config`, the other flags and the stored config keys do not change.
+
 ## [0.7.61] - 2026-12-24
 
 ### Added

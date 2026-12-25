@@ -192,7 +192,7 @@ export function removePrivateText(
  * names where the passages came from. */
 export function privateTextWarning(
   removed: number,
-  from = "a private MCP result",
+  from = "a private Review tools MCP result",
 ): CoverageWarning[] {
   if (removed === 0) return [];
   return [

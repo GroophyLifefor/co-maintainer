@@ -1080,7 +1080,7 @@ export const COMMANDS: CommandSpec[] = [
             value: "off|on",
             default: "off",
             description:
-              "Whether a remote review offers the model the tools a client declares, such as its own MCP servers.",
+              "Whether a remote review offers the model the tools a client declares, such as its own Review tools MCP servers.",
           },
           {
             name: "remote-byok",
@@ -1218,14 +1218,14 @@ export const COMMANDS: CommandSpec[] = [
             name: "mcp-config",
             value: "PATH",
             description:
-              "Read the repository's MCP servers from this JSON file and store them. Reviews offer their listed read-only tools to the model. Needs --repo. Refused when CM_MCP_DISABLED=1.",
+              "Read the repository's Review tools MCP servers from this JSON file and store them. Reviews offer their listed read-only tools to the model. Needs --repo. Refused when CM_MCP_DISABLED=1.",
           },
           {
             name: "mcp-allow-forks",
             value: "true|false",
             default: "false",
             description:
-              "Offer MCP tools in serve reviews of pull requests from forks. Needs --repo.",
+              "Offer Review tools MCP in serve reviews of pull requests from forks. Needs --repo.",
           },
           {
             name: "guide-full-every",

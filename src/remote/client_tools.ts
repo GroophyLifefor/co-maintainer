@@ -118,7 +118,7 @@ export function declareClientMcpTools(tools: ToolHandler[]): {
     if (!CLIENT_TOOL_NAME.test(name) || shadowsBuiltInTool(name)) {
       warnings.push(
         refused(
-          `The MCP tool ${tool.name} cannot be sent to the server as ${name}, so it was not declared.`,
+          `The Review tools MCP tool ${tool.name} cannot be sent to the server as ${name}, so it was not declared.`,
         ),
       );
       continue;
@@ -126,7 +126,7 @@ export function declareClientMcpTools(tools: ToolHandler[]): {
     if (seen.has(name)) {
       warnings.push(
         refused(
-          `The MCP tool ${tool.name} has the same declared name as another, ${name}, so it was not declared.`,
+          `The Review tools MCP tool ${tool.name} has the same declared name as another, ${name}, so it was not declared.`,
         ),
       );
       continue;
@@ -182,12 +182,12 @@ export function clientToolsRefusal(
   if (!servers || Object.keys(servers).length === 0) return undefined;
   if (!server.feature) {
     return refused(
-      `This server (version ${server.version}) does not take tools from the client, so your MCP servers were not used.`,
+      `This server (version ${server.version}) does not take tools from the client, so your Review tools MCP servers were not used.`,
     );
   }
   if (server.policy !== "on") {
     return refused(
-      "This server does not accept tools from the client, so your MCP servers were not used.",
+      "This server does not accept tools from the client, so your Review tools MCP servers were not used.",
     );
   }
   return undefined;

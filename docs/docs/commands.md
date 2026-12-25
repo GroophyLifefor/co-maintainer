@@ -489,7 +489,7 @@ co-maintainer set [options]
 | `--remote-host=URL` |  | The remote review server. |
 | `--remote-token=TOKEN` |  | The remote review token. |
 | `--remote-byok-policy=off\|allow\|require` | off | Whether a remote client may send its own AI key. |
-| `--remote-client-tools-policy=off\|on` | off | Whether a remote review offers the model the tools a client declares, such as its own MCP servers. |
+| `--remote-client-tools-policy=off\|on` | off | Whether a remote review offers the model the tools a client declares, such as its own Review tools MCP servers. |
 | `--remote-byok=KEY` |  | Your own AI key to send with a remote review. |
 | `--remote-byok-default=on\|off` | off | Send remote-byok on every --remote review by default. |
 | `--review-policy=everyone\|trusted-auto\|on-request-only` |  | The review policy new repositories start with. |
@@ -511,8 +511,8 @@ co-maintainer set [options]
 | `--review-file-patch-max-chars=N` | 12000 | Where one file's patch is cut and marked partial. Needs --repo. 0 or -1 means no limit. |
 | `--license=FILE` |  | Use an enterprise license file for this installation. Use it alone, or with --confirm-license-change. |
 | `--confirm-license-change` |  | With --license, accept a file that gives less than the one in use, such as fewer modules or seats. |
-| `--mcp-config=PATH` |  | Read the repository's MCP servers from this JSON file and store them. Reviews offer their listed read-only tools to the model. Needs --repo. Refused when CM_MCP_DISABLED=1. |
-| `--mcp-allow-forks=true\|false` | false | Offer MCP tools in serve reviews of pull requests from forks. Needs --repo. |
+| `--mcp-config=PATH` |  | Read the repository's Review tools MCP servers from this JSON file and store them. Reviews offer their listed read-only tools to the model. Needs --repo. Refused when CM_MCP_DISABLED=1. |
+| `--mcp-allow-forks=true\|false` | false | Offer Review tools MCP in serve reviews of pull requests from forks. Needs --repo. |
 | `--guide-full-every=N` | 10 | Every N-th sync whose input changed rewrites the review guide in full, the others edit it. 1 always rewrites, 0 never after init. Needs --repo. |
 | `--companions=owner/repo,...` |  | Repositories whose pull requests a review of this one may read as companions, up to 5. A Companion: owner/repo#N line in the pull request body names one, otherwise an open pull request with the same branch name is used. Needs --repo. |
 | `--review-exclude-glob=GLOB,...` |  | Path globs a review of this repository leaves out of the diff, in every review: CLI, App, remote and push. Same syntax as review --exclude, separated by commas. A blank value clears it. Needs --repo. |
