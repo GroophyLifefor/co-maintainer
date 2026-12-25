@@ -23,6 +23,7 @@ import { readProbeCommits } from "./probe_commits.ts";
 import { readProbePulls } from "./probe_pulls.ts";
 import { FILE_BATCH } from "../github/graphql_files.ts";
 import type { GitHubClient, Json } from "../types.ts";
+import { mapWithLimit } from "../util/map_limit.ts";
 
 export type ProbePlan = {
   analysis: ProbeResult;
@@ -226,30 +227,23 @@ export async function probePlan(
     );
   }
   await timedRun("probe PR detail sampling", async () => {
-    const details: (Json | undefined)[] = new Array(samplePulls.length);
-    let cursor = 0;
     let completed = 0;
-    const worker = async () => {
-      while (cursor < samplePulls.length) {
-        const index = cursor++;
-        const pull = samplePulls[index];
+    const details = await mapWithLimit(
+      samplePulls,
+      opts.ghConcurrent,
+      async (pull): Promise<Json | undefined> => {
         try {
-          details[index] = await client.request<Json>(
+          return await client.request<Json>(
             `repos/${repo}/pulls/${Number(pull.number)}`,
           );
         } catch {
           // A missing detail should not invalidate the rest of the probe.
+          return undefined;
         } finally {
           completed++;
           say(`PR detail sampling · ${completed}/${samplePulls.length}`);
         }
-      }
-    };
-    await Promise.all(
-      Array.from(
-        { length: Math.min(opts.ghConcurrent, samplePulls.length) },
-        worker,
-      ),
+      },
     );
     detailSamples.push(...details.filter((detail): detail is Json => !!detail));
   });
@@ -404,20 +398,16 @@ async function sampleReviews(
     )
     .slice(0, REVIEW_SAMPLE_SIZE);
   say(`reading files of ${newest.length} recent pull requests`);
-  const sample: (ReviewSamplePull | undefined)[] = Array.from({
-    length: newest.length,
-  });
-  let cursor = 0;
-  const worker = async () => {
-    while (cursor < newest.length) {
-      const index = cursor++;
-      const detail = newest[index];
+  const sample = await mapWithLimit(
+    newest,
+    concurrency,
+    async (detail): Promise<ReviewSamplePull | undefined> => {
       const number = Number(detail.number);
       try {
         const files = await client.pages<Json>(
           `repos/${repo}/pulls/${number}/files`,
         );
-        sample[index] = {
+        return {
           number,
           changedLines:
             Number(detail.additions ?? 0) + Number(detail.deletions ?? 0),
@@ -428,14 +418,9 @@ async function sampleReviews(
         };
       } catch {
         // One unreadable pull request leaves the rest of the sample.
+        return undefined;
       }
-    }
-  };
-  await Promise.all(
-    Array.from(
-      { length: Math.min(Math.max(1, concurrency), newest.length) },
-      worker,
-    ),
+    },
   );
   return sample.filter((pull): pull is ReviewSamplePull => pull !== undefined);
 }

@@ -28,6 +28,7 @@ import {
   type DiffFile,
   type PlannedFile,
 } from "./diff_plan.ts";
+import { mapWithLimit } from "../util/map_limit.ts";
 
 export type PreparedDiff = {
   /** The joined file sections, in the order the files came in. */
@@ -68,26 +69,6 @@ export type PrepareDiffInput = {
   usage?: (response: AiResponse) => Promise<void>;
   report: (message: string) => void;
 };
-
-/** `fn` over `items` with at most `limit` calls running at once, results in
- * input order. */
-export async function mapWithLimit<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results: R[] = [];
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await fn(items[index]!);
-    }
-  };
-  const workers = Math.max(1, Math.min(Math.floor(limit) || 1, items.length));
-  await Promise.all(Array.from({ length: workers }, worker));
-  return results;
-}
 
 export async function prepareReviewDiff(
   input: PrepareDiffInput,

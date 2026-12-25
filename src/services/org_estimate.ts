@@ -10,6 +10,7 @@ import { probePlan } from "./probe.ts";
 import { estimateProbe } from "./probe_estimate.ts";
 import { interrupted } from "../util/interrupt.ts";
 import { timed } from "../util/log.ts";
+import { mapWithLimit } from "../util/map_limit.ts";
 import type { GitHubClient } from "../types.ts";
 
 export const SAMPLE_SIZE = 20;
@@ -192,16 +193,16 @@ export async function estimateOrg(
     await timed("read model prices", options.logTime, () => loadPrices());
   }
 
-  const costs: (RepoCost | undefined)[] = Array.from({ length: picked.length });
   const failed: { repo: string; error: string }[] = [];
   let pricesUnavailable = false;
-  let cursor = 0;
   let done = 0;
-  const worker = async () => {
-    while (cursor < picked.length) {
-      const index = cursor++;
-      const repo = picked[index].name;
-      try {
+  const progress = (repo: string) =>
+    say(`estimated ${++done}/${picked.length} · ${repo}`);
+  const costs = await timed("estimate repositories", options.logTime, () =>
+    mapWithLimit(
+      picked,
+      REPO_CONCURRENCY,
+      async ({ name: repo }): Promise<RepoCost> => {
         const plan = await probePlan(client, repo, {
           ghConcurrent: options.ghConcurrent,
           costOnly: true,
@@ -216,22 +217,19 @@ export async function estimateOrg(
         });
         const { usd, tokensIn, tokensOut } = estimate.recommended.ai;
         pricesUnavailable ||= estimate.pricesUnavailable;
-        costs[index] = { repo, usd: usd ?? null, tokensIn, tokensOut };
-      } catch (error) {
-        if (interrupted()) throw error;
-        failed.push({
-          repo,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-      say(`estimated ${++done}/${picked.length} · ${repo}`);
-    }
-  };
-  await timed("estimate repositories", options.logTime, () =>
-    Promise.all(
-      Array.from({ length: Math.min(REPO_CONCURRENCY, picked.length) }, () =>
-        worker(),
-      ),
+        progress(repo);
+        return { repo, usd: usd ?? null, tokensIn, tokensOut };
+      },
+      {
+        onError: (error, { name: repo }) => {
+          if (interrupted()) throw error;
+          failed.push({
+            repo,
+            error: error instanceof Error ? error.message : String(error),
+          });
+          progress(repo);
+        },
+      },
     ),
   );
 
