@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The model retry tests clean up after themselves.** They remove their temporary directories, restore the environment and close the fake provider, also when a setup or cleanup step fails.
 - **The MCP feature is now called Review tools MCP.** The docs, the repository settings page, CLI help, warnings, errors and the Metadata line of a review use the new name. `--mcp-config`, the other flags and the stored config keys do not change.
-- **One helper now runs all bounded-concurrency work.** AI jobs, GitHub collection, large-diff summaries and the `init` preview shared five copies of the same loop. Concurrency limits and error handling are unchanged.
+- **One helper now runs all bounded-concurrency work.** AI jobs, GitHub collection, large-diff summaries, the `init` preview and the organisation estimate shared six copies of the same loop. Concurrency limits and error handling are unchanged.
 
 ## [0.7.61] - 2026-12-24
 

@@ -32,3 +32,61 @@ test("mapWithLimit rejects on the first failure and the other workers go on", as
   await last;
   assert.deepEqual(started, [0, 1, 2, 3]);
 });
+
+test("mapWithLimit returns an empty list without calling the function", async () => {
+  let calls = 0;
+  const out = await mapWithLimit([], 3, async () => ++calls);
+  assert.deepEqual(out, []);
+  assert.equal(calls, 0);
+});
+
+test("mapWithLimit runs one call at a time for a limit of 0, below 0 or NaN", async () => {
+  for (const limit of [0, -3, Number.NaN]) {
+    let running = 0;
+    let peak = 0;
+    const out = await mapWithLimit([1, 2, 3], limit, async (value) => {
+      running++;
+      peak = Math.max(peak, running);
+      await new Promise((resolve) => setImmediate(resolve));
+      running--;
+      return value;
+    });
+    assert.deepEqual(out, [1, 2, 3], `limit ${limit}`);
+    assert.equal(peak, 1, `limit ${limit}`);
+  }
+});
+
+test("mapWithLimit hands a failure to onError and goes on", async () => {
+  const failed: [string, number][] = [];
+  const out = await mapWithLimit(
+    [1, 2, 3],
+    2,
+    async (value) => {
+      if (value === 2) throw new Error("boom");
+      return value;
+    },
+    {
+      onError: (error, item) => failed.push([(error as Error).message, item]),
+    },
+  );
+  assert.deepEqual(out, [1, undefined, 3]);
+  assert.deepEqual(failed, [["boom", 2]]);
+});
+
+test("mapWithLimit rejects when onError throws", async () => {
+  await assert.rejects(
+    mapWithLimit(
+      [1],
+      1,
+      async () => {
+        throw new Error("boom");
+      },
+      {
+        onError: (error) => {
+          throw error;
+        },
+      },
+    ),
+    /boom/,
+  );
+});
