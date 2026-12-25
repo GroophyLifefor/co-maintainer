@@ -36,6 +36,7 @@ import { queuePush } from "../../services/push_review.ts";
 import { revisionFromSubmitJson } from "../revision_from_submit.ts";
 import { handleRemoteCancel, handleRemoteSync } from "./sync.ts";
 import { parseRepoQuery, readRemoteGuides } from "./guides.ts";
+import { handleMcpRead } from "./mcp.ts";
 import {
   validateHandshakeRequest,
   validateSubmitRequest,
@@ -348,6 +349,12 @@ export async function handleRemoteRoute(
   url: URL,
   remoteAddr: string,
 ): Promise<Response> {
+  if (url.pathname.startsWith("/api/remote/mcp/")) {
+    const auth = await authenticateRemote(request, remoteAddr);
+    if (auth instanceof Response) return auth;
+    return await handleMcpRead(request, url, auth);
+  }
+
   if (url.pathname === "/api/remote/handshake" && request.method === "POST") {
     return await handleHandshake(request, remoteAddr);
   }
