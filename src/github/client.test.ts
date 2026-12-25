@@ -159,6 +159,21 @@ test("paginate stops at a short page and respects a limit", async () => {
   }
 });
 
+test("paginate requests no page past the limit", async () => {
+  let requests = 0;
+  // Five full pages, and a limit that the first two fill.
+  const items = await paginate<number>(
+    async () => {
+      requests++;
+      return requests <= 5 ? Array.from({ length: 100 }, (_, i) => i) : [];
+    },
+    "items",
+    200,
+  );
+  if (requests !== 2) throw new Error(`expected 2 requests, got ${requests}`);
+  if (items.length !== 200) throw new Error(`got ${items.length} items`);
+});
+
 test("a rate limited 403 is not missing access, a plain 403 and a 404 are", async () => {
   const cases: [Response, boolean][] = [
     [
