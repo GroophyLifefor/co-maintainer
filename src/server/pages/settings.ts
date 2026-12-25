@@ -21,6 +21,10 @@ import {
 } from "./ds.ts";
 import { fld, saveButton, settingsCard } from "./settings_ui.ts";
 import { UPDATES_SCRIPT, updatesCard } from "./updates.ts";
+import {
+  SECURITY_NOTICES_SCRIPT,
+  securityNoticesCard,
+} from "./security_notices.ts";
 import { updateNotice } from "../../services/update_check.ts";
 import type { UserConfig } from "../../config.ts";
 import {
@@ -525,7 +529,7 @@ function serverCards(config: UserConfig, runtime: RuntimeInfo): string {
     </div>`,
     save: saveButton("save-server"),
   });
-  return `<div class="cards">${runtimeCard(runtime)}${updatesCard(updateNotice())}${queue}</div>`;
+  return `<div class="cards">${runtimeCard(runtime)}${updatesCard(updateNotice())}${securityNoticesCard()}${queue}</div>`;
 }
 
 function remoteCards(config: UserConfig): string {
@@ -1035,7 +1039,7 @@ const SCRIPT_BY_SECTION: Record<SettingsSection, string> = {
   github: SCRIPT_GITHUB,
   defaults: SCRIPT_DEFAULTS,
   remote: SCRIPT_REMOTE,
-  server: SCRIPT_SERVER + UPDATES_SCRIPT,
+  server: SCRIPT_SERVER + UPDATES_SCRIPT + SECURITY_NOTICES_SCRIPT,
   "sign-in": SCRIPT_SIGNIN,
   extensions: SCRIPT_EXTENSIONS,
   danger: SCRIPT_DANGER,
@@ -1146,5 +1150,9 @@ function settingsPage(
       )}
 <script>${script}</script>`,
     }),
+    200,
+    // The page with the security notices form sends no address of this server
+    // to the site that form goes to.
+    sections.includes("server") ? { "referrer-policy": "no-referrer" } : {},
   );
 }
