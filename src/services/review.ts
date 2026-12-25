@@ -399,7 +399,7 @@ export function toolsMetadataLine(
   const calls = tools?.calls ?? 0;
   if (calls === 0 && mcpServers.length === 0) return "";
   return `- Tools: ${calls} ${calls === 1 ? "call" : "calls"}${
-    mcpServers.length ? ` · MCP: ${mcpServers.join(", ")}` : ""
+    mcpServers.length ? ` · Review tools MCP: ${mcpServers.join(", ")}` : ""
   }\n`;
 }
 

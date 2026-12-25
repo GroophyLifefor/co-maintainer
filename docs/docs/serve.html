@@ -160,9 +160,9 @@ starts keep it.</p></section>
 <tr><td data-k="Flag"><code>--trust-proxy</code></td><td data-k="Meaning">Trust <code>x-forwarded-for</code> and <code class="copy-val">x-forwarded-proto</code> from a reverse proxy in front (also <code>CM_TRUST_PROXY=1</code>, see <a class="pg-a" href="#behind-a-reverse-proxy">Behind a reverse proxy</a>)</td></tr>
 <tr><td data-k="Flag"><code>--inject-500</code></td><td data-k="Meaning">Every mutating <code>/api/*</code> call returns 500 (failure UI testing, also <code>CM_INJECT_500=1</code>)</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">CM_REMOTE_BYOK_POLICY</code></td><td data-k="Meaning">Whether a remote review may bring its own AI key: <code>off</code> (the default), <code>allow</code> or <code>require</code>, see <a class="pg-a" href="remote-review.html#your-own-ai-key">your own key</a></td></tr>
-<tr><td data-k="Flag"><code class="copy-val">CM_REMOTE_CLIENT_TOOLS_POLICY</code></td><td data-k="Meaning">Whether a remote review offers the model the tools a client declares, such as its own MCP servers: <code>off</code> (the default) or <code>on</code>, see <a class="pg-a" href="remote-review.html#your-own-mcp-servers-as-client-tools">client tools</a></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">CM_REMOTE_CLIENT_TOOLS_POLICY</code></td><td data-k="Meaning">Whether a remote review offers the model the tools a client declares, such as its own Review tools MCP servers: <code>off</code> (the default) or <code>on</code>, see <a class="pg-a" href="remote-review.html#your-own-review-tools-mcp-servers-as-client-tools">client tools</a></td></tr>
 <tr><td data-k="Flag"><code class="copy-val">CM_EXTENSIONS_DISABLED</code></td><td data-k="Meaning">1 turns <a class="pg-a" href="extensions.html">extensions</a> off: <code>register</code> refuses and no review runs one. The Cloud image sets it from outside the container</td></tr>
-<tr><td data-k="Flag"><code>CM_MCP_DISABLED</code></td><td data-k="Meaning">1 turns <a class="pg-a" href="review.html#mcp-servers">MCP servers</a> off: <code>set --mcp-config</code> refuses and no review starts one. The Cloud image sets it from outside the container</td></tr>
+<tr><td data-k="Flag"><code>CM_MCP_DISABLED</code></td><td data-k="Meaning">1 turns <a class="pg-a" href="review.html#review-tools-mcp">Review tools MCP</a> off: <code>set --mcp-config</code> refuses and no review starts one. The Cloud image sets it from outside the container</td></tr>
 <tr><td data-k="Flag"><code>CM_UPDATE_URL</code></td><td data-k="Meaning">The host&#39;s update address. Turns on the daily check for a newer stable release and the dashboard&#39;s <strong>Update</strong> button, which POSTs the target version there. Unset, nothing calls out, see <a class="pg-a" href="dashboard.html#updates">Dashboard: Updates</a></td></tr>
 <tr><td data-k="Flag"><code>CM_LOGIN_HINT</code></td><td data-k="Meaning">Text shown on the sign-in page instead of the default &quot;printed when <code>serve</code> started&quot; line. Useful when a deployment hands out its own password, as the Cloud image does. Escaped as plain text</td></tr>
 </tbody></table></div>
@@ -316,17 +316,17 @@ the <code>serve</code> host with <code>co-maintainer extension register</code>. 
 user that runs <code>serve</code> and can read that user&#39;s files, <code>config.json</code> included.
 <code>CM_EXTENSIONS_DISABLED=1</code> turns them off. On start, <code>serve</code> removes the run
 folders of extensions that are no longer running, and nothing else.</p></section>
-    <section class="pg-sec tight" aria-labelledby="mcp-servers"><h2 class="pg-h3" id="mcp-servers">MCP servers</h2>
-<p class="pg-text"><code>serve</code> starts a repository&#39;s <a class="pg-a" href="review.html#mcp-servers">MCP servers</a> in the
+    <section class="pg-sec tight" aria-labelledby="review-tools-mcp"><h2 class="pg-h3" id="review-tools-mcp">Review tools MCP</h2>
+<p class="pg-text"><code>serve</code> starts a repository&#39;s <a class="pg-a" href="review.html#review-tools-mcp">Review tools MCP</a> servers in the
 reviews it posts as the GitHub App and in remote reviews, from its own
 <code>config.json</code>. Set them on the <code>serve</code> host with
 <code class="copy-val">co-maintainer set --repo=<wbr>owner/<wbr>repo --mcp-config=<wbr>./<wbr>mcp.json</code>. The servers run
 as the user that runs <code>serve</code>, with only their own <code>env</code>, <code>PATH</code> and <code>HOME</code>.</p>
-<p class="pg-text">A pull request from a fork gets no MCP tools, because anyone can open one and
+<p class="pg-text">A pull request from a fork gets no tools from Review tools MCP, because anyone can open one and
 its diff could try to steer the model toward the private context. Turn them on
 for one repository with:</p>
 <div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--repo=owner/repo</span> <span class="sh-flag">--mcp-allow-forks=true</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
-<p class="pg-text"><code>CM_MCP_DISABLED=1</code> turns MCP off on the host.</p></section>
+<p class="pg-text"><code>CM_MCP_DISABLED=1</code> turns Review tools MCP off on the host.</p></section>
     <section class="pg-sec tight" aria-labelledby="updating"><h2 class="pg-h3" id="updating">Updating</h2>
 <p class="pg-text">Forward-only migrations: do not install an older CLI after a newer one has
 opened <code>app.db</code>.</p>
@@ -354,7 +354,7 @@ shows those lines. When the host sets <code>CM_UPDATE_URL</code>, the dashboard 
 when a newer release is out and offers an <strong>Update</strong> button, see
 <a class="pg-a" href="dashboard.html#updates">Dashboard: Updates</a>.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#what-it-does">What it does</a></li><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#sign-in-to-the-dashboard">Sign in to the dashboard</a></li><li><a href="#create-the-app-from-the-dashboard">Create the App from the dashboard</a></li><li><a href="#webhook-url">Webhook URL</a></li><li><a href="#behind-a-reverse-proxy">Behind a reverse proxy</a></li><li><a href="#run-with-docker">Run with Docker</a></li><li><a href="#extensions">Extensions</a></li><li><a href="#mcp-servers">MCP servers</a></li><li><a href="#updating">Updating</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#what-it-does">What it does</a></li><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#sign-in-to-the-dashboard">Sign in to the dashboard</a></li><li><a href="#create-the-app-from-the-dashboard">Create the App from the dashboard</a></li><li><a href="#webhook-url">Webhook URL</a></li><li><a href="#behind-a-reverse-proxy">Behind a reverse proxy</a></li><li><a href="#run-with-docker">Run with Docker</a></li><li><a href="#extensions">Extensions</a></li><li><a href="#review-tools-mcp">Review tools MCP</a></li><li><a href="#updating">Updating</a></li></ul></nav>
   </div>
 </div>
 </main>
