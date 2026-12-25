@@ -64,3 +64,15 @@ test("no global .top rule can restyle the stat card title", () => {
     throw new Error(`global .top rules: ${offenders.join(" | ")}`);
   }
 });
+
+/** An older `.bars i` rule stretched every column of the Usage page's daily
+ * cost chart, so its bars hung from the top. Only the design system rules may
+ * target the chart. */
+test("no rule outside the design system can restyle the cost chart", () => {
+  const offenders = [...css.matchAll(/([^{}]+)\{[^}]*\}/g)]
+    .flatMap((m) => m[1]!.split(",").map((s) => s.trim()))
+    .filter((s) => /\.bars(?![\w-])/.test(s) && !s.startsWith(".ds "));
+  if (offenders.length > 0) {
+    throw new Error(`rules outside .ds: ${offenders.join(" | ")}`);
+  }
+});

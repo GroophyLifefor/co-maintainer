@@ -4,7 +4,7 @@
  * bearer token, so the base URL, the token header and the explanations for a
  * rejected token or an unreachable host live here rather than in the review
  * client alone. */
-import { CliError, EXIT_USAGE, networkFailure } from "../cli/error.ts";
+import { CliError, EXIT_USAGE, networkFailure } from "../errors.ts";
 import {
   NOT_INITIALIZED,
   notInitializedError,

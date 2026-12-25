@@ -83,6 +83,44 @@ co-maintainer estimate --org <org> [options]
 | `--log-time` |  | Print how long each phase took. |
 | `--env=PATH` |  | Read environment variables from a .env file first. A variable already set wins. |
 
+## `co-maintainer add`
+
+Add a whole organisation's repositories and queue their init.
+
+```
+co-maintainer add --org <org> [options]
+```
+
+### Repositories
+
+| Flag | Default | Description |
+|---|---|---|
+| `--org=ORG` |  | The GitHub organisation. Required. |
+| `--all` |  | Add every repository. The default is the active ones, with a pull request opened in the last 30 days. |
+| `--yes` |  | Add without asking. Without it the cost estimate is shown and nothing is added until you answer y. |
+
+### GitHub access
+
+| Flag | Default | Description |
+|---|---|---|
+| `--auth=gh\|pat` | gh | Use the gh CLI or a personal access token. |
+| `--github-pat=TOKEN` |  | The token when --auth=pat. |
+
+### Output and diagnostics
+
+| Flag | Default | Description |
+|---|---|---|
+| `--debug` |  | Print the underlying gh and HTTP calls. |
+| `--log-time` |  | Print how long each phase took. |
+| `--env=PATH` |  | Read environment variables from a .env file first. A variable already set wins. |
+
+### Performance
+
+| Flag | Default | Description |
+|---|---|---|
+| `--gh-concurrent=N` |  | Concurrent GitHub calls while estimating. |
+| `--ai-concurrent=N` |  | Concurrent AI calls the estimate assumes. |
+
 ## `co-maintainer init`
 
 Build the review guides for a repository for the first time.

@@ -275,19 +275,31 @@ async function review(
       },
     });
   } finally {
-    unmock();
-    cancel.abort();
-    for (const spy of consoles) spy.mock.restore();
-    // A failed step must not skip the ones after it.
-    try {
-      await closeAppDb();
-    } finally {
-      offline?.restore();
-      for (const [name, value] of saved) {
+    // No step may skip the ones after it, even if it throws.
+    const steps: (() => unknown)[] = [
+      unmock,
+      // unmock stops short of this when the timer reset throws.
+      () => syncBuiltinESMExports(),
+      () => cancel.abort(),
+      ...consoles.map((spy) => () => spy.mock.restore()),
+      () => closeAppDb(),
+      () => offline?.restore(),
+      ...saved.map(([name, value]) => () => {
         if (value === undefined) deleteEnv(name);
         else setEnv(name, value);
+      }),
+      () => dir && removePath(dir, { recursive: true }),
+    ];
+    const failures: unknown[] = [];
+    for (const step of steps) {
+      try {
+        await step();
+      } catch (failure) {
+        failures.push(failure);
       }
-      if (dir) await removePath(dir, { recursive: true });
+    }
+    if (failures.length > 0) {
+      throw new AggregateError(failures, "the review test cleanup failed");
     }
   }
 }

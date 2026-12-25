@@ -414,6 +414,57 @@ export const COMMANDS: CommandSpec[] = [
     ],
   },
   {
+    name: "add",
+    summary: "Add a whole organisation's repositories and queue their init.",
+    usage: ["co-maintainer add --org <org> [options]"],
+    groups: [
+      {
+        title: "Repositories",
+        flags: [
+          {
+            name: "org",
+            value: "ORG",
+            description: "The GitHub organisation. Required.",
+          },
+          {
+            name: "all",
+            description:
+              "Add every repository. The default is the active ones, with a pull request opened in the last 30 days.",
+          },
+          {
+            name: "yes",
+            description:
+              "Add without asking. Without it the cost estimate is shown and nothing is added until you answer y.",
+          },
+        ],
+      },
+      GITHUB_FLAGS,
+      {
+        title: "Output and diagnostics",
+        flags: OUTPUT_FLAGS.flags.filter((flag) => flag.name !== "json"),
+      },
+      {
+        title: "Performance",
+        flags: [
+          {
+            name: "gh-concurrent",
+            value: "N",
+            description: "Concurrent GitHub calls while estimating.",
+          },
+          {
+            name: "ai-concurrent",
+            value: "N",
+            description: "Concurrent AI calls the estimate assumes.",
+          },
+        ],
+      },
+    ],
+    examples: [
+      "co-maintainer add --org acme",
+      "co-maintainer add --org acme --all --yes",
+    ],
+  },
+  {
     name: "init",
     summary: "Build the review guides for a repository for the first time.",
     usage: ["co-maintainer init owner/repo [options]"],

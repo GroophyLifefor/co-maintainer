@@ -6,7 +6,7 @@
  * `co-maintainer rollback` puts that copy back. One slot, the previous
  * version only. Data written after the upgrade is lost by design. */
 import { Database } from "./sqlite.ts";
-import { CliError, EXIT_USAGE } from "../cli/error.ts";
+import { CliError, EXIT_USAGE } from "../errors.ts";
 import {
   chmod,
   isNotFound,

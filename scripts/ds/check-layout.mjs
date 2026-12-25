@@ -16,7 +16,6 @@ import { pageUrl, allPageList, finish, launch, sleep } from "./chrome-cdp.mjs";
  *  rule, `selector` an element it may name (it, or anything inside it), `task` the task that fixes it, or "new".
  *  Take a line out when its task lands: a line that matches nothing is printed. */
 export const ALLOWED = [
-  { page: "/analytics", rule: "bar-baseline", selector: ".bars", task: "296" },
   {
     page: "/repos/acme/widgets/settings",
     rule: "card-edge",

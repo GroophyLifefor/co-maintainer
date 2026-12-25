@@ -1,7 +1,7 @@
 /** A model answer that cannot be trusted: not JSON after the retry, or cut off
  * at the token limit. Every surface treats it as a failed review, never as a
  * review that found nothing. */
-import { CliError, EXIT_RUNTIME } from "../cli/error.ts";
+import { CliError, EXIT_RUNTIME } from "../errors.ts";
 
 export type AnswerFailure = "invalid_json" | "cut_off";
 

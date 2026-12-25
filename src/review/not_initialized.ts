@@ -1,4 +1,4 @@
-import { CliError, EXIT_USAGE } from "../cli/error.ts";
+import { CliError, EXIT_USAGE } from "../errors.ts";
 import type { LoadedGuides } from "./guides.ts";
 
 export const NOT_INITIALIZED = "not_initialized";

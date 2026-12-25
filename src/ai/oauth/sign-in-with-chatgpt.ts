@@ -27,7 +27,7 @@ import {
   EXIT_USAGE,
   networkFailure,
   readBody,
-} from "../../cli/error.ts";
+} from "../../errors.ts";
 import { getConfigDir } from "../../config.ts";
 import { aiTimeoutInit } from "../timeout.ts";
 import { callModel } from "../retry.ts";

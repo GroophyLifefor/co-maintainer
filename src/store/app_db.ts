@@ -4,7 +4,7 @@ import { cacheDbPath, configPath, getCacheDir } from "../config.ts";
 import { VERSION } from "../version.ts";
 import { log } from "../util/log.ts";
 import { takeBackup, type BackupPaths } from "./backup.ts";
-import { CliError, EXIT_RUNTIME, EXIT_USAGE } from "../cli/error.ts";
+import { CliError, EXIT_RUNTIME, EXIT_USAGE } from "../errors.ts";
 import { migrations } from "./migrations.ts";
 import {
   getEnv,
@@ -205,8 +205,9 @@ export async function closeAppDb(): Promise<void> {
  *   and nothing is migrated: a database at another migration than this build
  *   knows is left alone and the reason comes back instead.
  *
- * `fn` should only write finished records. It must not queue or run jobs,
- * which belong to the `serve` that owns the database. */
+ * `fn` must not run jobs: they belong to the `serve` that owns the database.
+ * It writes finished records, or queues jobs for that `serve` to start, as
+ * `add --org` does. */
 export async function withAppDb<T>(
   fn: () => T | Promise<T>,
 ): Promise<{ ok: true; value: T } | { ok: false; reason: string }> {

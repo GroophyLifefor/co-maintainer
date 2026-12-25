@@ -2,7 +2,7 @@
  * disable and remove. Every write goes through the same `extension` command
  * the CLI runs, so both sides accept and refuse exactly the same values. */
 import { errorResponse } from "../errors.ts";
-import { CliError } from "../../cli/error.ts";
+import { CliError } from "../../errors.ts";
 import { runExtensionCommand } from "../../extensions/command.ts";
 import {
   DISABLED_MESSAGE,
