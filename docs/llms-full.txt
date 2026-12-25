@@ -1138,7 +1138,7 @@ review: that file is `partial`.
 Besides the diff, the model can call tools while it reviews: codegraph for
 code (when it is on), `read-full-diff` for the rest of a cut diff,
 `search-non-code` for the files codegraph does not index, and the read-only
-tools of the repository's [MCP servers](#mcp-servers).
+tools of the repository's [Review tools MCP](#review-tools-mcp) servers.
 
 ### Searching docs and configuration
 
@@ -1230,7 +1230,9 @@ Every mode's `--json` reports what the tools did in `usage.tools`:
 characters the model received after the limits. The human output adds a
 `Tools:` line under the summary when a tool ran.
 
-### MCP servers
+### Review tools MCP
+
+Review tools MCP gives the reviewer extra tools while it reviews, and it is not the co-maintainer MCP server.
 
 Some context lives outside the repository and is private, such as an issue in
 a private tracker. A repository can give its reviews read-only tools from
@@ -1260,7 +1262,7 @@ co-maintainer set --repo=owner/repo --unset=mcp-config
 ```
 
 The file is read once and stored as `repos["owner/repo"].mcpServers` in
-`config.json`, see [Configuration](configuration.md#mcp-servers).
+`config.json`, see [Configuration](configuration.md#review-tools-mcp).
 
 | Key | Required | Meaning |
 | --- | -------- | ------- |
@@ -1287,7 +1289,7 @@ are supported: a server with a `url` is refused, and so is an unknown key.
   underscores, cannot be sent to the model. It is left out with an
   `mcp_tool_refused` warning.
 - A tool whose input schema is over 16 KB is left out with an
-  `mcp_tool_refused` warning. All MCP tool definitions of one review, name,
+  `mcp_tool_refused` warning. All tool definitions from Review tools MCP in one review, name,
   description and schema, stay within 64 KB together. A tool that would pass
   that budget is left out with an `mcp_tool_refused` warning.
 
@@ -1323,22 +1325,22 @@ Private results are never written to the JSON output, the log or the database.
 The check catches copied passages. It does not catch a single word, such as a
 customer's name, or a paraphrase.
 
-**Where MCP runs.**
+**Where Review tools MCP runs.**
 
-| Mode | MCP servers |
+| Mode | Review tools MCP servers |
 | ---- | ----------- |
 | Local | The repository's servers, on your machine |
 | CLI pull request | The repository's servers, on your machine |
-| App on `serve` | The server's config for the repository. A pull request from a fork gets no MCP tools unless the repository sets `--mcp-allow-forks=true` |
-| Remote | The server's config for the repository, as it runs its own extensions. The client's servers join as [client tools](remote-review.md#your-own-mcp-servers-as-client-tools) when the server's `remoteClientToolsPolicy` is `on` |
+| App on `serve` | The server's config for the repository. A pull request from a fork gets no tools from Review tools MCP unless the repository sets `--mcp-allow-forks=true` |
+| Remote | The server's config for the repository, as it runs its own extensions. The client's servers join as [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) when the server's `remoteClientToolsPolicy` is `on` |
 | Commit watch (`--remote --range`) | None |
 
-`CM_MCP_DISABLED=1` turns MCP off: `--mcp-config` is refused and no review
+`CM_MCP_DISABLED=1` turns Review tools MCP off: `--mcp-config` is refused and no review
 starts a server. co-maintainer cloud sets it, see
-[Cloud](cloud.md#mcp-servers-are-off).
+[Cloud](cloud.md#review-tools-mcp-is-off).
 
 An [extension](#extensions) is a command co-maintainer runs once per review,
-whose findings join the review, and the model never calls it. An MCP tool is
+whose findings join the review, and the model never calls it. A tool from Review tools MCP is
 called by the model during the review and adds no findings of its own.
 
 **Warnings.**
@@ -1349,12 +1351,12 @@ called by the model during the review and adds no findings of its own.
 | `mcp_tool_missing` | A listed tool is not on the server |
 | `mcp_tool_refused` | A listed tool is marked as not read-only, cannot be sent to the model, has a schema over 16 KB, or would pass the 64 KB budget |
 | `private_text_removed` | Passages copied from a private result were removed |
-| `client_tools_refused` | A remote review did not use the client's own MCP servers, or the server left out a declared tool, see [client tools](remote-review.md#your-own-mcp-servers-as-client-tools) |
+| `client_tools_refused` | A remote review did not use the client's own Review tools MCP servers, or the server left out a declared tool, see [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) |
 
-`byTool` in [`usage.tools`](#tool-usage) counts each MCP tool by its
+`byTool` in [`usage.tools`](#tool-usage) counts each tool of Review tools MCP by its
 `mcp-<server>-<tool>` name. The GitHub review's Metadata adds
-`- Tools: 11 calls · MCP: tracker`, with server names only, when a tool ran or
-an MCP server did.
+`- Tools: 11 calls · Review tools MCP: tracker`, with server names only, when a tool ran or
+a Review tools MCP server did.
 
 ## Diagrams
 
@@ -1717,7 +1719,7 @@ The names in a list:
 | `duration` | `Duration` |
 | `coverage` | `Coverage`, the [file counts](#large-diffs) |
 | `excluded` | `Excluded`, the file count and the exclude pattern |
-| `tools` | `Tools`, the [tool calls](#tool-usage) and MCP server names |
+| `tools` | `Tools`, the [tool calls](#tool-usage) and Review tools MCP server names |
 | `companions` | `Companions`, see [Companions](#companions) |
 | `extensions` | The lines [extensions](#extensions) add: `Extensions`, `Failed Extensions`, `Skipped Extensions` and `Requested changes` |
 
@@ -1975,8 +1977,8 @@ once on [`serve`](serve.md). Developers clone, set host and token, and run
 The model runs on the server as part of that path. Codegraph tools (when enabled)
 and [`search-non-code`](review.md#searching-docs-and-configuration) still run on
 the laptop and return results through the tool bridge. A server older than
-0.7.10 ignores the search tool. Your own MCP servers can join as
-[client tools](#your-own-mcp-servers-as-client-tools) when the server allows it.
+0.7.10 ignores the search tool. Your own Review tools MCP servers can join as
+[client tools](#your-own-review-tools-mcp-servers-as-client-tools) when the server allows it.
 
 Overview: [`review`](review.md). Requires [`serve`](serve.md) and the
 [dashboard](dashboard.md).
@@ -2163,18 +2165,18 @@ review type `remote`, and the registrations on your own machine do not run. The
 extension has no working directory with your checkout, because the checkout is
 on your machine. Its findings, verdict and cost come back in the result.
 
-## MCP servers
+## Review tools MCP
 
 A remote review offers the model the tools of the
-[MCP servers](review.md#mcp-servers) the server has for the repository, set on
+[Review tools MCP](review.md#review-tools-mcp) servers the server has for the repository, set on
 the `serve` host with `co-maintainer set --repo=owner/repo --mcp-config=...`.
 They run on the server, as its extensions do. Their results stay on the server:
 the copied-passage check runs there before the result comes back, and the
 `mcp_*` and `private_text_removed` warnings come back with it.
 
-### Your own MCP servers as client tools
+### Your own Review tools MCP servers as client tools
 
-The MCP servers in your own `config.json` for the repository can take part too,
+The Review tools MCP servers in your own `config.json` for the repository can take part too,
 when the server allows it. Your CLI starts them, declares their tools to the
 server, and runs each call the server's model makes, on your machine.
 
@@ -2193,7 +2195,7 @@ server, and runs each call the server's model makes, on your machine.
   `client-<server>-<tool>` in lowercase, with any character other than a letter,
   a digit or a dash turned into a dash, for example `client-tracker-get-issue`.
   The same rules as on your machine apply first: only the tools in `tools`, and
-  never one the MCP server marks as not read-only.
+  never one the Review tools MCP server marks as not read-only.
 - **The server's limits.** At most 16 declared tools, 64 KB for all of them
   together, at most 16 KB per
   declaration, and a name of 2 to 64 lowercase letters, digits or dashes that
@@ -2371,8 +2373,8 @@ with a default that keeps the old behavior.
 - **Job summary.** A table of every finding with its severity, state and
   location, the cost of the review, and how long it took, a push review
   included. An unknown cost reads `cost unknown` with the reason, never `$0`.
-  The warnings the terminal would print, such as a stale guide or an MCP
-  server that failed, follow as a list and as warning annotations, and a
+  The warnings the terminal would print, such as a stale guide or a Review tools
+  MCP server that failed, follow as a list and as warning annotations, and a
   review that ran without the call graph says so.
 - **Exit status.** The step fails when a finding that is still open blocks,
   the same rule as `review` on the command line. A finding a later round
@@ -3594,7 +3596,7 @@ whose visibility cannot be read counts as private.
 
 A private companion in the review of a public repository is context and is
 never quoted. Its patches and its search results go through the
-[copied-passage check](review.md#mcp-servers): any run of 8 or more words a
+[copied-passage check](review.md#review-tools-mcp): any run of 8 or more words a
 finding copies from them is replaced with `[private context removed]`, and the
 review adds a `private_text_removed` warning that says the passage came from a
 private companion. A companion in the review of a private repository is not
@@ -3723,9 +3725,9 @@ starts keep it.
 | `--trust-proxy` | Trust `x-forwarded-for` and `x-forwarded-proto` from a reverse proxy in front (also `CM_TRUST_PROXY=1`, see [Behind a reverse proxy](#behind-a-reverse-proxy)) |
 | `--inject-500` | Every mutating `/api/*` call returns 500 (failure UI testing, also `CM_INJECT_500=1`) |
 | `CM_REMOTE_BYOK_POLICY` | Whether a remote review may bring its own AI key: `off` (the default), `allow` or `require`, see [your own key](remote-review.md#your-own-ai-key) |
-| `CM_REMOTE_CLIENT_TOOLS_POLICY` | Whether a remote review offers the model the tools a client declares, such as its own MCP servers: `off` (the default) or `on`, see [client tools](remote-review.md#your-own-mcp-servers-as-client-tools) |
+| `CM_REMOTE_CLIENT_TOOLS_POLICY` | Whether a remote review offers the model the tools a client declares, such as its own Review tools MCP servers: `off` (the default) or `on`, see [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) |
 | `CM_EXTENSIONS_DISABLED` | `1` turns [extensions](extensions.md) off: `register` refuses and no review runs one. The Cloud image sets it from outside the container |
-| `CM_MCP_DISABLED` | `1` turns [MCP servers](review.md#mcp-servers) off: `set --mcp-config` refuses and no review starts one. The Cloud image sets it from outside the container |
+| `CM_MCP_DISABLED` | `1` turns [Review tools MCP](review.md#review-tools-mcp) off: `set --mcp-config` refuses and no review starts one. The Cloud image sets it from outside the container |
 | `CM_UPDATE_URL` | The host's update address. Turns on the daily check for a newer stable release and the dashboard's **Update** button, which POSTs the target version there. Unset, nothing calls out, see [Dashboard: Updates](dashboard.md#updates) |
 | `CM_LOGIN_HINT` | Text shown on the sign-in page instead of the default "printed when `serve` started" line. Useful when a deployment hands out its own password, as the Cloud image does. Escaped as plain text |
 
@@ -3922,15 +3924,15 @@ user that runs `serve` and can read that user's files, `config.json` included.
 `CM_EXTENSIONS_DISABLED=1` turns them off. On start, `serve` removes the run
 folders of extensions that are no longer running, and nothing else.
 
-## MCP servers
+## Review tools MCP
 
-`serve` starts a repository's [MCP servers](review.md#mcp-servers) in the
+`serve` starts a repository's [Review tools MCP](review.md#review-tools-mcp) servers in the
 reviews it posts as the GitHub App and in remote reviews, from its own
 `config.json`. Set them on the `serve` host with
 `co-maintainer set --repo=owner/repo --mcp-config=./mcp.json`. The servers run
 as the user that runs `serve`, with only their own `env`, `PATH` and `HOME`.
 
-A pull request from a fork gets no MCP tools, because anyone can open one and
+A pull request from a fork gets no tools from Review tools MCP, because anyone can open one and
 its diff could try to steer the model toward the private context. Turn them on
 for one repository with:
 
@@ -3938,7 +3940,7 @@ for one repository with:
 co-maintainer set --repo=owner/repo --mcp-allow-forks=true
 ```
 
-`CM_MCP_DISABLED=1` turns MCP off on the host.
+`CM_MCP_DISABLED=1` turns Review tools MCP off on the host.
 
 ## Updating
 
@@ -4680,11 +4682,11 @@ shared context. The two do not conflict:
 `CM_EXTENSIONS_DISABLED=1` from outside the container, so nothing in your data
 can turn them on.
 
-## MCP servers are off
+## Review tools MCP is off
 
-[MCP servers](review.md#mcp-servers) are always off in the cloud. The hosted
+[Review tools MCP](review.md#review-tools-mcp) is always off in the cloud. The hosted
 service sets `CM_MCP_DISABLED=1` from outside the container, so
-`set --mcp-config` is refused and no review starts an MCP server.
+`set --mcp-config` is refused and no review starts a Review tools MCP server.
 
 ## Versions and updates
 
@@ -5177,7 +5179,7 @@ co-maintainer set [options]
 | `--remote-host=URL` |  | The remote review server. |
 | `--remote-token=TOKEN` |  | The remote review token. |
 | `--remote-byok-policy=off\|allow\|require` | off | Whether a remote client may send its own AI key. |
-| `--remote-client-tools-policy=off\|on` | off | Whether a remote review offers the model the tools a client declares, such as its own MCP servers. |
+| `--remote-client-tools-policy=off\|on` | off | Whether a remote review offers the model the tools a client declares, such as its own Review tools MCP servers. |
 | `--remote-byok=KEY` |  | Your own AI key to send with a remote review. |
 | `--remote-byok-default=on\|off` | off | Send remote-byok on every --remote review by default. |
 | `--review-policy=everyone\|trusted-auto\|on-request-only` |  | The review policy new repositories start with. |
@@ -5199,8 +5201,8 @@ co-maintainer set [options]
 | `--review-file-patch-max-chars=N` | 12000 | Where one file's patch is cut and marked partial. Needs --repo. 0 or -1 means no limit. |
 | `--license=FILE` |  | Use an enterprise license file for this installation. Use it alone, or with --confirm-license-change. |
 | `--confirm-license-change` |  | With --license, accept a file that gives less than the one in use, such as fewer modules or seats. |
-| `--mcp-config=PATH` |  | Read the repository's MCP servers from this JSON file and store them. Reviews offer their listed read-only tools to the model. Needs --repo. Refused when CM_MCP_DISABLED=1. |
-| `--mcp-allow-forks=true\|false` | false | Offer MCP tools in serve reviews of pull requests from forks. Needs --repo. |
+| `--mcp-config=PATH` |  | Read the repository's Review tools MCP servers from this JSON file and store them. Reviews offer their listed read-only tools to the model. Needs --repo. Refused when CM_MCP_DISABLED=1. |
+| `--mcp-allow-forks=true\|false` | false | Offer Review tools MCP in serve reviews of pull requests from forks. Needs --repo. |
 | `--guide-full-every=N` | 10 | Every N-th sync whose input changed rewrites the review guide in full, the others edit it. 1 always rewrites, 0 never after init. Needs --repo. |
 | `--companions=owner/repo,...` |  | Repositories whose pull requests a review of this one may read as companions, up to 5. A Companion: owner/repo#N line in the pull request body names one, otherwise an open pull request with the same branch name is used. Needs --repo. |
 | `--review-exclude-glob=GLOB,...` |  | Path globs a review of this repository leaves out of the diff, in every review: CLI, App, remote and push. Same syntax as review --exclude, separated by commas. A blank value clears it. Needs --repo. |
@@ -5434,7 +5436,7 @@ provider, so both models are saved the first time. See
 | `--remote-byok=KEY` | `remoteByok` | `review --remote`, your own AI key, see [Remote review](remote-review.md#your-own-ai-key) |
 | `--remote-byok-default=on\|off` | `remoteByokDefault` | Whether `review --remote` sends `remote-byok` without being asked |
 | `--remote-byok-policy=off\|allow\|require` | `remoteByokPolicy` | `serve`, whether remote clients may send their own key |
-| `--remote-client-tools-policy=off\|on` | `remoteClientToolsPolicy` | `serve`, whether a remote review offers the tools a client declares, see [client tools](remote-review.md#your-own-mcp-servers-as-client-tools) |
+| `--remote-client-tools-policy=off\|on` | `remoteClientToolsPolicy` | `serve`, whether a remote review offers the tools a client declares, see [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) |
 | `--review-policy=everyone\|trusted-auto\|on-request-only` | `reviewPolicy` | `serve`, the [review policy](review-policy.md) new repositories start with |
 | `--review-policy-file=PATH` | `reviewPolicy` (the parsed policy) | The same, from a JSON file. A bad policy is refused and nothing is saved |
 | `--extension-rerun-on-restart=true\|false` | `extensionRerunOnRestart` | `serve` and the CLI, whether an [extension](extensions.md) cut off by a restart runs again. A registration's own `--rerun-on-restart` wins. Unset means `true` |
@@ -5452,8 +5454,8 @@ provider, so both models are saved the first time. See
 | `--review-diff-max-chars=N` | `repos[owner/repo].reviewDiffMaxChars` | Most characters of the DIFF section a review prompt carries. Raise it for a model with a large context. Needs `--repo`. `0` or `-1` means no limit. Default `240000` |
 | `--review-file-patch-max-chars=N` | `repos[owner/repo].reviewFilePatchMaxChars` | Where one file's patch is cut and marked partial. Needs `--repo`. `0` or `-1` means no limit. Default `12000` |
 | `--review-event=auto\|comment\|auto-forks` | `reviewEvent`, `repos[owner/repo].reviewEvent` | How the App posts a review, see [Comment only](review-policy.md#comment-only). `auto` only comments on pull requests from forks, `auto-forks` approves them too. With `--repo`, for that repository. Default `auto` |
-| `--mcp-config=PATH` | `repos[owner/repo].mcpServers` | Reads the repository's [MCP servers](#mcp-servers) from a JSON file and stores them. Needs `--repo`. Refused when `CM_MCP_DISABLED=1` |
-| `--mcp-allow-forks=true\|false` | `repos[owner/repo].mcpAllowForks` | Offers MCP tools in `serve` reviews of pull requests from forks. Needs `--repo`. Default `false` |
+| `--mcp-config=PATH` | `repos[owner/repo].mcpServers` | Reads the repository's [Review tools MCP](#review-tools-mcp) servers from a JSON file and stores them. Needs `--repo`. Refused when `CM_MCP_DISABLED=1` |
+| `--mcp-allow-forks=true\|false` | `repos[owner/repo].mcpAllowForks` | Offers Review tools MCP in `serve` reviews of pull requests from forks. Needs `--repo`. Default `false` |
 | `--companions=owner/repo,...` | `repos[owner/repo].companions` | Repositories whose pull requests a review may read as [companions](companions.md#companion-pull-requests), up to 5. Needs `--repo`. A blank value clears it |
 
 ### App private key: inline, file contents, or path
@@ -5734,9 +5736,9 @@ context limit and `agentInstructions`. A companion's `read-full-diff` answers
 use the cap of the repository under review, and its results count toward that
 repository's budget.
 
-## MCP servers
+## Review tools MCP
 
-What the servers do in a review is in [Review tools](review.md#mcp-servers).
+What the servers do in a review is in [Review tools](review.md#review-tools-mcp).
 `--mcp-config` reads a JSON file with an `mcpServers` object and stores it, so a
 review never depends on the file staying where it was:
 
@@ -5858,7 +5860,7 @@ their variable is set.
 | Variable | Effect |
 | -------- | ------ |
 | `CM_EXTENSIONS_DISABLED` | The exact value `1` turns [extensions](extensions.md) off. `register` and `debug-run` refuse, and no review runs an extension. The hosted cloud sets it from outside the container |
-| `CM_MCP_DISABLED` | The exact value `1` turns [MCP servers](review.md#mcp-servers) off. `set --mcp-config` refuses, and no review starts a server. The hosted cloud sets it from outside the container |
+| `CM_MCP_DISABLED` | The exact value `1` turns [Review tools MCP](review.md#review-tools-mcp) off. `set --mcp-config` refuses, and no review starts a server. The hosted cloud sets it from outside the container |
 
 ---
 
@@ -5916,7 +5918,7 @@ co-maintainer set --ai-base-url=https://llm.example.com/v1 --ai-key=... --low-mo
 - **The check.** `set` and the dashboard send one small request with a tool to
   the review model, and refuse a key or model the server refuses. When `set`
   finds a model that refuses tools, it saves that, and the model's reviews run
-  without the codegraph and MCP tools. `--no-verify` skips the check.
+  without the codegraph tools and Review tools MCP. `--no-verify` skips the check.
 - **Request fields.** co-maintainer sends `max_completion_tokens`, `temperature`
   and `reasoning_effort`. A field the server refuses is left out and the request
   sent again, once per field, and what each model refused is remembered.

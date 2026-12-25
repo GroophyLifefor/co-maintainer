@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Adding many repositories no longer holds up reviews.** At most 2 init jobs run at once, or the number in `CM_INIT_CONCURRENCY`, and a queued review starts before a queued init. The Activity page lists the queued inits in the order they will start.
 
+### Fixed
+
+- **Text the model wrote no longer mentions anyone.** Review summaries, inline comments, replies and commit watch issues were posted as the model wrote them, so text planted in a diff or a comment could make the App ping a person or a team. An `@` in that text now gets an invisible zero-width space after it. Code, e-mail addresses and web links are left as they are.
+
+### Changed
+
+- **The MCP feature is now called Review tools MCP.** The docs, the repository settings page, CLI help, warnings, errors and the Metadata line of a review use the new name. `--mcp-config`, the other flags and the stored config keys do not change.
+
 ## [0.7.61] - 2026-12-24
 
 ### Added

@@ -234,7 +234,7 @@ whose visibility cannot be read counts as private.
 
 A private companion in the review of a public repository is context and is
 never quoted. Its patches and its search results go through the
-[copied-passage check](review.md#mcp-servers): any run of 8 or more words a
+[copied-passage check](review.md#review-tools-mcp): any run of 8 or more words a
 finding copies from them is replaced with `[private context removed]`, and the
 review adds a `private_text_removed` warning that says the passage came from a
 private companion. A companion in the review of a private repository is not
