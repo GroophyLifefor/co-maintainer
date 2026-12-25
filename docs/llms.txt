@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.63, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.64, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `estimate`, `add`, `init`, `sync`, `review`, `config`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -26,6 +26,7 @@
 - [Review](https://co-maintainer.com/docs/review.md)
 - [Local review](https://co-maintainer.com/docs/local-review.md)
 - [Remote review](https://co-maintainer.com/docs/remote-review.md)
+- [co-maintainer MCP](https://co-maintainer.com/docs/mcp.md)
 - [CI](https://co-maintainer.com/docs/ci.md)
 - [Review policy](https://co-maintainer.com/docs/review-policy.md)
 - [PR review](https://co-maintainer.com/docs/local-pr-review.md)

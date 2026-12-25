@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.63, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.64, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `estimate`, `add`, `init`, `sync`, `review`, `config`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -2285,6 +2285,49 @@ hint. Everything else about the two codes is on
 
 ---
 
+Source: https://co-maintainer.com/docs/mcp.md
+
+# co-maintainer MCP
+
+The co-maintainer MCP gives a coding agent read access to what co-maintainer
+knows about a repository: the open findings of a pull request, one finding with
+its fix suggestion, and the repository rules and review settings. It changes
+nothing.
+
+## Server
+
+A server that runs [`serve`](serve.md) answers these reads only when both of
+the following are true. Both are off until you turn them on.
+
+1. On the [dashboard](dashboard.md), open **Settings → Remote access**, turn on
+   **co-maintainer MCP access** and save.
+2. On the same page, create a remote token and check **Grant `mcp:read`**.
+
+A token without `mcp:read` is refused with `403`. That includes every token
+created before this permission existed and every new token you create without
+the box checked. To give an existing user the permission, create a new token.
+
+While **co-maintainer MCP access** is off, every read is refused with `403` and
+the message `co-maintainer MCP is turned off on this server.`
+
+A token with `mcp:read` can read **every active repository** of the server, and
+it can still run [remote reviews](remote-review.md). Delete one that leaks.
+
+### Read endpoints
+
+Send the token as `Authorization: Bearer cmr_…`.
+
+| Request                                             | Returns                                                           |
+| --------------------------------------------------- | ----------------------------------------------------------------- |
+| `GET /api/remote/mcp/findings?repo=owner/name&pr=N` | The open findings of the newest posted review of the pull request |
+| `GET /api/remote/mcp/findings/ID?repo=owner/name`   | One finding: its text, location, fix suggestion and references    |
+| `GET /api/remote/mcp/rules?repo=owner/name`         | The repository rules and its review settings                      |
+
+Only findings of pull request reviews are served. Findings of a remote review
+of a local diff are not.
+
+---
+
 Source: https://co-maintainer.com/docs/ci.md
 
 # CI (GitHub Action)
@@ -4278,7 +4321,7 @@ Each section is its own page in the left menu:
 | AI models | Provider (OpenRouter, OpenAI, Anthropic, OpenCode Zen or OpenCode Go, see [AI providers](providers.md)), token, high model (reviews and synthesis), low model (history extraction). No model is pre-filled |
 | GitHub | `gh` or PAT for init/sync and server-side Git reads, the GitHub App (**Create GitHub App**) and the webhook URL |
 | Review defaults | Limits for new repositories, the [review policy](review-policy.md) template they start with, and the blocking rule every repository uses unless it has its own |
-| Remote access | `cmr_…` tokens (secret shown once, with copy) and the **Client key policy (BYOK)**, see [your own key](remote-review.md#your-own-ai-key) |
+| Remote access | `cmr_…` tokens (secret shown once, with copy, and an optional `mcp:read` permission), **co-maintainer MCP access** (off by default, see [co-maintainer MCP](mcp.md#server)) and the **Client key policy (BYOK)**, see [your own key](remote-review.md#your-own-ai-key) |
 | Server | Version, port and data folder, [Updates](#updates), [Security notices](#security-notices), the job queue and remote limits |
 | Sign-in | Password vs GitHub sign-in toggles, and the password. A change applies to the next request, without a restart, and signs out the sessions opened before it. A `serve` flag (`--disable-auth`, `--enable-auth`) still wins |
 | Extensions | Register, enable, disable and remove [extensions](extensions.md) |
