@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Help lists every flag a command accepts.** `probe`, `estimate`, `init`, `sync` and `review` now show the flags they took without listing them, under **Also accepted** or **Performance**, and each says what it does there, or that it has no effect. The same list decides which flags are accepted.
 - **A failing cleanup step no longer stops the review retry test cleanup.** Every step still runs, and the failures are reported together at the end.
 
 ### Fixed
