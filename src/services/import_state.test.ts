@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FakeAiProvider } from "../ai/fake.ts";
 import { runImportState } from "../cli/commands/import_state.ts";
+import { renderPr } from "../server/pages/pr.ts";
+import { prDetail } from "./dashboard.ts";
 import { CliError, EXIT_RUNTIME } from "../errors.ts";
 import { GitHubHttpError } from "../github/client.ts";
 import { splitDiffPatches } from "../local/git_parse.ts";
@@ -179,6 +181,15 @@ test("import writes rules, guides and finding state to the store", async () => {
     // A second run adds nothing.
     assert.deepEqual((await importState(github(BRANCH), REPO)).skipped, [1]);
     assert.equal(listFindingsForPr(REPO, 1).length, 2);
+  });
+});
+
+test("an imported round on the pull request page links to no log", async () => {
+  await withStore(async () => {
+    await importState(github(BRANCH), REPO);
+    const page = await renderPr("admin", REPO, prDetail(REPO, 1)).text();
+    assert.match(page, /Round 1<\/span><span class="sub">No log</);
+    assert.doesNotMatch(page, /\/activity\/import-state/);
   });
 });
 
