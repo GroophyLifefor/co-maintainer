@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Log lines can be written as JSON.** With `CM_LOG_FORMAT=json`, the server and the CLI write each progress log line as one JSON object with `time`, `phase` and `message`, so a log collector can read the fields. The default text format is unchanged, and so are job logs in the dashboard.
 - **A coding agent can read your local reviews.** `co-maintainer mcp` is an MCP server over stdio with three read-only tools: `list_findings`, `get_finding` with the fix suggestion, and `get_repo_rules`. It answers from the reviews and guides on your computer and needs no server. No tool starts a review or changes a finding. See [co-maintainer MCP](https://docs.co-maintainer.com/docs/mcp.html).
 - **The dashboard's layout is checked on every change to it.** A new design audit fails on content touching a card's edge, controls covering each other, a selected value that cannot be read, chart bars off their baseline and a sentence broken into fragments.
 - **A server can let the co-maintainer MCP read its reviews.** It is off until you turn on **co-maintainer MCP access** under **Settings → Remote access**, and a remote token needs the new `mcp:read` permission, which existing tokens do not have. With both, three read endpoints serve the open findings of a pull request, one finding with its fix suggestion, and the repository rules and review settings.
