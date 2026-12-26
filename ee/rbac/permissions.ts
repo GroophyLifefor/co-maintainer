@@ -9,23 +9,64 @@
 export type Scope = "server" | "team" | "repo" | "self";
 
 export const PERMISSIONS = [
-  { name: "model.manage", scope: "server" },
-  { name: "license.manage", scope: "server" },
-  { name: "users.manage", scope: "server" },
-  { name: "teams.manage", scope: "server" },
-  { name: "server.manage", scope: "server" },
-  { name: "repos.manage", scope: "server" },
-  { name: "audit.view", scope: "server" },
-  { name: "cli.manage", scope: "server" },
-  { name: "mcp.manage", scope: "server" },
-  { name: "team.members", scope: "team" },
-  { name: "repo.view", scope: "repo" },
-  { name: "repo.configure", scope: "repo" },
-  { name: "repo.sync", scope: "repo" },
-  { name: "repo.clear", scope: "repo" },
-  { name: "review.run", scope: "repo" },
-  { name: "self.account", scope: "self" },
-] as const satisfies readonly { name: string; scope: Scope }[];
+  {
+    name: "model.manage",
+    scope: "server",
+    label: "Manage the AI models and the API key",
+  },
+  { name: "license.manage", scope: "server", label: "Manage the license" },
+  { name: "users.manage", scope: "server", label: "Manage users" },
+  { name: "teams.manage", scope: "server", label: "Manage teams" },
+  {
+    name: "server.manage",
+    scope: "server",
+    label: "Change server settings and extensions",
+  },
+  {
+    name: "repos.manage",
+    scope: "server",
+    label: "Add, remove and resume repositories",
+  },
+  { name: "audit.view", scope: "server", label: "Read the audit log" },
+  { name: "cli.manage", scope: "server", label: "Manage remote access tokens" },
+  {
+    name: "mcp.manage",
+    scope: "server",
+    label: "Manage co-maintainer MCP access",
+  },
+  { name: "team.members", scope: "team", label: "Add and remove team members" },
+  {
+    name: "repo.view",
+    scope: "repo",
+    label: "See a repository and its reviews",
+  },
+  {
+    name: "repo.configure",
+    scope: "repo",
+    label: "Change a repository's settings",
+  },
+  {
+    name: "repo.sync",
+    scope: "repo",
+    label: "Sync a repository's review guides",
+  },
+  {
+    name: "repo.clear",
+    scope: "repo",
+    label: "Clear a repository's knowledge",
+  },
+  {
+    name: "review.run",
+    scope: "repo",
+    label: "Start reviews and act on findings",
+  },
+  { name: "self.account", scope: "self", label: "Manage their own account" },
+] as const satisfies readonly {
+  name: string;
+  scope: Scope;
+  /** The job, as the Roles page and the docs name it. */
+  label: string;
+}[];
 
 export type Permission = (typeof PERMISSIONS)[number]["name"];
 

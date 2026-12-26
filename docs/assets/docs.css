@@ -155,7 +155,7 @@ html[data-edition="enterprise"] body.dc-app .nav .w{height:55px;padding-inline:v
 [data-edition="enterprise"] main.w{padding-inline:var(--sp-6)}
 [data-edition="enterprise"] .menu a,[data-edition="enterprise"] .menu-btn,[data-edition="enterprise"] .dc-side-btn,
 [data-edition="enterprise"] .dc-grp a,[data-edition="enterprise"] .dc-code,[data-edition="enterprise"] .dc-code .copy,
-[data-edition="enterprise"] .dc-code .copied,[data-edition="enterprise"] .pg-text code,[data-edition="enterprise"] .nsbox,
+[data-edition="enterprise"] .dc-code .copied,[data-edition="enterprise"] .pg-text code,[data-edition="enterprise"] .pg-lede code,[data-edition="enterprise"] .nsbox,
 [data-edition="enterprise"] .nsres,[data-edition="enterprise"] .nsres a,[data-edition="enterprise"] .dc-flow,
 [data-edition="enterprise"] .dc-chip,[data-edition="enterprise"] .pg-tbl,[data-edition="enterprise"] kbd{border-radius:var(--r-xs)}
 [data-edition="enterprise"] .nsres{box-shadow:none;border-color:color-mix(in srgb,var(--text) 20%,transparent)}
