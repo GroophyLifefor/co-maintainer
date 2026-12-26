@@ -49,6 +49,7 @@ import {
 } from "../../services/activity_actions.ts";
 import type { DeliveryRow, JobRow, ReviewRow } from "../../store/rows.ts";
 import { listQueuedInits } from "../../store/jobs.ts";
+import { canList } from "../../util/repo_scope.ts";
 
 /** The label of a review row whose job row is gone. */
 function reviewKindText(review: ReviewRow): string {
@@ -386,7 +387,7 @@ function skippedCard(
 
 /** Inits waiting for their turn, first to start on top. A card each would
  * bury the page when a whole organisation is added, so they are one table. */
-function queuedSetupsCard(queued: JobRow[]): string {
+function queuedSetupsCard(queued: (JobRow & { position: number })[]): string {
   return dsCard({
     title: "Queued setups",
     lead: "Repositories waiting to be set up, in the order they start. The most active go first, and reviews go ahead of all of them.",
@@ -399,10 +400,10 @@ function queuedSetupsCard(queued: JobRow[]): string {
         { label: "Queued" },
         { label: "Actions", action: true },
       ],
-      rows: queued.map((job, index) => ({
+      rows: queued.map((job) => ({
         href: `/activity/${job.id}`,
         cells: [
-          String(index + 1),
+          String(job.position),
           `<span class="t"><a href="/activity/${text(job.id)}">${text(job.repo)}</a></span>`,
           `<span class="nowrap muted">${when(job.created_at)}</span>`,
           allows("review.run", job.repo)
@@ -509,7 +510,11 @@ export function renderActivity(
   stamp = "",
 ): Response {
   const filtered = isFiltered(query);
-  const queuedInits = listQueuedInits();
+  // The position is the one in the whole queue, a hidden repository's row is
+  // only left out.
+  const queuedInits = listQueuedInits()
+    .map((job, index) => ({ ...job, position: index + 1 }))
+    .filter((job) => canList(job.repo));
   const waiting = new Set(queuedInits.map((job) => job.id));
   const cards = running.filter((job) => !waiting.has(job.id)).map(liveCard);
   if (queuedInits.length) cards.push(queuedSetupsCard(queuedInits));

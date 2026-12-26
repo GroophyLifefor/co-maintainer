@@ -1,4 +1,5 @@
 /** Read models for dashboard pages and the JSON APIs that mirror them. */
+import { canList } from "../util/repo_scope.ts";
 import { listRuleEvents } from "../store/rule_events.ts";
 import { reposDir } from "../config.ts";
 import { getDrift } from "../store/drift.ts";
@@ -19,7 +20,7 @@ import {
   settledFailureCount,
   type ActivityStoreFilter,
 } from "../store/activity.ts";
-import { getRepo, listActiveRepos } from "../store/repos.ts";
+import { getRepo, listVisibleRepos } from "../store/repos.ts";
 import {
   listLatestReviewsForRepo,
   listPullSummaries,
@@ -243,6 +244,7 @@ export function statsForRange(range: string, scope: UsageScope = {}) {
           (job) =>
             (job.type === "init" || job.type === "remake") &&
             job.created_at >= since &&
+            canList(job.repo) &&
             (!scope.repo || job.repo === scope.repo),
         ).length,
   };
@@ -300,7 +302,7 @@ function latestSetupJob(fullName: string): JobRow | undefined {
 export function listReposForHome(): RepoListItem[] {
   const since = daysAgoIso(30);
   const failures = openFailuresByRepo();
-  return listActiveRepos().map((repo) => ({
+  return listVisibleRepos().map((repo) => ({
     repo,
     drift: getDrift(repo.full_name),
     stats: reviewStats(since, repo.full_name),
@@ -515,9 +517,9 @@ export function runningJobs(): JobRow[] {
   return [
     ...listJobs({ status: "running" }),
     ...listJobs({ status: "queued" }),
-  ];
+  ].filter((job) => canList(job.repo));
 }
 
 export function skippedDeliveries(repo?: string): DeliveryRow[] {
-  return listSkipped(repo);
+  return listSkipped(repo).filter((row) => canList(row.repo));
 }

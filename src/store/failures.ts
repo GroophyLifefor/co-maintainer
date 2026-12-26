@@ -6,6 +6,7 @@
  * failure of that pull request by itself. The menu badge counts what is
  * neither seen nor resolved. */
 import { getAppDb } from "./app_db.ts";
+import { repoScopeSql } from "../util/repo_scope.ts";
 import { nowIso } from "../util/time.ts";
 import { countActivity, countActivityByRepo } from "./activity.ts";
 
@@ -40,8 +41,11 @@ export function dismissFailures(
 /** Marks every failure not seen yet as seen, of one repository or of all. */
 export function dismissAllFailures(repo?: string, at = nowIso()): number {
   const db = getAppDb();
-  const where = repo ? ` AND repo = ?` : "";
-  const params = repo ? [at, repo] : [at];
+  const visible = repoScopeSql("repo");
+  const where =
+    (repo ? ` AND repo = ?` : "") +
+    (visible.clause ? ` AND ${visible.clause}` : "");
+  const params = [at, ...(repo ? [repo] : []), ...visible.params];
   db.prepare(
     `UPDATE jobs SET seen_at = ? WHERE status = 'failed' AND seen_at IS NULL${where}`,
   ).run(...params);

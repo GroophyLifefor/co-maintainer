@@ -2,6 +2,7 @@
  * and watch comments. Reviews keep their cost on their own row in `reviews`,
  * so nothing here is counted twice. */
 import { getAppDb } from "./app_db.ts";
+import { repoScopeSql } from "../util/repo_scope.ts";
 import type { CostTotals } from "./reviews.ts";
 
 export type AiCostKind = "knowledge" | "reply" | "watch";
@@ -104,6 +105,11 @@ function where(
   if (untilIso) {
     clauses.push("at < ?");
     params.push(untilIso);
+  }
+  const visible = repoScopeSql("repo");
+  if (visible.clause) {
+    clauses.push(visible.clause);
+    params.push(...visible.params);
   }
   if (scope.repo) {
     clauses.push("repo = ?");
