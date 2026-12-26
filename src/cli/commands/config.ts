@@ -5,6 +5,7 @@
  * The key list is derived from `UserConfig` at runtime where possible: a
  * kebab-case name maps to the camelCase JSON key, so a new field needs no
  * second place to be registered. `secretFields` decides what is masked. */
+import { withoutValue } from "../../errors.ts";
 import { configPath, getCacheDir, readConfig, reposDir } from "../../config.ts";
 import type { UserConfig } from "../../config.ts";
 import { effectiveField } from "../../config_field.ts";
@@ -246,5 +247,5 @@ export async function runConfig(args: string[]): Promise<void> {
     await runSet(rest);
     return;
   }
-  die(`Unknown config subcommand: ${sub}`);
+  die(`Unknown config subcommand: ${withoutValue(sub)}`);
 }

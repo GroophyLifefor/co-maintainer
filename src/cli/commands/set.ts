@@ -1,3 +1,4 @@
+import { withoutValue } from "../../errors.ts";
 import { parseAiBaseUrl, presetBaseUrl } from "../../ai/openai_compatible.ts";
 import { reviewMetadataProblem } from "../../review/metadata.ts";
 import {
@@ -226,7 +227,7 @@ export async function runSet(args: string[]): Promise<void> {
       !arg.startsWith("--") ||
       !known.some((name) => arg.startsWith(`--${name}=`))
     ) {
-      die(`Unknown option: ${arg}`);
+      die(`Unknown option: ${withoutValue(arg)}`);
     }
   }
 

@@ -1,5 +1,6 @@
 /** CLI dispatch only. Each branch parses nothing itself beyond `args[0]` and
  * calls straight into a command or a service. */
+import { withoutValue } from "../errors.ts";
 import { runLoginLink } from "./commands/login_link.ts";
 import { parseArgs } from "./args.ts";
 import { runServe } from "./commands/serve.ts";
@@ -74,7 +75,7 @@ export async function run(args: string[]): Promise<void> {
     if (args.length > 1) {
       throw new CliError(
         "unknown_option",
-        `Unknown option: ${args[1]}`,
+        `Unknown option: ${withoutValue(args[1]!)}`,
         "co-maintainer version takes no options.",
         EXIT_USAGE,
       );
