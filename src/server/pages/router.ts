@@ -76,6 +76,8 @@ import {
 import { renderSetup } from "./setup.ts";
 import { renderAddRepo } from "./add_repo.ts";
 import { renderRepo } from "./repo.ts";
+import { renderRoles } from "./roles.ts";
+import { RBAC_MODULE } from "../../../ee/rbac/users.ts";
 import { renderRepoPulls } from "./repo_prs.ts";
 import { renderRepoRemote } from "./repo_remote.ts";
 import {
@@ -506,6 +508,13 @@ export async function handlePageRequest(
           ? (error as LinkError)
           : undefined,
       });
+    }
+    if (url.pathname === "/settings/roles" && request.method === "GET") {
+      const state = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
+      if (!requireModule(state, RBAC_MODULE)) {
+        return notFound(username, `Nothing is at ${url.pathname}.`, undefined);
+      }
+      return renderRoles(username);
     }
     const settingsMatch = /^\/settings\/([a-z-]+)$/.exec(url.pathname);
     if (settingsMatch && request.method === "GET") {

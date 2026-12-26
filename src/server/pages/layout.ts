@@ -264,6 +264,12 @@ const NAV_GROUPS: {
         icon: "shield-check",
         module: "rbac",
       },
+      {
+        href: "/settings/roles",
+        label: "Roles",
+        icon: "list-checks",
+        module: "rbac",
+      },
       { href: "/settings/ai", label: "AI models", icon: "sparkles" },
       { href: "/settings/github", label: "GitHub", icon: "github" },
       {
