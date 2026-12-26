@@ -277,6 +277,9 @@ Closing the last blocking finding of such a review does not approve either.
 Binary files, empty files and permission-only changes are listed as not read
 and do not stop the approval. Partial and summarized files do not count as
 missing. Exit codes do not change.</li>
+<li><strong>Files GitHub sends no diff for</strong> (the App). Each row shows the file&#39;s
+added and removed lines, and one line under the list links to
+<a class="pg-a" href="#files-without-a-diff">Files without a diff</a>.</li>
 <li><strong>Binary files</strong> (the App). The summary lists them under
 <code>Binary files, not read (N)</code>, at most 20 and then <code>- and N more</code>. A pull
 request with no file with text changes to review says
@@ -287,7 +290,16 @@ files give no annotation.</li>
 <li><strong>Remote review.</strong> The server plans the diff. A newer client with an older
 server prints no coverage line, and an older client with a newer server gets
 the new fields in <code>--json</code> and ignores them elsewhere.</li>
-</ul></section>
+</ul>
+<h3 class="dc-h3" id="files-without-a-diff">Files without a diff</h3>
+<p class="pg-text">GitHub sends no diff for some text files, such as a very large one. In the App&#39;s
+review such a file stops the approval, because nobody read it. When the file is
+generated, leave it out of review:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--repo</span> owner/repo <span class="sh-flag">--review-exclude-glob=dist/**</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">A shell such as zsh reads <code>**</code> itself, so there put the option in quotes. You can
+also set a pattern under <strong>Excluded files</strong> in the repository settings
+of the <a class="pg-a" href="dashboard.html">dashboard</a>. An excluded file is never reviewed, so exclude
+only generated files, never source code. Binary files do not stop the approval.</p></section>
     <section class="pg-sec tight" aria-labelledby="review-tools"><h2 class="pg-h3" id="review-tools">Review tools</h2>
 <p class="pg-text">Besides the diff, the model can call tools while it reviews: codegraph for
 code (when it is on), <code>read-full-diff</code> for the rest of a cut diff,

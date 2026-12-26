@@ -702,7 +702,20 @@ async function publish(
     reviewBodyWithExtensions(
       reviewBody(
         summaryFindings,
-        { ...metadata, shown, withholdsApproval: !asComment && missing > 0 },
+        {
+          ...metadata,
+          shown,
+          withholdsApproval: !asComment && missing > 0,
+          lineCounts: new Map(
+            files.map((file) => [
+              String(file.filename ?? ""),
+              {
+                additions: Number(file.additions ?? 0),
+                deletions: Number(file.deletions ?? 0),
+              },
+            ]),
+          ),
+        },
         stillOpen,
       ),
       extensions,

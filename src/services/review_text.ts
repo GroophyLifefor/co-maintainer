@@ -143,6 +143,9 @@ export interface ReviewMetadata {
   /** What the model received, for the coverage line and the not-reviewed
    * list. */
   coverage?: Coverage;
+  /** The line counts of the pull request's files, for the rows of the files
+   * GitHub sent no diff for. */
+  lineCounts?: Map<string, { additions: number; deletions: number }>;
   /** Set when missing files keep this review from approving, so the body
    * says why under the not-reviewed list. */
   withholdsApproval?: boolean;
@@ -233,6 +236,9 @@ function metadataBlock({
     : "";
 }
 
+const FILES_WITHOUT_A_DIFF_URL =
+  "https://docs.co-maintainer.com/docs/review#files-without-a-diff";
+
 /** The files this round never sent to the model, as a list under the
  * findings. Paths are made safe code spans: a path is not prose, the copy
  * guard must not read a semicolon in one as a sentence, and the author's file
@@ -242,13 +248,21 @@ function notReviewedBlock(metadata: ReviewMetadata): string {
     metadata.coverage,
     metadata.catchesUp ?? false,
     postedPathSpan,
+    (path) => {
+      const counts = metadata.lineCounts?.get(path);
+      return counts ? ` (+${counts.additions} -${counts.deletions})` : "";
+    },
   );
   if (lines.length === 0) return "";
+  // On the coverage, not the rows: a withheld file can fall past the list cap.
+  const exclude = metadata.coverage?.withheld.length
+    ? `\n\nGitHub sent no diff for these files. If a file is generated, you can leave it out of review: [Files without a diff](${FILES_WITHOUT_A_DIFF_URL})`
+    : "";
   const why =
     metadata.withholdsApproval && metadata.coverage
       ? `\n\n${notApprovedSentence(coverageMissing(metadata.coverage))}`
       : "";
-  return `\n\n${lines.join("\n")}${why}`;
+  return `\n\n${lines.join("\n")}${exclude}${why}`;
 }
 
 function binaryBlock(metadata: ReviewMetadata): string {
