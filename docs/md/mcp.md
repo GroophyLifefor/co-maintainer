@@ -16,8 +16,12 @@ it starts:
 | No server is set up                                                                                                                                                                                      | The reviews and guides on your computer                                  |
 | `co-maintainer mcp --local`                                                                                                                                                                              | The reviews and guides on your computer, even when a server is set up    |
 
-The tools, their arguments and the shape of their answers are the same for both
-sources.
+The tools, their arguments and the fields of their answers are the same for
+both sources. A server can send more fields, such as the review round or its
+own review settings; the MCP leaves them out. The review settings are
+`reviewBlocking`, `reviewEvent` and the repository's `reviewSystemPrompt`
+(`null` when it has none). `get_finding` answers open findings only: a closed
+or unknown finding is an error on both sources.
 
 When the server refuses a read, for example because **co-maintainer MCP access**
 is off or the token has no `mcp:read`, the tool returns the server's message as
@@ -52,7 +56,7 @@ Add `--local` to the arguments to keep it on your computer.
 | Tool                        | Returns                                                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `list_findings(repo, pr)`   | The open findings of the last [review](local-pr-review.md) of the pull request: id, severity, title, file and lines |
-| `get_finding(repo, pr, id)` | One finding: its text, location, fix suggestion (when it has one) and references                                    |
+| `get_finding(repo, pr, id)` | One open finding: its text, location, fix suggestion (when it has one) and references                               |
 | `get_repo_rules(repo)`      | The repository rules from its guides, and the review settings                                                       |
 
 `repo` is `owner/repo`. For a [review of local changes](local-review.md), which
@@ -86,11 +90,11 @@ it can still run [remote reviews](remote-review.md). Delete one that leaks.
 
 Send the token as `Authorization: Bearer cmr_…`.
 
-| Request                                             | Returns                                                           |
-| --------------------------------------------------- | ----------------------------------------------------------------- |
-| `GET /api/remote/mcp/findings?repo=owner/name&pr=N` | The open findings of the newest posted review of the pull request |
-| `GET /api/remote/mcp/findings/ID?repo=owner/name`   | One finding: its text, location, fix suggestion and references    |
-| `GET /api/remote/mcp/rules?repo=owner/name`         | The repository rules and its review settings                      |
+| Request                                             | Returns                                                                                        |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET /api/remote/mcp/findings?repo=owner/name&pr=N` | The open findings of the newest posted review of the pull request                              |
+| `GET /api/remote/mcp/findings/ID?repo=owner/name`   | One open finding: its text, location, fix suggestion and references. A closed finding is `404` |
+| `GET /api/remote/mcp/rules?repo=owner/name`         | The repository rules and its review settings, with its review system prompt                    |
 
 Only findings of pull request reviews are served. Findings of a remote review
 of a local diff are not.

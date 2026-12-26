@@ -11,7 +11,7 @@ import { savePrCarry, prSubjectId } from "../local/carry_over_store.ts";
 import { withIsolatedHome } from "../testing/isolated_home.ts";
 import { locationEnv } from "../testing/locations.ts";
 import { McpClient } from "../tools/mcp_client.ts";
-import { writeTextFile } from "../testing/runtime.ts";
+import { mkdirPath, writeTextFile } from "../testing/runtime.ts";
 import { MAX_ANSWER_BYTES } from "./server_reviews.ts";
 
 const MAIN = fileURLToPath(new URL("../../main.ts", import.meta.url));
@@ -26,6 +26,12 @@ const SERVER_FINDING = {
   lineFrom: 9,
   lineTo: 10,
   state: "open",
+};
+
+const SERVER_REVIEW = {
+  headSha: "srvsha",
+  round: 2,
+  createdAt: "2026-12-20T00:00:00.000Z",
 };
 
 type Fake = {
@@ -88,18 +94,35 @@ async function withFakeServer(
       return send(res, 200, {
         ...head,
         pr: Number(url.searchParams.get("pr")),
-        review: {
-          headSha: "srvsha",
-          round: 2,
-          createdAt: "2026-12-20T00:00:00.000Z",
-        },
+        review: SERVER_REVIEW,
         findings: [SERVER_FINDING],
+      });
+    }
+    if (url.pathname === "/api/remote/mcp/findings/gone") {
+      return send(res, 404, {
+        error: { code: "not_found", message: "finding not found" },
+      });
+    }
+    if (url.pathname === "/api/remote/mcp/findings/shut") {
+      return send(res, 200, {
+        ...head,
+        pr: 7,
+        review: SERVER_REVIEW,
+        finding: {
+          ...SERVER_FINDING,
+          id: "shut",
+          state: "closed",
+          body: "Dismissed",
+          suggestion: null,
+          references: [],
+        },
       });
     }
     if (url.pathname === "/api/remote/mcp/findings/srv1") {
       return send(res, 200, {
         ...head,
         pr: 7,
+        review: SERVER_REVIEW,
         finding: {
           ...SERVER_FINDING,
           body: "Server body",
@@ -120,7 +143,15 @@ async function withFakeServer(
             sources: [],
           },
         ],
-        settings: { reviewBlocking: "model", reviewEvent: "auto" },
+        // Every field `serve` sends, the ones the local source has not too.
+        settings: {
+          reviewScope: "all",
+          reviewBlocking: "model",
+          reviewEvent: "auto",
+          reviewPolicy: null,
+          simpleSwitches: true,
+          reviewSystemPrompt: "Server prompt",
+        },
       });
     }
     return send(res, 404, {
@@ -138,7 +169,7 @@ async function withFakeServer(
 
 /** A review of pull request 7 saved on this computer, and the config. */
 async function withMcp(
-  options: { host?: string; args?: string[] },
+  options: { host?: string; args?: string[]; guides?: boolean },
   fn: (client: McpClient) => Promise<void>,
 ): Promise<void> {
   await withIsolatedHome(async (root) => {
@@ -162,6 +193,24 @@ async function withMcp(
       ],
       headSha: "localsha",
     });
+    if (options.guides) {
+      const guides = `${root}/repos/${REPO}`;
+      await mkdirPath(guides, { recursive: true });
+      await writeTextFile(
+        `${guides}/PR_REVIEW_GUIDE.md`,
+        "- Local rule [R1]\n",
+      );
+      await writeTextFile(
+        `${guides}/RULES.json`,
+        JSON.stringify({
+          schemaVersion: 1,
+          builtAt: "2026-12-01T00:00:00.000Z",
+          rules: {
+            R1: { file: "PR_REVIEW_GUIDE.md", text: "Local rule", sources: [] },
+          },
+        }),
+      );
+    }
     await writeTextFile(
       `${root}/config.json`,
       JSON.stringify(
@@ -216,24 +265,74 @@ test("with a server set up, the three tools answer with the server's data", asyn
   });
 });
 
-test("the answers have the same fields from both sources", async () => {
-  let fromServer: unknown;
+/** Every key path of a value, arrays read through their first item, so two
+ * answers compare by shape and not by data. */
+function shape(value: unknown, prefix = ""): string[] {
+  if (Array.isArray(value)) return shape(value[0], `${prefix}[]`);
+  if (typeof value !== "object" || value === null) return [prefix];
+  return Object.entries(value as object)
+    .flatMap(([key, item]) => [
+      `${prefix}.${key}`,
+      ...shape(item, `${prefix}.${key}`).filter(
+        (path) => path !== `${prefix}.${key}`,
+      ),
+    ])
+    .sort();
+}
+
+const SHAPED_CALLS = [
+  ["list_findings", { repo: REPO, pr: 7 }],
+  ["get_finding", { repo: REPO, pr: 7, id: "srv1" }],
+  ["get_repo_rules", { repo: REPO }],
+] as const;
+
+test("the three tools answer with the same fields from both sources", async () => {
+  const fromServer: unknown[] = [];
   await withFakeServer(async (fake) => {
     await withMcp({ host: fake.url }, async (client) => {
-      fromServer = await call(client, "list_findings", { repo: REPO, pr: 7 });
+      for (const [name, args] of SHAPED_CALLS) {
+        fromServer.push(await call(client, name, args));
+      }
+    });
+  });
+  await withMcp({ guides: true }, async (client) => {
+    for (const [index, [name, args]] of SHAPED_CALLS.entries()) {
+      const fromLocal = await call(
+        client,
+        name,
+        name === "get_finding" ? { ...args, id: "loc1" } : args,
+      );
+      assert.deepEqual(shape(fromLocal), shape(fromServer[index]), name);
+    }
+  });
+});
+
+test("on the server source get_finding answers an open finding only, as the local source does", async () => {
+  await withFakeServer(async (fake) => {
+    await withMcp({ host: fake.url }, async (client) => {
+      for (const id of ["shut", "gone"]) {
+        const result = await client.call(
+          "get_finding",
+          { repo: REPO, pr: 7, id },
+          10_000,
+        );
+        assert.equal(result.isError, true, result.text);
+        assert.match(
+          result.text,
+          new RegExp(`No open finding ${id} in this review`),
+        );
+        assert.doesNotMatch(result.text, /Dismissed/);
+      }
     });
   });
   await withMcp({}, async (client) => {
-    const fromLocal = await call(client, "list_findings", {
-      repo: REPO,
-      pr: 7,
-    });
-    const keys = (value: unknown) => Object.keys(value as object).sort();
-    assert.deepEqual(keys(fromLocal), keys(fromServer));
-    assert.deepEqual(
-      keys(fromLocal.findings[0]),
-      keys((fromServer as { findings: unknown[] }).findings[0]),
+    const result = await client.call(
+      "get_finding",
+      { repo: REPO, pr: 7, id: "shut" },
+      10_000,
     );
+    assert.equal(result.isError, true);
+    assert.match(result.text, /No open finding shut in this review/);
   });
 });
 

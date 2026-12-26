@@ -11,6 +11,16 @@ import { TOOLS as LOCAL_TOOLS, ToolError } from "./local_reviews.ts";
 import type { Tool } from "./local_reviews.ts";
 
 type Args = Record<string, unknown>;
+type Json = Record<string, unknown>;
+
+/** A refusal from the server, with the code of its error body. */
+class RefusedError extends ToolError {
+  code: string | undefined;
+  constructor(message: string, code: string | undefined) {
+    super(message);
+    this.code = code;
+  }
+}
 
 /** The largest answer read from the server. A review's findings and a guide's
  * rules are far below this, and a bigger body is read no further, so a wrong
@@ -64,10 +74,7 @@ function prArgument(args: Args, required: boolean): number | undefined {
 
 /** One GET to the server. Any answer but 200 is the server's message as the
  * tool's error. */
-async function read(
-  source: RemoteSource,
-  path: string,
-): Promise<Record<string, unknown>> {
+async function read(source: RemoteSource, path: string): Promise<Json> {
   const url = `${baseUrl(source.host)}/api/remote/mcp/${path}`;
   let response: Response;
   try {
@@ -94,14 +101,16 @@ async function read(
     body = undefined;
   }
   if (!response.ok) {
-    const error = (body as { error?: { message?: unknown } } | undefined)
-      ?.error;
+    const error = (
+      body as { error?: { message?: unknown; code?: unknown } } | undefined
+    )?.error;
     const message =
       typeof error?.message === "string" && error.message
         ? error.message
         : `${response.status} ${response.statusText}`.trim();
-    throw new ToolError(
+    throw new RefusedError(
       `The server at ${baseUrl(source.host)} refused: ${stripControlChars(message)}`,
+      typeof error?.code === "string" ? error.code : undefined,
     );
   }
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
@@ -109,13 +118,52 @@ async function read(
       `The server at ${baseUrl(source.host)} sent an answer that is not JSON.`,
     );
   }
-  return body as Record<string, unknown>;
+  return body as Json;
 }
 
 function query(params: Record<string, string | number>): string {
   return new URLSearchParams(
     Object.entries(params).map(([key, value]) => [key, String(value)]),
   ).toString();
+}
+
+function object(value: unknown): Json {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Json)
+    : {};
+}
+
+function orNull(value: unknown): unknown {
+  return value === undefined ? null : value;
+}
+
+/** The fields the local source answers with, taken from the server's answer.
+ * A server can send more (the review round, its own review settings); they are
+ * left out, so an agent sees one shape whichever source answers. */
+function head(body: Json, pr: unknown) {
+  const review = object(body.review);
+  return {
+    schemaVersion: body.schemaVersion,
+    repo: { fullName: object(body.repo).fullName },
+    pr,
+    review: {
+      headSha: orNull(review.headSha),
+      createdAt: orNull(review.createdAt),
+    },
+  };
+}
+
+function summary(value: unknown) {
+  const finding = object(value);
+  return {
+    id: finding.id,
+    severity: finding.severity,
+    title: finding.title,
+    path: finding.path,
+    lineFrom: finding.lineFrom,
+    lineTo: finding.lineTo,
+    state: finding.state,
+  };
 }
 
 /** A pull request the server has no posted review of is an error, as it is
@@ -129,9 +177,17 @@ async function listFindings(source: RemoteSource, args: Args) {
       `No review of pull request #${pr} of ${repo} on the server at ${baseUrl(source.host)}.`,
     );
   }
-  return body;
+  const findings = Array.isArray(body.findings) ? body.findings : [];
+  return {
+    ...head(body, body.pr),
+    findings: findings
+      .map(summary)
+      .filter((finding) => finding.state !== "closed"),
+  };
 }
 
+/** Only an open finding is answered, as on the local source: a closed one, or
+ * one the server does not know, is the same error. */
 async function getFinding(source: RemoteSource, args: Args) {
   const repo = repoArgument(args);
   const pr = prArgument(args, false);
@@ -139,18 +195,51 @@ async function getFinding(source: RemoteSource, args: Args) {
   if (typeof id !== "string" || !id) {
     throw new ToolError("id: must be a finding id from list_findings");
   }
-  const body = await read(
-    source,
-    `findings/${encodeURIComponent(id)}?${query({ repo })}`,
-  );
-  if (pr !== undefined && body.pr !== pr) {
-    throw new ToolError(`No open finding ${id} in this review.`);
+  const missing = new ToolError(`No open finding ${id} in this review.`);
+  let body: Json;
+  try {
+    body = await read(
+      source,
+      `findings/${encodeURIComponent(id)}?${query({ repo })}`,
+    );
+  } catch (error) {
+    if (error instanceof RefusedError && error.code === "not_found") {
+      throw missing;
+    }
+    throw error;
   }
-  return body;
+  const finding = object(body.finding);
+  if ((pr !== undefined && body.pr !== pr) || finding.state === "closed") {
+    throw missing;
+  }
+  return {
+    ...head(body, body.pr),
+    finding: {
+      ...summary(finding),
+      body: finding.body,
+      suggestion: orNull(finding.suggestion),
+      references: Array.isArray(finding.references) ? finding.references : [],
+    },
+  };
 }
 
 async function getRepoRules(source: RemoteSource, args: Args) {
-  return read(source, `rules?${query({ repo: repoArgument(args) })}`);
+  const body = await read(
+    source,
+    `rules?${query({ repo: repoArgument(args) })}`,
+  );
+  const settings = object(body.settings);
+  return {
+    schemaVersion: body.schemaVersion,
+    repo: { fullName: object(body.repo).fullName },
+    guideBuiltAt: orNull(body.guideBuiltAt),
+    rules: Array.isArray(body.rules) ? body.rules : [],
+    settings: {
+      reviewBlocking: settings.reviewBlocking ?? "model",
+      reviewEvent: settings.reviewEvent ?? "auto",
+      reviewSystemPrompt: orNull(settings.reviewSystemPrompt),
+    },
+  };
 }
 
 const RUNS: Record<
