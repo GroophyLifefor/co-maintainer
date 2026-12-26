@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The text of a review is built in its own module.** Comment bodies, the review summary and the failure note moved from `src/services/review.ts` to `src/services/review_text.ts`. What gets posted is unchanged.
 - **Each command's help lives in its own file.** The command registry's flag groups moved to `src/cli/commands/registry/flags.ts` and every command's spec to its own file in that folder. `src/cli/commands/registry.ts` keeps the types, the command order and the lookups. Help, accepted flags and the command reference are unchanged.
 - **Storing the findings of a review round has its own module.** It moved from `src/services/review.ts` to `src/services/review_findings.ts`, with tests of its own. The findings that are stored are unchanged.
+- **A benchmark judge can no longer grade its own review.** The core v3 and re-review benchmarks stop before any model call when `--judge-model` is also the low or high model the review uses. `--allow-same-judge` runs it anyway and marks the result as same-model judged. Every result file records the judge, low and high models, and the published core v3 runs are marked as same-model judged.
 - **A pull request read from GitHub has one type.** Every read of a single pull request goes through `getPull()` in `src/github/pull.ts`, which returns a typed `GitHubPull`, so the code no longer casts each field it reads. The request and the values read are unchanged.
 
 ### Added
