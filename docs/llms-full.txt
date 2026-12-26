@@ -1173,6 +1173,9 @@ review: that file is `partial`.
   Binary files, empty files and permission-only changes are listed as not read
   and do not stop the approval. Partial and summarized files do not count as
   missing. Exit codes do not change.
+- **Files GitHub sends no diff for** (the App). Each row shows the file's
+  added and removed lines, and one line under the list links to
+  [Files without a diff](#files-without-a-diff).
 - **Binary files** (the App). The summary lists them under
   `Binary files, not read (N)`, at most 20 and then `- and N more`. A pull
   request with no file with text changes to review says
@@ -1183,6 +1186,21 @@ review: that file is `partial`.
 - **Remote review.** The server plans the diff. A newer client with an older
   server prints no coverage line, and an older client with a newer server gets
   the new fields in `--json` and ignores them elsewhere.
+
+### Files without a diff
+
+GitHub sends no diff for some text files, such as a very large one. In the App's
+review such a file stops the approval, because nobody read it. When the file is
+generated, leave it out of review:
+
+```sh
+co-maintainer set --repo owner/repo --review-exclude-glob=dist/**
+```
+
+A shell such as zsh reads `**` itself, so there put the option in quotes. You can
+also set a pattern under **Excluded files** in the repository settings
+of the [dashboard](dashboard.md). An excluded file is never reviewed, so exclude
+only generated files, never source code. Binary files do not stop the approval.
 
 ## Review tools
 
