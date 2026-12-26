@@ -232,14 +232,17 @@ running <a class="pg-a" href="sync.html"><code>sync</code></a> can push a reposi
 threshold itself does not change.</p>
 <p class="pg-text">Evidence and AI job results go into <code>cache.db</code> for faster <a class="pg-a" href="sync.html"><code>sync</code></a>. A
 provider call is retried three times. An extraction unit that still fails, or
-whose answer never matches its shape, fails the run: <code>init</code> and <code>sync</code> print
+whose answer is never a list of facts, fails the run: <code>init</code> and <code>sync</code> print
 <q>2 of 40 AI extraction units failed, the existing guides were kept</q>, exit with
 code 3, and leave the review guides, <code>RULES.json</code> and <code>SKILL.md</code> of the last
 run as they are. With <code>--json</code>, <code>ok</code> is <code>false</code> and <code>error</code> has <code>units</code> and
 <code>failed</code>. A failed unit is never cached, so the next run sends it again, and
 what was fetched and answered is not asked for twice. A failed synthesis call
 does not fail the run: a guide the last run wrote is kept. After <code>init</code>
-succeeds, run <a class="pg-a" href="review.html"><code>review</code></a> on a PR or local changes.</p></section>
+succeeds, run <a class="pg-a" href="review.html"><code>review</code></a> on a PR or local changes.</p>
+<p class="pg-text">An extracted claim that names an identifier or a path the repository does not
+have is left out of the guides. <code>init</code> and <a class="pg-a" href="sync.html"><code>sync</code></a> say how many:</p>
+<div class="dc-code"><pre><code>[done] 41 facts kept · 3 claims dropped for naming an identifier or path the repository lacks</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
     <section class="pg-sec tight" aria-labelledby="agent-instruction-files"><h2 class="pg-h3" id="agent-instruction-files">Agent instruction files</h2>
 <p class="pg-text">Many repositories keep rules for coding agents in files such as <code>AGENTS.md</code>.
 Those files are written for an agent that writes code, not for a reviewer, and
@@ -336,7 +339,9 @@ with <code>0 in, 0 out tokens</code>. stdout is unchanged, so piped output stays
 <p class="pg-text">With <code>--json</code>, stdout is a single JSON object (<code>schemaVersion</code> 1) and every
 progress line goes to stderr. Fields: <code>command</code> (<code>init</code> or <code>sync</code>), <code>repo</code>,
 <code>skillPath</code>, <code>changed[]</code> (the sections this run rewrote, empty when the guide
-was already current), <code>facts</code>, <code>pullRequests</code>, <code>commits</code>, <code>reviewGuide</code>
+was already current), <code>facts</code>, <code>droppedClaims</code> (extracted claims left out for
+naming an identifier or path the repository lacks), <code>pullRequests</code>, <code>commits</code>,
+<code>reviewGuide</code>
 (<code>detailed</code>, <code>single</code>, <code>kept</code>, or <code>skipped</code>), <code>validation</code> (<code>errors[]</code> and
 <code>warnings[]</code>), <code>usage</code> (<code>tokensIn</code>, <code>tokensOut</code>, <code>costUsd</code>, <code>costNote</code>), and
 <code>durationMs</code>. <code>costUsd</code> is <code>null</code> when the provider did not report a price.</p>

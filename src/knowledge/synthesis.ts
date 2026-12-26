@@ -319,23 +319,34 @@ function queueFor(
   );
 }
 
-/** `factsFromResponse` as a validator: `null` when the text parses into facts,
- * otherwise the parse error's message. Used so an unparseable response is never
- * cached. */
-/** Whether the response contains a parseable JSON array at all. `parseJson`
- * returns `[]` for anything it cannot read, so this is the only way to tell an
- * empty-but-valid answer from garbage that must not be cached as a result. */
+/** Whether the response holds a JSON array. An answer that is JSON but not an
+ * array, such as `{"findings":[...]}`, does not: only text around a list is
+ * searched for it. `parseJson` returns `[]` for anything it cannot read, so this
+ * is also the only way to tell an empty-but-valid answer from garbage. */
 function hasJsonArray(text: string): boolean {
   const cleaned = text
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/, "");
-  if (Array.isArray(tryParse(cleaned))) return true;
+  const direct = tryParse(cleaned);
+  if (direct !== undefined) return Array.isArray(direct);
   return balancedArrays(cleaned).some((chunk) =>
     Array.isArray(tryParse(chunk)),
   );
 }
 
+/** An empty list is a valid answer. A list with items has to hold at least one
+ * claim, so `["a"]` is not mistaken for a result with nothing to say. */
+function isFactList(list: unknown): boolean {
+  if (!Array.isArray(list)) return false;
+  return (
+    list.length === 0 ||
+    list.some((item) => Boolean(item) && typeof item.claim === "string")
+  );
+}
+
+/** `null` when the answer is a list of facts, otherwise why it is not. Used so
+ * an unusable response is never cached. */
 function validateFacts(
   response: AiResponse,
   evidence: string,
@@ -343,6 +354,9 @@ function validateFacts(
 ): string | null {
   if (!hasJsonArray(response.text)) {
     return `${evidence}: AI fact output is not a JSON array`;
+  }
+  if (!isFactList(parseJson(response.text))) {
+    return `${evidence}: AI fact output is not a list of facts`;
   }
   try {
     factsFromResponse(response.text, evidence, defaultScope, "repository");
@@ -442,6 +456,9 @@ export type Extraction = {
   units: number;
   /** Units the batch dropped after their retries. Their facts are missing. */
   failed: number;
+  /** Claims left out because they name an identifier or a path the repository
+   * does not have. */
+  droppedClaims: number;
 };
 
 export async function extractAiFacts(
@@ -520,6 +537,7 @@ ${files}`,
   const responses = await queue.run(requests, usage);
   const facts: Fact[] = [];
   let failed = 0;
+  let droppedClaims = 0;
   for (let index = 0; index < responses.length; index++) {
     const response = responses[index];
     if (!response) {
@@ -539,6 +557,7 @@ ${files}`,
           hasUnsupportedIdentifier(item.claim, source) ||
           hasUnsupportedPath(item.claim, source)
         ) {
+          droppedClaims++;
           return false;
         }
         if (
@@ -567,7 +586,7 @@ ${files}`,
       log("ai", `extract units ${index + 1}/${responses.length}`);
     }
   }
-  return { facts, units: requests.length, failed };
+  return { facts, units: requests.length, failed, droppedClaims };
 }
 
 function mergeFacts(base: Fact[], extra: Fact[]): Fact[] {

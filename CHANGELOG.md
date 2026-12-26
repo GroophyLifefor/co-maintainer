@@ -53,6 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An answer that is not a list of facts no longer counts as an empty result.** An extraction answer such as `{"findings":[...]}` was cached and gave no facts, so later runs reused the empty result. It is now a failed unit: it is asked again, not cached, and the run fails as for any failed unit.
+- **`init` and `sync` say how many claims they dropped.** Claims that name an identifier or a path the repository does not have are counted next to the facts kept, and `--json` has `droppedClaims`.
 - **An AI provider outage no longer removes a repository's review guides.** When AI extraction units still failed after their retries, `init` and `sync` could read the missing answers as nothing to learn, delete the review guides and exit 0. They now keep the guides, `RULES.json` and `SKILL.md` of the last run, print how many units failed and exit non-zero, and the dashboard's build and sync jobs end as failed. Any failed unit counts, also one whose answer never matches its shape.
 - **The health check fails when the database cannot be read.** `GET /api/health` answered 200 with `ok: true` even then, so the Docker health check stayed green. It now answers 503 with `ok: false` and the reason `database unavailable`.
 - **A finding without a line is no longer dropped from a review.** A finding that names a file and a title but no line is kept as a file-level finding: it is listed in the review summary and blocks like any other. When a finding has no file or no title, the review says how many could not be read, the App comments instead of approving and its check run ends as neutral.

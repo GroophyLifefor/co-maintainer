@@ -167,7 +167,7 @@ threshold itself does not change.
 
 Evidence and AI job results go into `cache.db` for faster [`sync`](sync.md). A
 provider call is retried three times. An extraction unit that still fails, or
-whose answer never matches its shape, fails the run: `init` and `sync` print
+whose answer is never a list of facts, fails the run: `init` and `sync` print
 `2 of 40 AI extraction units failed, the existing guides were kept`, exit with
 code 3, and leave the review guides, `RULES.json` and `SKILL.md` of the last
 run as they are. With `--json`, `ok` is `false` and `error` has `units` and
@@ -175,6 +175,11 @@ run as they are. With `--json`, `ok` is `false` and `error` has `units` and
 what was fetched and answered is not asked for twice. A failed synthesis call
 does not fail the run: a guide the last run wrote is kept. After `init`
 succeeds, run [`review`](review.md) on a PR or local changes.
+
+An extracted claim that names an identifier or a path the repository does not
+have is left out of the guides. `init` and [`sync`](sync.md) say how many:
+
+    [done] 41 facts kept · 3 claims dropped for naming an identifier or path the repository lacks
 
 ## Agent instruction files
 
@@ -301,7 +306,9 @@ with `0 in, 0 out tokens`. stdout is unchanged, so piped output stays clean.
 With `--json`, stdout is a single JSON object (`schemaVersion` `1`) and every
 progress line goes to stderr. Fields: `command` (`init` or `sync`), `repo`,
 `skillPath`, `changed[]` (the sections this run rewrote, empty when the guide
-was already current), `facts`, `pullRequests`, `commits`, `reviewGuide`
+was already current), `facts`, `droppedClaims` (extracted claims left out for
+naming an identifier or path the repository lacks), `pullRequests`, `commits`,
+`reviewGuide`
 (`detailed`, `single`, `kept`, or `skipped`), `validation` (`errors[]` and
 `warnings[]`), `usage` (`tokensIn`, `tokensOut`, `costUsd`, `costNote`), and
 `durationMs`. `costUsd` is `null` when the provider did not report a price.
