@@ -46,14 +46,18 @@ function refreshWith(
   return client && ((token) => refreshUserTokens(client, token));
 }
 
+export function rbacOpen(licenseKeys?: PublicKeys): boolean {
+  const state = peekLicenseState(getAppDb(), Date.now(), licenseKeys);
+  return requireModule(state, RBAC_MODULE);
+}
+
 /** The id of the user a session belongs to, or `undefined` when the `rbac`
  * module is closed or the session is nobody on its list. */
 export function linkingUser(
   username: string,
   licenseKeys?: PublicKeys,
 ): number | undefined {
-  const state = peekLicenseState(getAppDb(), Date.now(), licenseKeys);
-  if (!requireModule(state, RBAC_MODULE)) return undefined;
+  if (!rbacOpen(licenseKeys)) return undefined;
   return userIdOf(username, username === USERNAME);
 }
 

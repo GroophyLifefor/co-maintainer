@@ -45,6 +45,8 @@ import { licenseView } from "../../ee/license/view.ts";
 import { handleKnowledgeRoute } from "./api/knowledge.ts";
 import { handleInstallationsRoute } from "./api/installations.ts";
 import { handleSettingsRoute } from "./api/settings.ts";
+import { handleUsersRoute } from "./api/users.ts";
+import { rbacOpen } from "../services/github_account.ts";
 import { handleActivityRoute } from "./api/activity.ts";
 import { handleAnalyticsRoute } from "./api/analytics.ts";
 import { handleRemoteTokensRoute } from "./api/remote_tokens.ts";
@@ -321,6 +323,13 @@ export function createApp(deps: AppDeps): App {
             audit("sign-in", "Unlinked the GitHub account");
             return new Response(null, { status: 204 });
           }
+        }
+        if (
+          url.pathname.startsWith("/api/users") &&
+          rbacOpen(deps.licenseKeys)
+        ) {
+          const handled = await handleUsersRoute(request, url);
+          if (handled) return handled;
         }
         if (url.pathname === "/api/search" && request.method === "GET") {
           return Response.json(

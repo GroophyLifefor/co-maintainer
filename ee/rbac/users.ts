@@ -118,3 +118,178 @@ export async function activateRbac(
   }
   return true;
 }
+
+/** One row of the Users page. */
+export type ListedUser = User & {
+  /** The login of the GitHub account they linked, if any. */
+  linkedLogin: string | null;
+  lastSeenAt: string | null;
+  teams: { name: string; role: "lead" | "member" }[];
+};
+
+export function listUserDetails(): ListedUser[] {
+  const db = rbacHost().db();
+  const rows = db
+    .prepare(
+      `SELECT u.id, u.github_id, u.github_login, u.is_admin, u.last_seen_at, l.github_login AS linked_login
+       FROM users u LEFT JOIN github_links l ON l.user_id = u.id AND l.access_token IS NOT NULL
+       ORDER BY u.id`,
+    )
+    .all() as (UserRow & {
+    last_seen_at: string | null;
+    linked_login: string | null;
+  })[];
+  const teams = db
+    .prepare(
+      `SELECT s.value AS user_id, t.name, s.role FROM team_sources s JOIN teams t ON t.id = s.team
+       WHERE s.kind = 'user' ORDER BY t.name`,
+    )
+    .all() as { user_id: string; name: string; role: "lead" | "member" }[];
+  return rows.map((row) => ({
+    id: row.id,
+    githubId: row.github_id,
+    githubLogin: row.github_login,
+    isAdmin: row.is_admin === 1,
+    linkedLogin: row.linked_login,
+    lastSeenAt: row.last_seen_at,
+    teams: teams
+      .filter((team) => team.user_id === String(row.id))
+      .map(({ name, role }) => ({ name, role })),
+  }));
+}
+
+export function findUser(id: number): User | undefined {
+  const row = rbacHost()
+    .db()
+    .prepare(
+      `SELECT id, github_id, github_login, is_admin FROM users WHERE id = ?`,
+    )
+    .get(id) as UserRow | undefined;
+  return (
+    row && {
+      id: row.id,
+      githubId: row.github_id,
+      githubLogin: row.github_login,
+      isAdmin: row.is_admin === 1,
+    }
+  );
+}
+
+/** Adds a GitHub account as a Member. `exists` when its id or its login is on
+ * the list already, and nothing changes then. */
+export function addUser(account: {
+  id: number;
+  login: string;
+}): "added" | "exists" {
+  const host = rbacHost();
+  const db = host.db();
+  const held = db
+    .prepare(
+      `SELECT 1 AS one FROM users WHERE github_id = ? OR github_login = ? COLLATE NOCASE`,
+    )
+    .get(account.id, account.login);
+  if (held) return "exists";
+  db.prepare(
+    `INSERT INTO users (github_id, github_login, is_admin, created_at) VALUES (?, ?, 0, ?)`,
+  ).run(account.id, account.login, host.now());
+  return "added";
+}
+
+/** Whether a GitHub account that just signed in is on the list. The row is
+ * found by GitHub's id, so a renamed login stays the same user, and by login
+ * only while no id is stored. The row then takes the account's id and login.
+ * A login another row holds is refused, because a session names its user by
+ * login. */
+export function admitUser(account: { id: number; login: string }): boolean {
+  const db = rbacHost().db();
+  const row = (db
+    .prepare(`SELECT id FROM users WHERE github_id = ?`)
+    .get(account.id) ??
+    db
+      .prepare(
+        `SELECT id FROM users WHERE github_login = ? COLLATE NOCASE AND github_id IS NULL`,
+      )
+      .get(account.login)) as { id: number } | undefined;
+  if (!row) return false;
+  const other = db
+    .prepare(
+      `SELECT 1 AS one FROM users WHERE github_login = ? COLLATE NOCASE AND id != ?`,
+    )
+    .get(account.login, row.id);
+  if (other) return false;
+  db.prepare(
+    `UPDATE users SET github_id = ?, github_login = ? WHERE id = ?`,
+  ).run(account.id, account.login, row.id);
+  return true;
+}
+
+export type AdminChange = "changed" | "unchanged" | "last-admin" | "missing";
+
+/** Whether the user is the only admin. */
+function isLastAdmin(user: User): boolean {
+  const row = rbacHost()
+    .db()
+    .prepare(`SELECT COUNT(*) AS n FROM users WHERE is_admin = 1`)
+    .get() as { n: number };
+  return user.isAdmin && Number(row.n) <= 1;
+}
+
+/** One change of one user, in a transaction, so two requests cannot both
+ * take away the last two admins. */
+function changeUser(
+  id: number,
+  change: (user: User) => AdminChange,
+): AdminChange {
+  const db = rbacHost().db();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const user = findUser(id);
+    const result = user ? change(user) : "missing";
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
+export function setAdmin(id: number, admin: boolean): AdminChange {
+  return changeUser(id, (user) => {
+    if (user.isAdmin === admin) return "unchanged";
+    if (!admin && isLastAdmin(user)) return "last-admin";
+    rbacHost()
+      .db()
+      .prepare(`UPDATE users SET is_admin = ? WHERE id = ?`)
+      .run(admin ? 1 : 0, id);
+    return "changed";
+  });
+}
+
+/** Deletes the user with their team places and GitHub link. Their sessions
+ * are the product's, which ends them. */
+export function removeUser(id: number): AdminChange {
+  return changeUser(id, (user) => {
+    if (isLastAdmin(user)) return "last-admin";
+    const db = rbacHost().db();
+    db.prepare(
+      `DELETE FROM team_sources WHERE kind = 'user' AND value = ?`,
+    ).run(String(id));
+    db.prepare(`DELETE FROM github_links WHERE user_id = ?`).run(id);
+    db.prepare(`DELETE FROM users WHERE id = ?`).run(id);
+    return "changed";
+  });
+}
+
+const SEEN_EVERY_MS = 60 * 1000;
+
+/** At most one write per minute per user. */
+export function touchUser(id: number): void {
+  const now = rbacHost().now();
+  const before = new Date(Date.parse(now) - SEEN_EVERY_MS).toISOString();
+  rbacHost()
+    .db()
+    .prepare(
+      `UPDATE users SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)`,
+    )
+    .run(now, id, before);
+}

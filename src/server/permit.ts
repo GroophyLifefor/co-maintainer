@@ -20,6 +20,7 @@ import {
   RBAC_MODULE,
   readRbacModel,
   signedInUser,
+  touchUser,
 } from "../../ee/rbac/users.ts";
 import { requireModule } from "../../ee/license/gate.ts";
 import { peekLicenseState } from "../../ee/license/bind.ts";
@@ -27,7 +28,7 @@ import type { PublicKeys } from "../../ee/license/format.ts";
 import { getAppDb } from "../store/app_db.ts";
 import { getRepo, listActiveRepos } from "../store/repos.ts";
 import { errorResponse } from "./errors.ts";
-import { USERNAME } from "./auth.ts";
+import { endListOnlySession, readSessionToken, USERNAME } from "./auth.ts";
 import { forbidden, notFound } from "./pages/layout.ts";
 import { OPEN, repoOfRoute, routeFor } from "./route_permissions.ts";
 import { setAnswers, type Answers } from "./allows.ts";
@@ -86,7 +87,11 @@ export async function authorize(
   const login = await session();
   if (login === undefined) return undefined;
   const state = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
-  if (!requireModule(state, RBAC_MODULE)) return undefined;
+  if (!requireModule(state, RBAC_MODULE)) {
+    const token = readSessionToken(request);
+    if (token) await endListOnlySession(token);
+    return undefined;
+  }
 
   const page = !url.pathname.startsWith("/api/");
   const missing = (message: string) =>
@@ -102,6 +107,7 @@ export async function authorize(
     page ? forbidden(login, REFUSAL) : errorResponse(403, "forbidden", REFUSAL);
 
   const user = signedInUser(login, login === USERNAME);
+  if (user) touchUser(user.id);
   // A page asks about every repository, each with several permissions: the
   // visibility of one is read once per request.
   const sees = deps.sees ?? seesServerRepos;

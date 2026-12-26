@@ -258,6 +258,12 @@ const NAV_GROUPS: {
         icon: "shield-check",
         module: "rbac",
       },
+      {
+        href: "/settings/users",
+        label: "Users",
+        icon: "users",
+        module: "rbac",
+      },
       { href: "/settings/ai", label: "AI models", icon: "sparkles" },
       { href: "/settings/github", label: "GitHub", icon: "github" },
       {
@@ -303,6 +309,11 @@ export function setOpenModulesSource(
   source: (() => string[]) | undefined,
 ): void {
   modulesSource = source;
+}
+
+/** Whether the license opens a module now, as far as the app has said. */
+export function moduleOpen(name: string): boolean {
+  return modulesSource?.().includes(name) === true;
 }
 
 /** What the license banner says, or nothing. `createApp` registers it. A page
