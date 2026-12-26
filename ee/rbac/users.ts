@@ -195,32 +195,41 @@ export function addUser(account: {
   return "added";
 }
 
-/** Whether a GitHub account that just signed in is on the list. The row is
- * found by GitHub's id, so a renamed login stays the same user, and by login
- * only while no id is stored. The row then takes the account's id and login.
- * A login another row holds is refused, because a session names its user by
- * login. */
-export function admitUser(account: { id: number; login: string }): boolean {
+/** Lets in a GitHub account that just signed in, when it is on the list. The
+ * row is found by GitHub's id, so a renamed login stays the same user, and by
+ * login only while no id is stored. The row then takes the account's id and
+ * login. A login another row holds is refused, because a session names its
+ * user by login. `renamedFrom` is the login the row had before a rename: its
+ * sessions have to end, or they would belong to whoever takes that login. */
+export function admitUser(account: {
+  id: number;
+  login: string;
+}): { renamedFrom?: string } | undefined {
   const db = rbacHost().db();
   const row = (db
-    .prepare(`SELECT id FROM users WHERE github_id = ?`)
+    .prepare(`SELECT id, github_login FROM users WHERE github_id = ?`)
     .get(account.id) ??
     db
       .prepare(
-        `SELECT id FROM users WHERE github_login = ? COLLATE NOCASE AND github_id IS NULL`,
+        `SELECT id, github_login FROM users WHERE github_login = ? COLLATE NOCASE AND github_id IS NULL`,
       )
-      .get(account.login)) as { id: number } | undefined;
-  if (!row) return false;
+      .get(account.login)) as
+    | { id: number; github_login: string | null }
+    | undefined;
+  if (!row) return undefined;
   const other = db
     .prepare(
       `SELECT 1 AS one FROM users WHERE github_login = ? COLLATE NOCASE AND id != ?`,
     )
     .get(account.login, row.id);
-  if (other) return false;
+  if (other) return undefined;
   db.prepare(
     `UPDATE users SET github_id = ?, github_login = ? WHERE id = ?`,
   ).run(account.id, account.login, row.id);
-  return true;
+  const before = row.github_login;
+  return before && before.toLowerCase() !== account.login.toLowerCase()
+    ? { renamedFrom: before }
+    : {};
 }
 
 /** The sign-in methods the server accepts right now. */

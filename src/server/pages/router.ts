@@ -31,6 +31,7 @@ import {
   rbacOpen,
 } from "../../services/github_account.ts";
 import { admitUser, listUserDetails } from "../../../ee/rbac/users.ts";
+import { deleteSessionsOf } from "../../store/sessions.ts";
 import { renderUsers } from "./users.ts";
 import { repoView } from "../../util/repo_scope.ts";
 import { refreshRepoAccess } from "../../services/repo_access.ts";
@@ -1180,14 +1181,15 @@ async function handleGithubCallback(
   // allowed account does.
   const listed = rbacOpen(deps.licenseKeys);
   if (listed) {
-    if (
-      !login ||
-      user.id === undefined ||
-      login.toLowerCase() === USERNAME ||
-      !admitUser({ id: user.id, login })
-    ) {
+    const admitted =
+      login &&
+      user.id !== undefined &&
+      login.toLowerCase() !== USERNAME &&
+      admitUser({ id: user.id, login });
+    if (!login || !admitted) {
       return fail("Your GitHub account is not on this server. Ask an admin.");
     }
+    if (admitted.renamedFrom) deleteSessionsOf(admitted.renamedFrom);
   } else if (
     !login ||
     login.toLowerCase() !== githubOAuth.allowedUser.toLowerCase()
