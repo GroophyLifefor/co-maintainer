@@ -192,7 +192,12 @@ saved, and a later <code>init</code> or <code>sync</code> without it reads them 
 <p class="pg-text">A build on top of an earlier one still carries what the earlier one learned:
 its rules shape the new guide. To start without them, run
 <a class="pg-a" href="commands.html#co-maintainer-clear"><code>clear owner/repo</code></a> first.</p>
-<p class="pg-text">Limits and include defaults can also come from <a class="pg-a" href="configuration.html#per-repo-memory">per-repo config</a> after the first successful run.</p></section>
+<p class="pg-text">Limits and include defaults can also come from <a class="pg-a" href="configuration.html#per-repo-memory">per-repo config</a> after the first successful run.</p>
+<h3 class="dc-h3" id="large-repositories">Large repositories</h3>
+<p class="pg-text">GitHub cuts the file list of a large repository off. <code>init</code> and
+<a class="pg-a" href="sync.html"><code>sync</code></a> then read the rest one directory at a time, which takes more
+calls. When part of it still cannot be read, the run goes on with the files it
+has and says <q>partial result: GitHub truncated the file list</q>.</p></section>
     <section class="pg-sec tight" aria-labelledby="what-it-writes"><h2 class="pg-h3" id="what-it-writes">What it writes</h2>
 <p class="pg-text">Under <code>&lt;config dir&gt;/repos/owner/repo/</code> (see <a class="pg-a" href="caching.html">Caching</a>):</p>
 <ul class="dc-list">
@@ -344,6 +349,8 @@ was already current), <code>facts</code>, <code>pullRequests</code>, <code>commi
 <tr><td data-k="Value"><code>kept</code></td><td data-k="Meaning">This run had 3 or more review signals but got no usable guide from the AI. The guide files the last run wrote are kept, and <code>SKILL.md</code> still links them</td></tr>
 <tr><td data-k="Value"><code>skipped</code></td><td data-k="Meaning">No guide was written and none is kept. With fewer than 3 review signals, the guide files are removed</td></tr>
 </tbody></table></div>
+<p class="pg-text"><code>partial</code> is <code>true</code>, and present only then, when GitHub truncated the file
+list and part of it could not be read (see <a class="pg-a" href="#large-repositories">Large repositories</a>).</p>
 <p class="pg-text">Two more fields appear only when the instruction files did something, see
 <a class="pg-a" href="#agent-instruction-files">Agent instruction files</a>. <code>instructions</code> is
 <code class="copy-val">{ &quot;status&quot;: &quot;written&quot; |<wbr> &quot;kept&quot; |<wbr> &quot;empty&quot; |<wbr> &quot;skipped&quot;, &quot;rules&quot;: N }</code>, with
