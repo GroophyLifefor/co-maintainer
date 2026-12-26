@@ -30,7 +30,11 @@ import {
   linkingUser,
   rbacOpen,
 } from "../../services/github_account.ts";
-import { admitUser, listUserDetails } from "../../../ee/rbac/users.ts";
+import {
+  admitUser,
+  listUserDetails,
+  restorePasswordAdmin,
+} from "../../../ee/rbac/users.ts";
 import { deleteSessionsOf } from "../../store/sessions.ts";
 import { renderUsers } from "./users.ts";
 import { repoView } from "../../util/repo_scope.ts";
@@ -1037,6 +1041,12 @@ async function handleLoginLink(
   audit("sign-in", "Signed in with a sign-in link", {
     actor: result.username,
   });
+  if (rbacOpen(deps.licenseKeys) && restorePasswordAdmin()) {
+    audit("user", "Restored the password sign-in as an admin", {
+      actor: result.username,
+      target: result.username,
+    });
+  }
   return new Response(null, {
     status: 303,
     headers: {

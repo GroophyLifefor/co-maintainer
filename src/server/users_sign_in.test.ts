@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createApp, type App } from "./app.ts";
-import type { AuthMethods } from "./auth.ts";
+import { createLoginLink, type AuthMethods } from "./auth.ts";
 import type { AuthOverrides } from "./live_auth.ts";
 import { writeUserConfig } from "../config.ts";
 import { closeAppDb, getAppDb, openAppDb } from "../store/app_db.ts";
@@ -31,7 +31,11 @@ type Ask = (
 /** A server with the `rbac` module, asked by the password admin. */
 async function withServer(
   options: { auth?: AuthMethods; authOverrides?: AuthOverrides },
-  fn: (ask: Ask, ids: { password: number; owner: number }) => Promise<void>,
+  fn: (
+    ask: Ask,
+    ids: { password: number; owner: number },
+    app: App,
+  ) => Promise<void>,
 ): Promise<void> {
   const previous = getEnv("CM_APP_DB");
   setEnv("CM_APP_DB", join(mkdtempSync(join(root, "db-")), "app.db"));
@@ -85,10 +89,14 @@ async function withServer(
     const rows = getAppDb()
       .prepare(`SELECT id, github_login FROM users ORDER BY id`)
       .all() as { id: number; github_login: string | null }[];
-    await fn(ask, {
-      password: rows.find((row) => row.github_login === null)!.id,
-      owner: rows.find((row) => row.github_login === "octo-owner")!.id,
-    });
+    await fn(
+      ask,
+      {
+        password: rows.find((row) => row.github_login === null)!.id,
+        owner: rows.find((row) => row.github_login === "octo-owner")!.id,
+      },
+      app,
+    );
   } finally {
     await closeAppDb();
     if (previous === undefined) deleteEnv("CM_APP_DB");
@@ -158,5 +166,68 @@ test("a save cannot close the only method an admin signs in with", async () => {
       githubAuthEnabled: false,
     });
     assert.equal(other.status, 200, other.text);
+  });
+});
+
+/** Spends a new sign-in link and returns the status of each admin page. */
+async function pagesAfterLink(app: App): Promise<number[]> {
+  const token = await createLoginLink("localhost");
+  const spent = await app.fetch(
+    new Request("http://localhost/login/link", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: `token=${token}`,
+    }),
+  );
+  assert.equal(spent.status, 303);
+  // punctuation: code, the first part of Set-Cookie is the pair
+  const cookie = spent.headers.getSetCookie()[0]!.split(";")[0]!;
+  const statuses: number[] = [];
+  for (const path of ["/settings/users", "/settings/sign-in"]) {
+    const page = await app.fetch(
+      new Request(`http://localhost${path}`, { headers: { cookie } }),
+    );
+    statuses.push(page.status);
+  }
+  return statuses;
+}
+
+const restored = (): number =>
+  (
+    getAppDb()
+      .prepare(
+        `SELECT COUNT(*) AS n FROM audit_log WHERE summary = 'Restored the password sign-in as an admin'`,
+      )
+      .get() as { n: number }
+  ).n;
+
+test("a sign-in link restores a removed password admin", async () => {
+  const auth = { password: true, github: true };
+  await withServer({ auth }, async (ask, { password }, app) => {
+    assert.equal((await ask("DELETE", `/api/users/${password}`)).status, 204);
+    // Until a link is used, the password sign-in reaches nothing.
+    assert.equal(
+      (await ask("POST", "/api/login", { password: PASSWORD })).status,
+      200,
+    );
+    assert.equal((await ask("GET", "/settings/users")).status, 403);
+    assert.equal(restored(), 0);
+
+    assert.deepEqual(await pagesAfterLink(app), [200, 200]);
+    assert.equal(restored(), 1);
+    assert.deepEqual(await pagesAfterLink(app), [200, 200]);
+    assert.equal(restored(), 1);
+  });
+});
+
+test("a sign-in link makes the password sign-in an admin again", async () => {
+  const auth = { password: true, github: true };
+  await withServer({ auth }, async (ask, { password }, app) => {
+    const demoted = await ask("PATCH", `/api/users/${password}`, {
+      admin: false,
+    });
+    assert.equal(demoted.status, 204, demoted.text);
+    assert.deepEqual(await pagesAfterLink(app), [200, 200]);
+    assert.equal(restored(), 1);
   });
 });

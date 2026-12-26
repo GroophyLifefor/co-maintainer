@@ -119,6 +119,27 @@ export async function activateRbac(
   return true;
 }
 
+/** Puts the password sign-in back on the list as an admin, for a spent
+ * sign-in link: whoever made it has the server, and this is how they get it
+ * back. Returns whether anything changed. */
+export function restorePasswordAdmin(): boolean {
+  const host = rbacHost();
+  const db = host.db();
+  const id = userIdOf("", true);
+  if (id === undefined) {
+    db.prepare(
+      `INSERT INTO users (github_id, github_login, is_admin, created_at) VALUES (NULL, NULL, 1, ?)`,
+    ).run(host.now());
+    return true;
+  }
+  const raised = db
+    .prepare(
+      `UPDATE users SET is_admin = 1 WHERE id = ? AND is_admin = 0 RETURNING id`,
+    )
+    .get(id);
+  return raised !== undefined;
+}
+
 /** One row of the Users page. */
 export type ListedUser = User & {
   /** The login of the GitHub account they linked, if any. */

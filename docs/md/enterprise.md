@@ -74,6 +74,8 @@ The audit log is the one module the server checks by name today. It is called `a
 
 The menu of a row has **Make admin**, **Remove admin**, **Unlink GitHub** and **Remove user**. A change applies on that user's next request, and **Remove user** also ends their sessions and deletes their GitHub tokens. The server always keeps at least one admin who can sign in: removing a user, removing admin or turning a sign-in method off is refused when no admin could sign in afterwards. Adding, removing, changing an admin and unlinking are written to the audit log.
 
+If no admin can get in any more, run [`co-maintainer login-link`](serve.md#sign-in-to-the-dashboard) on the server. Using the link puts the password sign-in back on the list as an admin, and the audit log records it. Nothing else adds it back.
+
 Users of the dashboard are not license seats.
 
 ## Linked GitHub account
