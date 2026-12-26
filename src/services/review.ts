@@ -1421,7 +1421,7 @@ async function runReviewJobCore(
           (message) => log("info", message),
           extras,
         ),
-      (result) => reviewResultJson(result.text, options.reviewBlocking),
+      (result) => reviewResultJson(result, options.reviewBlocking),
     ));
   } catch (error) {
     // A provider throw or an empty/unusable answer is a failed attempt, not a

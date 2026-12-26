@@ -339,8 +339,10 @@ opened <code>app.db</code>.</p>
 </ol>
 <p class="pg-text">Restart after upgrading. Do not reinstall while the old process is still
 running. Same steps are listed on <a class="pg-a" href="dashboard.html#updating">Dashboard: Updating</a>.</p>
+<p class="pg-text">On a stop, <code>serve</code> waits at most 30 seconds for running jobs, logs how many are
+still running and exits.</p>
 <p class="pg-text">A review that was running when <code>serve</code> stopped is picked up on the next start,
-before the server listens. One still reading the pull request is reviewed again.
+after the server starts listening, so webhooks are answered meanwhile. One still reading the pull request is reviewed again.
 One GitHub already took is kept, with no second review. One GitHub never got is
 marked failed, its check run says the commit was not reviewed, and <strong>Retry</strong> on
 the dashboard runs it again.</p>

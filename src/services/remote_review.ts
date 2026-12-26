@@ -12,7 +12,7 @@ import {
   summaryCounts,
   toJsonFinding,
 } from "../cli/review_result.ts";
-import { parseFindings } from "../pr/findings.ts";
+import { answerFindings, answerVerdicts } from "../pr/answer.ts";
 import { assertReadableAnswer } from "../review/failed_answer.ts";
 import { codegraphToolHandlersForBridge } from "../pr/codegraph_tools.ts";
 import { isCodegraphTool } from "../pr/review_tools.ts";
@@ -26,7 +26,6 @@ import {
   classifyCarryItems,
   guideRebuiltSince,
   incrementalDiffPaths,
-  parsePreviousVerdicts,
   resolveCarryOutcomes,
   type CarryPrevious,
 } from "../review/carry_over.ts";
@@ -633,7 +632,7 @@ export function registerRemoteReviewHandler(): void {
                   extras,
                 ),
             ),
-          (reviewed) => reviewResultJson(reviewed.text, options.reviewBlocking),
+          (reviewed) => reviewResultJson(reviewed, options.reviewBlocking),
         );
 
         if (signal.aborted) return;
@@ -641,7 +640,7 @@ export function registerRemoteReviewHandler(): void {
         // carried to the next run.
         assertReadableAnswer(result);
 
-        const parsed = parseFindings(result.text);
+        const parsed = answerFindings(result);
         const filesByPath = new Map(
           revision.files.map((file) => [file.path, { patch: file.patch }]),
         );
@@ -661,7 +660,7 @@ export function registerRemoteReviewHandler(): void {
                   ),
                   revision,
                   visible,
-                  parsePreviousVerdicts(result.text),
+                  answerVerdicts(result),
                   parsed,
                 )
               : resolvedFromFirstReview(parsed, filesByPath),

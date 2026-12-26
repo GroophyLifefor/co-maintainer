@@ -340,12 +340,30 @@ export function startWorkerLoop(intervalMs = 1000): void {
   tick();
 }
 
+/** How long a shutdown waits for the jobs that are running. */
+const SHUTDOWN_WAIT_MS = 30_000;
+
+/** Starts no more jobs and waits for the running ones, but not for ever. A
+ * job still running after the wait stays `running` in app.db, so the next
+ * start recovers it. */
 export async function stopWorkerLoop(): Promise<void> {
   if (workerTimer !== undefined) {
     clearInterval(workerTimer);
     workerTimer = undefined;
   }
-  await Promise.allSettled([...inFlight]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const gaveUp = await Promise.race([
+    Promise.allSettled([...inFlight]).then(() => false),
+    new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(true), SHUTDOWN_WAIT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
+  if (gaveUp) {
+    console.log(
+      `[serve] ${inFlight.size} job(s) still running after ${SHUTDOWN_WAIT_MS / 1000} seconds, not waiting any longer`,
+    );
+  }
 }
 
 /** Cooperative: aborts a running job's `AbortSignal` if this process is
@@ -375,9 +393,19 @@ export function resetJobRunnerForTest(): void {
   pendingCancelReason.clear();
 }
 
-export async function recoverOrphans(): Promise<number> {
-  const orphans = listJobs({ status: "running" });
-  for (const job of orphans) {
+/** `orphans` are the jobs a previous process left `running`. A caller that
+ * runs the worker loop meanwhile reads them before the loop claims a job. */
+export async function recoverOrphans(
+  orphans: JobRow[] = listJobs({ status: "running" }),
+): Promise<number> {
+  // Jobs that only need to run again go back to the queue first, so none of
+  // them waits behind a slow reconciliation.
+  const requeuedFirst = [...orphans].sort(
+    (a, b) =>
+      Number(Boolean(handlers.get(a.type)?.reconcile)) -
+      Number(Boolean(handlers.get(b.type)?.reconcile)),
+  );
+  for (const job of requeuedFirst) {
     const handler = handlers.get(job.type);
     const logFn: LogFn = (level, message) => log(job.id, level, message);
     const reconcile = handler?.reconcile;

@@ -21,14 +21,14 @@ import {
   storedFindings,
   type CarryRun,
 } from "./review_carry.ts";
+import type { ReviewAnswer } from "../pr/answer.ts";
 import type { ReviewWarning } from "./review_result.ts";
 import {
   type CompanionRecord,
   companionsChanged,
 } from "../review/companions.ts";
 
-type EngineAnswer = {
-  text: string;
+type EngineAnswer = ReviewAnswer & {
   visiblePaths: string[];
   guideBuiltAt: string | null;
   referenceContext?: ReferenceContext;
