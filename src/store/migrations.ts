@@ -588,4 +588,14 @@ export const migrations: string[][] = [
       linked_at TEXT NOT NULL
     )`,
   ],
+  // 33: the repositories a linked GitHub account can access, as last read
+  // with the user's own token.
+  [
+    `CREATE TABLE github_repo_access (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      repos TEXT NOT NULL,
+      sso INTEGER NOT NULL,
+      checked_at TEXT NOT NULL
+    )`,
+  ],
 ];

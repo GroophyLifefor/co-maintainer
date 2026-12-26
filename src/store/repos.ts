@@ -1,4 +1,5 @@
 import { getAppDb } from "./app_db.ts";
+import { canList } from "../util/repo_scope.ts";
 import { deleteDrift } from "./drift.ts";
 import { nowIso } from "../util/time.ts";
 import type { RepoRow } from "./rows.ts";
@@ -181,4 +182,13 @@ export function listActiveRepos(): RepoRow[] {
   return getAppDb()
     .prepare<RepoRow>(`SELECT * FROM repos WHERE active = 1 ORDER BY full_name`)
     .all();
+}
+
+/** The active repositories a list may name to the signed in user. */
+export function listVisibleRepos(): RepoRow[] {
+  return listActiveRepos().filter((repo) => canList(repo.full_name));
+}
+
+export function listAllRepoRows(): RepoRow[] {
+  return getAppDb().prepare<RepoRow>(`SELECT * FROM repos`).all();
 }

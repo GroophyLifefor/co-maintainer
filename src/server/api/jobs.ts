@@ -8,6 +8,7 @@ import {
   summarizeRateLimitWaits,
 } from "../../services/rate_limit.ts";
 import { getJob, listJobs } from "../../store/jobs.ts";
+import { canList } from "../../util/repo_scope.ts";
 import type { JobLogRow } from "../../store/rows.ts";
 
 const ROUTE = /^\/api\/jobs(?:\/([^/]+)(?:\/(logs\/stream|cancel))?)?$/;
@@ -24,7 +25,7 @@ export function handleJobsRoute(request: Request, url: URL): Response {
       items: listJobs({
         status: url.searchParams.get("status") ?? undefined,
         repo: url.searchParams.get("repo") ?? undefined,
-      }),
+      }).filter((job) => canList(job.repo)),
     });
   }
 

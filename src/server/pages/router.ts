@@ -28,6 +28,8 @@ import {
   linkGithub,
   linkingUser,
 } from "../../services/github_account.ts";
+import { repoView } from "../../util/repo_scope.ts";
+import { refreshRepoAccess } from "../../services/repo_access.ts";
 import { LINK_ERRORS, type LinkError, renderAccount } from "./account.ts";
 import { readBoundedUtf8 } from "../../remote/server/body.ts";
 import { handleClient, handleLogo, handleStyles } from "../assets.ts";
@@ -67,6 +69,7 @@ import {
 import {
   LOGIN_LINK_HEADERS,
   renderHome,
+  renderMemberHome,
   renderLogin,
   renderLoginLink,
 } from "./home.ts";
@@ -124,7 +127,7 @@ import { usageCsv } from "./usage_csv.ts";
 import { renderSettings, renderSettingsPage } from "./settings.ts";
 import type { SettingsSection } from "./settings.ts";
 import { renderCatalog } from "./catalog.ts";
-import { getRepo, listActiveRepos } from "../../store/repos.ts";
+import { getRepo, listVisibleRepos } from "../../store/repos.ts";
 import { activityStamp } from "../../store/activity.ts";
 import { cacheGet } from "../../store/cache_db.ts";
 import { getJob } from "../../store/jobs.ts";
@@ -247,7 +250,7 @@ export async function handlePageRequest(
     const state = randomToken();
     const authorizeUrl = githubAuthorizeUrl(
       githubOAuth.clientId,
-      `${url.origin}/auth/github/callback`,
+      githubCallbackUrl(request, url, deps),
       state,
     );
     return new Response(null, {
@@ -312,6 +315,34 @@ export async function handlePageRequest(
       const all = listReposForHome();
       const ready = appReady();
       const q = url.searchParams.get("q") ?? "";
+      const view = repoView();
+      if (view) {
+        // Without a working link there is no list to show: the Account page
+        // is where the user links one.
+        if (!view.linked) {
+          return new Response(null, {
+            status: 303,
+            headers: { location: `${url.origin}/settings/account` },
+          });
+        }
+        const needle = q.trim().toLowerCase();
+        return renderMemberHome(
+          username,
+          all
+            .filter((item) =>
+              item.repo.full_name.toLowerCase().includes(needle),
+            )
+            .map((item) => ({
+              fullName: item.repo.full_name,
+              reviews: String(item.stats.completed),
+              failed: item.openFailures,
+              role: view.led.has(item.repo.full_name.toLowerCase())
+                ? "Lead"
+                : "Member",
+            })),
+          { q, total: all.length },
+        );
+      }
       const status = url.searchParams.get("status") ?? "all";
       return renderHome(
         username,
@@ -364,7 +395,7 @@ export async function handlePageRequest(
         activityFeed(query.page, ACTIVITY_PER_PAGE, activityStoreFilter(query)),
         skippedDeliveries(query.repo),
         query,
-        listActiveRepos().map((repo) => repo.full_name),
+        listVisibleRepos().map((repo) => repo.full_name),
         stamp,
       );
     }
@@ -817,6 +848,13 @@ function requestBaseUrl(
   return `${scheme}://${host}`;
 }
 
+/** Where GitHub sends the browser back. The sign-in start, the token exchange
+ * and account linking must all name the same address. */
+function githubCallbackUrl(request: Request, url: URL, deps: PageDeps): string {
+  const base = requestBaseUrl(request, url, Boolean(deps.trustProxy));
+  return `${base}/auth/github/callback`;
+}
+
 /** Step one of the App manifest flow: build the manifest from the posted
  * name and auto-submit it to GitHub. The `state` is kept server-side (ten
  * minutes, single use) so a forged callback cannot write credentials. */
@@ -1024,7 +1062,7 @@ async function beginGithubLink(
   const authorizeUrl = new URL(
     githubAuthorizeUrl(
       client.clientId,
-      `${url.origin}/auth/github/callback`,
+      githubCallbackUrl(request, url, deps),
       state,
     ),
   );
@@ -1080,7 +1118,7 @@ async function finishGithubLink(
     user = await githubUserFromCode({
       ...client,
       code,
-      redirectUri: `${url.origin}/auth/github/callback`,
+      redirectUri: githubCallbackUrl(request, url, deps),
     });
   } catch {
     return back("unconfirmed");
@@ -1090,6 +1128,7 @@ async function finishGithubLink(
   if ((await linkGithub(userId, account, user.tokens)) === "taken") {
     return back("taken");
   }
+  await refreshRepoAccess(userId);
   audit("sign-in", `Linked the GitHub account @${account.login}`);
   return back();
 }
@@ -1122,7 +1161,7 @@ async function handleGithubCallback(
     clientId: githubOAuth.clientId,
     clientSecret: githubOAuth.clientSecret,
     code,
-    redirectUri: `${url.origin}/auth/github/callback`,
+    redirectUri: githubCallbackUrl(request, url, deps),
   });
   const login = user?.login;
   if (!login || login.toLowerCase() !== githubOAuth.allowedUser.toLowerCase()) {
@@ -1136,6 +1175,8 @@ async function handleGithubCallback(
   const userId = linkingUser(login, deps.licenseKeys);
   if (userId !== undefined && user.id !== undefined) {
     await linkGithub(userId, { id: user.id, login }, user.tokens);
+    // Not waited for: the first page says it is checking, and waits there.
+    void refreshRepoAccess(userId);
   }
   audit("sign-in", "Signed in with GitHub", { actor: login });
   return new Response(null, {
