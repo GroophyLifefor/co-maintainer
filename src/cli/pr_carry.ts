@@ -1,4 +1,5 @@
 import type { GitHubClient, Json, Options } from "../types.ts";
+import { getPull, type GitHubPull } from "../github/pull.ts";
 import type { ReferenceContext } from "../review/references.ts";
 import {
   guideRebuiltSince,
@@ -97,17 +98,17 @@ export async function startPrCarry(
 
   let current: Revision;
   let headSha: string;
-  let prefetched: { pull: Json; files: Json[] };
+  let prefetched: { pull: GitHubPull; files: Json[] };
   try {
     const [pr, files] = await Promise.all([
-      client.request<Json>(`repos/${repo}/pulls/${prNumber}`),
+      getPull(client, repo, prNumber),
       client.pages<Json>(`repos/${repo}/pulls/${prNumber}/files`),
     ]);
     // The review judges exactly what is stored, so it does not read these
     // again. A push between two reads can no longer split them.
     prefetched = { pull: pr, files };
-    headSha = String((pr.head as Json | undefined)?.sha ?? "");
-    const baseLabel = `origin/${String((pr.base as Json | undefined)?.ref ?? "main")}`;
+    headSha = pr.head?.sha ?? "";
+    const baseLabel = `origin/${pr.base?.ref ?? "main"}`;
     current = githubPullRequestToRevision(files, pr, baseLabel);
   } catch {
     // The review reads the same pull request and reports a real failure.
