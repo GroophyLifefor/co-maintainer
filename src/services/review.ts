@@ -120,6 +120,7 @@ import type { AiProvider, GitHubClient, Json, Options } from "../types.ts";
 import type { FindingRow, JobRow, ReviewRow } from "../store/rows.ts";
 import { getEnv } from "../util/runtime.ts";
 import { hasWriteAccess } from "../github/write_access.ts";
+import { getPull, type GitHubPull } from "../github/pull.ts";
 import { withExtensions } from "../extensions/session.ts";
 import { appPrContext } from "../extensions/contexts.ts";
 import { reviewResultJson } from "../extensions/review_result.ts";
@@ -1005,17 +1006,10 @@ async function runReviewJobCore(
   const options = reviewOptionsForJob(job.repo, job.pr_number, args, (text) =>
     log("info", text),
   );
-  const pr = await github.request<Json>(
-    `repos/${job.repo}/pulls/${job.pr_number}`,
-  );
+  const pr = await getPull(github, job.repo, job.pr_number);
   // The dashboard shows the title and filters by author without asking
   // GitHub again.
-  rememberPullTitle(
-    job.repo,
-    job.pr_number,
-    pr.title,
-    (pr.user as Json | undefined)?.login,
-  );
+  rememberPullTitle(job.repo, job.pr_number, pr.title, pr.user?.login);
   if (args.trigger === "request-comment" && !existing) {
     const blocked = requestedReviewBlocked(job.repo, pr);
     if (blocked) {
@@ -1032,8 +1026,8 @@ async function runReviewJobCore(
       log("warn", `could not react to the review request: ${String(error)}`);
     }
   }
-  const headSha = String((pr.head as Json | undefined)?.sha ?? "");
-  const mergeBase = String((pr.base as Json | undefined)?.sha ?? "");
+  const headSha = pr.head?.sha ?? "";
+  const mergeBase = pr.base?.sha ?? "";
   let priorReviews: Json[] | undefined;
   if (!existing) {
     const last = latestPostedReview(job.repo, job.pr_number);
@@ -1238,7 +1232,7 @@ async function runReviewJobCore(
     );
   }
   log("info", `reviewing ${job.repo}#${job.pr_number}`);
-  const baseLabel = `origin/${String((pr.base as Json | undefined)?.ref ?? "main")}`;
+  const baseLabel = `origin/${pr.base?.ref ?? "main"}`;
   const revision = githubPullRequestToRevision(publishFiles, pr, baseLabel);
   const guidesBefore = await loadGuides(job.repo);
   const subjectRevision = getSubjectRevision(subject.id);
@@ -1254,7 +1248,7 @@ async function runReviewJobCore(
     signal?: AbortSignal;
     mcpForkRule?: boolean;
     companions?: ReviewCompanions;
-    prefetched?: { pull: Json; files: Json[]; reviews?: Json[] };
+    prefetched?: { pull: GitHubPull; files: Json[]; reviews?: Json[] };
   } = {
     catchesUp,
     signal,
@@ -1346,7 +1340,7 @@ async function runReviewJobCore(
         prNumber: job.pr_number,
         headSha,
         baseSha: reviewBase,
-        branch: String((pr.head as Json | undefined)?.ref ?? "") || null,
+        branch: pr.head?.ref || null,
         scope,
         sinceCommit:
           scope === "incremental" ? (args.sinceCommit ?? null) : null,
@@ -1617,7 +1611,7 @@ export async function approveAfterWithdrawal(
   // `auto-forks`. Only a pull request the App blocked can be approved here,
   // so the pull request is read only then.
   if (reviewEventMode(readConfig(), repo) !== "auto-forks") {
-    const pull = await client.request<Json>(`repos/${repo}/pulls/${prNumber}`);
+    const pull = await getPull(client, repo, prNumber);
     if (isForkPull(pull, repo)) return "skipped";
   }
   // A review keeps its own state after a later approval, so a second call
@@ -1630,8 +1624,8 @@ export async function approveAfterWithdrawal(
       Number(item.id ?? 0) > Number(ours?.id ?? 0),
   );
   if (onlyOnce && later) return "skipped";
-  const pull = await client.request<Json>(`repos/${repo}/pulls/${prNumber}`);
-  const head = String((pull.head as Json | undefined)?.sha ?? "");
+  const pull = await getPull(client, repo, prNumber);
+  const head = pull.head?.sha ?? "";
   if (head !== review.head_sha) return "skipped";
   const where = withdrawnPath ? ` on \`${withdrawnPath}\`` : "";
   // A GitHub login is named as one, anything else (a dashboard password

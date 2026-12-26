@@ -17,6 +17,8 @@ import { runAdd } from "./commands/add.ts";
 import { runReviewFromCli } from "./commands/review.ts";
 import { runExtensionCommand } from "../extensions/command.ts";
 import { runInitOrRemake } from "../services/setup.ts";
+import { isServerless } from "../local/serverless.ts";
+import { runServerlessInit } from "../local/serverless_init.ts";
 import { VERSION } from "../version.ts";
 import { CliError, EXIT_RUNTIME, EXIT_USAGE, exitWith } from "./error.ts";
 import { ANSWER_FAILURE_CAUSE } from "../review/failed_answer.ts";
@@ -141,7 +143,9 @@ export async function run(args: string[]): Promise<void> {
   if (options.command === "probe") await runProbe(options);
   else if (options.command === "estimate") await runEstimate(options);
   else if (options.command === "add") await runAdd(options);
-  else await runInitOrRemake(options);
+  else if (options.command === "init" && isServerless()) {
+    await runServerlessInit(options);
+  } else await runInitOrRemake(options);
 }
 
 /** The single place a CLI error turns into output and an exit code.

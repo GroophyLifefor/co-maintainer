@@ -3,7 +3,8 @@
  * there to search, `read-full-diff` from the diff plan, and the tools of the
  * repository's MCP servers where the mode runs them. */
 import type { ToolHandler } from "../ai/mermaid_loop.ts";
-import type { Json, Options } from "../types.ts";
+import type { Options } from "../types.ts";
+import type { GitHubPull } from "../github/pull.ts";
 import { log } from "../util/log.ts";
 import { readConfig } from "../config.ts";
 import { mcpDisabled, type McpServerConfig } from "../tools/mcp_config.ts";
@@ -176,9 +177,8 @@ async function prepareOwnTools(
 /** True when the pull request's head lives in another repository, or in
  * none because the fork was deleted. The same rule as the review policy's
  * `fork`. */
-export function pullFromFork(pr: Json, repo: string): boolean {
-  const head = pr.head as Json | undefined;
-  const headRepo = (head?.repo as Json | undefined)?.full_name;
+export function pullFromFork(pr: GitHubPull, repo: string): boolean {
+  const headRepo = pr.head?.repo?.full_name;
   return (
     typeof headRepo !== "string" ||
     headRepo.toLowerCase() !== repo.toLowerCase()
@@ -187,7 +187,7 @@ export function pullFromFork(pr: Json, repo: string): boolean {
 
 /** Whether a `serve` review of this pull request may start the repository's
  * MCP servers: a pull request from a fork only with `--mcp-allow-forks=true`. */
-export function mcpAllowedForPull(pr: Json, repo: string): boolean {
+export function mcpAllowedForPull(pr: GitHubPull, repo: string): boolean {
   if (!pullFromFork(pr, repo)) return true;
   return readConfig().repos?.[repo]?.mcpAllowForks === true;
 }
