@@ -5846,3 +5846,23 @@ dialog.dlg::backdrop {
     white-space: normal;
   }
 }
+
+/* A row menu: a popover, so a table that scrolls does not clip it. The page
+   places it beside its button. */
+.ds .menu[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+}
+.ds .menu[popover]:not(:popover-open) {
+  display: none;
+}
+.ds .menu button:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+.ds .menu .hint {
+  padding: var(--sp-1) var(--sp-2);
+  max-width: 220px;
+  white-space: normal;
+}

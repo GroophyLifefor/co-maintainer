@@ -25,6 +25,7 @@ import {
   RBAC_MODULE,
   readRbacModel,
   signedInUser,
+  touchUser,
 } from "../../ee/rbac/users.ts";
 import { requireModule } from "../../ee/license/gate.ts";
 import { peekLicenseState } from "../../ee/license/bind.ts";
@@ -42,7 +43,7 @@ import { githubClient } from "../services/github_account.ts";
 import { renderAccessCheck } from "./pages/home.ts";
 import type { GithubClientCredentials } from "../github/oauth.ts";
 import { errorResponse } from "./errors.ts";
-import { USERNAME } from "./auth.ts";
+import { endListOnlySession, readSessionToken, USERNAME } from "./auth.ts";
 import { forbidden, notFound } from "./pages/layout.ts";
 import { OPEN, repoOfRoute, routeFor } from "./route_permissions.ts";
 import { setAnswers, type Answers } from "./allows.ts";
@@ -133,7 +134,11 @@ export async function authorize(
   const login = await session();
   if (login === undefined) return undefined;
   const state = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
-  if (!requireModule(state, RBAC_MODULE)) return undefined;
+  if (!requireModule(state, RBAC_MODULE)) {
+    const token = readSessionToken(request);
+    if (token) await endListOnlySession(token);
+    return undefined;
+  }
 
   const page = !url.pathname.startsWith("/api/");
   const missing = (message: string) =>
@@ -149,6 +154,7 @@ export async function authorize(
     page ? forbidden(login, REFUSAL) : errorResponse(403, "forbidden", REFUSAL);
 
   const user = signedInUser(login, login === USERNAME);
+  if (user) touchUser(user.id);
   // The Repositories list of a browser does not stay blank while GitHub is
   // asked: it says so first.
   if (

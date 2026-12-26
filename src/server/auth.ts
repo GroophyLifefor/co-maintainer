@@ -8,6 +8,7 @@ import {
   deleteSession,
   getSession,
   insertSession,
+  sessionNeedsRbac,
 } from "../store/sessions.ts";
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -245,10 +246,11 @@ export async function revokeOtherSessions(keepToken: string): Promise<void> {
  * sign-in passes the login, so the session names the person. */
 export async function createSession(
   username: string = USERNAME,
+  needsRbac = false,
 ): Promise<LoginResult> {
   const token = randomToken();
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS).toISOString();
-  insertSession(await sha256Hex(token), username, expiresAt);
+  insertSession(await sha256Hex(token), username, expiresAt, needsRbac);
   return { token, username, expiresAt };
 }
 
@@ -262,6 +264,14 @@ export async function verifySession(
   const changedAt = readConfig().credentialsChangedAt;
   if (changedAt && session.created_at < changedAt) return undefined;
   return { username: session.username };
+}
+
+/** Ends a session that only the list of users allowed, for when the module
+ * that holds the list is closed: a user added there would otherwise keep a
+ * dashboard where nothing is asked. */
+export async function endListOnlySession(token: string): Promise<void> {
+  const hash = await sha256Hex(token);
+  if (sessionNeedsRbac(hash)) deleteSession(hash);
 }
 
 export async function logout(token: string): Promise<void> {

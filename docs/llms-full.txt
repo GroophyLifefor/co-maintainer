@@ -4174,7 +4174,9 @@ that address. A new link replaces the old one, and a password change ends it.
 Opening the link only shows the button, so a chat or mail preview cannot use it
 up. The part after `#` never reaches the server or a proxy log. Making and
 using a link are in the audit log, the link itself never is. It works with
-password sign-in turned off too. The address comes from `CM_WEBHOOK_URL` or the
+password sign-in turned off too. With the `rbac` module, using a
+link also makes the password sign-in an admin again if it was removed from the
+list of users or lost admin, and the audit log records that. The address comes from `CM_WEBHOOK_URL` or the
 saved webhook URL. `serve --webhook-url` is not visible to another command, so
 pass `--origin=https://your-address` then, or `--origin=http://localhost:PORT`
 on a local server. `serve` must be running, with the same version.
@@ -7792,6 +7794,16 @@ Each load is written to the audit log as Loaded a license or Replaced the licens
 A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
 
 The audit log is the one module the server checks by name today. It is called `audit`.
+
+## Users
+
+**Settings → Users** is for admins and needs the `rbac` module. It lists who can sign in: name, sign-in method, linked GitHub account, role and teams, and when they were last seen. **Add user** takes a GitHub username and adds that account as a Member. Signing in with GitHub is open only to the accounts on this list.
+
+The menu of a row has **Make admin**, **Remove admin**, **Unlink GitHub** and **Remove user**. A change applies on that user's next request, and **Remove user** also ends their sessions and deletes their GitHub tokens. The server always keeps at least one admin who can sign in: removing a user, removing admin or turning a sign-in method off is refused when no admin could sign in afterwards. Adding, removing, changing an admin and unlinking are written to the audit log.
+
+If no admin can get in any more, run [`co-maintainer login-link`](serve.md#sign-in-to-the-dashboard) on the server. Using the link puts the password sign-in back on the list as an admin, and the audit log records it. Nothing else adds it back.
+
+Users of the dashboard are not license seats.
 
 ## Linked GitHub account
 

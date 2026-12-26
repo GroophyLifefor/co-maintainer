@@ -118,3 +118,250 @@ export async function activateRbac(
   }
   return true;
 }
+
+/** Puts the password sign-in back on the list as an admin, for a spent
+ * sign-in link: whoever made it has the server, and this is how they get it
+ * back. Returns whether anything changed. */
+export function restorePasswordAdmin(): boolean {
+  const host = rbacHost();
+  const db = host.db();
+  const id = userIdOf("", true);
+  if (id === undefined) {
+    db.prepare(
+      `INSERT INTO users (github_id, github_login, is_admin, created_at) VALUES (NULL, NULL, 1, ?)`,
+    ).run(host.now());
+    return true;
+  }
+  const raised = db
+    .prepare(
+      `UPDATE users SET is_admin = 1 WHERE id = ? AND is_admin = 0 RETURNING id`,
+    )
+    .get(id);
+  return raised !== undefined;
+}
+
+/** One row of the Users page. */
+export type ListedUser = User & {
+  /** The login of the GitHub account they linked, if any. */
+  linkedLogin: string | null;
+  lastSeenAt: string | null;
+  teams: { name: string; role: "lead" | "member" }[];
+};
+
+export function listUserDetails(): ListedUser[] {
+  const db = rbacHost().db();
+  const rows = db
+    .prepare(
+      `SELECT u.id, u.github_id, u.github_login, u.is_admin, u.last_seen_at, l.github_login AS linked_login
+       FROM users u LEFT JOIN github_links l ON l.user_id = u.id AND l.access_token IS NOT NULL
+       ORDER BY u.id`,
+    )
+    .all() as (UserRow & {
+    last_seen_at: string | null;
+    linked_login: string | null;
+  })[];
+  const teams = db
+    .prepare(
+      `SELECT s.value AS user_id, t.name, s.role FROM team_sources s JOIN teams t ON t.id = s.team
+       WHERE s.kind = 'user' ORDER BY t.name`,
+    )
+    .all() as { user_id: string; name: string; role: "lead" | "member" }[];
+  return rows.map((row) => ({
+    id: row.id,
+    githubId: row.github_id,
+    githubLogin: row.github_login,
+    isAdmin: row.is_admin === 1,
+    linkedLogin: row.linked_login,
+    lastSeenAt: row.last_seen_at,
+    teams: teams
+      .filter((team) => team.user_id === String(row.id))
+      .map(({ name, role }) => ({ name, role })),
+  }));
+}
+
+export function findUser(id: number): User | undefined {
+  const row = rbacHost()
+    .db()
+    .prepare(
+      `SELECT id, github_id, github_login, is_admin FROM users WHERE id = ?`,
+    )
+    .get(id) as UserRow | undefined;
+  return (
+    row && {
+      id: row.id,
+      githubId: row.github_id,
+      githubLogin: row.github_login,
+      isAdmin: row.is_admin === 1,
+    }
+  );
+}
+
+/** Adds a GitHub account as a Member. `exists` when its id or its login is on
+ * the list already, and nothing changes then. */
+export function addUser(account: {
+  id: number;
+  login: string;
+}): "added" | "exists" {
+  const host = rbacHost();
+  const db = host.db();
+  const held = db
+    .prepare(
+      `SELECT 1 AS one FROM users WHERE github_id = ? OR github_login = ? COLLATE NOCASE`,
+    )
+    .get(account.id, account.login);
+  if (held) return "exists";
+  db.prepare(
+    `INSERT INTO users (github_id, github_login, is_admin, created_at) VALUES (?, ?, 0, ?)`,
+  ).run(account.id, account.login, host.now());
+  return "added";
+}
+
+/** Lets in a GitHub account that just signed in, when it is on the list. The
+ * row is found by GitHub's id, so a renamed login stays the same user, and by
+ * login only while no id is stored. The row then takes the account's id and
+ * login. A login another row holds is refused, because a session names its
+ * user by login. `renamedFrom` is the login the row had before a rename: its
+ * sessions have to end, or they would belong to whoever takes that login. */
+export function admitUser(account: {
+  id: number;
+  login: string;
+}): { renamedFrom?: string } | undefined {
+  const db = rbacHost().db();
+  const row = (db
+    .prepare(`SELECT id, github_login FROM users WHERE github_id = ?`)
+    .get(account.id) ??
+    db
+      .prepare(
+        `SELECT id, github_login FROM users WHERE github_login = ? COLLATE NOCASE AND github_id IS NULL`,
+      )
+      .get(account.login)) as
+    | { id: number; github_login: string | null }
+    | undefined;
+  if (!row) return undefined;
+  const other = db
+    .prepare(
+      `SELECT 1 AS one FROM users WHERE github_login = ? COLLATE NOCASE AND id != ?`,
+    )
+    .get(account.login, row.id);
+  if (other) return undefined;
+  db.prepare(
+    `UPDATE users SET github_id = ?, github_login = ? WHERE id = ?`,
+  ).run(account.id, account.login, row.id);
+  const before = row.github_login;
+  return before && before.toLowerCase() !== account.login.toLowerCase()
+    ? { renamedFrom: before }
+    : {};
+}
+
+/** The sign-in methods the server accepts right now. */
+export type SignInMethods = { password: boolean; github: boolean };
+
+type Admin = { id: number; githubLogin: string | null; isAdmin: boolean };
+
+const canSignIn = (user: Admin, open: SignInMethods): boolean =>
+  user.githubLogin === null ? open.password : open.github;
+
+/** Why `user` has to stay an admin, or undefined when they may go.
+ * `no-sign-in`: other admins exist, but none of them can sign in with an open
+ * method, so nobody could manage the server afterwards. */
+export function adminHold(
+  users: Admin[],
+  user: Admin,
+  open: SignInMethods,
+): "last-admin" | "no-sign-in" | undefined {
+  if (!user.isAdmin) return undefined;
+  const others = users.filter((other) => other.isAdmin && other.id !== user.id);
+  if (others.length === 0) return "last-admin";
+  if (!others.some((other) => canSignIn(other, open))) return "no-sign-in";
+  return undefined;
+}
+
+function admins(): Admin[] {
+  const rows = rbacHost()
+    .db()
+    .prepare(`SELECT id, github_login FROM users WHERE is_admin = 1`)
+    .all() as { id: number; github_login: string | null }[];
+  return rows.map((row) => ({
+    id: row.id,
+    githubLogin: row.github_login,
+    isAdmin: true,
+  }));
+}
+
+/** Whether at least one admin can sign in with these methods. */
+export function anAdminCanSignIn(open: SignInMethods): boolean {
+  return admins().some((admin) => canSignIn(admin, open));
+}
+
+export type AdminChange =
+  | "changed"
+  | "unchanged"
+  | "last-admin"
+  | "no-sign-in"
+  | "missing";
+
+/** One change of one user, in a transaction, so two requests cannot both
+ * take away the last two admins. */
+function changeUser(
+  id: number,
+  change: (user: User) => AdminChange,
+): AdminChange {
+  const db = rbacHost().db();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const user = findUser(id);
+    const result = user ? change(user) : "missing";
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
+export function setAdmin(
+  id: number,
+  admin: boolean,
+  open: SignInMethods,
+): AdminChange {
+  return changeUser(id, (user) => {
+    if (user.isAdmin === admin) return "unchanged";
+    const hold = admin ? undefined : adminHold(admins(), user, open);
+    if (hold) return hold;
+    rbacHost()
+      .db()
+      .prepare(`UPDATE users SET is_admin = ? WHERE id = ?`)
+      .run(admin ? 1 : 0, id);
+    return "changed";
+  });
+}
+
+/** Deletes the user with their team places and GitHub link. Their sessions
+ * are the product's, which ends them. */
+export function removeUser(id: number, open: SignInMethods): AdminChange {
+  return changeUser(id, (user) => {
+    const hold = adminHold(admins(), user, open);
+    if (hold) return hold;
+    const db = rbacHost().db();
+    db.prepare(
+      `DELETE FROM team_sources WHERE kind = 'user' AND value = ?`,
+    ).run(String(id));
+    db.prepare(`DELETE FROM github_links WHERE user_id = ?`).run(id);
+    db.prepare(`DELETE FROM users WHERE id = ?`).run(id);
+    return "changed";
+  });
+}
+
+const SEEN_EVERY_MS = 60 * 1000;
+
+/** At most one write per minute per user. */
+export function touchUser(id: number): void {
+  const now = rbacHost().now();
+  const before = new Date(Date.parse(now) - SEEN_EVERY_MS).toISOString();
+  rbacHost()
+    .db()
+    .prepare(
+      `UPDATE users SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)`,
+    )
+    .run(now, id, before);
+}

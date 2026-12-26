@@ -14,6 +14,7 @@ import {
   readOauthState,
   readSessionToken,
   sessionCookieHeader,
+  USERNAME,
   verifySession,
 } from "../auth.ts";
 import type { AuthMethods, PasswordStore } from "../auth.ts";
@@ -27,7 +28,15 @@ import {
   githubLinkOf,
   linkGithub,
   linkingUser,
+  rbacOpen,
 } from "../../services/github_account.ts";
+import {
+  admitUser,
+  listUserDetails,
+  restorePasswordAdmin,
+} from "../../../ee/rbac/users.ts";
+import { deleteSessionsOf } from "../../store/sessions.ts";
+import { renderUsers } from "./users.ts";
 import { repoView } from "../../util/repo_scope.ts";
 import { refreshRepoAccess } from "../../services/repo_access.ts";
 import { LINK_ERRORS, type LinkError, renderAccount } from "./account.ts";
@@ -494,6 +503,21 @@ export async function handlePageRequest(
         ),
         actors: auditActors(),
       });
+    }
+    if (url.pathname === "/settings/users" && request.method === "GET") {
+      if (!rbacOpen(deps.licenseKeys)) {
+        return notFound(username, `Nothing is at ${url.pathname}.`, undefined);
+      }
+      let users: ReturnType<typeof listUserDetails> | undefined;
+      try {
+        users = listUserDetails();
+      } catch (error) {
+        console.error(
+          "[users] Could not load the users:",
+          error instanceof Error ? error.message : String(error),
+        );
+      }
+      return renderUsers(username, users, auth);
     }
     if (url.pathname === "/settings/account" && request.method === "GET") {
       const userId = linkingUser(username, deps.licenseKeys);
@@ -1024,6 +1048,12 @@ async function handleLoginLink(
   audit("sign-in", "Signed in with a sign-in link", {
     actor: result.username,
   });
+  if (rbacOpen(deps.licenseKeys) && restorePasswordAdmin()) {
+    audit("user", "Restored the password sign-in as an admin", {
+      actor: result.username,
+      target: result.username,
+    });
+  }
   return new Response(null, {
     status: 303,
     headers: {
@@ -1164,12 +1194,31 @@ async function handleGithubCallback(
     redirectUri: githubCallbackUrl(request, url, deps),
   });
   const login = user?.login;
-  if (!login || login.toLowerCase() !== githubOAuth.allowedUser.toLowerCase()) {
+  // With the rbac module the list of users decides, without it the one
+  // allowed account does.
+  const listed = rbacOpen(deps.licenseKeys);
+  if (listed) {
+    const admitted =
+      login &&
+      user.id !== undefined &&
+      login.toLowerCase() !== USERNAME &&
+      admitUser({ id: user.id, login });
+    if (!login || !admitted) {
+      return fail("Your GitHub account is not on this server. Ask an admin.");
+    }
+    if (admitted.renamedFrom) deleteSessionsOf(admitted.renamedFrom);
+  } else if (
+    !login ||
+    login.toLowerCase() !== githubOAuth.allowedUser.toLowerCase()
+  ) {
     return fail("This GitHub account is not allowed to sign in.");
   }
   // The session carries the GitHub login, so the menu and the audit log
   // name the person.
-  const result = await createSession(login);
+  const result = await createSession(
+    login,
+    listed && login.toLowerCase() !== githubOAuth.allowedUser.toLowerCase(),
+  );
   // The sign-in also links the account. Another user may already hold it,
   // and the sign-in goes on without the link then.
   const userId = linkingUser(login, deps.licenseKeys);

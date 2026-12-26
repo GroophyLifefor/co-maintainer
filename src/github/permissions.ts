@@ -43,6 +43,12 @@ const APP_ONLY: readonly Identity[] = ["app"];
 export const ENDPOINTS: readonly Endpoint[] = [
   {
     method: "GET",
+    pattern: "users/{username}",
+    identities: ["pat", "app"],
+    feature: "Check the GitHub username of a user being added",
+  },
+  {
+    method: "GET",
     pattern: "repos/{repo}",
     permission: "metadata",
     level: "read",
