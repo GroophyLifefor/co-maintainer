@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Text inside a finding can no longer drop other findings.** A finding body with a line such as `## Previous findings` used to cut the answer there: later findings, blocking ones included, were lost and the pull request could be approved. Findings and verdicts are now read from the fields of the model's JSON answer.
 - **The server answers while it recovers from a crash.** `serve` now listens first and then recovers the jobs a previous process left unfinished, so webhooks, the dashboard and the health endpoint no longer wait for it. A recovery that fails is logged and the server keeps running.
 - **Shutting down does not wait for ever.** `serve` gives running jobs 30 seconds, logs how many are still running and exits. The next start recovers them.
 - **A remote review whose client stops answering a tool call no longer holds its slot.** Each tool call the server asks the client to run now has 5 minutes. After that the review fails with a message naming the tool, also for a review queued again after a server restart.

@@ -4,6 +4,7 @@
  * the model places on a companion file goes to the summary without a
  * location. Without companions every tool and the review text stay as they
  * were. */
+import type { JsonReviewFinding } from "./findings_json.ts";
 import type { ToolHandler } from "../ai/mermaid_loop.ts";
 import type { Json } from "../types.ts";
 import type { ResolvedFinding } from "../review/carry_over.ts";
@@ -179,24 +180,17 @@ const HEADING =
 const LOCATION = /^\s*Location\s*:\s*`?(.+?)`?\s*$/im;
 const REFERENCES = /^\s*References\s*:\s*(.+?)\s*$/im;
 
-/** One finding block placed on a companion file, as a finding with no
- * location, labeled with the companion's name. */
-function companionFinding(
-  block: string,
-  repo: string,
-  location: string,
-): ResolvedFinding {
-  const meta = HEADING.exec(block)?.groups;
-  const severity = meta?.severity ?? "P2";
-  const impact = meta?.impact ?? "non-blocking";
-  const file = location.slice(repo.length + 1);
-  const lines = block.split("\n").slice(1);
-  const suggestion = lines.findIndex((line) => /^\s*Suggestion\s*:/.test(line));
-  const body = (suggestion === -1 ? lines : lines.slice(0, suggestion))
-    .filter((line) => !LOCATION.test(line) && !REFERENCES.test(line))
-    .join("\n")
-    .trim();
-  const references = REFERENCES.exec(block)?.[1];
+/** A finding placed on a companion file, as a finding with no location,
+ * labeled with the companion's name. */
+function unlocatedFinding(input: {
+  severity: string;
+  impact: string;
+  repo: string;
+  file: string;
+  body: string;
+  references: string[];
+}): ResolvedFinding {
+  const { severity, impact, repo, file } = input;
   return {
     id: crypto.randomUUID(),
     state: "new",
@@ -204,18 +198,42 @@ function companionFinding(
     lineFrom: null,
     lineTo: null,
     title: `[${severity} · ${impact}] \`${repo}\`: \`${file}\``,
-    bodyMd: body,
+    bodyMd: input.body,
     anchorText: null,
     severity,
     carriedFromId: null,
     firstSeenReviewId: null,
-    referenceIds: references
+    referenceIds: input.references,
+  };
+}
+
+/** One finding block of the Markdown fallback, placed on a companion file. */
+function companionFinding(
+  block: string,
+  repo: string,
+  location: string,
+): ResolvedFinding {
+  const meta = HEADING.exec(block)?.groups;
+  const lines = block.split("\n").slice(1);
+  const suggestion = lines.findIndex((line) => /^\s*Suggestion\s*:/.test(line));
+  const body = (suggestion === -1 ? lines : lines.slice(0, suggestion))
+    .filter((line) => !LOCATION.test(line) && !REFERENCES.test(line))
+    .join("\n")
+    .trim();
+  const references = REFERENCES.exec(block)?.[1];
+  return unlocatedFinding({
+    severity: meta?.severity ?? "P2",
+    impact: meta?.impact ?? "non-blocking",
+    repo,
+    file: location.slice(repo.length + 1),
+    body,
+    references: references
       ? references
           .split(",")
           .map((id) => id.trim())
           .filter(Boolean)
       : [],
-  };
+  });
 }
 
 /** Takes every finding placed on a companion file out of the review text and
@@ -254,4 +272,38 @@ export function splitCompanionFindings(
   if (blocks === 0) text = `${text.trimEnd()}\n\nNo actionable findings.\n`;
   if (tail) text = `${text.trimEnd()}\n\n${tail}`;
   return { text, findings };
+}
+
+/** {@link splitCompanionFindings} for a JSON answer, on its finding objects. */
+export function splitCompanionObjects(
+  findings: JsonReviewFinding[],
+  companions: Companion[] | undefined,
+): { kept: JsonReviewFinding[]; findings: ResolvedFinding[] } {
+  const repos = (companions ?? []).map((companion) => companion.repo);
+  const kept: JsonReviewFinding[] = [];
+  const moved: ResolvedFinding[] = [];
+  for (const finding of findings) {
+    const repo = repos.find((name) =>
+      finding.path.toLowerCase().startsWith(`${name.toLowerCase()}:`),
+    );
+    if (!repo) {
+      kept.push(finding);
+      continue;
+    }
+    const lines =
+      finding.to === finding.from
+        ? `${finding.from}`
+        : `${finding.from}-${finding.to}`;
+    moved.push(
+      unlocatedFinding({
+        severity: finding.severity,
+        impact: finding.blocking ? "blocking" : "non-blocking",
+        repo,
+        file: `${finding.path.slice(repo.length + 1)}:${lines}`,
+        body: finding.body,
+        references: finding.references,
+      }),
+    );
+  }
+  return { kept, findings: moved };
 }
