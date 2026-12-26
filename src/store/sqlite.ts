@@ -87,11 +87,14 @@ export class Database implements ChangeSink {
   readonly #database: DatabaseSync;
   #changes = 0;
 
-  constructor(path: string) {
+  constructor(path: string, options: { readOnly?: boolean } = {}) {
     // node --test runs test files in parallel processes, and the cache/app
     // databases are shared. Node:sqlite defaults to no busy timeout while
     // @db/sqlite tolerated contention. Wait rather than throw SQLITE_BUSY.
-    this.#database = new DatabaseSync(path, { timeout: 5_000 });
+    this.#database = new DatabaseSync(path, {
+      timeout: 5_000,
+      readOnly: options.readOnly ?? false,
+    });
   }
 
   /** Rows modified by the most recent `run()`. */
