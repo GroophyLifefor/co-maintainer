@@ -58,9 +58,96 @@ default, so pick the [models](providers.md) you want to pay for. Keep
 | `low-model` | yes | none | The model that summarizes large files |
 | `high-model` | yes | none | The model that reviews |
 | `base-url` | no | empty | The address of an `openai-compatible` server |
+| `command` | no | `review` | `prepare-fork` saves a fork pull request's changes, see [forks](#pull-requests-from-forks-serverless) |
 
 `to-branch`, `version`, `node-version` and `review-timeout-minutes` work as in
 [the inputs table](#inputs). The `remote-` inputs are not used.
+
+### Pull requests from forks (serverless)
+
+GitHub gives a workflow started by a fork's pull request no secrets, so the
+workflow above skips it. Two more workflows review forks, and your model key
+never meets the fork's code:
+
+1. The first runs on `pull_request` with no secrets. It saves the list of
+   changed files and their diffs as a workflow artifact.
+2. The second runs on `workflow_run`, after the first, with your key. It checks
+   out nothing and runs nothing of the fork. It posts the findings as one
+   comment on the pull request and as annotations of a check run named
+   `co-maintainer review`.
+
+Add both to the default branch, GitHub only starts a `workflow_run` workflow
+from there. `.github/workflows/co-maintainer-fork-prepare.yml`:
+
+```yaml
+name: co-maintainer fork prepare
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  prepare:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
+          command: prepare-fork
+```
+
+`.github/workflows/co-maintainer-fork-review.yml`:
+
+```yaml
+name: co-maintainer fork review
+on:
+  workflow_run:
+    workflows: [co-maintainer fork prepare]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+  checks: write
+
+# A new push to the pull request replaces the review still going for the last.
+concurrency:
+  group: co-maintainer-fork-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
+          model-key: ${{ secrets.OPENROUTER_API_KEY }}
+          low-model: deepseek/deepseek-v4-flash-0731
+          high-model: deepseek/deepseek-v4-flash-0731
+```
+
+Do not add a checkout or any step that runs files of the pull request to the
+second workflow: it holds your key and a token that can write.
+
+The fork can edit the first workflow, so the second one does not trust what it
+saved. It reviews the pull request only when its head is the commit the run
+started for and the saved diffs are the ones GitHub lists for it. Otherwise the
+run fails and says why. When a newer commit has arrived, the older run ends
+without a review.
+
+Every push to a fork's pull request is a review you pay for. **Settings**,
+**Actions**, **General** can hold fork workflows until you approve them. A
+review that reaches `review-timeout-minutes` fails its run and posts nothing on
+the pull request. Forks of a private repository are not reviewed.
 
 ### What the review knows
 
@@ -73,12 +160,12 @@ Run the co-maintainer init workflow to teach the review this repository.
 ```
 
 The branch is read from `origin` with the workflow's own token, so
-`contents: read` is enough.
+`contents: read` is enough. A fork review reads it through the GitHub API.
 
 ### What it does not do
 
-- **Forks.** A pull request from a fork is skipped: the step is green and the
-  job summary says fork pull requests are not reviewed yet.
+- **Forks in one workflow.** The first workflow skips a fork's pull request:
+  the step is green. Add the [two fork workflows](#pull-requests-from-forks-serverless).
 - **Pushes.** Only pull requests are reviewed. On a `push` the step fails.
 - **GitHub Enterprise Server.** The step stops before any review and sends you
   to [CI with a server](#ci-with-a-server).
