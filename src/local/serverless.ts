@@ -16,7 +16,7 @@ export const STATE_BRANCH = "co-maintainer-state";
 export const INIT_LINE =
   "Run the co-maintainer init workflow to teach the review this repository.";
 
-const STATE_FILES = [
+export const STATE_FILES = [
   "PR_REVIEW_GUIDE.md",
   "PR_REVIEW_DETAILED_GUIDE.md",
   "CODEBASE.md",
