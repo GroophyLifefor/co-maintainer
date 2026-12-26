@@ -916,6 +916,12 @@ async function initOrRemake(
     "done",
     `${facts.length} facts · ${source.pullRequests.length} pull requests · ${source.commits.length} commits`,
   );
+  if (source.treePartial) {
+    log(
+      "done",
+      "partial result: GitHub truncated the file list, so some files of the repository were not seen",
+    );
+  }
   const summary = summaryFromMetrics(
     aiMetrics,
     performance.now() - operationStarted,
@@ -931,6 +937,7 @@ async function initOrRemake(
         facts: facts.length,
         pullRequests: source.pullRequests.length,
         commits: source.commits.length,
+        partial: source.treePartial,
         reviewGuide: guideStatus.reviewGuide,
         validation: {
           errors: finalValidation.errors,

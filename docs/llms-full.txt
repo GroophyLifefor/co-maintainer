@@ -341,6 +341,13 @@ its rules shape the new guide. To start without them, run
 
 Limits and include defaults can also come from [per-repo config](configuration.md#per-repo-memory) after the first successful run.
 
+### Large repositories
+
+GitHub cuts the file list of a large repository off. `init` and
+[`sync`](sync.md) then read the rest one directory at a time, which takes more
+calls. When part of it still cannot be read, the run goes on with the files it
+has and says `partial result: GitHub truncated the file list`.
+
 ## What it writes
 
 Under `<config dir>/repos/owner/repo/` (see [Caching](caching.md)):
@@ -533,6 +540,9 @@ was already current), `facts`, `pullRequests`, `commits`, `reviewGuide`
 | `single` | This run wrote `PR_REVIEW_GUIDE.md` only |
 | `kept` | This run had 3 or more review signals but got no usable guide from the AI. The guide files the last run wrote are kept, and `SKILL.md` still links them |
 | `skipped` | No guide was written and none is kept. With fewer than 3 review signals, the guide files are removed |
+
+`partial` is `true`, and present only then, when GitHub truncated the file
+list and part of it could not be read (see [Large repositories](#large-repositories)).
 
 Two more fields appear only when the instruction files did something, see
 [Agent instruction files](#agent-instruction-files). `instructions` is
