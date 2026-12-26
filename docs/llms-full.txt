@@ -4235,6 +4235,12 @@ Point the GitHub App webhook at:
 The dashboard **Settings** field, `--webhook-url=...`, `CM_WEBHOOK_URL`, or
 saved config override the default `http://localhost:<port>/github/webhook`.
 
+`serve` cleans its database once at start and then every 24 hours. It removes
+expired sessions, webhook delivery records older than 30 days and the log lines
+of jobs that finished more than 90 days ago. Jobs, reviews and findings are
+kept. Each run logs how many rows it removed. After 30 days with no delivery,
+the dashboard shows the webhook as not received until the next one arrives.
+
 When a secret is configured, `serve` checks `x-hub-signature-256`. Duplicate
 delivery IDs are ignored. A delivery that fails while it is processed is
 answered with status 500 and listed as `error` among the skipped deliveries.
