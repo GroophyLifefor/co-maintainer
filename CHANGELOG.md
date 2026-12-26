@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A review says how to leave out a file GitHub sends no diff for.** The `Not reviewed` list shows the added and removed lines of each such file and links to the new docs section [Files without a diff](https://docs.co-maintainer.com/docs/review#files-without-a-diff). The file still stops the approval unless you exclude it.
+
 - **The remote handshake checks the token before it reads the body.** A missing or wrong token gets 401 without the body being read, and a handshake body over 16 KB gets 413 `payload_too_large`. The other remote endpoints keep their limits.
 
 - **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for its changed lines (a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either. Binary files, empty files and permission-only changes have no line to read: the review lists them as `Binary files, not read (N)` and they do not stop the approval.
