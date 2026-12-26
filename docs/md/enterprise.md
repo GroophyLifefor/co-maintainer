@@ -72,7 +72,7 @@ The audit log is the one module the server checks by name today. It is called `a
 
 **Settings → Users** is for admins and needs the `rbac` module. It lists who can sign in: name, sign-in method, linked GitHub account, role and teams, and when they were last seen. **Add user** takes a GitHub username and adds that account as a Member. Signing in with GitHub is open only to the accounts on this list.
 
-The menu of a row has **Make admin**, **Remove admin**, **Unlink GitHub** and **Remove user**. A change applies on that user's next request, and **Remove user** also ends their sessions and deletes their GitHub tokens. The server always keeps at least one admin. Adding, removing, changing an admin and unlinking are written to the audit log.
+The menu of a row has **Make admin**, **Remove admin**, **Unlink GitHub** and **Remove user**. A change applies on that user's next request, and **Remove user** also ends their sessions and deletes their GitHub tokens. The server always keeps at least one admin who can sign in: removing a user, removing admin or turning a sign-in method off is refused when no admin could sign in afterwards. Adding, removing, changing an admin and unlinking are written to the audit log.
 
 Users of the dashboard are not license seats.
 
