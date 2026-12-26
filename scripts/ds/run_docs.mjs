@@ -2,10 +2,11 @@
 //
 //   node scripts/ds/run_docs.mjs
 //
-// check-docs (the docs rules) and every audit of run_all.mjs run on docs/ with `--only=docs/`: the pages under docs/docs/
-// (a redirect is not a page), and the style sheets and scripts those pages load. The old pages of docs/ (the landing page,
-// the blog, the redirects) are left out. Each audit prints how many pages it looked at, and that number is the number of
-// docs pages (28). Every audit runs even after one fails, and any red audit is a red run.
+// check-docs (the docs rules) and every audit of run_all.mjs but the panel's check-layout run on docs/ with
+// `--only=docs/`: the pages under docs/docs/ (a redirect is not a page), and the style sheets and scripts those pages
+// load. The old pages of docs/ (the landing page, the blog, the redirects) are left out. Each audit prints how many
+// pages it looked at, and that number is the number of docs pages (28). Every audit runs even after one fails, and any
+// red audit is a red run.
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
