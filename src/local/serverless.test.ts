@@ -243,6 +243,7 @@ test("a stored state with a malformed entry reads as no state", async (t) => {
     { findings: [{ ...valid.findings[0], path: 1 }] },
     { findings: [{ ...valid.findings[0], lineFrom: "1" }] },
     { findings: [{ ...valid.findings[0], references: [null] }] },
+    { findings: [{ ...valid.findings[0], state: "corrupt" }] },
     { headSha: undefined },
   ]) {
     assert.equal(await load({ ...valid, ...broken }), null);

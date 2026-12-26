@@ -315,7 +315,10 @@ const isPullState = shape({
       anchorText: orNull(text),
       severity: text,
       firstSeenReviewId: orNull(text),
-      state: text,
+      // Only the states a review writes: any other would be read as an
+      // earlier open finding.
+      state: (value) =>
+        value === "new" || value === "open" || value === "closed",
       replies: optional(listOf(text)),
       references: optional(listOf(shape({ kind: text }))),
     }),
