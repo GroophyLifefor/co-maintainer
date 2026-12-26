@@ -1,4 +1,5 @@
 /** Review jobs: run the model, persist findings, post to GitHub. */
+import { UNREADABLE_NOTE, unreadableNote } from "../pr/findings_json.ts";
 import { extensionsBlock } from "../extensions/report.ts";
 import { loadExtensionReport } from "../store/extensions.ts";
 import { setGitHubAuth } from "../pr/git_auth.ts";
@@ -260,10 +261,12 @@ function missingFiles(metadata: ReviewMetadata): number {
 }
 
 /** How the check run of a finished review ends. A review with files the model
- * never received is not a success, whatever it found in the others. */
+ * never received, or with a finding nobody could read (`unread` is the
+ * sentence that says so), is not a success, whatever else it found. */
 function checkOutcome(
   openFindings: number,
   missing: number,
+  unread?: string,
 ): {
   conclusion: "success" | "neutral";
   title: string;
@@ -272,13 +275,22 @@ function checkOutcome(
   if (missing > 0) {
     const files = missing === 1 ? "1 file was" : `${missing} files were`;
     const found =
-      openFindings === 0
+      openFindings === 0 && !unread
         ? "No actionable findings in the files reviewed."
         : `${openFindings} finding(s) reported.`;
     return {
       conclusion: "neutral",
       title: "Review incomplete",
-      summary: `${files} not reviewed. ${found}`,
+      summary: [`${files} not reviewed.`, found, unread]
+        .filter(Boolean)
+        .join(" "),
+    };
+  }
+  if (unread) {
+    return {
+      conclusion: "neutral",
+      title: openFindings === 0 ? "Review completed" : "Review findings",
+      summary: `${openFindings} finding(s) reported. ${unread}`,
     };
   }
   return openFindings === 0
@@ -725,8 +737,10 @@ async function publish(
     appReviewEvent(stored, mode),
     extensions,
   );
+  // A finding nobody could read may be a blocking one.
+  const withheld = missing > 0 || Boolean(metadata.unreadableFindings);
   const event =
-    asComment || (found === "APPROVE" && missing > 0)
+    asComment || (found === "APPROVE" && withheld)
       ? ("COMMENT" as const)
       : found;
   const payload = { commit_id: headSha, body, event, comments };
@@ -874,7 +888,11 @@ export async function reconcileReview(
     // The process died before it closed the check run. Left as it is, the
     // pull request waits on it forever.
     const open = findings.filter((finding) => finding.state !== "closed");
-    const outcome = checkOutcome(open.length, review.missing_files ?? 0);
+    const outcome = checkOutcome(
+      open.length,
+      review.missing_files ?? 0,
+      UNREADABLE_NOTE.exec(String(match.body ?? ""))?.[0],
+    );
     await finishCheck(
       client,
       job,
@@ -1447,6 +1465,7 @@ async function runReviewJobCore(
     openCount,
     closedCount,
     unreadable,
+    unreadableFindings,
     guideBuiltAt,
     visiblePaths,
   } = storeRoundFindings({
@@ -1505,6 +1524,7 @@ async function runReviewJobCore(
       companions: companions.metadata,
       ...(response.excluded ? { excluded: response.excluded } : {}),
       ...(unreadable ? { unreadable } : {}),
+      ...(unreadableFindings ? { unreadableFindings } : {}),
     },
     options.reviewBlocking,
     extensions,
@@ -1529,6 +1549,7 @@ async function runReviewJobCore(
   const outcome = checkOutcome(
     openFindings,
     response.coverage ? coverageMissing(response.coverage) : 0,
+    unreadableFindings ? unreadableNote(unreadableFindings) : undefined,
   );
   await finishCheck(
     github,
@@ -1671,6 +1692,8 @@ export async function approveAfterWithdrawal(
     (item) => String(item.id ?? "") === review.posted_review_id,
   );
   if (String(ours?.state ?? "") !== "CHANGES_REQUESTED") return "skipped";
+  // That review also held a finding nobody could read: nothing closed it.
+  if (UNREADABLE_NOTE.test(String(ours?.body ?? ""))) return "skipped";
   // Nor on a pull request from a fork, unless the repository chose
   // `auto-forks`. Only a pull request the App blocked can be approved here,
   // so the pull request is read only then.

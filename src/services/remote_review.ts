@@ -12,7 +12,12 @@ import {
   summaryCounts,
   toJsonFinding,
 } from "../cli/review_result.ts";
-import { answerFindings, answerVerdicts } from "../pr/answer.ts";
+import {
+  answerFindings,
+  answerUnreadable,
+  logParsed,
+  answerVerdicts,
+} from "../pr/answer.ts";
 import { assertReadableAnswer } from "../review/failed_answer.ts";
 import { codegraphToolHandlersForBridge } from "../pr/codegraph_tools.ts";
 import { isCodegraphTool } from "../pr/review_tools.ts";
@@ -641,6 +646,7 @@ export function registerRemoteReviewHandler(): void {
         assertReadableAnswer(result);
 
         const parsed = answerFindings(result);
+        logParsed(log, parsed, answerUnreadable(result));
         const filesByPath = new Map(
           revision.files.map((file) => [file.path, { patch: file.patch }]),
         );

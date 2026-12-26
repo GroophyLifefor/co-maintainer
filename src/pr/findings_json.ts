@@ -152,8 +152,10 @@ export type JsonReviewFinding = {
   severity: (typeof SEVERITIES)[number];
   blocking: boolean;
   path: string;
+  /** 0, with `to`, for a finding about the file as a whole. */
   from: number;
   to: number;
+  title: string;
   symbol: string;
   body: string;
   suggestion: string;
@@ -166,19 +168,31 @@ export type JsonReviewFinding = {
 export type JsonReview = {
   findings: JsonReviewFinding[];
   previous: PreviousVerdict[];
+  /** Findings of the answer that had no path or title, or were not objects. */
+  unreadable?: number;
 };
+
+/** What the review says about findings it could not read. */
+export function unreadableNote(count: number): string {
+  return `${count} ${count === 1 ? "finding" : "findings"} in the model's answer could not be read.`;
+}
+
+/** Finds {@link unreadableNote} in a posted review. */
+export const UNREADABLE_NOTE =
+  /\d+ findings? in the model's answer could not be read\./;
 
 /** A value that is written on one line of the Markdown. */
 function asLine(value: unknown): string {
   return asText(value).replace(/\s*[\r\n]+\s*/g, " ");
 }
 
-/** `undefined` for a finding without a path, a title or a line. */
+/** `undefined` for a finding without a path or a title. One without a
+ * positive line is about the file as a whole. */
 function jsonFinding(raw: JsonFinding): JsonReviewFinding | undefined {
   const path = asLine(raw.path).replace(/^`|`$/g, "");
-  const title = asText(raw.title);
-  const from = asNumber(raw.lineFrom);
-  if (!path || !title || from === undefined || from <= 0) return undefined;
+  const title = asLine(raw.title);
+  if (!path || !title) return undefined;
+  const from = Math.max(0, asNumber(raw.lineFrom) ?? 0);
   const severity = asText(raw.severity).toUpperCase();
   const to = asNumber(raw.lineTo) ?? from;
   return {
@@ -186,10 +200,12 @@ function jsonFinding(raw: JsonFinding): JsonReviewFinding | undefined {
     blocking: raw.blocking === true,
     path,
     from,
-    to: to > 0 ? to : from,
+    to: from > 0 && to > 0 ? to : from,
+    title,
     symbol: asLine(raw.symbol),
     body: asText(raw.body),
-    suggestion: asSource(raw.suggestion),
+    // A suggestion replaces lines, so it needs some.
+    suggestion: from > 0 ? asSource(raw.suggestion) : "",
     references: referenceIds(raw.references)
       // One line per finding: a comma or a newline in an id would split it.
       .map((id) => id.replace(/[,\r\n]+/g, " ").trim())
@@ -205,7 +221,9 @@ function jsonVerdict(item: unknown): PreviousVerdict | undefined {
   if (!id || (state !== "open" && state !== "closed")) return undefined;
   const path = asLine(value.path);
   const from = asNumber(value.lineFrom);
-  if (state === "closed" || !path || from === undefined) return { id, state };
+  if (state === "closed" || !path || from === undefined || from <= 0) {
+    return { id, state };
+  }
   return { id, state, path, from, to: asNumber(value.lineTo) ?? from };
 }
 
@@ -230,15 +248,17 @@ export function reviewFromJson(text: string): JsonReview | undefined {
     )
     .filter((item): item is JsonReviewFinding => item !== undefined);
 
-  // A JSON object whose findings were all missing a path or a title is a
+  // A JSON object whose findings were all unreadable is a
   // malformed answer, not a clean review: falling back keeps it visible.
   if (raw.length > 0 && findings.length === 0) return undefined;
 
   const previous = Array.isArray(parsed.previousFindings)
     ? parsed.previousFindings
     : [];
+  const unreadable = raw.length - findings.length;
   return {
     findings,
+    ...(unreadable ? { unreadable } : {}),
     previous: previous
       .map(jsonVerdict)
       .filter((item): item is PreviousVerdict => item !== undefined),
@@ -259,7 +279,10 @@ function headingOf(finding: JsonReviewFinding): string {
 
 /** What stands under the location: the body and the suggestion. */
 function excerptOf(finding: JsonReviewFinding): string {
-  const lines = [finding.body];
+  // A file-level finding has no inline comment to carry its title, and is
+  // told apart from the file's others by it: the title opens the text.
+  const lines =
+    finding.from > 0 ? [finding.body] : [finding.title, "", finding.body];
   if (finding.suggestion) {
     lines.push(
       "",
@@ -293,7 +316,9 @@ export function reviewMarkdown(review: JsonReview): string {
   const blocks = review.findings.map((finding) =>
     [
       `### ${headingOf(finding)}`,
-      `Location: \`${finding.path}:${span(finding)}\``,
+      finding.from > 0
+        ? `Location: \`${finding.path}:${span(finding)}\``
+        : `Location: \`${finding.path}\``,
       ...(finding.references.length
         ? [`References: ${finding.references.join(", ")}`]
         : []),
@@ -311,6 +336,7 @@ export function reviewMarkdown(review: JsonReview): string {
   if (verdicts.length) {
     parts.push("", "## Previous findings", "", verdicts.join("\n"));
   }
+  if (review.unreadable) parts.push("", unreadableNote(review.unreadable));
   return parts.join("\n");
 }
 

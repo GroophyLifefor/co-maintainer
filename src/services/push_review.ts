@@ -14,8 +14,15 @@
 import { dropByokKey, getByokKey } from "../remote/server/byok_keys.ts";
 import { setGitHubAuth } from "../pr/git_auth.ts";
 import { withResolvedReferences } from "../review/references.ts";
-import { answerFindings, answerVerdicts } from "../pr/answer.ts";
+import {
+  answerFindings,
+  answerUnreadable,
+  logParsed,
+  answerVerdicts,
+} from "../pr/answer.ts";
 import type { ParsedFinding } from "../pr/findings.ts";
+import { unreadableNote } from "../pr/findings_json.ts";
+import { warningsFromJson } from "../review/coverage.ts";
 import { githubFileToRevisionFile } from "../pr/github_revision.ts";
 import { reviewWorkspaceRevision } from "../pr/reviewer.ts";
 import { assertReadableAnswer } from "../review/failed_answer.ts";
@@ -57,6 +64,7 @@ import {
   setReviewStatus,
 } from "../store/reviews.ts";
 import {
+  getPushResult,
   addPushSource,
   deletePushInput,
   getOrCreatePushSubject,
@@ -482,21 +490,26 @@ function knownPrompt(checks: KnownCheck[]): string {
   if (checks.length === 0) return "";
   const entries = checks.map((check) => {
     const { content, issue } = check;
+    const wholeFile = issue.line_from === null;
     const where = check.at
       ? `${issue.path}:${check.at.from}-${check.at.to}`
-      : `${issue.path} (the recorded code is no longer where it was)`;
+      : wholeFile
+        ? `${issue.path} (about the file as a whole)`
+        : `${issue.path} (the recorded code is no longer where it was)`;
     // A deleted file is not by itself a fix: the code may have moved. The
     // model decides, from the DIFF.
     const code =
       content === undefined
         ? "This file no longer exists at this commit. If this code moved to another place in the DIFF, answer open with that path:from-to. If it is gone, answer closed."
-        : check.at
-          ? excerpt(content, check.at.from, check.at.to)
-          : excerpt(
-              content,
-              issue.line_from ?? 1,
-              issue.line_to ?? issue.line_from ?? 1,
-            );
+        : wholeFile
+          ? content.slice(0, 2000)
+          : check.at
+            ? excerpt(content, check.at.from, check.at.to)
+            : excerpt(
+                content,
+                issue.line_from ?? 1,
+                issue.line_to ?? issue.line_from ?? 1,
+              );
     return [
       `${check.promptId} · known issue #${issue.issue_number} · ${where}`,
       issue.title,
@@ -523,6 +536,10 @@ function knownPrompt(checks: KnownCheck[]): string {
 
 function sameFinding(issue: WatchIssueRow, finding: ResolvedFinding): boolean {
   if (!samePath(issue.path, finding.path)) return false;
+  // A file-level finding has only its path and title to go by.
+  if (finding.lineFrom === null && issue.line_from === null) {
+    return issue.title === findingSummary(finding.title, finding.bodyMd);
+  }
   if (issue.anchor_text && finding.anchorText) {
     return (
       normalizeAnchor(issue.anchor_text) === normalizeAnchor(finding.anchorText)
@@ -547,8 +564,8 @@ function resolvedNew(
       id: crypto.randomUUID(),
       state: "new" as const,
       path: finding.path,
-      lineFrom: finding.from,
-      lineTo: finding.to,
+      lineFrom: finding.from || null,
+      lineTo: finding.to || null,
       title: finding.heading || finding.path,
       bodyMd: finding.excerpt,
       anchorText:
@@ -619,13 +636,15 @@ async function completeCheckRun(
     title: string;
     summary: string;
     findings: CheckFinding[];
+    /** Part of the answer could not be read. */
+    unreadable?: boolean;
   },
   log: LogFn,
 ): Promise<void> {
   const body = {
     status: "completed",
     // Commit watch reports, it never blocks: the push is already in.
-    conclusion: "success",
+    conclusion: input.unreadable ? "neutral" : "success",
     completed_at: new Date().toISOString(),
     output: {
       title: humanCopy(input.title),
@@ -979,9 +998,11 @@ async function runPushReview(
     if (response) assertReadableAnswer(response);
 
     const answer = response ?? { text: "" };
+    const unreadable = answerUnreadable(answer);
     const verdicts = new Map(
       answerVerdicts(answer).map((v) => [v.id, v] as const),
     );
+    logParsed(log, answerFindings(answer), unreadable);
     const found = sortResolvedFindings(
       withResolvedReferences(
         resolvedNew(answerFindings(answer), revision),
@@ -1089,7 +1110,7 @@ async function runPushReview(
           after: args.after,
           reviewId: review.id,
           checkRunId,
-          ...resultCheckText(report.length, range),
+          ...resultCheckText(report.length, range, unreadable),
           findings: report,
         },
         log,
@@ -1139,13 +1160,31 @@ function stoppedCheckText(
 function resultCheckText(
   count: number,
   range: string,
-): { title: string; summary: string } {
-  return count === 0
-    ? { title: `No findings in ${range}`, summary: "No actionable findings." }
-    : {
-        title: `${count} finding${count === 1 ? "" : "s"} in ${range}`,
-        summary: `${count} finding(s) reported.`,
-      };
+  /** Findings of the answer that could not be read. */
+  unread = 0,
+): { title: string; summary: string; unreadable?: boolean } {
+  const text =
+    count === 0
+      ? { title: `No findings in ${range}`, summary: "No actionable findings." }
+      : {
+          title: `${count} finding${count === 1 ? "" : "s"} in ${range}`,
+          summary: `${count} finding(s) reported.`,
+        };
+  return unread
+    ? {
+        title: text.title,
+        summary: `${text.summary} ${unreadableNote(unread)}`,
+        unreadable: true,
+      }
+    : text;
+}
+
+/** How many findings a finished review said it could not read. */
+function storedUnreadable(reviewId: string): number {
+  const warning = warningsFromJson(getPushResult(reviewId)?.warnings).find(
+    (item) => item.code === "unreadable_findings",
+  );
+  return warning ? Number.parseInt(warning.message, 10) || 0 : 0;
 }
 
 /** The App's check for a review that finished before the App's delivery
@@ -1178,6 +1217,7 @@ async function publishLateCheck(
       ...resultCheckText(
         findings.length,
         pushRange(review.base_sha ?? after, after),
+        storedUnreadable(reviewId),
       ),
       findings,
     },

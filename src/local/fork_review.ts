@@ -236,7 +236,7 @@ async function post(
   number: number,
   headSha: string,
   result: {
-    conclusion: "success" | "failure";
+    conclusion: "success" | "neutral" | "failure";
     title: string;
     markdown: string;
     annotations: Json[];
@@ -416,7 +416,11 @@ export async function reviewFork(
     const markdown = githubSummary(summary);
     appendStepSummary(markdown);
     const posted = await post(client, run.repo, pull.number, run.headSha, {
-      conclusion: blocking ? "failure" : "success",
+      conclusion: blocking
+        ? "failure"
+        : summary.warnings?.some((w) => w.code === "unreadable_findings")
+          ? "neutral"
+          : "success",
       title: blocking ? "A finding blocks" : "No finding blocks",
       markdown,
       annotations: annotationsOf(summary.findings),
