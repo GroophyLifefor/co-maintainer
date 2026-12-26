@@ -32,6 +32,7 @@ import { listJobs } from "../store/jobs.ts";
 import { handleJobsRoute } from "./api/jobs.ts";
 import { handleReposRoute } from "./api/repos.ts";
 import { searchAll } from "../services/search.ts";
+import { allowsPage } from "./allows.ts";
 import { navCounts } from "../services/nav_counts.ts";
 import {
   setLicenseBannerSource,
@@ -310,7 +311,9 @@ export function createApp(deps: AppDeps): App {
           });
         }
         if (url.pathname === "/api/search" && request.method === "GET") {
-          return Response.json(searchAll(url.searchParams.get("q") ?? ""));
+          return Response.json(
+            searchAll(url.searchParams.get("q") ?? "", allowsPage),
+          );
         }
         if (url.pathname.startsWith("/api/jobs")) {
           return handleJobsRoute(request, url);

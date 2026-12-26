@@ -1,3 +1,4 @@
+import { allowsPage } from "../allows.ts";
 import { html, layout, text, when } from "./layout.ts";
 import { dsCard, dsPage, dsRepoHead, dsTable } from "./ds.ts";
 import { formatCost } from "./cost.ts";
@@ -10,7 +11,7 @@ export function renderRepoRemote(
 ): Response {
   const rows =
     data.items.length === 0
-      ? `<div class="empty"><p class="empty-t"><b>No remote reviews yet</b></p><p>Developers run <code>co-maintainer review --remote</code> with a token from <a href="/settings/remote">Settings</a>.</p><a class="btn sm" href="/settings/remote">Create a token</a></div>`
+      ? `<div class="empty"><p class="empty-t"><b>No remote reviews yet</b></p><p>Developers run <code>co-maintainer review --remote</code> with a token from <a href="/settings/remote">Settings</a>.</p>${allowsPage("/settings/remote") ? `<a class="btn sm" href="/settings/remote">Create a token</a>` : ""}</div>`
       : dsTable({
           id: "remote",
           columns: [
@@ -41,7 +42,9 @@ export function renderRepoRemote(
         `${dsRepoHead({ fullName, tab: "remote" })}${dsCard({
           title: "Remote reviews",
           lead: "Reviews a developer runs before opening a pull request, from their machine or from CI, with co-maintainer review --remote and a token from Remote access. The last 30 days.",
-          actions: `<a class="btn sm" href="/settings/remote">Remote access</a>`,
+          actions: allowsPage("/settings/remote")
+            ? `<a class="btn sm" href="/settings/remote">Remote access</a>`
+            : undefined,
           body: rows,
           flush: true,
         })}`,

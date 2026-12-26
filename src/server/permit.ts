@@ -111,8 +111,9 @@ export async function authorize(
     if (!seen.has(key)) seen.set(key, sees(who, name));
     return seen.get(key)!;
   });
-  // A page's menu and controls read the answers, the refusal pages too.
-  if (page) {
+  // A page's menu and controls read the answers, the refusal pages too, and
+  // so does the Ctrl K palette.
+  if (page || url.pathname === "/api/search") {
     const repos = listActiveRepos().map((row) => row.full_name);
     if (route?.repo !== undefined) repos.push(route.repo);
     setAnswers(

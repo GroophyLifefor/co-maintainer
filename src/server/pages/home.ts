@@ -1,4 +1,4 @@
-import { allows } from "../allows.ts";
+import { allows, allowsPage } from "../allows.ts";
 import {
   escapeHtml,
   html,
@@ -173,7 +173,9 @@ export function renderHome(
             remaining[0]!.detail,
           )}`,
           icon: "list-checks",
-          actions: `<a class="btn" href="/setup">Continue</a>`,
+          actions: allowsPage("/setup")
+            ? `<a class="btn" href="/setup">Continue</a>`
+            : undefined,
         })}</div>`;
   // A repository back in the installation stays off until someone resumes
   // it, so the owner is told here, where the list no longer shows it.
@@ -309,7 +311,7 @@ document.querySelectorAll("[data-resume]").forEach(function (button) {
           title: "Repositories",
           lead,
           actions: `${
-            rows.length === 0
+            rows.length === 0 && allowsPage("/setup")
               ? `<a class="btn" href="/setup">Get started</a>`
               : ""
           }${add ? `<a class="btn pri" href="/repos/new">${icon("plus")}Add repository</a>` : ""}`,

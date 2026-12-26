@@ -1,4 +1,4 @@
-import { allows } from "../allows.ts";
+import { allows, allowsPage } from "../allows.ts";
 import { html, layout, skSlot, when } from "./layout.ts";
 import { shortcutsBar } from "./ui.ts";
 import {
@@ -112,7 +112,9 @@ export function renderRepoPulls(
           title: "Connect the GitHub App",
           leadHtml: `Open pull requests are listed once the GitHub App is connected in <a href="/settings/github">Settings</a>. Until then, start a review by number below.`,
           icon: "github",
-          actions: `<a class="btn sm" href="/settings/github">GitHub settings</a>`,
+          actions: allowsPage("/settings/github")
+            ? `<a class="btn sm" href="/settings/github">GitHub settings</a>`
+            : undefined,
         });
   const byNumber = review
     ? `<div data-async>${skSlot()}${dsCard({

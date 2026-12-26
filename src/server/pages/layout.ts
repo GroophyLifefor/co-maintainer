@@ -423,7 +423,11 @@ function updateNoteHtml(): string {
   if (!notice?.latest) return "";
   return `<div class="update-note" role="status"><span>${text(
     `co-maintainer ${notice.latest} is out. This server runs ${notice.running}.`,
-  )}</span><a href="/settings/server#updates">See the update</a>${
+  )}</span>${
+    allowsPage("/settings/server")
+      ? `<a href="/settings/server#updates">See the update</a>`
+      : ""
+  }${
     notice.notesUrl
       ? `<a class="notes" href="${escapeHtml(notice.notesUrl)}" target="_blank" rel="noopener">Release notes</a>`
       : ""

@@ -1,4 +1,4 @@
-import { allows } from "../allows.ts";
+import { allows, allowsPage } from "../allows.ts";
 import { aiCostForJob } from "../../store/ai_costs.ts";
 import {
   escapeHtml,
@@ -430,7 +430,9 @@ function doneBody(
       ? defaultNextAction(job, false)
       : (providedNext ?? defaultNextAction(job, appConfigured));
   const appLink =
-    !appConfigured && (job.type === "init" || job.type === "remake")
+    !appConfigured &&
+    (job.type === "init" || job.type === "remake") &&
+    allowsPage("/settings/github")
       ? `<a class="btn" href="/settings/github">Connect the GitHub App</a>`
       : "";
   // A review found findings, and the count opens them on the PR page. A
@@ -616,9 +618,10 @@ function warningBanners(warnings: JobWarning[]): string {
         title: "Finished with a problem.",
         body: `${text(warning.problem)} ${text(warning.fix)}`,
         icon: "triangle-alert",
-        actions: warning.fixHref
-          ? `<a class="btn" href="${escapeHtml(warning.fixHref)}">Open the GitHub settings</a>`
-          : "",
+        actions:
+          warning.fixHref && allowsPage(warning.fixHref)
+            ? `<a class="btn" href="${escapeHtml(warning.fixHref)}">Open the GitHub settings</a>`
+            : "",
       }).replace(
         '<div class="notice warn"',
         '<div class="notice warn job-warning"',

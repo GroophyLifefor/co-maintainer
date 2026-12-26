@@ -44,9 +44,15 @@ const ACTIONS: SearchItem[] = [
 
 const LIMIT = 8;
 
-export function searchAll(query: string): SearchResult {
+/** `allowed` says whether the user may open a fixed page or action. */
+export function searchAll(
+  query: string,
+  allowed: (href: string) => boolean = () => true,
+): SearchResult {
   const q = query.trim().toLowerCase();
   const matches = (label: string) => !q || label.toLowerCase().includes(q);
+
+  const shown = (item: SearchItem) => matches(item.label) && allowed(item.href);
 
   const repos = listActiveRepos()
     .filter((repo) => matches(repo.full_name))
@@ -79,12 +85,12 @@ export function searchAll(query: string): SearchResult {
 
   return {
     groups: [
-      { label: "Pages", items: PAGES.filter((item) => matches(item.label)) },
+      { label: "Pages", items: PAGES.filter(shown) },
       { label: "Repositories", items: repos },
       { label: "Pull requests", items: pulls },
       {
         label: "Actions",
-        items: ACTIONS.filter((item) => matches(item.label)),
+        items: ACTIONS.filter(shown),
       },
     ].filter((group) => group.items.length > 0),
   };
