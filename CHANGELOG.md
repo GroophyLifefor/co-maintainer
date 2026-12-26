@@ -11,7 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The review prompt texts live in their own module.** The system prompt rules and guidance moved from `src/pr/reviewer.ts` to `src/pr/review_prompt.ts`. What is sent to the model is unchanged.
 - **The text of a review is built in its own module.** Comment bodies, the review summary and the failure note moved from `src/services/review.ts` to `src/services/review_text.ts`. What gets posted is unchanged.
+- **Each command's help lives in its own file.** The command registry's flag groups moved to `src/cli/commands/registry/flags.ts` and every command's spec to its own file in that folder. `src/cli/commands/registry.ts` keeps the types, the command order and the lookups. Help, accepted flags and the command reference are unchanged.
+- **Storing the findings of a review round has its own module.** It moved from `src/services/review.ts` to `src/services/review_findings.ts`, with tests of its own. The findings that are stored are unchanged.
 
 ### Added
 
@@ -22,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A server can let the co-maintainer MCP read its reviews.** It is off until you turn on **co-maintainer MCP access** under **Settings → Remote access**, and a remote token needs the new `mcp:read` permission, which existing tokens do not have. With both, three read endpoints serve the open findings of a pull request, one finding with its fix suggestion, and the repository rules and review settings.
 - **The GitHub Action can review without a server.** With `mode: serverless` the review runs on the runner with your own model key. It uses the rules in the `co-maintainer-state` branch when the repository has one. It is for FOSS on github.com, and GitHub Enterprise Server uses CI with a server.
 - **Serverless CI reviews pull requests from forks.** A first workflow with no secrets saves the pull request's changes, and a second one with your model key reviews them without checking out or running anything of the fork. The findings arrive as a comment and check annotations. The CI docs have both workflows.
+- **Enterprise: the model behind users, teams and roles.** A license with the `rbac` module opens it. Sixteen permissions and three fixed roles (Admin, Member and Team lead) are kept as data, and one check answers what a user may do on the server, a team or a repository. A team lead can change only its team's repositories, and a team never hides a repository from view. On first activation the password sign-in and the GitHub account allowed to sign in become admins. There is no screen yet, and sign-in works as before. Without the module nothing changes.
 - **`npm run coverage` reports test coverage.** It runs the same test files as `npm test` and prints line, branch and function percentages, with no threshold. CI writes the totals to the job summary.
 
 ### Changed

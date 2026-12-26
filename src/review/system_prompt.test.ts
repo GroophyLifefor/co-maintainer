@@ -8,7 +8,7 @@ import {
   reviewSystemPromptBlock,
   reviewSystemPromptLimit,
 } from "./system_prompt.ts";
-import { reviewGuidesBlock } from "../pr/reviewer.ts";
+import { reviewGuidesBlock } from "../pr/review_prompt.ts";
 
 function must(value: boolean, what: string): void {
   if (!value) throw new Error(what);
