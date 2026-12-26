@@ -292,6 +292,22 @@ export function secondaryWaitSeconds(
   return Math.round(60 * 2 ** (attempt - 1) * (1 + random() * 0.2));
 }
 
+/** The wait of a secondary limit for a caller that does not go through
+ * `githubFetch`: the `gh` client. */
+export async function waitForSecondaryLimit(
+  seconds: number,
+  reason: string,
+): Promise<void> {
+  recordRateLimitWait({
+    service: "github",
+    stage: "GitHub request",
+    reason,
+    seconds,
+  });
+  log("github", `${reason}, waiting ${seconds}s`);
+  await rateLimitSleep(seconds * 1000);
+}
+
 /** Which installation and which limit a wait belongs to: the credential the
  * call carried, hashed so the wait table never holds it, and the limit
  * GitHub says the call counted against. */
