@@ -10,7 +10,7 @@ import type { UserConfig } from "../../config.ts";
 import { effectiveField } from "../../config_field.ts";
 import type { Source } from "../../config_field.ts";
 import { die } from "../error.ts";
-import { renderCommandHelp } from "./registry.ts";
+import { renderCommandHelp, withoutValue } from "./registry.ts";
 
 /** Fields whose value must never be printed in full. */
 export const SECRET_FIELDS = new Set([
@@ -246,5 +246,5 @@ export async function runConfig(args: string[]): Promise<void> {
     await runSet(rest);
     return;
   }
-  die(`Unknown config subcommand: ${sub}`);
+  die(`Unknown config subcommand: ${withoutValue(sub)}`);
 }

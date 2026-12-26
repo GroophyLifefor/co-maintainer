@@ -28,6 +28,7 @@ import {
   renderCommandHelp,
   renderGlobalHelp,
   unknownCommandMessage,
+  withoutValue,
 } from "./commands/registry.ts";
 
 /** Every command's help is rendered from the registry, so a new flag cannot
@@ -74,7 +75,7 @@ export async function run(args: string[]): Promise<void> {
     if (args.length > 1) {
       throw new CliError(
         "unknown_option",
-        `Unknown option: ${args[1]}`,
+        `Unknown option: ${withoutValue(args[1]!)}`,
         "co-maintainer version takes no options.",
         EXIT_USAGE,
       );

@@ -59,7 +59,11 @@ import {
   MAX_CONCURRENCY,
   MIN_CONCURRENCY,
 } from "../../services/concurrency.ts";
-import { renderCommandHelp, renderGlobalHelp } from "./registry.ts";
+import {
+  renderCommandHelp,
+  renderGlobalHelp,
+  withoutValue,
+} from "./registry.ts";
 
 /** `set --license=FILE`: the file becomes this installation's one active
  * license. A file that does not verify is refused and the one in use stays. */
@@ -226,7 +230,7 @@ export async function runSet(args: string[]): Promise<void> {
       !arg.startsWith("--") ||
       !known.some((name) => arg.startsWith(`--${name}=`))
     ) {
-      die(`Unknown option: ${arg}`);
+      die(`Unknown option: ${withoutValue(arg)}`);
     }
   }
 

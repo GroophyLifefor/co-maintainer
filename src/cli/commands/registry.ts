@@ -150,11 +150,17 @@ export function closest(
 }
 
 /** `prob` becomes `Unknown command: prob. Did you mean probe?`. */
+/** A mistyped `--tokn=<secret>` must not reach the terminal or a CI log, so an
+ * error names an unknown option without its value. */
+export function withoutValue(input: string): string {
+  return input.startsWith("-") ? input.replace(/=.*/s, "") : input;
+}
+
 export function unknownCommandMessage(input: string): string {
   const suggestion = closest(input, allNames());
   return suggestion
-    ? `Unknown command: ${input}. Did you mean ${suggestion}?`
-    : `Unknown command: ${input}`;
+    ? `Unknown command: ${withoutValue(input)}. Did you mean ${suggestion}?`
+    : `Unknown command: ${withoutValue(input)}`;
 }
 
 /** `--jsno` becomes `Unknown option: --jsno. Did you mean --json?`.
@@ -173,8 +179,8 @@ export function unknownOptionMessage(input: string, command?: string): string {
       );
   const suggestion = closest(flag, [...new Set(candidates)]);
   return suggestion
-    ? `Unknown option: ${input}. Did you mean --${suggestion}?`
-    : `Unknown option: ${input}`;
+    ? `Unknown option: ${withoutValue(input)}. Did you mean --${suggestion}?`
+    : `Unknown option: ${withoutValue(input)}`;
 }
 
 function renderFlags(groups: FlagGroup[], lines: string[]): void {

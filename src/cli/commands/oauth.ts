@@ -9,7 +9,11 @@ import {
   oauthUnknownProvider,
   resolveOAuthProvider,
 } from "../../ai/oauth/registry.ts";
-import { renderCommandHelp, renderGlobalHelp } from "./registry.ts";
+import {
+  renderCommandHelp,
+  renderGlobalHelp,
+  withoutValue,
+} from "./registry.ts";
 
 const SUBCOMMANDS = [
   "login",
@@ -36,7 +40,7 @@ export async function runOAuth(args: string[]): Promise<void> {
   }
   for (const arg of args.slice(1)) {
     if (!arg.startsWith("--provider=")) {
-      die(`Unknown option: ${arg}`);
+      die(`Unknown option: ${withoutValue(arg)}`);
     }
   }
   const provider = resolveOAuthProvider(text(args, "provider"));
