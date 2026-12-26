@@ -4,10 +4,28 @@
  * see the same data and the same list of pages. */
 import { createServer } from "node:net";
 import { join } from "node:path";
-import { openAppDb, closeAppDb } from "../src/store/app_db.ts";
-import { writeUserConfig } from "../src/config.ts";
-import { activateRepo, markKnowledgeBuilt } from "../src/store/repos.ts";
-import { insertReview, setReviewStatus } from "../src/store/reviews.ts";
+import { pathToFileURL } from "node:url";
+import { openAppDb, closeAppDb, getAppDb } from "../src/store/app_db.ts";
+import { writeRepoConfig, writeUserConfig } from "../src/config.ts";
+import {
+  activateRepo,
+  markKnowledgeBuilt,
+  updateRepoSettings,
+} from "../src/store/repos.ts";
+import {
+  insertRemoteReview,
+  insertReview,
+  setReviewStatus,
+} from "../src/store/reviews.ts";
+import { rememberPullTitle } from "../src/store/pull_titles.ts";
+import { insertRemoteToken } from "../src/store/remote_tokens.ts";
+import {
+  getOrCreatePushSubject,
+  insertPushEvent,
+  insertPushReview,
+  insertWatchIssue,
+  setPushEventReview,
+} from "../src/store/watch.ts";
 import { KNOWN_COST } from "../src/testing/fixtures/cost.ts";
 import { insertFinding } from "../src/store/findings.ts";
 import { insertJob, setJobStatus } from "../src/store/jobs.ts";
@@ -25,6 +43,7 @@ import {
 import { cacheSet } from "../src/store/cache_db.ts";
 import { Database } from "../src/store/sqlite.ts";
 import { runtimeExecPath, runtimeRunArgs } from "../src/testing/runtime.ts";
+import { TEST_PKCS1_PEM } from "../src/testing/fixtures/rsa_key.ts";
 
 export const PASSWORD = "dashboard-smoke-pass";
 export const REPO = "acme/widgets";
@@ -174,6 +193,8 @@ async function seed(): Promise<void> {
     error:
       "Error: remake requires a previous init or remake for this repository",
   });
+  appendLog("job-fail", "info", "reading the repository");
+  appendLog("job-fail", "error", "remake requires a previous init or remake");
   insertJob({ id: "job-rev", type: "review", repo: REPO, prNumber: 7 });
   setJobStatus("job-rev", "done");
   // A review that posted but could not update its check run: the job page
@@ -270,7 +291,7 @@ async function seed(): Promise<void> {
     round: 4,
   });
   setReviewStatus("rev-unknown", "posted", {
-    findings_count: 0,
+    findings_count: 3,
     cost_status: "unknown",
     cost_note: "provider_did_not_report",
   });
@@ -291,6 +312,270 @@ async function seed(): Promise<void> {
     prNumber: 9,
     outcome: "skipped",
     reason: "Rule 3 (trusted author): waiting for a maintainer request.",
+  });
+  seedFindings();
+  seedHistory();
+  await seedRepoSettings();
+}
+
+/** A day with a known cost: how long ago, and what it cost. The last 7 days
+ * stay empty apart from today, the smoke's cost chart check needs that. */
+const SPEND = [
+  [8, 0.05],
+  [9, 0.31],
+  [11, 0.12],
+  [14, 0.42],
+  [17, 0.08],
+  [20, 0.24],
+  [23, 0.17],
+  [26, 0.36],
+  [29, 0.14],
+] as const;
+
+/** Moves a review and its job back in time. */
+function backdate(reviewId: string, days: number): void {
+  const at = new Date(Date.now() - days * 86_400_000).toISOString();
+  const db = getAppDb();
+  db.prepare(`UPDATE reviews SET created_at = ? WHERE id = ?`).run(
+    at,
+    reviewId,
+  );
+  db.prepare(
+    `UPDATE jobs SET created_at = ?
+     WHERE id = (SELECT job_id FROM reviews WHERE id = ?)`,
+  ).run(at, reviewId);
+}
+
+/** The findings of the newest round of pull request 7: several of them, with
+ * the shapes a real one has, code in a title, a diagram and references. */
+function seedFindings(): void {
+  const references = JSON.stringify([
+    {
+      kind: "rule",
+      id: "R1",
+      sources: [3, 4, 5, 6].map((pr) => ({
+        pr,
+        url: `https://github.com/${REPO}/pull/${pr}`,
+        mergedAt: "2026-05-04T10:00:00Z",
+      })),
+    },
+    {
+      kind: "instruction",
+      id: "I2",
+      sources: [
+        {
+          path: "AGENTS.md",
+          line: 12,
+          url: `https://github.com/${REPO}/blob/main/AGENTS.md#L12`,
+        },
+      ],
+    },
+    { kind: "codebase", id: "C1", section: "Caching" },
+    { kind: "system", id: "S1" },
+  ]);
+  const findings = [
+    {
+      id: "f-cache",
+      severity: "P1",
+      path: "src/cache.ts",
+      line: 18,
+      title: "`readEntry()` returns a stale value after `invalidate()`",
+      body: [
+        "The entry is read before the invalidation is applied.",
+        "",
+        "```mermaid",
+        "flowchart LR",
+        "  request --> readEntry --> cache",
+        "  invalidate --> cache",
+        "```",
+        "",
+        "Apply the invalidation first, or check `entry.version` when reading.",
+      ].join("\n"),
+    },
+    {
+      id: "f-owner",
+      severity: "P2",
+      path: "src/owners.ts",
+      line: 42,
+      title: "A missing owner throws instead of showing `unknown`",
+      body: "`owner.name` is read without a check.",
+    },
+    {
+      id: "f-test",
+      severity: "P3",
+      path: "src/cache.test.ts",
+      line: 7,
+      title: "No test covers an empty list",
+      body: "Add one that calls `list()` on a new store.",
+    },
+  ];
+  for (const finding of findings) {
+    insertFinding({
+      id: finding.id,
+      reviewId: "rev-unknown",
+      severity: finding.severity,
+      path: finding.path,
+      lineFrom: finding.line,
+      lineTo: finding.line,
+      title: finding.title,
+      bodyMd: finding.body,
+      referencesJson: references,
+    });
+  }
+}
+
+/** Earlier reviews of other pull requests, pushes and a remote review, so the
+ * lists and the Usage page have something in every card. */
+function seedHistory(): void {
+  rememberPullTitle(REPO, 7, "Cache widget lookups", "octocat");
+  SPEND.slice(0, 6).forEach(([days, cost], index) => {
+    const prNumber = index + 1;
+    const id = `rev-past-${prNumber}`;
+    rememberPullTitle(REPO, prNumber, `Widget change ${prNumber}`, "octocat");
+    insertJob({ id: `job-${id}`, type: "review", repo: REPO, prNumber });
+    setJobStatus(`job-${id}`, "done");
+    insertReview({
+      id,
+      repo: REPO,
+      prNumber,
+      jobId: `job-${id}`,
+      headSha: `past00${prNumber}`,
+      baseSha: "cafebabe",
+      scope: "whole-pr",
+      model: "fake",
+    });
+    setReviewStatus(id, "posted", {
+      findings_count: 0,
+      ...KNOWN_COST(cost),
+      tokens_in: 4000 * prNumber,
+      tokens_out: 900,
+      duration_ms: 60000,
+    });
+    backdate(id, days);
+  });
+
+  SPEND.slice(6, 8).forEach(([days, cost], index) => {
+    const id = `rev-push-${index}`;
+    const beforeSha = `b4b4b4${index}`;
+    const afterSha = `a9a9a9${index}`;
+    insertJob({ id: `job-${id}`, type: "review", repo: REPO });
+    setJobStatus(`job-${id}`, "done");
+    insertPushReview({
+      id,
+      subjectId: getOrCreatePushSubject(REPO, "main").id,
+      repo: REPO,
+      branch: "main",
+      jobId: `job-${id}`,
+      beforeSha,
+      afterSha,
+      model: "fake",
+    });
+    setReviewStatus(id, "posted", { findings_count: 1, ...KNOWN_COST(cost) });
+    insertPushEvent({
+      repo: REPO,
+      afterSha,
+      beforeSha,
+      ref: "refs/heads/main",
+      source: "app",
+    });
+    setPushEventReview(REPO, afterSha, id, `job-${id}`);
+    insertFinding({
+      id: `f-push-${index}`,
+      reviewId: id,
+      severity: "P1",
+      path: "src/store.ts",
+      lineFrom: 3,
+      lineTo: 3,
+      title: "`save()` drops the last widget",
+      bodyMd: "The loop stops one short.",
+    });
+    insertWatchIssue({
+      repo: REPO,
+      issueNumber: 20 + index,
+      severity: "P1",
+      title: "`save()` drops the last widget",
+      bodyMd: "The loop stops one short.",
+      path: "src/store.ts",
+      lineFrom: 3,
+      lineTo: 3,
+      anchorText: null,
+      reviewId: id,
+    });
+    backdate(id, days);
+  });
+
+  const [remoteDays, remoteCost] = SPEND[8];
+  insertRemoteToken("token-ci", "ci-runner", "0".repeat(64));
+  insertRemoteReview({
+    id: "rev-remote",
+    subjectId: "subject-remote",
+    repo: REPO,
+    branch: "cache",
+    tokenId: "token-ci",
+    tokenName: "ci-runner",
+    jobId: "job-rev-remote",
+    scope: "branch",
+    model: "fake",
+  });
+  insertJob({ id: "job-rev-remote", type: "review", repo: REPO });
+  setJobStatus("job-rev-remote", "done");
+  setReviewStatus("rev-remote", "posted", {
+    findings_count: 0,
+    ...KNOWN_COST(remoteCost),
+  });
+  backdate("rev-remote", remoteDays);
+}
+
+/** A custom review policy with a rule of each kind, and every other card of
+ * the repository's settings set to something. */
+async function seedRepoSettings(): Promise<void> {
+  updateRepoSettings(REPO, {
+    review_policy_json: JSON.stringify({
+      rules: [
+        { name: "drafts", when: { draft: true }, action: "skip" },
+        { name: "release", when: { labels: ["release"] }, action: "skip" },
+        {
+          name: "forks into main",
+          when: { fork: true, targetBranch: ["main"] },
+          action: "on-request",
+        },
+        {
+          name: "large changes",
+          when: { changedLines: { min: 800 } },
+          action: "on-request",
+        },
+        {
+          name: "trusted authors",
+          when: { association: ["OWNER", "MEMBER"] },
+          action: "review",
+        },
+      ],
+      default: "on-request",
+      maxRounds: 5,
+    }),
+  });
+  await writeRepoConfig(REPO, {
+    ghConcurrent: 4,
+    aiConcurrent: 2,
+    remakeCron: "0 3 * * 1",
+    reviewMetadata: "all",
+    reviewBlocking: "severity",
+    reviewReferences: true,
+    reviewSystemPrompt: "Ask for a test with every change in `src/cache.ts`.",
+    reviewExclude: "^dist/",
+    // Not `lowModel`: the smoke sets a free one for the whole server.
+    highModel: "sample/review-large",
+    maxPrMonths: 12,
+    maxCommits: 400,
+    maxPullRequestChangeLines: 2000,
+    maxComments: 50,
+    reviewReadDiffMaxChars: 60000,
+    reviewToolResultMaxChars: 20000,
+    reviewToolBudgetChars: 200000,
+    reviewDiffMaxChars: 240000,
+    reviewFilePatchMaxChars: 12000,
+    reviewSearchMaxContextLines: 20,
+    guideFullEvery: 10,
   });
 }
 
@@ -317,7 +602,30 @@ export async function createSamplePanel(prefix: string) {
       `${env.CM_REPOS_DIR}/${REPO}/PR_REVIEW_GUIDE.md`,
       GUIDE,
     );
-    await writeUserConfig({ auth: "gh", ai: "none" });
+    // A path, not the key itself: the settings page would say "Saved on this
+    // server", which the smoke reads as its "Saved" toast.
+    const keyPath = join(sandbox, "app-key.pem");
+    await writeTextFile(keyPath, TEST_PKCS1_PEM);
+    await writeUserConfig({
+      auth: "gh",
+      ai: "none",
+      githubAppId: "1",
+      githubAppPrivateKeyPath: keyPath,
+      githubWebhookSecret: "sample-webhook-secret",
+      extensions: [
+        {
+          name: "license-check",
+          command: "node /opt/license-check.mjs {{details_path}}",
+          repos: "*",
+          parallelism: false,
+          priority: 0,
+          failFast: false,
+          retryOnFailTimes: 0,
+          maxRequestedRetries: 0,
+          timeoutSeconds: 600,
+        },
+      ],
+    });
     await openAppDb();
     try {
       await seed();
@@ -328,12 +636,17 @@ export async function createSamplePanel(prefix: string) {
     const port = await freePort();
     const base = `http://127.0.0.1:${port}`;
     serve = commandSpawn(runtimeExecPath(), {
-      args: runtimeRunArgs("main.ts", [
-        "serve",
-        `--port=${port}`,
-        `--password=${PASSWORD}`,
-        "--debug",
-      ]),
+      args: [
+        "--import",
+        pathToFileURL(join(import.meta.dirname, "ds", "sample_github.mjs"))
+          .href,
+        ...runtimeRunArgs("main.ts", [
+          "serve",
+          `--port=${port}`,
+          `--password=${PASSWORD}`,
+          "--debug",
+        ]),
+      ],
       cwd: join(import.meta.dirname, ".."),
       env,
       stdout: "piped",
