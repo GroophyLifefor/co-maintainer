@@ -21,6 +21,10 @@ sign-in page signed out, then stops the server and deletes its folder. It exits 
 page, or the panel did not start. It needs `npm ci` and Chrome, takes several minutes, and is the `panel-design` job in CI.
 A new panel page goes into a list in `sample_panel.ts`.
 
+Every listed page shows content. `empty_states.mjs` runs first and fails on a visible empty state, so a new page needs
+its data in `sample_panel.ts` too. Its `EXPECTED` list names the empty states no data can fill. The sample panel's
+`serve` gets its GitHub App answers from `sample_github.mjs`, so no request reaches GitHub.
+
 On a pull request, `panel-design` runs only when it changes `src/server/pages/`, `scripts/ds/`, `scripts/ds_panel.ts`,
 `scripts/sample_panel.ts`, `package.json`, `package-lock.json` or `.github/workflows/ci.yml`, and `docs-design` only when
 it changes `docs/`, `scripts/ds/`, `package.json`, `package-lock.json` or the workflow. The `changes` job decides. On a

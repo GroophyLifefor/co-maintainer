@@ -21,7 +21,8 @@ import { readConfig, resolveRepoSettings } from "../config.ts";
 import { extensionsBlock } from "../extensions/report.ts";
 import { loadExtensionReport } from "../store/extensions.ts";
 import { reviewBlockingFrom } from "../review/blocking.ts";
-import type { GitHubClient, Json } from "../types.ts";
+import type { GitHubClient } from "../types.ts";
+import { getPull } from "../github/pull.ts";
 import { listFindingsForReview } from "../store/findings.ts";
 import { getJob, listJobs } from "../store/jobs.ts";
 import { getRepo } from "../store/repos.ts";
@@ -95,11 +96,9 @@ export async function sweepStuckReviews(
       // An imported round was never posted by this App, so it locked nothing.
       if (!posted?.head_sha || posted.trigger === IMPORT_TRIGGER) continue;
       if (blocks(posted)) {
-        const pr = await client.request<Json>(
-          `repos/${newest.repo}/pulls/${prNumber}`,
-        );
-        const head = String((pr.head as Json | undefined)?.sha ?? "");
-        if (String(pr.state ?? "") !== "open" || !head) continue;
+        const pr = await getPull(client, newest.repo, prNumber);
+        const head = pr.head?.sha ?? "";
+        if (pr.state !== "open" || !head) continue;
         if (head === posted.head_sha) continue;
         if (hasReviewForHead(newest.repo, prNumber, head)) continue;
         const config = readConfig();

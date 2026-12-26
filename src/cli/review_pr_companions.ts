@@ -2,7 +2,8 @@
  * checkouts, and the companion pull requests the repository's `companions`
  * setting allows, read with the user's own GitHub auth. A repository given
  * both ways is read once, from its checkout. */
-import type { GitHubClient, Json, Options } from "../types.ts";
+import type { GitHubClient, Options } from "../types.ts";
+import { getPull } from "../github/pull.ts";
 import { readConfig } from "../config.ts";
 import { log } from "../util/log.ts";
 import {
@@ -63,9 +64,7 @@ export async function prReviewCompanions(
   const fromPr = remaining.length
     ? await readPrCompanions({
         repo: options.repo,
-        pr: await client.request<Json>(
-          `repos/${options.repo}/pulls/${options.prNumber}`,
-        ),
+        pr: await getPull(client, options.repo, options.prNumber!),
         listed,
         reviewed: client,
         clientFor: () => Promise.resolve(client),
