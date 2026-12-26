@@ -41,6 +41,7 @@ const FILE = "src/app.ts";
 const BEFORE = "1".repeat(40);
 const AFTER = "2".repeat(40);
 
+// punctuation: code, a fixture line of source code in the reviewed patch
 const source = (n: number) => `export const value${n} = ${n};`;
 const lines = Array.from({ length: 40 }, (_, i) => source(i + 1));
 const patchOf = (all: string[]) =>
