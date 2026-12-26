@@ -14,6 +14,7 @@ import { PROBE_COMMAND } from "./registry/probe.ts";
 import { ESTIMATE_COMMAND } from "./registry/estimate.ts";
 import { ADD_COMMAND } from "./registry/add.ts";
 import { INIT_COMMAND } from "./registry/init.ts";
+import { IMPORT_STATE_COMMAND } from "./registry/import_state.ts";
 import { SYNC_COMMAND } from "./registry/sync.ts";
 import { REVIEW_COMMAND } from "./registry/review.ts";
 import { CONFIG_COMMAND } from "./registry/config.ts";
@@ -63,6 +64,7 @@ export const COMMANDS: CommandSpec[] = [
   ADD_COMMAND,
   INIT_COMMAND,
   SYNC_COMMAND,
+  IMPORT_STATE_COMMAND,
   REVIEW_COMMAND,
   CONFIG_COMMAND,
   MCP_COMMAND,

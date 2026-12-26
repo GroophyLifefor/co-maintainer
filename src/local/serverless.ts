@@ -349,32 +349,54 @@ export async function loadPullState(
   }
   const shown = await run("git", ["show", blob], root);
   if (shown.code !== 0) return null;
+  return parsePullState(shown.stdout);
+}
+
+/** `null` when `text` is not a whole state. */
+export function parsePullState(text: string): PullState | null {
   try {
-    const state: unknown = JSON.parse(shown.stdout);
+    const state: unknown = JSON.parse(text);
     return isPullState(state) ? (state as PullState) : null;
   } catch {
     return null;
   }
 }
 
-/** The stored state as the carry-over reads it. A file whose patch is the one
- * reviewed last time gets the current patch back. Any other keeps the hash,
- * which no patch equals, so it counts as changed. */
+/** A stored state keeps a hash in place of each patch. A file whose patch is
+ * the one reviewed then gets the current patch back. Any other keeps what it
+ * had, which no patch equals, so it counts as changed. A patch from `git diff`
+ * ends with a newline and one from GitHub's API does not, and either side may
+ * have written the hash. */
+export function restorePatches(
+  files: RevisionFile[],
+  revision: Revision,
+): RevisionFile[] {
+  const current = new Map(
+    revision.files.map((file) => [normalizePath(file.path), file.patch]),
+  );
+  return files.map((file) => {
+    const patch = current.get(normalizePath(file.path));
+    if (patch === undefined) return file;
+    const body = patch.replace(/\n+$/, "");
+    return [body, `${body}\n`].some((form) => patchHash(form) === file.patch)
+      ? { ...file, patch }
+      : file;
+  });
+}
+
+/** The stored state as the carry-over reads it. */
 export function previousFromState(
   state: PullState,
   revision: Revision,
 ): PreviousRun {
-  const current = new Map(
-    revision.files.map((file) => [normalizePath(file.path), file.patch]),
-  );
   return {
-    files: state.files.map(({ patchHash: hash, ...file }) => {
-      const patch = current.get(normalizePath(file.path));
-      return {
+    files: restorePatches(
+      state.files.map(({ patchHash: hash, ...file }) => ({
         ...file,
-        patch: patch !== undefined && patchHash(patch) === hash ? patch : hash,
-      };
-    }),
+        patch: hash,
+      })),
+      revision,
+    ),
     visiblePaths: state.visiblePaths,
     findings: state.findings
       .filter((finding) => finding.state !== "closed")

@@ -342,6 +342,9 @@ hint. Everything else about the two codes is on
 While the CLI runs the server&#39;s tool calls it keeps sending a sync with no
 results, at the poll interval and at least three times per timeout, so a slow
 tool batch is not taken for a client that went away.</li>
+<li>Your machine has 5 minutes to answer each tool call the server asks for.
+After that the review fails with a message naming the tool, and its slot is
+free for the next review.</li>
 <li>The server plans a large diff, and a file it dropped is sent again in your next
 <code>review --remote</code>. See <a class="pg-a" href="review.html#large-diffs">Large diffs</a>.</li>
 </ul></section>
