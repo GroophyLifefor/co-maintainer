@@ -1,10 +1,12 @@
 /** Bounded request body read (bytes, streaming). */
 
 export type BoundedBytesResult =
-  { ok: true; bytes: Uint8Array } | { ok: false; reason: "too_large" };
+  | { ok: true; bytes: Uint8Array }
+  | { ok: false; reason: "too_large" };
 
 export type BoundedBodyResult =
-  { ok: true; text: string } | { ok: false; reason: "too_large" | "empty" };
+  | { ok: true; text: string }
+  | { ok: false; reason: "too_large" | "empty" };
 
 /** Reads the raw body, streaming, and refuses once more than `maxBytes` have
  * arrived, this holds with no Content-Length (chunked) too. The caller gets
