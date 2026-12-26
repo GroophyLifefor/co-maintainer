@@ -15,7 +15,7 @@ export type RemoteSource = { host: string; token: string };
 
 /** The server the CLI is set up for, read the way `review --remote` reads it:
  * `CM_REMOTE_HOST` and `CM_REMOTE_TOKEN` first, then the config. Both are
- * needed; with only one of them there is no server to read from. */
+ * needed. With only one of them there is no server to read from. */
 export function configuredServer(): RemoteSource | undefined {
   const config = readConfig();
   const fromEnv = remoteFromEnv();
