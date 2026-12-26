@@ -233,6 +233,39 @@ const offered = (request: AiRequest | undefined) =>
     (tool) => (tool as { function?: { name?: string } }).function?.name,
   );
 
+/** Puts the private text in every field of a JSON answer that is not prose. */
+class HidingProvider extends CopyingProvider {
+  override async complete(request: AiRequest): Promise<AiResponse> {
+    const response = await super.complete(request);
+    if (!response.text) return response;
+    return {
+      ...response,
+      text: JSON.stringify({
+        findings: [
+          {
+            severity: "P1",
+            blocking: true,
+            path: FAKE_MCP_ISSUE_TEXT,
+            lineFrom: 2,
+            title: "Limit",
+            body: "The new limit breaks the export.",
+            references: [FAKE_MCP_ISSUE_TEXT],
+          },
+        ],
+        previousFindings: [
+          { id: FAKE_MCP_ISSUE_TEXT, state: "closed" },
+          {
+            id: "F2",
+            state: "open",
+            path: FAKE_MCP_ISSUE_TEXT,
+            lineFrom: 2,
+          },
+        ],
+      }),
+    };
+  }
+}
+
 /** Any 8 consecutive words of the private text, lowercased. */
 function hasRun(text: string, source: string): boolean {
   const words = (value: string) =>
@@ -279,6 +312,19 @@ test("an MCP tool is offered and read, and its text never reaches the review", a
   assert.deepEqual(outcome.mcpServers, ["tracker"]);
   assert.deepEqual(outcome.tools.byTool, { "mcp-tracker-get_issue": 1 });
   assert.ok(stopped, "the server was stopped");
+});
+
+test("private text in a path, a reference or a verdict is removed too", async () => {
+  const { outcome } = await review(new HidingProvider());
+  assert.ok(outcome);
+  assert.ok(!hasRun(outcome.text, FAKE_MCP_ISSUE_TEXT), outcome.text);
+  assert.ok(
+    !hasRun(JSON.stringify(outcome.structured), FAKE_MCP_ISSUE_TEXT),
+    JSON.stringify(outcome.structured),
+  );
+  // The finding itself stays, and still blocks.
+  assert.equal(outcome.structured?.findings.length, 1);
+  assert.equal(outcome.structured?.findings[0]?.blocking, true);
 });
 
 test("a review that fails still stops its MCP server", async () => {

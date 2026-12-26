@@ -82,7 +82,6 @@ import {
   FINDINGS_JSON_INSTRUCTIONS,
   FINDINGS_JSON_SCHEMA,
   type JsonReview,
-  type JsonReviewFinding,
   parsedFinding,
   reviewFromJson,
   reviewMarkdown,
@@ -308,18 +307,23 @@ function withoutPrivateText(
   };
 }
 
-/** {@link removePrivateText} on the text fields of each finding. */
-function scrubFindings(
-  findings: JsonReviewFinding[],
+/** {@link removePrivateText} on every text field of a JSON answer. A path of
+ * a file the review showed the model is the repository's own and stays, so a
+ * private result that names it does not unplace the finding. */
+function scrubReview(
+  review: JsonReview,
   privateResults: string[],
-): { findings: JsonReviewFinding[]; removed: number } {
+  knownPaths: Set<string>,
+): { review: JsonReview; removed: number } {
   let removed = 0;
   const scrub = (text: string) => {
     const result = removePrivateText(text, privateResults);
     removed += result.removed;
     return result.text;
   };
-  const scrubbed = findings.map((finding) => {
+  const scrubPath = (path: string) =>
+    knownPaths.has(path) ? path : scrub(path);
+  const findings = review.findings.map((finding) => {
     let body = scrub(finding.body);
     let { suggestion } = finding;
     const copied = copiedPassages(suggestion, privateResults);
@@ -328,26 +332,41 @@ function scrubFindings(
       suggestion = "";
       body = `${body}\n\n${PRIVATE_TEXT_REMOVED}`;
     }
-    return { ...finding, symbol: scrub(finding.symbol), body, suggestion };
+    return {
+      ...finding,
+      path: scrubPath(finding.path),
+      symbol: scrub(finding.symbol),
+      body,
+      suggestion,
+      references: finding.references.map(scrub),
+    };
   });
-  return { findings: scrubbed, removed };
+  const previous = review.previous.map((verdict) => ({
+    ...verdict,
+    id: scrub(verdict.id),
+    ...(verdict.path ? { path: scrubPath(verdict.path) } : {}),
+  }));
+  return { review: { findings, previous }, removed };
 }
 
 /** {@link withoutPrivateText} for a JSON answer. */
 function withoutPrivateObjects(
-  findings: JsonReviewFinding[],
+  review: JsonReview,
   reviewTools: PrivateTools,
-): { findings: JsonReviewFinding[]; warnings: CoverageWarning[] } {
-  const privacy = scrubFindings(
-    findings,
+  knownPaths: Set<string>,
+): { review: JsonReview; warnings: CoverageWarning[] } {
+  const privacy = scrubReview(
+    review,
     asSent(reviewTools.mcp.privateResults()),
+    knownPaths,
   );
-  const companion = scrubFindings(
-    privacy.findings,
+  const companion = scrubReview(
+    privacy.review,
     asSent(reviewTools.companionPrivate?.() ?? []),
+    knownPaths,
   );
   return {
-    findings: companion.findings,
+    review: companion.review,
     warnings: [
       ...reviewTools.mcp.warnings(),
       ...privateTextWarning(privacy.removed),
@@ -364,6 +383,7 @@ function finishedAnswer(
   reviewTools: PrivateTools,
   options: Options,
   extras: ReviewExtras | undefined,
+  knownPaths: Set<string>,
 ): {
   text: string;
   structured?: ReviewAnswer["structured"];
@@ -380,14 +400,14 @@ function finishedAnswer(
       companionFindings: moved.findings,
     };
   }
-  const kept = withoutPrivateObjects(draft.review.findings, reviewTools);
-  const moved = splitCompanionObjects(kept.findings, companions);
+  const kept = withoutPrivateObjects(draft.review, reviewTools, knownPaths);
+  const moved = splitCompanionObjects(kept.review.findings, companions);
   const review = {
     findings: moved.kept.map((finding) => ({
       ...finding,
       body: renderDiagrams(finding.body, options),
     })),
-    previous: draft.review.previous,
+    previous: kept.review.previous,
   };
   return {
     text: `${severitySection()}\n${reviewMarkdown(review)}`,
@@ -1008,6 +1028,7 @@ ${reviewText}`,
     reviewTools,
     options,
     extras,
+    new Set(prepared.planned.map((file) => file.path)),
   );
   return {
     ...response,
@@ -1273,6 +1294,7 @@ ${reviewText}`,
     reviewTools,
     options,
     extras,
+    new Set(prepared.planned.map((file) => file.path)),
   );
   return {
     ...response,
