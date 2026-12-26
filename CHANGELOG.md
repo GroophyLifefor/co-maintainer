@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An AI provider outage no longer removes a repository's review guides.** When AI extraction units still failed after their retries, `init` and `sync` could read the missing answers as nothing to learn, delete the review guides and exit 0. They now keep the guides, `RULES.json` and `SKILL.md` of the last run, print how many units failed and exit non-zero, and the dashboard's build and sync jobs end as failed. Any failed unit counts, also one whose answer never matches its shape.
 - **A remote review whose client stops answering a tool call no longer holds its slot.** Each tool call the server asks the client to run now has 5 minutes. After that the review fails with a message naming the tool, also for a review queued again after a server restart.
 - **GitHub sign-in works behind a proxy that handles HTTPS.** With `--trust-proxy`, signing in and linking a GitHub account now send GitHub the public `https` callback address instead of the server's internal `http` one.
 - **Every repository of a GitHub App installation is listed, not only the first 30.** A repository past the thirtieth could not be added, and the dashboard said the App could not access it. The list is now read page by page to the end, and a page that fails fails the whole read.

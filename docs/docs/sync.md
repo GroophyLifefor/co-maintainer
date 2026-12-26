@@ -252,6 +252,11 @@ When the guide call fails, `sync` keeps the review guides the last run wrote,
 `SKILL.md` keeps its link to them, and `--json` says `reviewGuide` `kept`, see
 [`init --json`](init.md#json-output).
 
+An AI extraction unit that still fails after its retries is different: the run
+prints how many failed, exits with code 3 and leaves the review guides,
+`RULES.json` and `SKILL.md` as they are, see [`init`](init.md). The next `sync`
+sends the failed units again.
+
 ## Scheduled sync
 
 A [`serve`](serve.md) instance can run `sync` for you. Open a repository in the

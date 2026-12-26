@@ -22,6 +22,7 @@ import { isServerless } from "../local/serverless.ts";
 import { runServerlessInit } from "../local/serverless_init.ts";
 import { VERSION } from "../version.ts";
 import { CliError, EXIT_RUNTIME, EXIT_USAGE, exitWith } from "./error.ts";
+import { ExtractionFailedError } from "../errors.ts";
 import { ANSWER_FAILURE_CAUSE } from "../review/failed_answer.ts";
 import {
   findCommand,
@@ -179,7 +180,14 @@ export function reportCliError(error: unknown): void {
       JSON.stringify({
         schemaVersion: 1,
         ok: false,
-        error: { code: cli.code, message: cli.message, hint: cli.hint },
+        error: {
+          code: cli.code,
+          message: cli.message,
+          hint: cli.hint,
+          ...(cli instanceof ExtractionFailedError
+            ? { units: cli.units, failed: cli.failed }
+            : {}),
+        },
         exitCode: cli.exitCode,
       }),
     );
