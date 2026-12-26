@@ -866,16 +866,18 @@ function renderRules() {
     ]);
     tickList(checks, pre + "a-", function() { return rule.association; }, function(next) { rule.association = next; });
     var yesNo = [["any", "Either"], ["yes", "Yes"], ["no", "No"]];
-    var flags = el("div", { "class": "fields" }, [
+    var flags = el("div", { "class": "fields three" }, [
       field(pre + "fork", "Opened from a fork", pick(pre + "fork", "fork", yesNo)),
       field(pre + "draft", "Is a draft", pick(pre + "draft", "draft", yesNo)),
-      field(pre + "bot", "Is by a bot", pick(pre + "bot", "bot", yesNo)),
-      field(pre + "labels", "Has one of these labels (comma separated)", bind(el("input", { id: pre + "labels", value: rule.labels, "class": "inp", autocomplete: "off" }), "labels")),
-      field(pre + "branches", "Targets one of these branches (comma separated)", bind(el("input", { id: pre + "branches", value: rule.branches, "class": "inp", autocomplete: "off" }), "branches")),
+      field(pre + "bot", "Is by a bot", pick(pre + "bot", "bot", yesNo))
+    ]);
+    var labels = field(pre + "labels", "Has one of these labels (comma separated)", bind(el("input", { id: pre + "labels", value: rule.labels, "class": "inp", autocomplete: "off" }), "labels"));
+    var branches = field(pre + "branches", "Targets one of these branches (comma separated)", bind(el("input", { id: pre + "branches", value: rule.branches, "class": "inp", autocomplete: "off" }), "branches"));
+    var sizes = el("div", { "class": "fields" }, [
       field(pre + "min", "Changes at least this many lines", bind(el("input", { id: pre + "min", value: rule.min, "class": "inp", inputmode: "numeric", autocomplete: "off" }), "min")),
       field(pre + "max", "Changes at most this many lines", bind(el("input", { id: pre + "max", value: rule.max, "class": "inp", inputmode: "numeric", autocomplete: "off" }), "max"))
     ]);
-    box.appendChild(el("div", { "class": "rule" }, [head, el("div", { "class": "fields one" }, [top, authors, flags])]));
+    box.appendChild(el("div", { "class": "rule" }, [head, top, authors, flags, labels, branches, sizes]));
   });
 }
 function renderSettings() {
