@@ -3,6 +3,7 @@
 import { runLoginLink } from "./commands/login_link.ts";
 import { parseArgs } from "./args.ts";
 import { runServe } from "./commands/serve.ts";
+import { runImportState } from "./commands/import_state.ts";
 import { runRollback } from "./commands/rollback.ts";
 import { runSet } from "./commands/set.ts";
 import { runOAuth } from "./commands/oauth.ts";
@@ -111,6 +112,10 @@ export async function run(args: string[]): Promise<void> {
   }
   if (args[0] === "rollback") {
     await runRollback(args.slice(1));
+    return;
+  }
+  if (args[0] === "import-state") {
+    await runImportState(args.slice(1));
     return;
   }
   if (args[0] === "login-link") {
