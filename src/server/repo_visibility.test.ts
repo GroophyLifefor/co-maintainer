@@ -63,6 +63,7 @@ function pageOf<T>(url: URL, items: T[]): { items: T[]; init: ResponseInit } {
   if (page * size < items.length) {
     const next = new URL(url);
     next.searchParams.set("page", String(page + 1));
+    // punctuation: code, the Link header puts a semicolon before rel
     headers.link = `<${next.href}>; rel="next"`;
   }
   return {
