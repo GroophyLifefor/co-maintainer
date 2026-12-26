@@ -125,3 +125,21 @@ test("sixty nodes are drawn, and only a mermaid block is", () => {
   assert.match(fence("flowchart LR\n a --> b", "text"), /<pre><code>/);
   assert.match(fence("flowchart LR\n a --> b", ""), /<pre><code>/);
 });
+
+test("a long source or a long text stays a code block", () => {
+  const chart = "flowchart LR\n a --> b";
+  const long = (n: number) => "x".repeat(n);
+  assert.match(
+    fence(`flowchart LR\n a[${long(200)}] -->|${long(200)}| b`),
+    /<svg/,
+  );
+  for (const source of [
+    `${chart}\n %% ${long(20_000)}`,
+    `flowchart LR\n a[${long(201)}] --> b`,
+    `flowchart LR\n a -->|${long(201)}| b`,
+    `flowchart LR\n a -- ${long(201)} --> b`,
+    `flowchart LR\n ${long(201)} --> b`,
+  ]) {
+    assert.match(fence(source), /<pre><code>/, source.slice(0, 40));
+  }
+});

@@ -28,6 +28,11 @@ interface Chart {
 
 const MAX_NODES = 60;
 const MAX_EDGES = 200;
+/** Bounds the work before anything is read. */
+const MAX_SOURCE = 20_000;
+/** An id, a node text or an edge label. The name of the picture repeats them
+ * once for each edge, so this bounds the size of the output. */
+const MAX_TEXT = 200;
 
 /** Words Mermaid keeps for itself. A line that starts with one is a feature
  * that is not drawn here. */
@@ -78,7 +83,7 @@ function parseStatement(line: string, chart: Chart): boolean {
   let pending: { line: Line; label: string } | undefined;
   for (;;) {
     const id = matchAt(ID, line, at);
-    if (!id || RESERVED.has(id[1])) return false;
+    if (!id || RESERVED.has(id[1]) || id[1].length > MAX_TEXT) return false;
     at = ID.lastIndex;
     let node = chart.nodes.get(id[1]);
     if (!node) {
@@ -91,13 +96,16 @@ function parseStatement(line: string, chart: Chart): boolean {
       if (!found) continue;
       const text = unquote(found[1]);
       // `[/text/]` and `[\text\]` are other shapes of Mermaid.
-      if (!text || /^[/\\]/.test(found[1])) return false;
+      if (!text || text.length > MAX_TEXT || /^[/\\]/.test(found[1])) {
+        return false;
+      }
       node.text = text;
       node.shape = shape;
       at = pattern.lastIndex;
       break;
     }
     if (pending && previous !== undefined) {
+      if (pending.label.length > MAX_TEXT) return false;
       if (chart.edges.length === MAX_EDGES) return false;
       chart.edges.push({ from: previous, to: node.id, ...pending });
     }
@@ -118,6 +126,7 @@ function parseStatement(line: string, chart: Chart): boolean {
 }
 
 function parse(source: string): Chart | undefined {
+  if (source.length > MAX_SOURCE) return undefined;
   let chart: Chart | undefined;
   for (const raw of source.split("\n")) {
     const line = raw.trim();
