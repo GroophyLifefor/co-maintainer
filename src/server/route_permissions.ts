@@ -67,7 +67,12 @@ export const ROUTES: readonly RouteRule[] = [
   { method: "GET", path: "/setup", permission: "server.manage" },
   { method: "GET", path: "/repos/new", permission: "repos.manage" },
   { method: "GET", path: "/activity", permission: "self.account" },
-  { method: "GET", path: "/activity/:job", permission: "self.account" },
+  {
+    method: "GET",
+    path: "/activity/:job",
+    permission: "self.account",
+    repoOf: jobRepo,
+  },
   { method: "GET", path: "/findings", permission: "self.account" },
   { method: "GET", path: "/usage", permission: "self.account" },
   { method: "GET", path: "/usage/export.csv", permission: "self.account" },
@@ -96,7 +101,12 @@ export const ROUTES: readonly RouteRule[] = [
   // Dashboard API
   { method: "GET", path: "/api/search", permission: "self.account" },
   { method: "GET", path: "/api/jobs", permission: "self.account" },
-  { method: "GET", path: "/api/jobs/:job", permission: "self.account" },
+  {
+    method: "GET",
+    path: "/api/jobs/:job",
+    permission: "self.account",
+    repoOf: jobRepo,
+  },
   {
     method: "POST",
     path: "/api/jobs/:job/cancel",
@@ -107,6 +117,7 @@ export const ROUTES: readonly RouteRule[] = [
     method: "GET",
     path: "/api/jobs/:job/logs/stream",
     permission: "self.account",
+    repoOf: jobRepo,
   },
   { method: "GET", path: "/api/repos", permission: "self.account" },
   { method: "POST", path: "/api/repos", permission: "repos.manage" },

@@ -1,6 +1,6 @@
 /** What the signed in user may do in this request, for the pages: a control or
  * a menu item is shown only when the same `can()` answer the server gives its
- * request is yes. The middleware (`./permit.ts`) fills it in; without the
+ * request is yes. The middleware (`./permit.ts`) fills it in. Without the
  * `rbac` module it stays empty and everything is shown. */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { scopeOf, type Permission } from "../../ee/rbac/permissions.ts";

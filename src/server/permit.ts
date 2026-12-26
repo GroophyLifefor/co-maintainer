@@ -6,9 +6,9 @@
  * permission its route names (`./route_permissions.ts`):
  *
  * - a repository the user cannot see answers 404, the same as one that does
- *   not exist, so its existence is not revealed;
+ *   not exist, so its existence is not revealed.
  * - a refused request on a repository the user sees, or on a server setting,
- *   answers 403 with `REFUSAL`;
+ *   answers 403 with `REFUSAL`.
  * - a route the table does not name answers 404. */
 import {
   PERMISSIONS,
@@ -72,7 +72,7 @@ export type PermitDeps = {
 };
 
 /** The refusal of a request, or undefined to let its handler run. `session`
- * reads the signed in user's login; without one the handlers answer (sign-in
+ * reads the signed in user's login. Without one the handlers answer (sign-in
  * page or 401). */
 export async function authorize(
   request: Request,
