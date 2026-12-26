@@ -15,6 +15,7 @@ import { type ParsedFinding } from "../pr/findings.ts";
 import { type Anchor } from "../pr/hunks.ts";
 import { stripSuggestion } from "../pr/suggestion.ts";
 import { githubPullRequestToRevision } from "../pr/github_revision.ts";
+import { restorePatches } from "../local/serverless.ts";
 import { visiblePathsToSave } from "../review/visible_paths.ts";
 import {
   buildCarryPromptSection,
@@ -1279,7 +1280,11 @@ async function runReviewJobCore(
       guidesBefore.guideBuiltAt,
     );
   if (subjectRevision && !guideRebuilt) {
-    const prevFiles = parseRevisionFiles(subjectRevision);
+    // An imported round holds a hash in place of each patch.
+    const prevFiles = restorePatches(
+      parseRevisionFiles(subjectRevision),
+      revision,
+    );
     const { changed, unchanged } = incrementalDiffPaths(
       revision,
       prevFiles,

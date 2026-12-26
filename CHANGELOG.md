@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Move from serverless CI to a server without starting over.** `co-maintainer import-state owner/repo` reads the `co-maintainer-state` branch and writes its rules, review guides and finding state into the server's store. `init` is not run again, and the first server review of a pull request keeps what was still open and what was closed.
 - **Serverless CI learns your repository and remembers its findings.** A `workflow_dispatch` run with `command: init` writes the rules and review guides to the `co-maintainer-state` branch. Each review saves the findings of its pull request there, and the next one labels them new, still open or closed in the job summary. The review job now needs `contents: write`.
 - **`init --exclude-pr` leaves pull requests out of the guides.** `--exclude-pr=12,40` keeps those pull requests' discussion, reviews and diff out of the build, for that run only. Every `init` and `sync` now writes the pull requests it learned from to `LEARNED_PRS.json` beside the guides. The re-review benchmark builds its guides without the pull requests it scores against and stops before any model call when a guide learned from one.
 - **Log lines can be written as JSON.** With `CM_LOG_FORMAT=json`, the server and the CLI write each progress log line as one JSON object with `time`, `phase` and `message`, so a log collector can read the fields. The default text format is unchanged, and so are job logs in the dashboard.

@@ -37,6 +37,7 @@ import {
   clientFor,
   closeStaleCheck,
 } from "./review.ts";
+import { IMPORT_TRIGGER } from "./import_state.ts";
 import { dispatchGithubEvent } from "./webhook.ts";
 
 const WINDOW_DAYS = 14;
@@ -91,7 +92,8 @@ export async function sweepStuckReviews(
         }
       }
       const posted = latestPostedReview(newest.repo, prNumber);
-      if (!posted?.head_sha) continue;
+      // An imported round was never posted by this App, so it locked nothing.
+      if (!posted?.head_sha || posted.trigger === IMPORT_TRIGGER) continue;
       if (blocks(posted)) {
         const pr = await client.request<Json>(
           `repos/${newest.repo}/pulls/${prNumber}`,
