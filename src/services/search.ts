@@ -2,7 +2,7 @@
  * repositories and pull requests from the database. Nothing is invented: a
  * query with no matching record returns no group for it. */
 import { getAppDb } from "../store/app_db.ts";
-import { listActiveRepos } from "../store/repos.ts";
+import { listVisibleRepos } from "../store/repos.ts";
 
 export type SearchItem = {
   label: string;
@@ -56,7 +56,7 @@ export function searchAll(
 
   const shown = (item: SearchItem) => matches(item.label) && allowed(item.href);
 
-  const repos = listActiveRepos()
+  const repos = listVisibleRepos()
     .map((repo) => ({
       label: repo.full_name,
       href: `/repos/${repo.full_name}`,

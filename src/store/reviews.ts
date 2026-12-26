@@ -1,4 +1,5 @@
 import { getAppDb } from "./app_db.ts";
+import { canList, repoScopeSql } from "../util/repo_scope.ts";
 import { resolveEarlierFailures } from "./failures.ts";
 import { nowIso } from "../util/time.ts";
 import type { ReviewRow } from "./rows.ts";
@@ -360,6 +361,11 @@ function scopeWhere(scope: UsageScope): {
 } {
   const clauses: string[] = [];
   const params: string[] = [];
+  const visible = repoScopeSql("reviews.repo");
+  if (visible.clause) {
+    clauses.push(visible.clause);
+    params.push(...visible.params);
+  }
   if (scope.repo) {
     clauses.push("reviews.repo = ?");
     params.push(scope.repo);
@@ -724,21 +730,24 @@ export function usageChoices(sinceIso: string): {
   authors: string[];
 } {
   const db = getAppDb();
+  const visible = repoScopeSql("r.repo");
   return {
     repos: db
       .prepare<{ repo: string }>(
         `SELECT DISTINCT repo FROM reviews WHERE created_at >= ? ORDER BY repo`,
       )
       .all(sinceIso)
-      .map((row) => row.repo),
+      .map((row) => row.repo)
+      .filter(canList),
     authors: db
       .prepare<{ author: string }>(
         `SELECT DISTINCT p.author AS author FROM reviews r
          INNER JOIN pull_titles p ON p.repo = r.repo AND p.pr_number = r.pr_number
          WHERE r.created_at >= ? AND p.author IS NOT NULL
+           AND ${visible.clause ?? "1"}
          ORDER BY p.author COLLATE NOCASE`,
       )
-      .all(sinceIso)
+      .all(sinceIso, ...visible.params)
       .map((row) => row.author),
   };
 }

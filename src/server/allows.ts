@@ -5,6 +5,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { scopeOf, type Permission } from "../../ee/rbac/permissions.ts";
 import { routeFor } from "./route_permissions.ts";
+import { inRepoScope } from "../util/repo_scope.ts";
 
 export type Answers = {
   /** Server and own-account permissions, and repository permissions asked
@@ -18,7 +19,7 @@ const scope = new AsyncLocalStorage<{ answers?: Answers }>();
 
 /** Runs one request with room for its answers. */
 export function inPermitScope<T>(fn: () => T): T {
-  return scope.run({}, fn);
+  return scope.run({}, () => inRepoScope(fn));
 }
 
 export function setAnswers(answers: Answers): void {

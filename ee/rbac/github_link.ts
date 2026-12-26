@@ -8,6 +8,7 @@
  * and another user may take the account. */
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { rbacHost } from "./host.ts";
+import { removeRepoAccess } from "./repo_access.ts";
 
 export type GithubAccount = { id: number; login: string };
 
@@ -110,6 +111,8 @@ export function saveLink(
     if (holder.access_token !== null) return "taken";
     removeLink(holder.user_id);
   }
+  // Another account has another list of repositories.
+  if (readRow(userId)?.github_id !== account.id) removeRepoAccess(userId);
   db.prepare(
     `INSERT OR REPLACE INTO github_links (user_id, github_id, github_login, access_token, refresh_token, access_expires_at, refresh_expires_at, linked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
@@ -125,8 +128,9 @@ export function saveLink(
   return "saved";
 }
 
-/** Deletes the link and both tokens. */
+/** Deletes the link, both tokens and the list read with them. */
 export function removeLink(userId: number): void {
+  removeRepoAccess(userId);
   rbacHost()
     .db()
     .prepare(`DELETE FROM github_links WHERE user_id = ?`)
@@ -207,6 +211,12 @@ export async function currentLink(
     await running;
   }
   return linkOf(readRow(userId));
+}
+
+/** The access token of the user's link, to ask GitHub as the user. */
+export function accessTokenOf(userId: number, key: Buffer): string | undefined {
+  const sealed = readRow(userId)?.access_token;
+  return sealed ? unseal(key, sealed) : undefined;
 }
 
 /** Refreshes every link that is about to expire. */
