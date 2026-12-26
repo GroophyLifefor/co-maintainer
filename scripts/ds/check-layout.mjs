@@ -219,7 +219,8 @@ const AUDIT = `(() => {
 
   // bar-baseline
   for (const chart of document.querySelectorAll('svg,.chart,.bars')) {
-    if (!shown(chart) || chart.parentElement.closest('svg')) continue;
+    // A drawn flowchart is boxes and arrows, its boxes have no common baseline.
+    if (!shown(chart) || chart.parentElement.closest('svg,.flowchart')) continue;
     const whole = chart.getBoundingClientRect();
     const svg = chart.tagName.toLowerCase() === 'svg';
     let bars = (svg

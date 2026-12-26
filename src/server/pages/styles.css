@@ -327,6 +327,63 @@ textarea {
   background: transparent;
 }
 
+/* A drawn Mermaid flowchart. It shrinks a little to fit, then scrolls, so the
+   text stays readable. The fade at its end shows that there is more. */
+.markdown .flowchart {
+  margin: 0 0 12px;
+  padding-right: 24px;
+  overflow-x: auto;
+  mask-image: linear-gradient(
+    90deg,
+    var(--text) calc(100% - 24px),
+    transparent
+  );
+}
+
+/* The mask would hide the focus ring. */
+.markdown .flowchart:focus-visible {
+  mask-image: none;
+}
+
+.flowchart svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  font-family: var(--font-text);
+  font-size: 13px;
+}
+
+.flowchart text {
+  fill: var(--text);
+}
+
+.flowchart .fc-node {
+  fill: var(--surface-2);
+  stroke: var(--text-3);
+}
+
+.flowchart .fc-edge {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+}
+
+.flowchart .fc-dotted {
+  stroke-dasharray: 4 4;
+}
+
+.flowchart .fc-thick {
+  stroke-width: 3;
+}
+
+.flowchart .fc-head {
+  fill: var(--text-2);
+}
+
+.flowchart .fc-label-bg {
+  fill: var(--surface);
+}
+
 .log {
   background: var(--surface-2);
   color: var(--text);

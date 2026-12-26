@@ -8,6 +8,7 @@ import type { NavCounts } from "../../services/nav_counts.ts";
 import { SETTINGS_INDEX } from "./settings_index.ts";
 import { allowsPage } from "../allows.ts";
 import { dsHead, dsPage } from "./ds.ts";
+import { flowchartSvg } from "./flowchart.ts";
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? "").replace(
@@ -62,7 +63,10 @@ export function markdown(value: unknown): string {
   let list: string[] = [];
   let listKind: "ul" | "ol" | undefined;
   let code: string[] | undefined;
+  let language = "";
 
+  const codeBlock = (source: string) =>
+    `<pre><code>${escapeHtml(source)}</code></pre>`;
   const flushParagraph = () => {
     if (paragraph.length) {
       blocks.push(`<p>${markdownInline(paragraph.join("\n"))}</p>`);
@@ -81,14 +85,17 @@ export function markdown(value: unknown): string {
   };
 
   for (const line of lines) {
-    const fence = line.match(/^```(?:[A-Za-z0-9_-]+)?\s*$/);
+    const fence = line.match(/^```([A-Za-z0-9_-]+)?\s*$/);
     if (fence) {
       flushText();
       if (code) {
-        blocks.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+        const source = code.join("\n");
+        const drawn = language === "mermaid" ? flowchartSvg(source) : undefined;
+        blocks.push(drawn ?? codeBlock(source));
         code = undefined;
       } else {
         code = [];
+        language = fence[1] ?? "";
       }
       continue;
     }
@@ -121,9 +128,7 @@ export function markdown(value: unknown): string {
     flushList();
     paragraph.push(line.trim());
   }
-  if (code) {
-    blocks.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
-  }
+  if (code) blocks.push(codeBlock(code.join("\n")));
   flushText();
   return `<div class="markdown">${blocks.join("")}</div>`;
 }
