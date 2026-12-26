@@ -17,7 +17,18 @@ import {
   verifySession,
 } from "../auth.ts";
 import type { AuthMethods, PasswordStore } from "../auth.ts";
-import { githubAuthorizeUrl, githubLoginFromCode } from "../../github/oauth.ts";
+import {
+  type GithubClientCredentials,
+  githubAuthorizeUrl,
+  githubUserFromCode,
+} from "../../github/oauth.ts";
+import {
+  githubClient,
+  githubLinkOf,
+  linkGithub,
+  linkingUser,
+} from "../../services/github_account.ts";
+import { LINK_ERRORS, type LinkError, renderAccount } from "./account.ts";
 import { readBoundedUtf8 } from "../../remote/server/body.ts";
 import { handleClient, handleLogo, handleStyles } from "../assets.ts";
 import {
@@ -250,7 +261,16 @@ export async function handlePageRequest(
     });
   }
 
+  if (url.pathname === "/auth/github/link" && request.method === "GET") {
+    return await beginGithubLink(request, url, deps, githubOAuth);
+  }
+
   if (url.pathname === "/auth/github/callback" && request.method === "GET") {
+    // Linking comes back to the same address as signing in, the only one the
+    // GitHub App lists. Its `state` says which of the two this is.
+    if (url.searchParams.get("state")?.startsWith(LINK_STATE)) {
+      return await finishGithubLink(request, url, deps, githubOAuth);
+    }
     if (!auth.github || !githubOAuth) {
       return new Response("GitHub sign-in is not enabled.", { status: 404 });
     }
@@ -440,6 +460,20 @@ export async function handlePageRequest(
           (query.page - 1) * AUDIT_PER_PAGE,
         ),
         actors: auditActors(),
+      });
+    }
+    if (url.pathname === "/settings/account" && request.method === "GET") {
+      const userId = linkingUser(username, deps.licenseKeys);
+      if (userId === undefined) {
+        return notFound(username, `Nothing is at ${url.pathname}.`, undefined);
+      }
+      const client = githubClient(githubOAuth);
+      const error = url.searchParams.get("error") ?? "";
+      return renderAccount(username, await githubLinkOf(userId, client), {
+        canLink: client !== undefined,
+        error: Object.hasOwn(LINK_ERRORS, error)
+          ? (error as LinkError)
+          : undefined,
       });
     }
     const settingsMatch = /^\/settings\/([a-z-]+)$/.exec(url.pathname);
@@ -956,6 +990,101 @@ async function handleLoginLink(
   });
 }
 
+const LINK_STATE = "link.";
+
+async function beginGithubLink(
+  request: Request,
+  url: URL,
+  deps: PageDeps,
+  githubOAuth: GithubClientCredentials | undefined,
+): Promise<Response> {
+  const session = await sessionOf(request);
+  if (!session) {
+    return Response.redirect(`${url.origin}/login?next=/settings/account`, 303);
+  }
+  const client = githubClient(githubOAuth);
+  if (
+    !client ||
+    linkingUser(session.username, deps.licenseKeys) === undefined
+  ) {
+    return new Response("Linking a GitHub account is not available.", {
+      status: 404,
+    });
+  }
+  const state = `${LINK_STATE}${randomToken()}`;
+  const authorizeUrl = new URL(
+    githubAuthorizeUrl(
+      client.clientId,
+      `${url.origin}/auth/github/callback`,
+      state,
+    ),
+  );
+  // Without this GitHub returns the account the browser is signed in to
+  // without asking, and Change could never pick another one.
+  authorizeUrl.searchParams.set("prompt", "select_account");
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: authorizeUrl.href,
+      "set-cookie": oauthStateCookieHeader(
+        state,
+        "/settings/account",
+        Boolean(deps.secureCookie),
+      ),
+    },
+  });
+}
+
+/** Stores the account GitHub confirmed for the signed in user. It opens no
+ * session: the user stays signed in as before. */
+async function finishGithubLink(
+  request: Request,
+  url: URL,
+  deps: PageDeps,
+  githubOAuth: GithubClientCredentials | undefined,
+): Promise<Response> {
+  const back = (error?: LinkError) =>
+    new Response(null, {
+      status: 303,
+      headers: {
+        location: `${url.origin}/settings/account${error ? `?error=${error}` : ""}`,
+        "set-cookie": clearOauthStateCookieHeader(Boolean(deps.secureCookie)),
+      },
+    });
+  const session = await sessionOf(request);
+  if (!session) return back();
+  setAuditActor(session.username);
+  const userId = linkingUser(session.username, deps.licenseKeys);
+  const client = githubClient(githubOAuth);
+  const saved = readOauthState(request);
+  const code = url.searchParams.get("code");
+  if (
+    userId === undefined ||
+    !client ||
+    !code ||
+    saved?.state !== url.searchParams.get("state")
+  ) {
+    return back("unconfirmed");
+  }
+  let user: Awaited<ReturnType<typeof githubUserFromCode>>;
+  try {
+    user = await githubUserFromCode({
+      ...client,
+      code,
+      redirectUri: `${url.origin}/auth/github/callback`,
+    });
+  } catch {
+    return back("unconfirmed");
+  }
+  if (user?.id === undefined) return back("unconfirmed");
+  const account = { id: user.id, login: user.login };
+  if ((await linkGithub(userId, account, user.tokens)) === "taken") {
+    return back("taken");
+  }
+  audit("sign-in", `Linked the GitHub account @${account.login}`);
+  return back();
+}
+
 /** `state` round-trips through an HttpOnly cookie set by `/auth/github`
  * (see `oauthStateCookieHeader`), not server memory, comparing it against
  * the query param is what stops a forged callback from creating a session. */
@@ -980,18 +1109,25 @@ async function handleGithubCallback(
   if (!saved || !code || !state || saved.state !== state) {
     return fail("GitHub sign-in failed.");
   }
-  const login = await githubLoginFromCode({
+  const user = await githubUserFromCode({
     clientId: githubOAuth.clientId,
     clientSecret: githubOAuth.clientSecret,
     code,
     redirectUri: `${url.origin}/auth/github/callback`,
   });
+  const login = user?.login;
   if (!login || login.toLowerCase() !== githubOAuth.allowedUser.toLowerCase()) {
     return fail("This GitHub account is not allowed to sign in.");
   }
   // The session carries the GitHub login, so the menu and the audit log
   // name the person.
   const result = await createSession(login);
+  // The sign-in also links the account. Another user may already hold it,
+  // and the sign-in goes on without the link then.
+  const userId = linkingUser(login, deps.licenseKeys);
+  if (userId !== undefined && user.id !== undefined) {
+    await linkGithub(userId, { id: user.id, login }, user.tokens);
+  }
   audit("sign-in", "Signed in with GitHub", { actor: login });
   return new Response(null, {
     status: 303,

@@ -1,3 +1,4 @@
+import { allows } from "../allows.ts";
 import {
   capped,
   escapeHtml,
@@ -200,7 +201,11 @@ export function renderRepo(
         fullName: name,
         tab: "overview",
         leadHtml: lead,
-        actions: `<button type="button" class="btn" id="remake">${icon("refresh-cw")}Sync</button><a class="btn" href="https://github.com/${text(
+        actions: `${
+          allows("repo.sync", name)
+            ? `<button type="button" class="btn" id="remake">${icon("refresh-cw")}Sync</button>`
+            : ""
+        }<a class="btn" href="https://github.com/${text(
           name,
         )}">${icon("external-link")}GitHub</a>`,
       })}${notice}${webhookNotice}

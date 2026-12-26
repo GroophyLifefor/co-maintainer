@@ -5,6 +5,7 @@ import { sprite } from "./icons.ts";
 import { VERSION } from "../../version.ts";
 import type { NavCounts } from "../../services/nav_counts.ts";
 import { SETTINGS_INDEX } from "./settings_index.ts";
+import { allowsPage } from "../allows.ts";
 import { dsHead, dsPage } from "./ds.ts";
 import { flowchartSvg } from "./flowchart.ts";
 
@@ -256,6 +257,12 @@ const NAV_GROUPS: {
   {
     label: "Settings",
     items: [
+      {
+        href: "/settings/account",
+        label: "Account",
+        icon: "shield-check",
+        module: "rbac",
+      },
       { href: "/settings/ai", label: "AI models", icon: "sparkles" },
       { href: "/settings/github", label: "GitHub", icon: "github" },
       {
@@ -371,40 +378,53 @@ const WHATS_NEW_DIALOG = `<dialog class="dlg ds" id="wn" aria-labelledby="wn-tit
 </dialog>`;
 
 /** The settings search above the Settings menu. The list it searches rides
- * along as JSON, so typing needs no request. `client.js` wires it. */
-const SETTINGS_SEARCH = `<div class="set-search"><input class="inp" type="search" data-settings-search placeholder="Search settings" aria-label="Search settings" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="set-results"><div class="set-results" id="set-results" role="listbox" aria-label="Settings" hidden></div><script type="application/json" id="settings-index">${JSON.stringify(
-  SETTINGS_INDEX,
-).replace(/</g, "\\u003c")}</script></div>`;
+ * along as JSON, so typing needs no request. `client.js` wires it. It lists
+ * only the settings whose page the user may open. */
+function settingsSearch(): string {
+  const entries = SETTINGS_INDEX.filter((entry) => allowsPage(entry.href));
+  if (entries.length === 0) return "";
+  return `<div class="set-search"><input class="inp" type="search" data-settings-search placeholder="Search settings" aria-label="Search settings" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="set-results"><div class="set-results" id="set-results" role="listbox" aria-label="Settings" hidden></div><script type="application/json" id="settings-index">${JSON.stringify(
+    entries,
+  ).replace(/</g, "\\u003c")}</script></div>`;
+}
 
 function navHtml(active: string | undefined): string {
   const counts = readNavCounts();
   return `<nav class="side-scroll" aria-label="Dashboard"><button type="button" class="side-search" data-palette aria-keyshortcuts="Control+K Meta+K">${ico(
     "search",
-  )}<span>Search…</span><kbd>Ctrl K</kbd></button>${NAV_GROUPS.map(
-    (group) =>
-      `<div class="grp"><p class="grp-label">${group.label}</p>${
-        group.label === "Settings" ? SETTINGS_SEARCH : ""
-      }${group.items
-        .filter((item) => {
-          const open = modulesSource?.();
-          return !item.module || !open || open.includes(item.module);
-        })
-        .map((item) => {
-          const link = `<a class="item" href="${item.href}"${
-            item.href === active ? ` aria-current="page"` : ""
-          }>${ico(item.icon)}<span class="lbl">${item.label}</span>${navBadge(
-            item.href,
-            counts,
-          )}</a>`;
-          // The failed count is a link of its own to the failed list. A link
-          // cannot sit inside another, so it sits beside the menu item.
-          if (item.href === "/activity" && counts && counts.failed > 0) {
-            return `<div class="item-pair">${link}<a class="fail-link" href="${escapeHtml(counts.failedHref)}" title="Failures of the last 30 days nobody dismissed and no later review resolved">${plural(counts.failed, "open failure")}</a></div>`;
-          }
-          return link;
-        })
-        .join("")}</div>`,
-  ).join("")}</nav>`;
+  )}<span>Search…</span><kbd>Ctrl K</kbd></button>${NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => {
+      const open = modulesSource?.();
+      return (
+        (!item.module || !open || open.includes(item.module)) &&
+        allowsPage(item.href)
+      );
+    }),
+  }))
+    .filter((group) => group.items.length > 0)
+    .map(
+      (group) =>
+        `<div class="grp"><p class="grp-label">${group.label}</p>${
+          group.label === "Settings" ? settingsSearch() : ""
+        }${group.items
+          .map((item) => {
+            const link = `<a class="item" href="${item.href}"${
+              item.href === active ? ` aria-current="page"` : ""
+            }>${ico(item.icon)}<span class="lbl">${item.label}</span>${navBadge(
+              item.href,
+              counts,
+            )}</a>`;
+            // The failed count is a link of its own to the failed list. A link
+            // cannot sit inside another, so it sits beside the menu item.
+            if (item.href === "/activity" && counts && counts.failed > 0) {
+              return `<div class="item-pair">${link}<a class="fail-link" href="${escapeHtml(counts.failedHref)}" title="Failures of the last 30 days nobody dismissed and no later review resolved">${plural(counts.failed, "open failure")}</a></div>`;
+            }
+            return link;
+          })
+          .join("")}</div>`,
+    )
+    .join("")}</nav>`;
 }
 
 /** A small box under the menu when a newer release is known. Only a host
@@ -414,7 +434,11 @@ function updateNoteHtml(): string {
   if (!notice?.latest) return "";
   return `<div class="update-note" role="status"><span>${text(
     `co-maintainer ${notice.latest} is out. This server runs ${notice.running}.`,
-  )}</span><a href="/settings/server#updates">See the update</a>${
+  )}</span>${
+    allowsPage("/settings/server")
+      ? `<a href="/settings/server#updates">See the update</a>`
+      : ""
+  }${
     notice.notesUrl
       ? `<a class="notes" href="${escapeHtml(notice.notesUrl)}" target="_blank" rel="noopener">Release notes</a>`
       : ""
@@ -544,6 +568,24 @@ export function notFound(
       ),
     }),
     404,
+  );
+}
+
+/** A 403 for a page the user's role does not allow, with the shell. */
+export function forbidden(username: string, message: string): Response {
+  return html(
+    layout({
+      title: "Not allowed · co-maintainer",
+      username,
+      body: dsPage(
+        dsHead({
+          title: "Not allowed",
+          lead: message,
+          actions: `<a class="btn pri" href="/">Back to repositories</a>`,
+        }),
+      ),
+    }),
+    403,
   );
 }
 

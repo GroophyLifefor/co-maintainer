@@ -573,4 +573,19 @@ export const migrations: string[][] = [
       PRIMARY KEY (team, kind, value)
     )`,
   ],
+  // 32: the GitHub account a user of the `rbac` module links. The two tokens
+  // are sealed with a key kept outside the database. A row without tokens is a
+  // link that expired.
+  [
+    `CREATE TABLE github_links (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      github_id INTEGER NOT NULL UNIQUE,
+      github_login TEXT NOT NULL,
+      access_token TEXT,
+      refresh_token TEXT,
+      access_expires_at TEXT,
+      refresh_expires_at TEXT,
+      linked_at TEXT NOT NULL
+    )`,
+  ],
 ];

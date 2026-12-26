@@ -1,3 +1,4 @@
+import { allows } from "../allows.ts";
 import { effectiveField } from "../../config_field.ts";
 import { METADATA_SCRIPT, metadataField } from "./metadata_field.ts";
 import {
@@ -601,7 +602,11 @@ function remoteCards(config: UserConfig): string {
 function dangerCard(): string {
   return `<div class="cards"><section class="card danger-card" id="danger" data-async>${skSlot()}<div class="card-head"><div><h2>Clear all knowledge</h2><p>Delete the guides and saved settings of every repository on this server.</p></div></div><div class="card-body"><div class="grid-2"><div><b>Deleted</b><ul class="facts hint body"><li>The review guide, detailed guide, codebase notes, repository instructions and contribution skill of every repository</li><li>Their saved repository settings</li></ul></div><div><b>Kept</b><ul class="facts hint body"><li>The repository records, their reviews and costs</li><li>Remote tokens, extensions and these settings</li></ul></div></div>
       <label class="check"><input type="checkbox" id="clear-all-cache" data-no-dirty><span class="txt"><b>Also delete the cached evidence</b><span>Pull request listings, costs, clones and worktrees. Without them the next sync reads everything from GitHub again.</span></span></label>
-      <div><button type="button" class="btn danger pri" id="clear-all">Clear all knowledge</button></div></div></section></div>`;
+      ${
+        allows("repo.clear")
+          ? `<div><button type="button" class="btn danger pri" id="clear-all">Clear all knowledge</button></div>`
+          : ""
+      }</div></section></div>`;
 }
 
 function signInCards(config: UserConfig): string {
@@ -1001,7 +1006,8 @@ document.getElementById("save-password").addEventListener("click", function() {
 `;
 
 const SCRIPT_DANGER = `
-document.getElementById("clear-all").addEventListener("click", function() {
+var clearAll = document.getElementById("clear-all");
+if (clearAll) clearAll.addEventListener("click", function() {
   if (!confirm("Delete the guides and saved settings for every repository on this server?")) return;
   var includeCache = document.getElementById("clear-all-cache").checked;
   var btn = this;

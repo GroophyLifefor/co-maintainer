@@ -4,7 +4,7 @@
  * it nothing here writes, and the single sign-in works as before. */
 import { requireModule } from "../license/gate.ts";
 import type { LicenseState } from "../license/state.ts";
-import type { RbacModel, TeamRepo, TeamSource } from "./can.ts";
+import type { RbacModel, RbacUser, TeamRepo, TeamSource } from "./can.ts";
 import { rbacHost } from "./host.ts";
 
 export const RBAC_MODULE = "rbac";
@@ -38,6 +38,39 @@ export async function listUsers(): Promise<User[]> {
     githubLogin: row.github_login,
     isAdmin: row.is_admin === 1,
   }));
+}
+
+/** The id of the listed user a session belongs to. A GitHub sign-in carries
+ * the login, and the password sign-in is the user without one. */
+export function userIdOf(login: string, password: boolean): number | undefined {
+  const db = rbacHost().db();
+  const row = (
+    password
+      ? db
+          .prepare(
+            `SELECT id FROM users WHERE github_login IS NULL ORDER BY id LIMIT 1`,
+          )
+          .get()
+      : db
+          .prepare(`SELECT id FROM users WHERE github_login = ? COLLATE NOCASE`)
+          .get(login)
+  ) as { id: number } | undefined;
+  return row?.id;
+}
+
+/** The listed user a session belongs to, or undefined for a session of nobody
+ * on the list. */
+export function signedInUser(
+  login: string,
+  password: boolean,
+): RbacUser | undefined {
+  const id = userIdOf(login, password);
+  if (id === undefined) return undefined;
+  const row = rbacHost()
+    .db()
+    .prepare(`SELECT is_admin FROM users WHERE id = ?`)
+    .get(id) as { is_admin: number };
+  return { id, isAdmin: row.is_admin === 1 };
 }
 
 /** The team rows `can()` reads. Sources of a kind this build does not know
