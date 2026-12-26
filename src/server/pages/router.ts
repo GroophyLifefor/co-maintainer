@@ -250,7 +250,7 @@ export async function handlePageRequest(
     const state = randomToken();
     const authorizeUrl = githubAuthorizeUrl(
       githubOAuth.clientId,
-      `${url.origin}/auth/github/callback`,
+      githubCallbackUrl(request, url, deps),
       state,
     );
     return new Response(null, {
@@ -848,6 +848,13 @@ function requestBaseUrl(
   return `${scheme}://${host}`;
 }
 
+/** Where GitHub sends the browser back. The sign-in start, the token exchange
+ * and account linking must all name the same address. */
+function githubCallbackUrl(request: Request, url: URL, deps: PageDeps): string {
+  const base = requestBaseUrl(request, url, Boolean(deps.trustProxy));
+  return `${base}/auth/github/callback`;
+}
+
 /** Step one of the App manifest flow: build the manifest from the posted
  * name and auto-submit it to GitHub. The `state` is kept server-side (ten
  * minutes, single use) so a forged callback cannot write credentials. */
@@ -1055,7 +1062,7 @@ async function beginGithubLink(
   const authorizeUrl = new URL(
     githubAuthorizeUrl(
       client.clientId,
-      `${url.origin}/auth/github/callback`,
+      githubCallbackUrl(request, url, deps),
       state,
     ),
   );
@@ -1111,7 +1118,7 @@ async function finishGithubLink(
     user = await githubUserFromCode({
       ...client,
       code,
-      redirectUri: `${url.origin}/auth/github/callback`,
+      redirectUri: githubCallbackUrl(request, url, deps),
     });
   } catch {
     return back("unconfirmed");
@@ -1154,7 +1161,7 @@ async function handleGithubCallback(
     clientId: githubOAuth.clientId,
     clientSecret: githubOAuth.clientSecret,
     code,
-    redirectUri: `${url.origin}/auth/github/callback`,
+    redirectUri: githubCallbackUrl(request, url, deps),
   });
   const login = user?.login;
   if (!login || login.toLowerCase() !== githubOAuth.allowedUser.toLowerCase()) {
