@@ -9,6 +9,7 @@ import type { StoredFinding } from "../review/carry_over.ts";
 import { loadGuides } from "../review/guides.ts";
 import { hasGuides } from "../review/not_initialized.ts";
 import { canonicalRepoName } from "../util/repo_name.ts";
+import type { Permission } from "../../ee/rbac/permissions.ts";
 
 /** A call that cannot be answered. The message goes to the agent. */
 export class ToolError extends Error {}
@@ -19,6 +20,9 @@ export type Tool = {
   name: string;
   description: string;
   inputSchema: unknown;
+  /** The permission a user needs for this tool when roles are on, so no tool
+   * is added without saying which one (`src/server/route_permissions.ts`). */
+  permission: Permission;
   run: (args: Args) => Promise<unknown>;
 };
 
@@ -184,6 +188,7 @@ export const TOOLS: Tool[] = [
       properties: { repo: REPO, ...SUBJECT },
       required: ["repo"],
     },
+    permission: "repo.view",
     run: listFindings,
   },
   {
@@ -199,6 +204,7 @@ export const TOOLS: Tool[] = [
       },
       required: ["repo", "id"],
     },
+    permission: "repo.view",
     run: getFinding,
   },
   {
@@ -209,6 +215,7 @@ export const TOOLS: Tool[] = [
       properties: { repo: REPO },
       required: ["repo"],
     },
+    permission: "repo.view",
     run: getRepoRules,
   },
 ];

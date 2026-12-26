@@ -1,3 +1,4 @@
+import { allows } from "../allows.ts";
 /** How a finding reads wherever the dashboard lists one: its severity, its
  * state, and its links to GitHub. The PR page and the Findings lists share
  * these, so a finding looks the same in both. */
@@ -106,13 +107,15 @@ export function findingAnchor(id: string): string {
 }
 
 /** Close for an open finding, Reopen for one closed by hand. A finding the
- * bot closed (fixed, file reverted) has no button. The button is wired by
- * `findingActionsScript`. */
+ * bot closed (fixed, file reverted) has no button, nor does one the user's
+ * role may not change. The button is wired by `findingActionsScript`. */
 export function findingActionButton(
   id: string,
   state: string | null | undefined,
   closeReason: string | null | undefined,
+  repo: string,
 ): string {
+  if (!allows("review.run", repo)) return "";
   if (isOpenFinding(state)) {
     return `<button type="button" class="btn sm" data-finding="${escapeHtml(id)}" data-finding-action="close">Close</button>`;
   }
