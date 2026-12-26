@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **GitHub sign-in works behind a proxy that handles HTTPS.** With `--trust-proxy`, signing in and linking a GitHub account now send GitHub the public `https` callback address instead of the server's internal `http` one.
 - **Every repository of a GitHub App installation is listed, not only the first 30.** A repository past the thirtieth could not be added, and the dashboard said the App could not access it. The list is now read page by page to the end, and a page that fails fails the whole read.
 - **Every field of a review policy rule can be read.** On a repository's settings page, a rule under **Edit the rules** squeezed its fields into a narrow column, so names, choices and labels were cut off. The fields now use the whole rule, and the tick boxes in a rule and in the two lists of people no longer draw lines under each choice.
 - **The Save changes and Reset to defaults buttons no longer touch the top of their card.** On a repository's settings page, a card without a heading now has the same space above its content as below it.
