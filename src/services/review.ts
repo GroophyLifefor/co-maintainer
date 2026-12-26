@@ -1200,12 +1200,40 @@ async function runReviewJobCore(
       return id === undefined ? undefined : clientFor(id);
     },
   });
+  const subjectRevision = getSubjectRevision(subject.id);
   const companionChanged = companionsChangedSince(
-    getSubjectRevision(subject.id),
+    subjectRevision,
     companions.records,
   );
   if (companionChanged && scope === "incremental") {
     log("info", "a companion changed, reviewing the whole pull request");
+    scope = "whole-pr";
+    reviewBase = mergeBase;
+  }
+  const guidesBefore = await loadGuides(job.repo);
+  // A guide rebuilt after the previous review invalidates that review's
+  // verdicts and its "unchanged" suppression. Treat the run as
+  // if it had started fresh: carry-over off, every changed file back in scope,
+  // so a stale finding can never mask a new one. An incremental round reviews
+  // the whole pull request, so a file no round has read stays in the coverage.
+  // An imported round is the exception: its findings were promised to the
+  // team, and the server often builds newer guides before its first review.
+  // They are carried and judged again, and no file is left out as unchanged.
+  const guideRebuilt =
+    subjectRevision !== undefined &&
+    guideRebuiltSince(
+      subjectRevision.guide_built_at,
+      guidesBefore.guideBuiltAt,
+    );
+  const imported =
+    subjectRevision !== undefined &&
+    getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
+  const rebuiltWholePr = scope === "incremental" && guideRebuilt && !imported;
+  if (rebuiltWholePr) {
+    log(
+      "info",
+      "the review guide was rebuilt, reviewing the whole pull request",
+    );
     scope = "whole-pr";
     reviewBase = mergeBase;
   }
@@ -1275,7 +1303,7 @@ async function runReviewJobCore(
     throw error;
   }
 
-  if (!existing) {
+  if (!existing || rebuiltWholePr) {
     setReviewScope(reviewId, scope, reviewBase);
   }
 
@@ -1294,8 +1322,6 @@ async function runReviewJobCore(
   log("info", `reviewing ${job.repo}#${job.pr_number}`);
   const baseLabel = `origin/${pr.base?.ref ?? "main"}`;
   const revision = githubPullRequestToRevision(publishFiles, pr, baseLabel);
-  const guidesBefore = await loadGuides(job.repo);
-  const subjectRevision = getSubjectRevision(subject.id);
   let carryPrevious: CarryPrevious | null = null;
   // Only an incremental round leaves out what the last round saw, so only
   // it sends the files the last round dropped.
@@ -1322,22 +1348,6 @@ async function runReviewJobCore(
     mcpForkRule: true,
     ...(companions.extras ? { companions: companions.extras } : {}),
   };
-  // A guide rebuilt after the previous review invalidates that review's
-  // verdicts and its "unchanged" suppression. Treat the run as
-  // if it had started fresh: carry-over off, every changed file back in scope,
-  // so a stale finding can never mask a new one.
-  // An imported round is the exception: its findings were promised to the
-  // team, and the server often builds newer guides before its first review.
-  // They are carried and judged again, and no file is left out as unchanged.
-  const guideRebuilt =
-    subjectRevision !== undefined &&
-    guideRebuiltSince(
-      subjectRevision.guide_built_at,
-      guidesBefore.guideBuiltAt,
-    );
-  const imported =
-    subjectRevision !== undefined &&
-    getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
   if (subjectRevision && (!guideRebuilt || imported)) {
     // An imported round holds a hash in place of each patch.
     const prevFiles = restorePatches(

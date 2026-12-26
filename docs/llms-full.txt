@@ -1126,6 +1126,10 @@ next one.
 
 The warning in each result says which case it is.
 
+In an App review with incremental scope, a review guide rebuilt since the last
+round makes the next round review the whole pull request (`whole-pr`), except
+after an imported round.
+
 ### Where the result says it
 
 `--json` has `revision.truncated`, true when any file is not `full`, and

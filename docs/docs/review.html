@@ -234,6 +234,9 @@ next one.</p>
 <tr><td data-k="Mode">App review, whole-pr scope</td><td data-k="A dropped file in a later run">Not covered, for the same reason</td></tr>
 </tbody></table></div>
 <p class="pg-text">The warning in each result says which case it is.</p>
+<p class="pg-text">In an App review with incremental scope, a review guide rebuilt since the last
+round makes the next round review the whole pull request (<code>whole-pr</code>), except
+after an imported round.</p>
 <h3 class="dc-h3" id="where-the-result-says-it">Where the result says it</h3>
 <p class="pg-text"><code>--json</code> has <code>revision.truncated</code>, true when any file is not <code>full</code>, and
 <code>revision.coverage</code> in every mode:</p>

@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A rebuilt review guide makes the next incremental round review the whole pull request.** The round sent only what changed since the last one, so a file no round had read, because GitHub sent no diff for it, dropped out of the coverage and the pull request could be approved. The round after an imported one stays incremental.
 - **An AI provider outage no longer removes a repository's review guides.** When AI extraction units still failed after their retries, `init` and `sync` could read the missing answers as nothing to learn, delete the review guides and exit 0. They now keep the guides, `RULES.json` and `SKILL.md` of the last run, print how many units failed and exit non-zero, and the dashboard's build and sync jobs end as failed. Any failed unit counts, also one whose answer never matches its shape.
 - **The health check fails when the database cannot be read.** `GET /api/health` answered 200 with `ok: true` even then, so the Docker health check stayed green. It now answers 503 with `ok: false` and the reason `database unavailable`.
 - **A finding without a line is no longer dropped from a review.** A finding that names a file and a title but no line is kept as a file-level finding: it is listed in the review summary and blocks like any other. When a finding has no file or no title, the review says how many could not be read, the App comments instead of approving and its check run ends as neutral.
