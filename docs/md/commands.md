@@ -488,11 +488,18 @@ co-maintainer config path [--all]
 
 ## `co-maintainer mcp`
 
-Give a coding agent the findings and rules of your local reviews, read only.
+Give a coding agent the findings and rules of your reviews, read only, from your server or this computer.
 
 ```
 co-maintainer mcp
+co-maintainer mcp --local
 ```
+
+### Source
+
+| Flag | Default | Description |
+|---|---|---|
+| `--local` |  | Read the reviews on this computer, even when a server is set up for remote review. |
 
 ## `co-maintainer view`
 

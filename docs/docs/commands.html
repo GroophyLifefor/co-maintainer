@@ -450,8 +450,13 @@ co-maintainer config path [--all]</code></pre><button type="button" class="copy"
 <tr><td data-k="Flag"><code>--all</code></td><td data-k="Default"></td><td data-k="Description">With <code>path</code>, also print the repos and cache directories.</td></tr>
 </tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="co-maintainer-mcp"><h2 class="pg-h3" id="co-maintainer-mcp"><code>co-maintainer mcp</code></h2>
-<p class="pg-text">Give a coding agent the findings and rules of your local reviews, read only.</p>
-<div class="dc-code"><pre><code>co-maintainer mcp</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div></section>
+<p class="pg-text">Give a coding agent the findings and rules of your reviews, read only, from your server or this computer.</p>
+<div class="dc-code"><pre><code>co-maintainer mcp
+co-maintainer mcp --local</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<h3 class="dc-h3" id="source">Source</h3>
+<div class="pg-tbl"><table aria-label="co-maintainer mcp"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>
+<tr><td data-k="Flag"><code>--local</code></td><td data-k="Default"></td><td data-k="Description">Read the reviews on this computer, even when a server is set up for remote review.</td></tr>
+</tbody></table></div></section>
     <section class="pg-sec tight" aria-labelledby="co-maintainer-view"><h2 class="pg-h3" id="co-maintainer-view"><code>co-maintainer view</code></h2>
 <p class="pg-text">Print the guides co-maintainer generated for a repository.</p>
 <div class="dc-code"><pre><code>co-maintainer view [owner/repo] [guide]

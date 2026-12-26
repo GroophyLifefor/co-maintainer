@@ -8,6 +8,7 @@ import { createInterface } from "node:readline";
 import { MCP_PROTOCOL_VERSION } from "../tools/mcp_client.ts";
 import { VERSION } from "../version.ts";
 import { TOOLS, ToolError } from "./local_reviews.ts";
+import type { Tool } from "./local_reviews.ts";
 
 type Id = string | number | null;
 
@@ -21,8 +22,11 @@ function rpcError(code: number, message: string): Reply {
   return { error: { code, message } };
 }
 
-async function callTool(params: Record<string, unknown>): Promise<Reply> {
-  const tool = TOOLS.find((item) => item.name === params.name);
+async function callTool(
+  tools: Tool[],
+  params: Record<string, unknown>,
+): Promise<Reply> {
+  const tool = tools.find((item) => item.name === params.name);
   if (!tool) return rpcError(-32602, `Unknown tool: ${String(params.name)}`);
   const args = isRecord(params.arguments) ? params.arguments : {};
   const answer = (text: string, isError: boolean): Reply => ({
@@ -40,6 +44,7 @@ async function callTool(params: Record<string, unknown>): Promise<Reply> {
 }
 
 async function handle(
+  tools: Tool[],
   method: string,
   params: Record<string, unknown>,
 ): Promise<Reply> {
@@ -61,7 +66,7 @@ async function handle(
   if (method === "tools/list") {
     return {
       result: {
-        tools: TOOLS.map(({ name, description, inputSchema }) => ({
+        tools: tools.map(({ name, description, inputSchema }) => ({
           name,
           description,
           inputSchema,
@@ -70,12 +75,16 @@ async function handle(
       },
     };
   }
-  if (method === "tools/call") return callTool(params);
+  if (method === "tools/call") return callTool(tools, params);
   return rpcError(-32601, "Method not found");
 }
 
-/** The answer to one line, or nothing for a notification or a response. */
-export async function answerLine(line: string): Promise<string | undefined> {
+/** The answer to one line, or nothing for a notification or a response.
+ * `tools` are the local ones unless the caller reads from a server. */
+export async function answerLine(
+  line: string,
+  tools: Tool[] = TOOLS,
+): Promise<string | undefined> {
   const reply = (id: Id, body: Reply) =>
     JSON.stringify({ jsonrpc: "2.0", id, ...body });
   let message: unknown;
@@ -90,19 +99,20 @@ export async function answerLine(line: string): Promise<string | undefined> {
   const { id, method, params } = message;
   if (typeof method !== "string") return undefined;
   if (typeof id !== "string" && typeof id !== "number") return undefined;
-  return reply(id, await handle(method, isRecord(params) ? params : {}));
+  return reply(id, await handle(tools, method, isRecord(params) ? params : {}));
 }
 
 /** Serves until the client closes stdin. */
 export async function serveMcp(
   input: NodeJS.ReadableStream = process.stdin,
   output: NodeJS.WritableStream = process.stdout,
+  tools: Tool[] = TOOLS,
 ): Promise<void> {
   // A client that goes away mid answer must not end in an EPIPE crash.
   output.on("error", () => {});
   for await (const line of createInterface({ input, crlfDelay: Infinity })) {
     if (!line.trim()) continue;
-    const answer = await answerLine(line);
+    const answer = await answerLine(line, tools);
     if (answer !== undefined) output.write(`${answer}\n`);
   }
 }

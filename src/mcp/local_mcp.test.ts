@@ -265,15 +265,24 @@ test("the config example on the docs page starts the server", async () => {
   const example = JSON.parse(/```json\n([\s\S]*?)```/.exec(page)![1]!);
   const server = example.mcpServers["co-maintainer"];
   assert.equal(server.command, "co-maintainer");
-  // `co-maintainer` is what npm installs for `main.ts`.
-  const child = spawn(process.execPath, [MAIN, ...server.args], {
-    stdio: ["pipe", "pipe", "inherit"],
-  });
   let stdout = "";
-  child.stdout.on("data", (chunk) => (stdout += chunk));
-  child.stdin.end('{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n');
-  const code = await new Promise((resolve) => child.on("close", resolve));
-  assert.equal(code, 0);
+  // The command reads the config at start to pick its source, so it runs in
+  // a home of its own.
+  await withIsolatedHome(async (root) => {
+    // `co-maintainer` is what npm installs for `main.ts`.
+    const child = spawn(process.execPath, [MAIN, ...server.args], {
+      stdio: ["pipe", "pipe", "inherit"],
+      env: {
+        PATH: process.env.PATH ?? "",
+        ...locationEnv(root),
+        CM_CONFIG_PATH: `${root}/config.json`,
+      },
+    });
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stdin.end('{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n');
+    const code = await new Promise((resolve) => child.on("close", resolve));
+    assert.equal(code, 0);
+  });
   const listed = JSON.parse(stdout).result.tools;
   assert.equal(listed.length, 3);
   for (const tool of listed) assert.ok(page.includes(`\`${tool.name}`));

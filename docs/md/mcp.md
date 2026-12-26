@@ -5,11 +5,31 @@ knows about a repository: the open findings of a review, one finding with its
 fix suggestion, and the repository rules and review settings. It changes
 nothing.
 
+## Where it reads from
+
+`co-maintainer mcp` is an MCP server over stdio. It picks its source once, when
+it starts:
+
+| Setup                                                                                                                                                                                                    | Source                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| A server is set up for [remote review](remote-review.md): both a remote host and a remote token, from `co-maintainer set --remote-host=... --remote-token=...` or `CM_REMOTE_HOST` and `CM_REMOTE_TOKEN` | The team's reviews on that [server](#server), through its read endpoints |
+| No server is set up                                                                                                                                                                                      | The reviews and guides on your computer                                  |
+| `co-maintainer mcp --local`                                                                                                                                                                              | The reviews and guides on your computer, even when a server is set up    |
+
+The tools, their arguments and the shape of their answers are the same for both
+sources.
+
+When the server refuses a read, for example because **co-maintainer MCP access**
+is off or the token has no `mcp:read`, the tool returns the server's message as
+an error. It never answers from your computer in its place. Run
+`co-maintainer mcp --local` to read your own reviews instead.
+
+The server keeps reviews of pull requests only, so on the server source a call
+with `branch` is refused. Use `--local` for reviews of local changes.
+
 ## Local reviews
 
-`co-maintainer mcp` is an MCP server over stdio. It answers from the reviews
-and guides on your computer, so it needs no server, no AI key and no GitHub
-access.
+From your computer, the MCP needs no server, no AI key and no GitHub access.
 
 Add it to your agent's MCP config:
 
@@ -25,14 +45,15 @@ Add it to your agent's MCP config:
 ```
 
 In Claude Code, the same is `claude mcp add co-maintainer -- co-maintainer mcp`.
+Add `--local` to the arguments to keep it on your computer.
 
 ### Tools
 
-| Tool | Returns |
-| ---- | ------- |
-| `list_findings(repo, pr)` | The open findings of the last [review](local-pr-review.md) of the pull request: id, severity, title, file and lines |
-| `get_finding(repo, pr, id)` | One finding: its text, location, fix suggestion (when it has one) and references |
-| `get_repo_rules(repo)` | The repository rules from its guides, and the review settings |
+| Tool                        | Returns                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `list_findings(repo, pr)`   | The open findings of the last [review](local-pr-review.md) of the pull request: id, severity, title, file and lines |
+| `get_finding(repo, pr, id)` | One finding: its text, location, fix suggestion (when it has one) and references                                    |
+| `get_repo_rules(repo)`      | The repository rules from its guides, and the review settings                                                       |
 
 `repo` is `owner/repo`. For a [review of local changes](local-review.md), which
 has no pull request number, pass `branch` in place of `pr`. When two clones
