@@ -237,7 +237,9 @@ export async function removeStaleRunFolders(
 
 /** `serve`'s cleanup at startup: every folder of a job no longer running, and
  * every CLI run whose process is gone. */
-export function removeServeRunFolders(running: Set<string>): Promise<number> {
+export function removeServeRunFolders(
+  running: Pick<Set<string>, "has">,
+): Promise<number> {
   return removeStaleRunFolders((runId, owner) =>
     owner.kind === "cli"
       ? owner.pid === process.pid || isProcessAlive(owner.pid)
