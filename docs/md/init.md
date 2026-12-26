@@ -166,12 +166,15 @@ running [`sync`](sync.md) can push a repository over the threshold. The
 threshold itself does not change.
 
 Evidence and AI job results go into `cache.db` for faster [`sync`](sync.md). A
-provider call is retried three times, and if it still fails that one unit is
-dropped, or a response that never matches its shape is left out. A format or
-provider failure never fails the whole run: `SKILL.md` and `CODEBASE.md` are
-still written, and a guide the last run wrote is kept. Fetching and extraction
-are cached, so rerunning [`sync`](sync.md) continues without re-fetching. After
-`init` succeeds, run [`review`](review.md) on a PR or local changes.
+provider call is retried three times. An extraction unit that still fails, or
+whose answer never matches its shape, fails the run: `init` and `sync` print
+`2 of 40 AI extraction units failed, the existing guides were kept`, exit with
+code 3, and leave the review guides, `RULES.json` and `SKILL.md` of the last
+run as they are. With `--json`, `ok` is `false` and `error` has `units` and
+`failed`. A failed unit is never cached, so the next run sends it again, and
+what was fetched and answered is not asked for twice. A failed synthesis call
+does not fail the run: a guide the last run wrote is kept. After `init`
+succeeds, run [`review`](review.md) on a PR or local changes.
 
 ## Agent instruction files
 
