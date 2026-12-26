@@ -25,8 +25,8 @@ async function signIn(next: string): Promise<string | null> {
 
 test("sign-in never sends the browser to another origin", async () => {
   await withIsolatedHome(async () => {
-    await openAppDb();
     try {
+      await openAppDb();
       await writeUserConfig({ auth: "gh", ai: "none" });
       assert.equal(await signIn("/usage?days=7"), "/usage?days=7");
       for (const next of [
