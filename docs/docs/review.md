@@ -877,7 +877,9 @@ counts the files and says which of them the model received in full, see
 state. `usage.tools` counts the tool calls, see [Tool usage](#tool-usage). `extensions` is always an array, empty when nothing is registered, and
 every finding has `extensionId`, which is `null` for an AI finding, see
 [Extensions](#extensions). `subject.intent` is there only when the review was
-given an [intent](#intent). Errors with `--json` are JSON on stdout as well.
+given an [intent](#intent). A PR review given flags it does not use lists
+their names in `ignoredFlags`, see [PR review](local-pr-review.md). Errors with
+`--json` are JSON on stdout as well.
 
 Flag details per mode: [Local review](local-review.md), [Remote review](remote-review.md),
 [PR review](local-pr-review.md).
