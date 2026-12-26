@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The health check fails when the database cannot be read.** `GET /api/health` answered 200 with `ok: true` even then, so the Docker health check stayed green. It now answers 503 with `ok: false` and the reason `database unavailable`.
 - **The server answers while it recovers from a crash.** `serve` now listens first and then recovers the jobs a previous process left unfinished, so webhooks, the dashboard and the health endpoint no longer wait for it. A recovery that fails is logged and the server keeps running.
 - **Shutting down does not wait for ever.** `serve` gives running jobs 30 seconds, logs how many are still running and exits. The next start recovers them.
 - **A remote review whose client stops answering a tool call no longer holds its slot.** Each tool call the server asks the client to run now has 5 minutes. After that the review fails with a message naming the tool, also for a review queued again after a server restart.

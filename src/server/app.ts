@@ -100,6 +100,8 @@ export type AppDeps = {
   /** Tests only: with the `rbac` module, whether a user can see a repository.
    * Defaults to what GitHub lets their linked account access. */
   sees?: Sees;
+  /** Tests only: stands in for the read of `app.db` behind `/api/health`. */
+  healthRead?: () => Promise<unknown>;
 };
 
 export type App = {
@@ -167,23 +169,49 @@ async function handleLogout(request: Request): Promise<Response> {
   return new Response(null, { status: 204 });
 }
 
-function health(): Response {
-  let queue = { queued: 0, running: 0 };
-  let db = "ok";
+const HEALTH_LIMIT_MS = 2_000;
+
+/** One row from `app.db`. The call is synchronous, so no timer can cut it
+ * short: the wait for a lock is what gets the limit. */
+async function readAppDb(): Promise<void> {
+  const db = getAppDb();
+  const previous = db.prepare<{ timeout: number }>("PRAGMA busy_timeout").get();
+  db.exec(`PRAGMA busy_timeout = ${HEALTH_LIMIT_MS}`);
   try {
-    queue = {
+    db.prepare("SELECT 1 FROM jobs LIMIT 1").get();
+  } finally {
+    db.exec(`PRAGMA busy_timeout = ${previous?.timeout ?? 0}`);
+  }
+}
+
+/** 503 when the database cannot be read, so the Docker health check, which
+ * looks only at the status, fails. The driver's error text stays out of the
+ * body: the route needs no sign-in. */
+async function health(read: () => Promise<unknown>): Promise<Response> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      read(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("health read timed out")),
+          HEALTH_LIMIT_MS,
+        );
+      }),
+    ]);
+    const queue = {
       queued: listJobs({ status: "queued" }).length,
       running: listJobs({ status: "running" }).length,
     };
+    return Response.json({ ok: true, version: VERSION, queue, db: "ok" });
   } catch {
-    db = "unavailable";
+    return Response.json(
+      { ok: false, reason: "database unavailable" },
+      { status: 503 },
+    );
+  } finally {
+    clearTimeout(timer);
   }
-  return Response.json({
-    ok: true,
-    version: VERSION,
-    queue,
-    db,
-  });
 }
 
 /** Read per request so credentials saved from the dashboard take effect
@@ -242,7 +270,7 @@ export function createApp(deps: AppDeps): App {
       }
 
       if (url.pathname === "/api/health" && request.method === "GET") {
-        return health();
+        return await health(deps.healthRead ?? readAppDb);
       }
 
       if (url.pathname === "/github/webhook" && request.method === "POST") {
