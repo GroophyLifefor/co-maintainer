@@ -264,6 +264,20 @@ export async function parseArgs(args: string[]): Promise<Options> {
     }
     return [...new Set(parts)] as ("open" | "closed" | "merged")[];
   };
+  const excludePrsOption = (): number[] | undefined => {
+    const raw = text("exclude-pr");
+    if (raw === undefined) return undefined;
+    const parts = raw
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length === 0 || parts.some((part) => !/^[1-9]\d*$/.test(part))) {
+      die(
+        "--exclude-pr must be a comma-separated list of pull request numbers",
+      );
+    }
+    return [...new Set(parts.map(Number))].sort((a, b) => a - b);
+  };
   const choice = <T extends string>(
     name: string,
     allowed: readonly T[],
@@ -285,6 +299,8 @@ export async function parseArgs(args: string[]): Promise<Options> {
       die(unknownOptionMessage(arg, command));
     }
   }
+  // Only `init` lists `--exclude-pr`, so the loop above stops it elsewhere.
+  const excludePrs = excludePrsOption();
   // Only `review` takes the diagram flags. The repository's stored choice is
   // read the same way, so a bad stored value stops the run and names itself.
   let diagram: ReturnType<typeof diagramOptionsFrom> = {};
@@ -521,6 +537,7 @@ export async function parseArgs(args: string[]): Promise<Options> {
       value("max-pr-months") ??
       repoConfig.maxPrMonths ??
       configDefault.maxPrMonths,
+    ...(excludePrs ? { excludePrs } : {}),
     maxPullRequestChangeLines:
       value("max-pull-request-change-lines") ??
       repoConfig.maxPullRequestChangeLines ??
