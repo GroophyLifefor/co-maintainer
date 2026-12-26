@@ -65,11 +65,7 @@ import {
   type PlannedFile,
 } from "./diff_plan.ts";
 import { prepareReviewDiff } from "./review_diff.ts";
-import {
-  coverageTruncated,
-  type Coverage,
-  type CoverageWarning,
-} from "../review/coverage.ts";
+import { type Coverage, type CoverageWarning } from "../review/coverage.ts";
 import {
   applyExclude,
   excludedPromptNote,
