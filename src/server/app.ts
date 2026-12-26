@@ -60,6 +60,7 @@ import { audit, inAuditScope, setAuditActor } from "../services/audit.ts";
 import type { Sees } from "../../ee/rbac/can.ts";
 import { authorize } from "./permit.ts";
 import { inPermitScope } from "./allows.ts";
+import { linkingUser, unlinkGithub } from "../services/github_account.ts";
 
 /** `password` seeds an in-memory store. `serve` passes `passwordStore` so the
  * password lives in config.json instead. */
@@ -309,6 +310,17 @@ export function createApp(deps: AppDeps): App {
             username: session.username,
             ...setupStatus(),
           });
+        }
+        if (
+          url.pathname === "/api/account/github" &&
+          request.method === "DELETE"
+        ) {
+          const userId = linkingUser(session.username, deps.licenseKeys);
+          if (userId !== undefined) {
+            unlinkGithub(userId);
+            audit("sign-in", "Unlinked the GitHub account");
+            return new Response(null, { status: 204 });
+          }
         }
         if (url.pathname === "/api/search" && request.method === "GET") {
           return Response.json(

@@ -252,6 +252,12 @@ const NAV_GROUPS: {
   {
     label: "Settings",
     items: [
+      {
+        href: "/settings/account",
+        label: "Account",
+        icon: "shield-check",
+        module: "rbac",
+      },
       { href: "/settings/ai", label: "AI models", icon: "sparkles" },
       { href: "/settings/github", label: "GitHub", icon: "github" },
       {

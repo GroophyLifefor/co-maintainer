@@ -78,6 +78,14 @@ export const ROUTES: readonly RouteRule[] = [
   { method: "GET", path: "/usage/export.csv", permission: "self.account" },
   { method: "GET", path: "/analytics", permission: "self.account" },
   { method: "GET", path: "/settings", permission: "server.manage" },
+  // A user's own GitHub link, for every listed user.
+  { method: "GET", path: "/settings/account", permission: "self.account" },
+  { method: "GET", path: "/auth/github/link", permission: "self.account" },
+  {
+    method: "DELETE",
+    path: "/api/account/github",
+    permission: "self.account",
+  },
   { method: "GET", path: "/settings/license", permission: "license.manage" },
   { method: "GET", path: "/settings/audit", permission: "audit.view" },
   { method: "GET", path: "/settings/ai", permission: "model.manage" },

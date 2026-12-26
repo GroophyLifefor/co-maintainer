@@ -14,18 +14,19 @@ runners.
 
 ## Run config
 
-|                   |                                                          |
-| ----------------- | -------------------------------------------------------- |
-| repo              | `GroophyLifefor/heap-analysis`                           |
-| runner            | `co-maintainer`                                          |
-| low-model         | `deepseek/deepseek-v4-flash-0731`                        |
-| high-model        | `openai/gpt-5.6-luna`                                    |
-| judge-model       | `openai/gpt-5.6-luna`                                    |
-| review-concurrent | 4                                                        |
-| codegraph         | off (`--disable-codegraph`, see the note below)          |
-| PRs               | 30 (14 defective, 16 control)                            |
-| results file      | `results/GroophyLifefor-heap-analysis-comaintainer.json` |
-| run date          | 2026-09-14                                               |
+|                   |                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| repo              | `GroophyLifefor/heap-analysis`                                                                          |
+| runner            | `co-maintainer`                                                                                         |
+| low-model         | `deepseek/deepseek-v4-flash-0731`                                                                       |
+| high-model        | `openai/gpt-5.6-luna`                                                                                   |
+| judge-model       | `openai/gpt-5.6-luna`                                                                                   |
+| same-model judged | **yes**: the judge is also the high model, so it graded its own findings and the scores may be inflated |
+| review-concurrent | 4                                                                                                       |
+| codegraph         | off (`--disable-codegraph`, see the note below)                                                         |
+| PRs               | 30 (14 defective, 16 control)                                                                           |
+| results file      | `results/GroophyLifefor-heap-analysis-comaintainer.json`                                                |
+| run date          | 2026-09-14                                                                                              |
 
 **Caveat:** this run happened before `ledger.json` was committed (K8
 pre-registration). The ledger was not touched after seeing results, but the
@@ -150,7 +151,7 @@ average just over 1 severe finding, topping out at 2 on PRs 35, 41, 42, 45.
 npm run bench-core-v3 -- --repo=GroophyLifefor/heap-analysis \
   --review-concurrent=4 \
   --ai=openrouter --low-model=deepseek/deepseek-v4-flash-0731 --high-model=openai/gpt-5.6-luna \
-  --judge-model=openai/gpt-5.6-luna \
+  --judge-model=openai/gpt-5.6-luna --allow-same-judge \
   --gh-concurrent=8 --ai-concurrent=10 --auth=gh --log-time \
   --disable-codegraph
 ```
@@ -171,11 +172,12 @@ does. Leave it out to measure the current default, and expect different numbers.
 These options belong to the benchmark runner. They are not passed on to the
 review.
 
-| Option                      | Meaning                                                                                                                                                                                                                                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--label=NAME`              | Writes the results next to the unlabelled ones instead of over them. Use letters, digits, `.`, `_` and `-`. It must not end with a dot, and it must not be or end with `-run`, `-runs` or `-run` and a number, because repeated runs use those names. Running the same label again replaces that label. |
-| `--system-prompt-file=PATH` | Adds the file to the system prompt of every review in the run, like `review --system-prompt-file` does for one review. Needs `--label`, so the run cannot replace the baseline files. The file must not be empty. Not available with `--runner=ocr`.                                                    |
-| `--runs=N`                  | Repeats the whole run N times and reports the mean and the spread of each metric. The default is 1.                                                                                                                                                                                                     |
+| Option                      | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--label=NAME`              | Writes the results next to the unlabelled ones instead of over them. Use letters, digits, `.`, `_` and `-`. It must not end with a dot, and it must not be or end with `-run`, `-runs` or `-run` and a number, because repeated runs use those names. Running the same label again replaces that label.                                                                                                                                 |
+| `--system-prompt-file=PATH` | Adds the file to the system prompt of every review in the run, like `review --system-prompt-file` does for one review. Needs `--label`, so the run cannot replace the baseline files. The file must not be empty. Not available with `--runner=ocr`.                                                                                                                                                                                    |
+| `--runs=N`                  | Repeats the whole run N times and reports the mean and the spread of each metric. The default is 1.                                                                                                                                                                                                                                                                                                                                     |
+| `--allow-same-judge`        | Lets the run go on when the judge model (`--judge-model`, default `openai/gpt-oss-120b`) is also the review's low or high model. Without it such a run stops before any model call, since a model grading its own findings inflates the score. The result file then says `judgeSameAsReviewer: true` and the printed summary says so on its first line. The commands in this file pass it so the published runs reproduce as they were. |
 
 A run without a label writes `results/<repo>-comaintainer.json` and the folder
 `results/<repo>-comaintainer/`, as before. With `--label=checks` the names
@@ -196,6 +198,11 @@ the table and `null` in the file instead of an average of the known ones. Every
 run is a complete, paid pass over the ledger, so `--runs=3` costs three times
 one run.
 
+Each result file records the judge model and the low and high models the
+review used (`judgeModel`, `lowModel`, `highModel`). A model field is a list when repos differ,
+and `null` with `--runner=ocr`, which reviews with its own setup. The file also
+records `judgeSameAsReviewer`.
+
 Each result file also says whether the run asked for codegraph
 (`codegraphRequested`). Each pull request in `reports` carries the codegraph
 state its review reached: `used`, `disabled`, `unavailable` (asked for and not
@@ -212,7 +219,7 @@ experiment. To measure it against the baseline:
 npm run bench-core-v3 -- --repo=GroophyLifefor/heap-analysis \
   --review-concurrent=4 \
   --ai=openrouter --low-model=deepseek/deepseek-v4-flash-0731 --high-model=openai/gpt-5.6-luna \
-  --judge-model=openai/gpt-5.6-luna \
+  --judge-model=openai/gpt-5.6-luna --allow-same-judge \
   --gh-concurrent=8 --ai-concurrent=10 --auth=gh --log-time \
   --disable-codegraph --label=checks --system-prompt-file=benchmark/core_v3/checks.md --runs=3
 ```
@@ -229,18 +236,19 @@ from extracted facts. `low-model` for `extract_unit` stayed
 
 ### Run config
 
-|                   |                                                 |
-| ----------------- | ----------------------------------------------- |
-| repo              | `GroophyLifefor/heap-analysis`                  |
-| runner            | `co-maintainer`                                 |
-| guide             | `guide_v2/` (synthesized with `z-ai/glm-5.3`)   |
-| low-model         | `deepseek/deepseek-v4-flash-0731`               |
-| high-model        | `openai/gpt-5.6-luna`                           |
-| judge-model       | `openai/gpt-5.6-luna`                           |
-| review-concurrent | 4                                               |
-| codegraph         | off (`--disable-codegraph`, see the note below) |
-| PRs               | 30 (14 defective, 16 control)                   |
-| run date          | 2026-09-14                                      |
+|                   |                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| repo              | `GroophyLifefor/heap-analysis`                                                                          |
+| runner            | `co-maintainer`                                                                                         |
+| guide             | `guide_v2/` (synthesized with `z-ai/glm-5.3`)                                                           |
+| low-model         | `deepseek/deepseek-v4-flash-0731`                                                                       |
+| high-model        | `openai/gpt-5.6-luna`                                                                                   |
+| judge-model       | `openai/gpt-5.6-luna`                                                                                   |
+| same-model judged | **yes**: the judge is also the high model, so it graded its own findings and the scores may be inflated |
+| review-concurrent | 4                                                                                                       |
+| codegraph         | off (`--disable-codegraph`, see the note below)                                                         |
+| PRs               | 30 (14 defective, 16 control)                                                                           |
+| run date          | 2026-09-14                                                                                              |
 
 ### Headline
 
