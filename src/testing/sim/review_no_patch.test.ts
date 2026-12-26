@@ -192,17 +192,15 @@ test("a comment on a file without a patch moves into the review body and the oth
   assert.equal(small?.postedCommentId, outcome.inline[0]!.id);
 });
 
-test("a second 422 falls back to one issue comment", async () => {
+test("a second 422 fails the review and posts no issue comment", async () => {
   const outcome = await review([SMALL_FINDING, LARGE_FINDING], 2);
 
   // The flow only passes when both planned 422s happened. A refused fault is
   // not among the writes, so a write here would be a third review POST.
   assert.deepEqual(statuses(outcome.reviewPosts), []);
-  assert.equal(outcome.issuePosts.length, 1);
-  const body = (outcome.issuePosts[0]!.body as { body: string }).body;
-  assert.ok(!body.includes(HEADING), "today's fallback body is unchanged");
-  assert.equal(outcome.status, "posted");
-  assert.equal(outcome.postedFallback, 1);
+  assert.equal(outcome.issuePosts.length, 0);
+  assert.equal(outcome.status, "failed");
+  assert.equal(outcome.postedFallback, 0);
 });
 
 test("a review with no comment on a file without a patch is posted in one request", async () => {
@@ -215,12 +213,14 @@ test("a review with no comment on a file without a patch is posted in one reques
   assert.equal(outcome.postedFallback, 0);
 });
 
-test("a 422 with no comment on a file without a patch goes straight to the issue comment", async () => {
+test("a 422 with no comment on a file without a patch moves every comment into the body", async () => {
   const outcome = await review([SMALL_FINDING], 1);
 
-  // The one planned 422 is not among the writes, so a write here would be a
-  // second review POST.
-  assert.deepEqual(statuses(outcome.reviewPosts), []);
-  assert.equal(outcome.issuePosts.length, 1);
-  assert.equal(outcome.postedFallback, 1);
+  assert.deepEqual(statuses(outcome.reviewPosts), [200]);
+  const again = outcome.reviewPosts[0]!;
+  assert.deepEqual(paths(again), []);
+  assert.ok(payload(again).body.includes(SMALL_TEXT));
+  assert.equal(outcome.issuePosts.length, 0);
+  assert.equal(outcome.status, "posted");
+  assert.equal(outcome.postedFallback, 0);
 });

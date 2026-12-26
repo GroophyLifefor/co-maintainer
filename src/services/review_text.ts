@@ -119,18 +119,27 @@ export function commentsWithoutDiff<T extends { path: string }>(
   return comments.filter((comment) => bare.has(comment.path));
 }
 
-/** The review body with those comments written out under their own heading. */
-export function bodyWithUndiffed(
+/** The body of a review posted again after GitHub refused it: the comments it
+ * could not place, written out under their own heading, and how many. */
+export function bodyWithMovedComments(
   body: string,
   comments: { path: string; line: number; body: string }[],
+  withoutDiff: boolean,
 ): string {
+  const count = comments.length;
+  if (count === 0) return body;
   const entries = comments.map(
     (comment) =>
       `${postedPathSpan(comment.path)} line ${comment.line}\n\n${closeFences(comment.body)}`,
   );
-  return [body, "#### Comments on files without a diff", ...entries].join(
-    "\n\n",
-  );
+  return [
+    body,
+    withoutDiff
+      ? "#### Comments on files without a diff"
+      : "#### Comments GitHub could not place",
+    `GitHub refused the review, so ${count} ${count === 1 ? "comment was" : "comments were"} moved here.`,
+    ...entries,
+  ].join("\n\n");
 }
 
 export interface ReviewMetadata {

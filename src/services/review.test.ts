@@ -382,7 +382,7 @@ test("a failed review completes its check with failure", async () => {
   });
 });
 
-test("a 422 on inline comments falls back to one issue comment", async () => {
+test("a second 422 fails the review and posts no issue comment", async () => {
   await withEnv(async () => {
     const job = seed();
     const github = new FakeGithub();
@@ -393,13 +393,15 @@ test("a 422 on inline comments falls back to one issue comment", async () => {
       }
       return { id: 55 } as never;
     };
-    await runReviewJob(job, () => {}, github, new FakeAiProvider());
+    await assert.rejects(
+      runReviewJob(job, () => {}, github, new FakeAiProvider()),
+    );
     const review = getReviewByJobId("job-rev");
-    if (review?.status !== "posted" || review.posted_fallback !== 1) {
-      throw new Error(`expected fallback, got ${JSON.stringify(review)}`);
+    if (review?.status !== "failed" || review.posted_fallback !== 0) {
+      throw new Error(`expected failed, got ${JSON.stringify(review)}`);
     }
-    if (!github.writes.some((write) => write.endpoint.includes("/issues/"))) {
-      throw new Error("did not post an issue comment");
+    if (github.writes.some((write) => write.endpoint.includes("/issues/"))) {
+      throw new Error("posted an issue comment");
     }
   });
 });
