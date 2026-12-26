@@ -16,6 +16,7 @@ import { type Anchor } from "../pr/hunks.ts";
 import { stripSuggestion } from "../pr/suggestion.ts";
 import { githubPullRequestToRevision } from "../pr/github_revision.ts";
 import { restorePatches } from "../local/serverless.ts";
+import { IMPORT_TRIGGER } from "./import_state.ts";
 import { visiblePathsToSave } from "../review/visible_paths.ts";
 import {
   buildCarryPromptSection,
@@ -1267,13 +1268,19 @@ async function runReviewJobCore(
   // verdicts and its "unchanged" suppression. Treat the run as
   // if it had started fresh: carry-over off, every changed file back in scope,
   // so a stale finding can never mask a new one.
+  // An imported round is the exception: its findings were promised to the
+  // team, and the server often builds newer guides before its first review.
+  // They are carried and judged again, and no file is left out as unchanged.
   const guideRebuilt =
     subjectRevision !== undefined &&
     guideRebuiltSince(
       subjectRevision.guide_built_at,
       guidesBefore.guideBuiltAt,
     );
-  if (subjectRevision && !guideRebuilt) {
+  const imported =
+    subjectRevision !== undefined &&
+    getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
+  if (subjectRevision && (!guideRebuilt || imported)) {
     // An imported round holds a hash in place of each patch.
     const prevFiles = restorePatches(
       parseRevisionFiles(subjectRevision),
@@ -1284,12 +1291,15 @@ async function runReviewJobCore(
       prevFiles,
       parseVisiblePaths(subjectRevision),
     );
-    extras.unchangedPaths = scope === "incremental" ? unchanged : undefined;
+    extras.unchangedPaths =
+      scope === "incremental" && !guideRebuilt ? unchanged : undefined;
     if (scope === "incremental") {
       // The compare lists only what changed since the last round. A file
       // that round dropped or withheld is not in it when nobody touched it
       // since, so it is sent from the pull request's own file list.
-      const due = new Set(changed.map((file) => file.path));
+      const due = new Set(
+        (guideRebuilt ? revision.files : changed).map((file) => file.path),
+      );
       const compared = new Set(files.map((file) => String(file.filename)));
       extras.resend = publishFiles.filter((file) => {
         const path = String(file.filename ?? "");

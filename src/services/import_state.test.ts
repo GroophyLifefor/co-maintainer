@@ -7,11 +7,13 @@ import { CliError, EXIT_RUNTIME } from "../errors.ts";
 import { GitHubHttpError } from "../github/client.ts";
 import { splitDiffPatches } from "../local/git_parse.ts";
 import { nextPullState } from "../local/serverless.ts";
+import { reposDir } from "../config.ts";
+import { mkdir } from "../util/runtime.ts";
 import { loadGuides } from "../review/guides.ts";
-import { closeAppDb, openAppDb } from "../store/app_db.ts";
+import { closeAppDb, getAppDb, openAppDb } from "../store/app_db.ts";
 import { listFindingsForPr } from "../store/findings.ts";
 import { getJob, insertJob } from "../store/jobs.ts";
-import { getRepo } from "../store/repos.ts";
+import { getRepo, registerCliRepo } from "../store/repos.ts";
 import { latestPostedReview } from "../store/reviews.ts";
 import { isolateTestFile } from "../testing/locations.ts";
 import { offlineEnv } from "../testing/offline_env.ts";
@@ -21,6 +23,7 @@ import {
   removePath,
   setEnv,
   tempDirSync,
+  writeTextFile,
 } from "../testing/runtime.ts";
 import type { GitHubClient, Json } from "../types.ts";
 import { importState } from "./import_state.ts";
@@ -240,6 +243,36 @@ test("the first server review labels an imported open finding still open", async
     assert.equal(latestPostedReview(REPO, 1)?.open_count, 1);
     assert.equal(latestPostedReview(REPO, 1)?.round, 2);
   });
+});
+
+test("newer server guides keep the imported findings", async () => {
+  const later = "2027-02-01T00:00:00.000Z";
+  // Built before the import, or by an init that finished after it.
+  for (const when of ["before", "after"] as const) {
+    await withStore(async () => {
+      const build = async () => {
+        await mkdir(`${reposDir()}/${REPO}`, { recursive: true });
+        await writeTextFile(
+          `${reposDir()}/${REPO}/PR_REVIEW_GUIDE.md`,
+          "# server guide\n",
+        );
+        registerCliRepo(REPO);
+        getAppDb()
+          .prepare(`UPDATE repos SET knowledge_built_at = ?`)
+          .run(later);
+      };
+      if (when === "before") await build();
+      const result = await importState(github(BRANCH), REPO);
+      assert.equal(result.keptNewerGuides, when === "before");
+      if (when === "after") await build();
+      const { posted, asked } = await serverReview(PATCH);
+      assert.match(posted, /still open/i, when);
+      assert.match(posted, /Division by zero/, when);
+      assert.equal(latestPostedReview(REPO, 1)?.open_count, 1);
+      // The new guides have not judged this file, so it is scanned again.
+      assert.doesNotMatch(asked, /UNCHANGED SINCE LAST REVIEW/);
+    });
+  }
 });
 
 test("no state branch stops with the message and exit code 3", async () => {

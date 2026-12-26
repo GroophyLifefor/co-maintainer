@@ -53,7 +53,7 @@ function report(repo: string, result: ImportResult): void {
     result.guides.length > 0
       ? `Guides: ${result.guides.join(", ")}`
       : result.keptNewerGuides
-        ? "Guides: kept the server's, they are newer than the branch's. The first review after this starts over."
+        ? "Guides: kept the server's, they are newer than the branch's. The first review after this still carries the imported findings."
         : `Guides: none in the branch. Run co-maintainer init ${repo} to build them.`,
   );
   console.log(
