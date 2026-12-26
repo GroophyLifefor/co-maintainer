@@ -32,6 +32,7 @@ import { listJobs } from "../store/jobs.ts";
 import { handleJobsRoute } from "./api/jobs.ts";
 import { handleReposRoute } from "./api/repos.ts";
 import { searchAll } from "../services/search.ts";
+import { allowsPage } from "./allows.ts";
 import { navCounts } from "../services/nav_counts.ts";
 import {
   setLicenseBannerSource,
@@ -56,6 +57,9 @@ import { handleRemoteRoute } from "../remote/server/routes.ts";
 import { handleWebhookRequest } from "./webhook/index.ts";
 import { handlePageRequest } from "./pages/router.ts";
 import { audit, inAuditScope, setAuditActor } from "../services/audit.ts";
+import type { Sees } from "../../ee/rbac/can.ts";
+import { authorize } from "./permit.ts";
+import { inPermitScope } from "./allows.ts";
 import { linkingUser, unlinkGithub } from "../services/github_account.ts";
 
 /** `password` seeds an in-memory store. `serve` passes `passwordStore` so the
@@ -92,6 +96,9 @@ export type AppDeps = {
   licenseKeys?: PublicKeys;
   /** Tests only: where `ee/` and its manifest key come from. */
   eeManifest?: EeManifestSource;
+  /** With the `rbac` module, whether a user can see a repository. Defaults to
+   * the repositories on this server, until GitHub is asked. */
+  sees?: Sees;
 };
 
 export type App = {
@@ -240,6 +247,16 @@ export function createApp(deps: AppDeps): App {
         return await handleWebhookRequest(request, webhookSecret);
       }
 
+      // With the rbac module, the route's permission is asked here, before
+      // any handler runs (`./permit.ts`).
+      const refused = await authorize(
+        request,
+        url,
+        async () => (await requireSession(request))?.username,
+        deps,
+      );
+      if (refused) return refused;
+
       const page = await handlePageRequest(
         request,
         {
@@ -306,7 +323,9 @@ export function createApp(deps: AppDeps): App {
           }
         }
         if (url.pathname === "/api/search" && request.method === "GET") {
-          return Response.json(searchAll(url.searchParams.get("q") ?? ""));
+          return Response.json(
+            searchAll(url.searchParams.get("q") ?? "", allowsPage),
+          );
         }
         if (url.pathname.startsWith("/api/jobs")) {
           return handleJobsRoute(request, url);
@@ -376,7 +395,9 @@ export function createApp(deps: AppDeps): App {
   return {
     fetch: async (request, socketAddress) =>
       withSecurityHeaders(
-        await inAuditScope(() => app.fetch(request, socketAddress)),
+        await inAuditScope(() =>
+          inPermitScope(() => app.fetch(request, socketAddress)),
+        ),
       ),
   };
 }

@@ -59,3 +59,4 @@
 ## Enterprise
 
 - [License and modules](https://co-maintainer.com/docs/enterprise.md)
+- [Roles](https://co-maintainer.com/docs/roles.md)

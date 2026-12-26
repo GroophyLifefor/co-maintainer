@@ -1,3 +1,4 @@
+import { allows, allowsPage } from "../allows.ts";
 import { html, layout, skSlot, when } from "./layout.ts";
 import { shortcutsBar } from "./ui.ts";
 import {
@@ -18,6 +19,7 @@ export function renderRepoPulls(
   data: ReturnType<typeof repoPulls>,
   open: { pulls: OpenPull[] | undefined; appConfigured: boolean },
 ): Response {
+  const review = allows("review.run", fullName);
   const start = (data.page - 1) * data.per + 1;
   const end = Math.min(data.page * data.per, data.total);
   const pager =
@@ -94,7 +96,9 @@ export function renderRepoPulls(
               `<span class="nowrap">${escape(pull.author)}</span>`,
               `<code>${escape(pull.headRef)}</code>`,
               `<span class="nowrap muted">${when(pull.updatedAt)}</span>`,
-              `<div class="row-acts"><button class="btn sm" type="button" data-review-pr="${pull.number}">Review now</button></div>`,
+              review
+                ? `<div class="row-acts"><button class="btn sm" type="button" data-review-pr="${pull.number}">Review now</button></div>`
+                : "",
             ],
           })),
         })
@@ -108,8 +112,21 @@ export function renderRepoPulls(
           title: "Connect the GitHub App",
           leadHtml: `Open pull requests are listed once the GitHub App is connected in <a href="/settings/github">Settings</a>. Until then, start a review by number below.`,
           icon: "github",
-          actions: `<a class="btn sm" href="/settings/github">GitHub settings</a>`,
+          actions: allowsPage("/settings/github")
+            ? `<a class="btn sm" href="/settings/github">GitHub settings</a>`
+            : undefined,
         });
+  const byNumber = review
+    ? `<div data-async>${skSlot()}${dsCard({
+        title: "Review a pull request by number",
+        lead: "For a pull request that is not in the list above, such as an older one.",
+        body: `<form class="fields one" id="manual-review" novalidate>
+        <div class="field"><label for="pr-number">Pull request number</label>
+          <div class="row"><input class="inp" id="pr-number" name="prNumber" inputmode="numeric" placeholder="For example 398" required data-kb-search aria-describedby="pr-number-err"><button class="btn" type="submit">Start review</button></div>
+          <p class="err" id="pr-number-err" hidden>Enter the number of an open pull request.</p></div>
+      </form>`,
+      })}</div>`
+    : "";
   return html(
     layout({
       title: `Pull requests · ${fullName}`,
@@ -125,15 +142,7 @@ export function renderRepoPulls(
         body: openList,
         flush: true,
       })}</div>
-    <div data-async>${skSlot()}${dsCard({
-      title: "Review a pull request by number",
-      lead: "For a pull request that is not in the list above, such as an older one.",
-      body: `<form class="fields one" id="manual-review" novalidate>
-        <div class="field"><label for="pr-number">Pull request number</label>
-          <div class="row"><input class="inp" id="pr-number" name="prNumber" inputmode="numeric" placeholder="For example 398" required data-kb-search aria-describedby="pr-number-err"><button class="btn" type="submit">Start review</button></div>
-          <p class="err" id="pr-number-err" hidden>Enter the number of an open pull request.</p></div>
-      </form>`,
-    })}</div>
+    ${byNumber}
     ${dsCard({
       title: "Reviewed in the last 30 days",
       body: table,
@@ -146,7 +155,8 @@ export function renderRepoPulls(
         : ""
     }`)}
 <script>
-document.getElementById("manual-review").addEventListener("submit", function(event) {
+var manual = document.getElementById("manual-review");
+if (manual) manual.addEventListener("submit", function(event) {
   event.preventDefault();
   var input = document.getElementById("pr-number");
   var err = document.getElementById("pr-number-err");

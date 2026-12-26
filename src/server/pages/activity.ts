@@ -1,3 +1,4 @@
+import { allows, allowsPage } from "../allows.ts";
 import { aiCostForJob } from "../../store/ai_costs.ts";
 import {
   escapeHtml,
@@ -429,7 +430,9 @@ function doneBody(
       ? defaultNextAction(job, false)
       : (providedNext ?? defaultNextAction(job, appConfigured));
   const appLink =
-    !appConfigured && (job.type === "init" || job.type === "remake")
+    !appConfigured &&
+    (job.type === "init" || job.type === "remake") &&
+    allowsPage("/settings/github")
       ? `<a class="btn" href="/settings/github">Connect the GitHub App</a>`
       : "";
   // A review found findings, and the count opens them on the PR page. A
@@ -551,7 +554,11 @@ export function liveCard(job: JobRow): string {
     ${skSlot()}
     <div class="card-head"><div><h2>${jobStatus(job)}<a href="/activity/${text(job.id)}">${text(jobLabel(job))} ${text(job.repo)}</a></h2><p>${queued ? "Queued" : "Started"} ${when(
       job.started_at ?? job.created_at,
-    )}</p></div><div class="actions"><button class="btn sm" type="button" data-cancel="${text(job.id)}">${queued ? "Cancel" : "Stop"}</button></div></div>
+    )}</p></div><div class="actions">${
+      allows("review.run", job.repo)
+        ? `<button class="btn sm" type="button" data-cancel="${text(job.id)}">${queued ? "Cancel" : "Stop"}</button>`
+        : ""
+    }</div></div>
     <div class="card-body">${logBlock(logs, "Waiting for log lines.")}</div>
   </section>`;
 }
@@ -611,9 +618,10 @@ function warningBanners(warnings: JobWarning[]): string {
         title: "Finished with a problem.",
         body: `${text(warning.problem)} ${text(warning.fix)}`,
         icon: "triangle-alert",
-        actions: warning.fixHref
-          ? `<a class="btn" href="${escapeHtml(warning.fixHref)}">Open the GitHub settings</a>`
-          : "",
+        actions:
+          warning.fixHref && allowsPage(warning.fixHref)
+            ? `<a class="btn" href="${escapeHtml(warning.fixHref)}">Open the GitHub settings</a>`
+            : "",
       }).replace(
         '<div class="notice warn"',
         '<div class="notice warn job-warning"',
@@ -652,11 +660,14 @@ export function renderJob(
   // A queued job has not started a step yet: it waits, and can be cancelled
   // outright rather than stopped after a step.
   const queued = job.status === "queued";
-  const stop = live
-    ? `<button class="btn" type="button" data-cancel="${text(job.id)}">${icon(
-        "square",
-      )}${queued ? "Cancel" : "Stop after this step"}</button>`
-    : "";
+  // Stop, Retry and the model's setting only for a role that may use them.
+  const run = allows("review.run", job.repo);
+  const stop =
+    live && run
+      ? `<button class="btn" type="button" data-cancel="${text(job.id)}">${icon(
+          "square",
+        )}${queued ? "Cancel" : "Stop after this step"}</button>`
+      : "";
   const left = live ? minutesRange(estimateSeconds(args)) : "";
   const stateBadge = jobStatus(job);
   const lead = queued
@@ -668,11 +679,15 @@ export function renderJob(
         )}`;
   const retryModel = failedModel(args, review);
   let retry = "";
-  if (failed && (job.type === "init" || job.type === "remake")) {
+  if (
+    failed &&
+    (job.type === "init" || job.type === "remake") &&
+    allows("repo.sync", job.repo)
+  ) {
     retry = `<button class="btn pri" type="button" data-post="/api/repos/${text(
       job.repo,
     )}/remake">Retry</button>`;
-  } else if (failed && job.type === "review" && job.pr_number) {
+  } else if (failed && job.type === "review" && job.pr_number && run) {
     // The model travels with the retry, so a config change since the
     // failure does not swap it for another one.
     const reviewUrl = `/api/repos/${text(job.repo)}/pulls/${job.pr_number}/review`;
@@ -692,9 +707,10 @@ export function renderJob(
       )}</button>`;
     }
   }
-  const changeModel = failed
-    ? `<a class="btn" href="/settings/ai">Change default model</a>`
-    : "";
+  const changeModel =
+    failed && allows("model.manage")
+      ? `<a class="btn" href="/settings/ai">Change default model</a>`
+      : "";
   const links = jobLinks(job, review, logs);
   const warnings =
     job.status === "done" ? warningBanners(jobWarnings(logs)) : "";
