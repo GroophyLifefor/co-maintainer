@@ -45,6 +45,7 @@ export function review(
     body: input.body,
     state: input.state,
     user: { login: input.user ?? "sim-maintainer", type: "User" },
+    association: "MEMBER",
     commitId: pull.headSha,
     submittedAt: new Date().toISOString(),
   };
