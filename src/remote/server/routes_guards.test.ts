@@ -37,8 +37,8 @@ async function withServer(
   setEnv("CM_REMOTE_BYOK_POLICY", policy);
   try {
     await withIsolatedHome(async () => {
-      await openAppDb();
       try {
+        await openAppDb();
         activateRepo(REPO, undefined);
         markKnowledgeBuilt(REPO, "abc");
         setDefaultBranch(REPO, "main");

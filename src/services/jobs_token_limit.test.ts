@@ -54,8 +54,8 @@ for (const [configured, limit] of [
       await writeUserConfig({
         maxConcurrentRemoteReviewsPerToken: configured,
       });
-      await openAppDb();
       try {
+        await openAppDb();
         insertRemoteToken("busy", "busy", "hash-busy");
         insertRemoteToken("idle", "idle", "hash-idle");
         const busy = [1, 2, 3, 4].map((n) => queueReview("busy", n));
