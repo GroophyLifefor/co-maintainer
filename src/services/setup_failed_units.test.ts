@@ -210,8 +210,8 @@ async function startAi(): Promise<{
 // ---- CLI ------------------------------------------------------------------
 
 const CONFIG = {
-  auth: "gh",
-  ai: "openrouter",
+  auth: "gh" as const,
+  ai: "openrouter" as const,
   token: "fake-key",
   lowModel: "fake/model",
   highModel: "fake/model",
