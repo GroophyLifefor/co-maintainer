@@ -1523,6 +1523,8 @@ async function runReviewJobCore(
       mcpServers: response.mcpServers,
       companions: companions.metadata,
       ...(response.excluded ? { excluded: response.excluded } : {}),
+      binaryFiles: response.binaryFiles,
+      noTextChanges: response.noTextChanges,
       ...(unreadable ? { unreadable } : {}),
       ...(unreadableFindings ? { unreadableFindings } : {}),
     },

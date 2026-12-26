@@ -209,6 +209,12 @@ export type ReviewOutcome = AiResponse & {
   /** The files the repository's exclude pattern dropped before the diff was
    * built, for the Metadata block. Left out when it dropped none. */
   excluded?: { count: number; pattern: string };
+  /** A pull request's files with no line to read: binary, empty or
+   * permission-only. */
+  binaryFiles?: string[];
+  /** No file of the pull request has text changes to review: each one is
+   * binary, renamed without changes or excluded. */
+  noTextChanges?: boolean;
   /** `diff_dropped`, `diff_withheld`, `summary_failed`,
    * `tool_budget_spent`, the MCP warnings and `private_text_removed`. */
   warnings: CoverageWarning[];
@@ -1042,6 +1048,7 @@ ${reviewText}`,
     extras,
     new Set(prepared.planned.map((file) => file.path)),
   );
+  const subjectFiles = named.map(({ file }) => diffFileFromGithub(file));
   return {
     ...response,
     text: finished.text,
@@ -1060,7 +1067,13 @@ ${reviewText}`,
     ],
     tools: gate.usage(),
     mcpServers: reviewTools.mcp.servers,
-    diffStats: diffStats(named.map(({ file }) => diffFileFromGithub(file))),
+    diffStats: diffStats(subjectFiles),
+    binaryFiles: subjectFiles
+      .filter((file) => file.empty === "binary")
+      .map((file) => file.path),
+    noTextChanges: subjectFiles.every(
+      (file) => file.empty === "binary" || file.empty === "renamed",
+    ),
     ...(finished.companionFindings.length
       ? { companionFindings: finished.companionFindings }
       : {}),

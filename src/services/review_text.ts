@@ -11,6 +11,7 @@ import {
   withoutSuggestionLine,
 } from "../pr/suggestion.ts";
 import {
+  binaryFileLines,
   coverageCounts,
   coverageMissing,
   notApprovedSentence,
@@ -156,6 +157,10 @@ export interface ReviewMetadata {
   /** The files the repository's exclude pattern dropped, for the Excluded
    * line. Left out when it dropped none. */
   excluded?: { count: number; pattern: string };
+  /** The files listed as not read because they have no line to read. */
+  binaryFiles?: string[];
+  /** The pull request has no file with text changes to review. */
+  noTextChanges?: boolean;
   /** The model answer could not be read: the review failed. */
   unreadable?: boolean;
   /** The lines the repository's `reviewMetadata` shows. Left out shows every
@@ -246,6 +251,22 @@ function notReviewedBlock(metadata: ReviewMetadata): string {
   return `\n\n${lines.join("\n")}${why}`;
 }
 
+function binaryBlock(metadata: ReviewMetadata): string {
+  const lines = binaryFileLines(metadata.binaryFiles ?? [], postedPathSpan);
+  return lines.length ? `\n\n${lines.join("\n")}` : "";
+}
+
+/** What a review with no finding says it found, by what it could read. */
+function noFindingsSentence(
+  metadata: ReviewMetadata,
+  missingFiles: boolean,
+): string {
+  if (metadata.noTextChanges) return "No text changes to review.";
+  return missingFiles
+    ? "No actionable findings in the files reviewed."
+    : "No actionable findings.";
+}
+
 /** A finding an earlier round reported that this round still finds, with the
  * commit that first found it when known. */
 export type StillOpenFinding = { finding: ParsedFinding; since?: string };
@@ -285,16 +306,15 @@ export function reviewBody(
   stillOpen: StillOpenFinding[] = [],
 ): string {
   const notReviewed = notReviewedBlock(metadata);
+  const notRead = `${notReviewed}${binaryBlock(metadata)}`;
   const failed = metadata.unreadable ? UNREADABLE_ANSWER_SUMMARY : "";
   const unread = metadata.unreadableFindings
     ? `\n\n${unreadableNote(metadata.unreadableFindings)}`
     : "";
   if (findings.length === 0 && stillOpen.length === 0) {
-    if (failed) return `${failed}${notReviewed}${metadataBlock(metadata)}`;
-    const none = notReviewed
-      ? "No actionable findings in the files reviewed."
-      : "No actionable findings.";
-    return `${none}${unread}${notReviewed}${metadataBlock(metadata)}`;
+    if (failed) return `${failed}${notRead}${metadataBlock(metadata)}`;
+    const none = noFindingsSentence(metadata, notReviewed !== "");
+    return `${none}${unread}${notRead}${metadataBlock(metadata)}`;
   }
   const lines: string[] = failed ? [failed, ""] : [];
   lines.push("Review summary");
@@ -308,7 +328,7 @@ export function reviewBody(
       lines.push(summaryLine(finding, since));
     }
   }
-  return lines.join("\n") + unread + notReviewed + metadataBlock(metadata);
+  return lines.join("\n") + unread + notRead + metadataBlock(metadata);
 }
 
 /** The collapsed references block of a stored finding, or `""`. */

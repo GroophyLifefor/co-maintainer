@@ -202,9 +202,11 @@ have no patch text, so each shows one line instead:</p>
 <li><code>[&lt;status&gt;: binary file]</code></li>
 <li><code class="copy-val">[renamed without changes from &lt;old path&gt;]</code></li>
 </ul>
-<p class="pg-text">Both are <code>full</code>, and so is a pure rename on GitHub. The exception is PR review
-and push review, where GitHub sends no patch for a binary file and does not say
-why, so a binary file there is <code>withheld</code>.</p>
+<p class="pg-text">Both are <code>full</code>, and so is a pure rename on GitHub. In PR review, GitHub gives a
+binary file, an empty file and a permission-only change the same shape, no patch
+and no changed lines, so each shows as a binary file and is <code>full</code>. A file with
+changed lines and no patch is <code>withheld</code>. In push review a binary file is
+<code>withheld</code>, because GitHub does not say why it sends no patch.</p>
 <h3 class="dc-h3" id="reading-the-rest-of-a-file">Reading the rest of a file</h3>
 <p class="pg-text">The model has a <code>read-full-diff</code> tool for <code>partial</code>, <code>summarized</code> and <code>dropped</code>
 files. It takes <code>path</code> (required), <code>offset</code> (a diff line, from 0) and <code>limit</code>
@@ -269,9 +271,13 @@ the pull request is not approved: a review that would approve is posted as a
 comment and says why, and one that requests changes still does. The check run
 ends neutral as <code>Review incomplete</code> and says how many files were not reviewed.
 Closing the last blocking finding of such a review does not approve either.
-GitHub sends no diff for a binary file, so a pull request that adds or changes
-one is not approved. Partial and summarized files do not count as missing.
-Exit codes do not change.</li>
+Binary files, empty files and permission-only changes are listed as not read
+and do not stop the approval. Partial and summarized files do not count as
+missing. Exit codes do not change.</li>
+<li><strong>Binary files</strong> (the App). The summary lists them under
+<code>Binary files, not read (N)</code>, at most 20 and then <code>- and N more</code>. A pull
+request with no file with text changes to review says
+<q>No text changes to review.</q></li>
 <li><strong><code>--output=github</code>.</strong> The job summary gets the coverage line and the list.
 Dropped files give one <code>::warning</code> that points at the job summary. Withheld
 files give no annotation.</li>

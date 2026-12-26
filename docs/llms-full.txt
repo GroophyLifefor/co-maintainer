@@ -1078,9 +1078,11 @@ have no patch text, so each shows one line instead:
 - `[<status>: binary file]`
 - `[renamed without changes from <old path>]`
 
-Both are `full`, and so is a pure rename on GitHub. The exception is PR review
-and push review, where GitHub sends no patch for a binary file and does not say
-why, so a binary file there is `withheld`.
+Both are `full`, and so is a pure rename on GitHub. In PR review, GitHub gives a
+binary file, an empty file and a permission-only change the same shape, no patch
+and no changed lines, so each shows as a binary file and is `full`. A file with
+changed lines and no patch is `withheld`. In push review a binary file is
+`withheld`, because GitHub does not say why it sends no patch.
 
 ### Reading the rest of a file
 
@@ -1160,9 +1162,13 @@ review: that file is `partial`.
   comment and says why, and one that requests changes still does. The check run
   ends neutral as `Review incomplete` and says how many files were not reviewed.
   Closing the last blocking finding of such a review does not approve either.
-  GitHub sends no diff for a binary file, so a pull request that adds or changes
-  one is not approved. Partial and summarized files do not count as missing.
-  Exit codes do not change.
+  Binary files, empty files and permission-only changes are listed as not read
+  and do not stop the approval. Partial and summarized files do not count as
+  missing. Exit codes do not change.
+- **Binary files** (the App). The summary lists them under
+  `Binary files, not read (N)`, at most 20 and then `- and N more`. A pull
+  request with no file with text changes to review says
+  `No text changes to review.`
 - **`--output=github`.** The job summary gets the coverage line and the list.
   Dropped files give one `::warning` that points at the job summary. Withheld
   files give no annotation.
