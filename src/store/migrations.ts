@@ -598,4 +598,9 @@ export const migrations: string[][] = [
       checked_at TEXT NOT NULL
     )`,
   ],
+  // 34: how many files of a review the model never received (dropped by the
+  // diff budget, or sent by GitHub without a patch). Such a review does not
+  // approve, also when a blocking finding is closed later. NULL on a row
+  // written before this.
+  [`ALTER TABLE reviews ADD COLUMN missing_files INTEGER`],
 ];

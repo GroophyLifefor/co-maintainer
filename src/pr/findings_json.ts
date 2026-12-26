@@ -4,11 +4,13 @@
  * wrong offsets, because the model's free-form Markdown was sliced by the
  * fallback parser. The fix is to have the model return JSON and generate the
  * Markdown ourselves, so a finding's boundaries can no longer be guessed from
- * prose. Markdown stays the internal contract, every downstream consumer
- * (`parseFindings`, carry-over, GitHub posting) keeps working unchanged.
+ * prose. The findings and verdicts of a JSON answer reach every consumer as
+ * objects. Markdown is rendered from them only to be shown, and it is read back
+ * (`parseFindings`) only for an answer that was not usable JSON.
  */
 import type { Json } from "../types.ts";
 import type { ParsedFinding } from "./findings.ts";
+import type { PreviousVerdict } from "../review/carry_over.ts";
 import { referenceIds } from "../review/references.ts";
 
 const SEVERITIES = ["P0", "P1", "P2", "P3"] as const;
@@ -144,54 +146,73 @@ type JsonFinding = {
   references?: unknown;
 };
 
-/** One JSON finding as Markdown, in the exact shape `parseFindings` reads.
- * Rendering it here is the point: the model never writes this text itself. */
-function findingMarkdown(raw: JsonFinding): string | undefined {
-  const path = asText(raw.path);
-  const title = asText(raw.title);
-  const lineFrom = asNumber(raw.lineFrom);
-  if (!path || !title || lineFrom === undefined || lineFrom <= 0) {
-    return undefined;
-  }
-  const severity = asText(raw.severity).toUpperCase();
-  const level = (SEVERITIES as readonly string[]).includes(severity)
-    ? severity
-    : "P2";
-  const impact = raw.blocking === true ? "blocking" : "non-blocking";
-  const symbol = asText(raw.symbol);
-  const lineTo = asNumber(raw.lineTo) ?? lineFrom;
-  const span = lineTo === lineFrom ? `${lineFrom}` : `${lineFrom}-${lineTo}`;
-  const suggestion = asSource(raw.suggestion);
+/** One finding of a usable JSON answer, field by field. Every value comes from
+ * the finding's own JSON object. */
+export type JsonReviewFinding = {
+  severity: (typeof SEVERITIES)[number];
+  blocking: boolean;
+  path: string;
+  from: number;
+  to: number;
+  symbol: string;
+  body: string;
+  suggestion: string;
+  references: string[];
+};
 
-  const references = referenceIds(raw.references)
-    // One line per finding: a comma or a newline in an id would split it.
-    .map((id) => id.replace(/[,\r\n]+/g, " ").trim())
-    .filter(Boolean);
-  const lines = [
-    `### [${level} · ${impact}] \`${path}\`${symbol ? `: \`${symbol}\`` : ""}`,
-    `Location: \`${path}:${span}\``,
-    // Read back by `parseFindings` and never shown as is: code turns the ids
-    // into references.
-    ...(references.length ? [`References: ${references.join(", ")}`] : []),
-    "",
-    asText(raw.body),
-  ];
-  if (suggestion) {
-    lines.push(
-      "",
-      `Suggestion: \`${path}:${span}\``,
-      "```suggestion",
-      suggestion,
-      "```",
-    );
-  }
-  return lines.join("\n");
+/** A usable JSON answer as objects. Consumers read these, never the Markdown
+ * rendered from them: the model's text inside one field cannot reach another
+ * finding or a verdict. */
+export type JsonReview = {
+  findings: JsonReviewFinding[];
+  previous: PreviousVerdict[];
+};
+
+/** A value that is written on one line of the Markdown. */
+function asLine(value: unknown): string {
+  return asText(value).replace(/\s*[\r\n]+\s*/g, " ");
 }
 
-/** Reads the structured output and renders it as Markdown. `undefined` means
- * the text was not usable JSON, so the caller falls back to the legacy
- * Markdown parser rather than dropping the review. */
-export function findingsMarkdownFromJson(text: string): string | undefined {
+/** `undefined` for a finding without a path, a title or a line. */
+function jsonFinding(raw: JsonFinding): JsonReviewFinding | undefined {
+  const path = asLine(raw.path).replace(/^`|`$/g, "");
+  const title = asText(raw.title);
+  const from = asNumber(raw.lineFrom);
+  if (!path || !title || from === undefined || from <= 0) return undefined;
+  const severity = asText(raw.severity).toUpperCase();
+  const to = asNumber(raw.lineTo) ?? from;
+  return {
+    severity: SEVERITIES.find((level) => level === severity) ?? "P2",
+    blocking: raw.blocking === true,
+    path,
+    from,
+    to: to > 0 ? to : from,
+    symbol: asLine(raw.symbol),
+    body: asText(raw.body),
+    suggestion: asSource(raw.suggestion),
+    references: referenceIds(raw.references)
+      // One line per finding: a comma or a newline in an id would split it.
+      .map((id) => id.replace(/[,\r\n]+/g, " ").trim())
+      .filter(Boolean),
+  };
+}
+
+function jsonVerdict(item: unknown): PreviousVerdict | undefined {
+  if (!item || typeof item !== "object") return undefined;
+  const value = item as Record<string, unknown>;
+  const id = asLine(value.id);
+  const state = asText(value.state).toLowerCase();
+  if (!id || (state !== "open" && state !== "closed")) return undefined;
+  const path = asLine(value.path);
+  const from = asNumber(value.lineFrom);
+  if (state === "closed" || !path || from === undefined) return { id, state };
+  return { id, state, path, from, to: asNumber(value.lineTo) ?? from };
+}
+
+/** Reads the structured output. `undefined` means the text was not usable
+ * JSON, so the caller falls back to the legacy Markdown parser rather than
+ * dropping the review. */
+export function reviewFromJson(text: string): JsonReview | undefined {
   const parsed = extractJson(text) as
     | { findings?: unknown; previousFindings?: unknown }
     | undefined;
@@ -201,47 +222,99 @@ export function findingsMarkdownFromJson(text: string): string | undefined {
   const raw = Array.isArray(parsed.findings) ? parsed.findings : undefined;
   if (!raw) return undefined;
 
-  const blocks = raw
+  const findings = raw
     .map((item) =>
       item && typeof item === "object"
-        ? findingMarkdown(item as JsonFinding)
+        ? jsonFinding(item as JsonFinding)
         : undefined,
     )
-    .filter((block): block is string => block !== undefined);
+    .filter((item): item is JsonReviewFinding => item !== undefined);
 
   // A JSON object whose findings were all missing a path or a title is a
   // malformed answer, not a clean review: falling back keeps it visible.
-  if (raw.length > 0 && blocks.length === 0) return undefined;
+  if (raw.length > 0 && findings.length === 0) return undefined;
 
-  const parts = ["## Findings", ""];
-  parts.push(blocks.length ? blocks.join("\n\n") : "No actionable findings.");
   const previous = Array.isArray(parsed.previousFindings)
     ? parsed.previousFindings
     : [];
-  const verdicts = previous
-    .map((item) => {
-      if (!item || typeof item !== "object") return undefined;
-      const value = item as Record<string, unknown>;
-      const id = asText(value.id);
-      const state = asText(value.state).toLowerCase();
-      if (!id || (state !== "open" && state !== "closed")) return undefined;
-      if (state === "closed") return `- ${id}: closed`;
-      const path = asText(value.path);
-      const from = asNumber(value.lineFrom);
-      const to = asNumber(value.lineTo) ?? from;
-      if (!path || from === undefined) return `- ${id}: open`;
-      return `- ${id}: open ${path}:${from}${to !== from ? `-${to}` : ""}`;
-    })
-    .filter((line): line is string => line !== undefined);
+  return {
+    findings,
+    previous: previous
+      .map(jsonVerdict)
+      .filter((item): item is PreviousVerdict => item !== undefined),
+  };
+}
+
+function span(finding: JsonReviewFinding): string {
+  return finding.to === finding.from
+    ? `${finding.from}`
+    : `${finding.from}-${finding.to}`;
+}
+
+function headingOf(finding: JsonReviewFinding): string {
+  const impact = finding.blocking ? "blocking" : "non-blocking";
+  const symbol = finding.symbol ? `: \`${finding.symbol}\`` : "";
+  return `[${finding.severity} · ${impact}] \`${finding.path}\`${symbol}`;
+}
+
+/** What stands under the location: the body and the suggestion. */
+function excerptOf(finding: JsonReviewFinding): string {
+  const lines = [finding.body];
+  if (finding.suggestion) {
+    lines.push(
+      "",
+      `Suggestion: \`${finding.path}:${span(finding)}\``,
+      "```suggestion",
+      finding.suggestion,
+      "```",
+    );
+  }
+  return lines.join("\n").trim();
+}
+
+export function parsedFinding(finding: JsonReviewFinding): ParsedFinding {
+  const excerpt = excerptOf(finding);
+  return {
+    path: finding.path,
+    from: finding.from,
+    to: finding.to,
+    heading: headingOf(finding),
+    excerpt,
+    severity: finding.severity,
+    blocking: finding.blocking,
+    symbol: finding.symbol || undefined,
+    summary: excerpt.split(/\r?\n/).find((line) => line.trim()) ?? "",
+    ...(finding.references.length ? { references: finding.references } : {}),
+  };
+}
+
+/** The review as it is shown: in the review body, a comment or the terminal. */
+export function reviewMarkdown(review: JsonReview): string {
+  const blocks = review.findings.map((finding) =>
+    [
+      `### ${headingOf(finding)}`,
+      `Location: \`${finding.path}:${span(finding)}\``,
+      ...(finding.references.length
+        ? [`References: ${finding.references.join(", ")}`]
+        : []),
+      "",
+      excerptOf(finding),
+    ].join("\n"),
+  );
+  const parts = ["## Findings", ""];
+  parts.push(blocks.length ? blocks.join("\n\n") : "No actionable findings.");
+  const verdicts = review.previous.map((verdict) => {
+    if (!verdict.path) return `- ${verdict.id}: ${verdict.state}`;
+    const to = verdict.to !== verdict.from ? `-${verdict.to}` : "";
+    return `- ${verdict.id}: open ${verdict.path}:${verdict.from}${to}`;
+  });
   if (verdicts.length) {
     parts.push("", "## Previous findings", "", verdicts.join("\n"));
   }
   return parts.join("\n");
 }
 
-/** The findings a JSON review produced, for callers that want the objects
- * rather than the Markdown. */
-export type JsonFindingResult = {
-  markdown: string;
-  findings: ParsedFinding[];
-};
+export function findingsMarkdownFromJson(text: string): string | undefined {
+  const review = reviewFromJson(text);
+  return review && reviewMarkdown(review);
+}

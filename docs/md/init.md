@@ -91,6 +91,18 @@ Both are saved for the repo. A later [`sync`](sync.md) without the flag
 keeps the saved choice. `--only-request-changed-pr` does not turn itself off.
 To collect every state again, pass `--pr-state=open,closed,merged`.
 
+### Whose comments are learned from
+
+A comment, review comment or review is used for review rules only when its
+`author_association`, as GitHub reports it to the token or App that reads it,
+is `OWNER`, `MEMBER` or `COLLABORATOR`. The App's own comments are never used.
+Everything else stays out of the extraction prompt, and `init` and `sync` log
+how many were left out. There is no setting to learn from everyone. Each entry
+is cached with its author, and a pull request cached before authors were kept is
+read from GitHub once more. A guide that already exists is not rebuilt for this.
+To start without the old rules, run
+[`clear owner/repo`](commands.md#co-maintainer-clear) first.
+
 ### Leaving pull requests out
 
 `--exclude-pr=12,40` takes pull request numbers, separated by commas. Their
