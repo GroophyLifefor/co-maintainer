@@ -10,7 +10,7 @@ import {
 } from "../ai/mermaid_loop.ts";
 import type { AiProvider, GitHubClient, Json } from "../types.ts";
 import { getPull } from "../github/pull.ts";
-import { MERMAID_GUIDANCE, NO_DIAGRAM_RULES } from "../pr/reviewer.ts";
+import { MERMAID_GUIDANCE, NO_DIAGRAM_RULES } from "../pr/review_prompt.ts";
 import {
   mermaidToolFields,
   plantumlReplyRules,

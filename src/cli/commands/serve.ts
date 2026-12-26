@@ -8,6 +8,7 @@ import type { UserConfig } from "../../config.ts";
 import { githubApiUrl } from "../../github/api_url.ts";
 import { auditEeNote } from "../../services/ee_note.ts";
 import { startLicenseCheck } from "../../../ee/license/bind.ts";
+import { activateRbac } from "../../../ee/rbac/users.ts";
 import {
   appDbPath,
   closeAppDb,
@@ -389,6 +390,9 @@ function startLicenseChecks(): { stop(): void } {
       if (auditEeNote(state)) {
         console.log("[serve] files under ee/ differ from the release");
       }
+      activateRbac(state).catch((error) =>
+        console.log(`[serve] could not open users and roles: ${String(error)}`),
+      );
     },
     onError: (error) =>
       console.log(`[serve] license check failed: ${String(error)}`),

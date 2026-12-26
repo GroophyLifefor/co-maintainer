@@ -22,7 +22,7 @@ import {
   MERMAID_GUIDANCE,
   NO_DIAGRAM_RULES,
   reviewSystemPrompt,
-} from "./reviewer.ts";
+} from "./review_prompt.ts";
 import { formatHumanReview } from "../cli/review_result.ts";
 
 const srcRoot = dirname(dirname(fileURLToPath(import.meta.url)));

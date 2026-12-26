@@ -1,6 +1,8 @@
 import { dirname } from "node:path";
 import { Database } from "./sqlite.ts";
-import { cacheDbPath, configPath, getCacheDir } from "../config.ts";
+import { cacheDbPath, configPath, getCacheDir, readConfig } from "../config.ts";
+import { bindRbacHost } from "../../ee/rbac/host.ts";
+import { nowIso } from "../util/time.ts";
 import { VERSION } from "../version.ts";
 import { log } from "../util/log.ts";
 import { takeBackup, type BackupPaths } from "./backup.ts";
@@ -95,10 +97,18 @@ async function acquireLock(): Promise<void> {
     );
   }
   await writeTextFile(path, String(process.pid));
+  heldLock = path;
 }
 
+/** The lock file this process wrote. Released by that path, not the one the
+ * environment names now: a test that moved its home back before closing must
+ * not reach the real data directory, and the lock it took must still go. */
+let heldLock: string | undefined;
+
 export async function releaseLock(): Promise<void> {
-  await remove(lockPath()).catch(() => {});
+  const path = heldLock ?? lockPath();
+  heldLock = undefined;
+  await remove(path).catch(() => {});
 }
 
 /** A database already at a migration this binary does not know about means
@@ -186,6 +196,14 @@ export function getAppDb(): Database {
   if (!db) throw new Error("app.db is not open. Call openAppDb() first");
   return db;
 }
+
+// The rbac module under ee/ cannot import the product, so the product hands it
+// the database, the allowed GitHub account and the clock here.
+bindRbacHost({
+  db: getAppDb,
+  allowedUser: () => readConfig().githubOAuthAllowedUser,
+  now: nowIso,
+});
 
 export async function closeAppDb(): Promise<void> {
   db?.close();
