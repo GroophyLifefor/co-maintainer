@@ -3,9 +3,14 @@
  *
  * Management is CLI only. Every write goes through `config.json`, so `serve`
  * picks a change up on its next review without a restart. */
-import { CliError, die, EXIT_RUNTIME, exitWith } from "../errors.ts";
+import {
+  CliError,
+  die,
+  EXIT_RUNTIME,
+  exitWith,
+  withoutValue,
+} from "../errors.ts";
 import { askConfirm } from "../cli/prompt.ts";
-import { withoutValue } from "../cli/commands/registry.ts";
 import { canPrompt } from "../tools/codegraph.ts";
 import { configPath } from "../config.ts";
 import {

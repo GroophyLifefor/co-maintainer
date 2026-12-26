@@ -37,6 +37,12 @@ export function die(message: string, code = "usage"): never {
   throw new CliError(code, message, undefined, EXIT_USAGE);
 }
 
+/** A mistyped `--tokn=<secret>` must not reach the terminal or a CI log, so an
+ * error names an unknown option without its value. */
+export function withoutValue(input: string): string {
+  return input.startsWith("-") ? input.replace(/=.*/s, "") : input;
+}
+
 /** Ends the CLI with `code`, letting the event loop drain first.
  *
  * `process.exit` while undici's fetch connection pool is still open asserts in

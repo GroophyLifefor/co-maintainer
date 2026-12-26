@@ -1,5 +1,6 @@
 /** CLI dispatch only. Each branch parses nothing itself beyond `args[0]` and
  * calls straight into a command or a service. */
+import { withoutValue } from "../errors.ts";
 import { runLoginLink } from "./commands/login_link.ts";
 import { parseArgs } from "./args.ts";
 import { runServe } from "./commands/serve.ts";
@@ -28,7 +29,6 @@ import {
   renderCommandHelp,
   renderGlobalHelp,
   unknownCommandMessage,
-  withoutValue,
 } from "./commands/registry.ts";
 
 /** Every command's help is rendered from the registry, so a new flag cannot

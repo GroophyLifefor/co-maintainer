@@ -3,17 +3,14 @@
  * The credential side of the experimental Sign in with ChatGPT support. Only
  * `login` starts a browser flow. The rest operate on an existing login and
  * fail clearly when there is none. See `docs/docs/providers.md`. */
+import { withoutValue } from "../../errors.ts";
 import { die } from "../error.ts";
 import {
   oauthOps,
   oauthUnknownProvider,
   resolveOAuthProvider,
 } from "../../ai/oauth/registry.ts";
-import {
-  renderCommandHelp,
-  renderGlobalHelp,
-  withoutValue,
-} from "./registry.ts";
+import { renderCommandHelp, renderGlobalHelp } from "./registry.ts";
 
 const SUBCOMMANDS = [
   "login",

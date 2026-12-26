@@ -5,12 +5,13 @@
  * The key list is derived from `UserConfig` at runtime where possible: a
  * kebab-case name maps to the camelCase JSON key, so a new field needs no
  * second place to be registered. `secretFields` decides what is masked. */
+import { withoutValue } from "../../errors.ts";
 import { configPath, getCacheDir, readConfig, reposDir } from "../../config.ts";
 import type { UserConfig } from "../../config.ts";
 import { effectiveField } from "../../config_field.ts";
 import type { Source } from "../../config_field.ts";
 import { die } from "../error.ts";
-import { renderCommandHelp, withoutValue } from "./registry.ts";
+import { renderCommandHelp } from "./registry.ts";
 
 /** Fields whose value must never be printed in full. */
 export const SECRET_FIELDS = new Set([

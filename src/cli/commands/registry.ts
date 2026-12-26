@@ -29,6 +29,7 @@ import { EXTENSION_COMMAND } from "./registry/extension.ts";
 import { ROLLBACK_COMMAND } from "./registry/rollback.ts";
 import { LOGIN_LINK_COMMAND } from "./registry/login_link.ts";
 import { VERSION_COMMAND } from "./registry/version.ts";
+import { withoutValue } from "../../errors.ts";
 
 export type FlagSpec = {
   /** Without the leading dashes, e.g. `include-codebase`. */
@@ -147,12 +148,6 @@ export function closest(
     }
   }
   return bestDistance <= maxDistance ? best : undefined;
-}
-
-/** A mistyped `--tokn=<secret>` must not reach the terminal or a CI log, so an
- * error names an unknown option without its value. */
-export function withoutValue(input: string): string {
-  return input.startsWith("-") ? input.replace(/=.*/s, "") : input;
 }
 
 /** `prob` becomes `Unknown command: prob. Did you mean probe?`. */
