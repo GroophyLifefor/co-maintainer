@@ -156,7 +156,7 @@ async function withSandbox(
       },
     });
   } finally {
-    // Each step runs even when an earlier one throws; the first error wins.
+    // Each step runs even when an earlier one throws, and the first error wins.
     const errors: unknown[] = [];
     globalThis.fetch = previousFetch;
     await closeAppDb().catch((error) => errors.push(error));
