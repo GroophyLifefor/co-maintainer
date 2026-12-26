@@ -33,59 +33,59 @@ function serverProgram(input: {
   breakRecovery?: boolean;
 }): string {
   return `
-import { existsSync } from "node:fs";
-import { closeAppDb, getAppDb, openAppDb } from ${sourceUrl("store/app_db.ts")};
-import { claimJob, insertJob } from ${sourceUrl("store/jobs.ts")};
-import { activateRepo } from ${sourceUrl("store/repos.ts")};
-import { registerHandler } from ${sourceUrl("services/jobs.ts")};
-import { runServe } from ${sourceUrl("cli/commands/serve.ts")};
+import { existsSync } from "node:fs"
+import { closeAppDb, getAppDb, openAppDb } from ${sourceUrl("store/app_db.ts")}
+import { claimJob, insertJob } from ${sourceUrl("store/jobs.ts")}
+import { activateRepo } from ${sourceUrl("store/repos.ts")}
+import { registerHandler } from ${sourceUrl("services/jobs.ts")}
+import { runServe } from ${sourceUrl("cli/commands/serve.ts")}
 
-const input = ${JSON.stringify(input)};
+const input = ${JSON.stringify(input)}
 
-await openAppDb();
-activateRepo("qa/repo", undefined);
+await openAppDb()
+activateRepo("qa/repo", undefined)
 getAppDb()
   .prepare("UPDATE repos SET knowledge_built_at = ? WHERE full_name = ?")
-  .run(new Date().toISOString(), "qa/repo");
+  .run(new Date().toISOString(), "qa/repo")
 for (const id of input.orphans) {
-  insertJob({ id, type: "qa_recovery", repo: "qa/repo" });
-  claimJob(id);
+  insertJob({ id, type: "qa_recovery", repo: "qa/repo" })
+  claimJob(id)
 }
 if (input.breakRecovery) {
   getAppDb()
     .prepare(
       "CREATE TRIGGER qa_break BEFORE UPDATE ON jobs WHEN old.type = 'qa_recovery' " +
-        "BEGIN SELECT RAISE(ABORT, 'qa recovery boom'); END",
+        "BEGIN SELECT RAISE(ABORT, 'qa recovery boom')" + String.fromCharCode(59) + " END",
     )
-    .run();
+    .run()
 }
-await closeAppDb();
+await closeAppDb()
 
 registerHandler("qa_recovery", {
   async run(job) {
-    console.log("QA run " + job.id);
+    console.log("QA run " + job.id)
   },
   async reconcile(job) {
     // In place of the real review handler, so no model or GitHub is called.
     registerHandler("review", {
       async run(review) {
-        console.log("QA review run " + review.id);
+        console.log("QA review run " + review.id)
       },
       async reconcile(review) {
-        console.log("QA review reconcile " + review.id);
+        console.log("QA review reconcile " + review.id)
       },
-    });
-    console.log("QA reconcile start " + job.id);
-    const release = input.dir + "/release-" + job.id;
-    const limit = Date.now() + 20000;
+    })
+    console.log("QA reconcile start " + job.id)
+    const release = input.dir + "/release-" + job.id
+    const limit = Date.now() + 20000
     while (input.gated.includes(job.id) && !existsSync(release) && Date.now() < limit) {
-      await new Promise((resolve) => setTimeout(resolve, 25));
+      await new Promise((resolve) => setTimeout(resolve, 25))
     }
-    console.log("QA reconcile end " + job.id);
+    console.log("QA reconcile end " + job.id)
   },
-});
+})
 
-await runServe(["--port=" + input.port, "--password=serve-recovery-pass"]);
+await runServe(["--port=" + input.port, "--password=serve-recovery-pass"])
 `;
 }
 
