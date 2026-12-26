@@ -57,17 +57,31 @@ async function withStore(fn: () => Promise<void>): Promise<void> {
     await fn();
     assert.deepEqual(offline.fetched, [], "the test used the network");
   } finally {
-    try {
-      await closeAppDb();
-    } finally {
-      offline?.restore();
-      names.forEach((name, i) => {
+    await runEvery([
+      closeAppDb,
+      () => offline?.restore(),
+      ...names.map((name, i) => () => {
         const original = originals[i];
         if (original === undefined) deleteEnv(name);
         else setEnv(name, original);
-      });
-      await removePath(dir, { recursive: true });
+      }),
+      () => removePath(dir, { recursive: true }),
+    ]);
+  }
+}
+
+/** Runs each cleanup step, also after one before it failed. */
+async function runEvery(steps: (() => unknown)[]): Promise<void> {
+  const failures: unknown[] = [];
+  for (const step of steps) {
+    try {
+      await step();
+    } catch (error) {
+      failures.push(error);
     }
+  }
+  if (failures.length > 0) {
+    throw new AggregateError(failures, "test cleanup failed");
   }
 }
 
