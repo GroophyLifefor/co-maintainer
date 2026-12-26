@@ -384,6 +384,7 @@ export function createApp(deps: AppDeps): App {
             deps,
             passwords,
             remoteAddr,
+            deps.licenseKeys,
           );
         }
         if (url.pathname.startsWith("/api/activity")) {

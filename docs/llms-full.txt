@@ -7896,7 +7896,7 @@ Source: https://co-maintainer.com/docs/roles.md
 
 Who can do what on a self-hosted server with the Enterprise `rbac` module: the three roles, teams, and what a member sees.
 
-Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins.
+Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins. When you later change the allowed GitHub account, in Settings or with `co-maintainer set --github-oauth-allowed-user=`, the new account becomes an admin too, so the dashboard always keeps one. The old account stays on the list. If the new account cannot be added, the setting is not changed and you get an error.
 
 ## The three roles
 

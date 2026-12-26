@@ -22,7 +22,12 @@ import {
 } from "../../review/diagram.ts";
 import { hashPassword, passwordProblem } from "../../util/password.ts";
 import { nowIso } from "../../util/time.ts";
-import { readTextFile, readTextFileCapped } from "../../util/runtime.ts";
+import {
+  isNotFound,
+  readTextFile,
+  readTextFileCapped,
+  statSync,
+} from "../../util/runtime.ts";
 
 /** Largest license file `set --license` reads. */
 const LICENSE_FILE_MAX_BYTES = 64 * 1024;
@@ -32,8 +37,9 @@ const MCP_CONFIG_MAX_BYTES = 1024 * 1024;
 import { verifyAiKey } from "../../ai/verify.ts";
 import { testAppAccess, testGithubAccess } from "../../services/credentials.ts";
 import { die } from "../error.ts";
-import { getAppDb, withAppDb } from "../../store/app_db.ts";
-import { bindLicense } from "../../../ee/license/bind.ts";
+import { appDbPath, getAppDb, withAppDb } from "../../store/app_db.ts";
+import { bindLicense, peekLicenseState } from "../../../ee/license/bind.ts";
+import { admitAllowedLogin } from "../../../ee/rbac/users.ts";
 import { describeReduction } from "../../../ee/license/reduction.ts";
 import { audit } from "../../services/audit.ts";
 import { getRepo, updateRepoSettings } from "../../store/repos.ts";
@@ -711,7 +717,7 @@ export async function runSet(args: string[]): Promise<void> {
     patch.passwordAuthDisabled !== undefined ||
     patch.githubAuthEnabled !== undefined ||
     patch.githubOAuthAllowedUser !== undefined;
-  await writeUserConfig(
+  await saveAllowingLogin(
     credentialChanged ? { ...patch, credentialsChangedAt: nowIso() } : patch,
   );
   const summary = Object.entries(patch).map(([key, value]) =>
@@ -721,6 +727,51 @@ export async function runSet(args: string[]): Promise<void> {
   );
   console.log(`[set] updated: ${summary.join(", ")}`);
   console.log(`Saved to ${configPath()}`);
+}
+
+/** Saves `patch`. While roles are on, a newly allowed GitHub login is made an
+ * admin first, as the dashboard does, so a changed login never leaves the
+ * dashboard without one. When that fails nothing is saved. */
+async function saveAllowingLogin(patch: Partial<UserConfig>): Promise<void> {
+  const login = patch.githubOAuthAllowedUser?.trim();
+  if (!login || !appDbExists()) {
+    await writeUserConfig(patch);
+    return;
+  }
+  const done = await withAppDb(async () => {
+    let undo: (() => void) | undefined;
+    try {
+      undo = admitAllowedLogin(peekLicenseState(getAppDb(), Date.now()), login);
+    } catch (error) {
+      die(
+        `${error instanceof Error ? error.message : String(error)}. The allowed GitHub user was not changed.`,
+        "runtime",
+      );
+    }
+    try {
+      await writeUserConfig(patch);
+    } catch (error) {
+      undo?.();
+      throw error;
+    }
+  });
+  if (!done.ok) {
+    die(
+      `${login} could not be added as an admin, so the allowed GitHub user was not changed: ${done.reason}`,
+      "runtime",
+    );
+  }
+}
+
+/** Without app.db there is no license, so no roles to keep an admin in. */
+function appDbExists(): boolean {
+  try {
+    statSync(appDbPath());
+    return true;
+  } catch (error) {
+    if (isNotFound(error)) return false;
+    throw error;
+  }
 }
 
 /** The diagram settings. They are repository settings only, so the App
