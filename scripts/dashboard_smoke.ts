@@ -1498,6 +1498,15 @@ try {
       );
     };
 
+    // The editor is driven from the start: a repository nobody gave a policy.
+    const db = sandboxDatabase();
+    try {
+      db.prepare(
+        "UPDATE repos SET review_policy_json = NULL WHERE full_name = ?",
+      ).run(REPO);
+    } finally {
+      db.close();
+    }
     await page.goto(`${base}/repos/${REPO}/settings`, { waitUntil: "load" });
     if ((await page.locator("#policy-template").inputValue()) !== "legacy") {
       throw new Error(

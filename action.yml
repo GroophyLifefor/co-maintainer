@@ -16,7 +16,7 @@ inputs:
     required: false
     default: server
   command:
-    description: "Serverless mode. `review`, or `prepare-fork`: on `pull_request`, save a fork pull request's changes for the fork review workflow, without the model key."
+    description: "Serverless mode. `review` reviews the pull request. `init`, run on workflow_dispatch, learns the repository and writes the result to the co-maintainer-state branch. `prepare-fork`, on `pull_request`, saves a fork pull request's changes for the fork review workflow, without the model key."
     required: false
     default: review
   remote-host:
@@ -27,6 +27,10 @@ inputs:
     description: Server mode, required. The remote review token from the server's dashboard. Pass it as a secret.
     required: false
     default: ""
+  github-token:
+    description: "Serverless `command: init` reads the repository's pull requests and commits with it."
+    required: false
+    default: ${{ github.token }}
   model-key:
     description: Serverless mode. Your AI provider key, passed as a secret. Only openai-compatible servers may need none.
     required: false
@@ -95,6 +99,8 @@ runs:
       env:
         MODE: ${{ inputs.mode }}
         COMMAND: ${{ inputs.command }}
+        GITHUB_TOKEN_INPUT: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
         FORK_TOKEN: ${{ (github.event_name == 'workflow_run' || inputs.command == 'prepare-fork') && github.token || '' }}
         MODEL_KEY: ${{ inputs.model-key }}
         PROVIDER: ${{ inputs.provider }}

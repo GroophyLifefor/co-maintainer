@@ -9,6 +9,7 @@ import {
   type StoppedLoopError,
 } from "../ai/mermaid_loop.ts";
 import type { AiProvider, GitHubClient, Json } from "../types.ts";
+import { getPull } from "../github/pull.ts";
 import { MERMAID_GUIDANCE, NO_DIAGRAM_RULES } from "../pr/review_prompt.ts";
 import {
   mermaidToolFields,
@@ -106,7 +107,7 @@ async function replyContext(
 ): Promise<string> {
   const [pr, issueComments, reviewComments, reviews, files, guides] =
     await Promise.all([
-      client.request<Json>(`repos/${request.repo}/pulls/${request.pr_number}`),
+      getPull(client, request.repo, request.pr_number),
       client.pages<Json>(
         `repos/${request.repo}/issues/${request.pr_number}/comments`,
         50,
@@ -173,7 +174,7 @@ async function replyContext(
       number: request.pr_number,
       title: clip(pr.title, 2_000),
       body: clip(pr.body, 8_000),
-      head: String((pr.head as Json | undefined)?.sha ?? ""),
+      head: pr.head?.sha ?? "",
     }),
     "SOURCE COMMENT:",
     JSON.stringify({
