@@ -31,7 +31,7 @@ function collapse(values: (string | undefined)[]): string | string[] | null {
 
 /** Compares the judge with every model the run reviews with. Throws, before
  * anything is paid for, when the judge is one of them and `allowSameJudge` is
- * off; otherwise returns what the result file records. */
+ * off. Otherwise returns what the result file records. */
 export function checkJudge(
   judgeModel: string,
   models: ReviewModels[],
