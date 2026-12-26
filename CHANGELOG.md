@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **An error about an unknown option no longer prints its value.** A mistyped `--tokn=<secret>` is reported as `Unknown option: --tokn`, so the secret does not reach the terminal or a CI log.
+- **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for it (a binary or a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either.
 - **The dashboard stylesheet no longer carries rules that style nothing.** Old rules that no page draws any more are deleted. Every page looks the same.
 - **The review prompt texts live in their own module.** The system prompt rules and guidance moved from `src/pr/reviewer.ts` to `src/pr/review_prompt.ts`. What is sent to the model is unchanged.
 - **The text of a review is built in its own module.** Comment bodies, the review summary and the failure note moved from `src/services/review.ts` to `src/services/review_text.ts`. What gets posted is unchanged.
@@ -22,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The server deletes old data every day.** `serve` removes expired sessions, webhook delivery records older than 30 days and the log lines of jobs that finished more than 90 days ago, once at start and then every 24 hours, and logs how many rows it removed. Jobs, reviews and findings are kept.
 - **Move from serverless CI to a server without starting over.** `co-maintainer import-state owner/repo` reads the `co-maintainer-state` branch and writes its rules, review guides and finding state into the server's store. `init` is not run again, and the first server review of a pull request keeps what was still open and what was closed.
 - **A finding's flowchart is drawn on the dashboard.** A Mermaid block that is a simple `flowchart` or `graph` shows as a diagram that follows the light and dark theme. The server draws it, with no Mermaid library and no request to another site. A block that uses anything more, such as `subgraph` or `style`, is shown as its source, as before.
 - **The dashboard's design audits see filled pages.** The sample panel they run on now has data for every listed page, and a page that shows an empty state instead fails the run.
