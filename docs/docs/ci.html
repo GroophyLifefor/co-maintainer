@@ -198,9 +198,14 @@ read. Without guides it runs on the diff alone, and the job summary ends with:</
 <div class="dc-code"><pre><code>Run the co-maintainer init workflow to teach the review this repository.</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
 <p class="pg-text">From the second review of a pull request on, the job summary says what became
 of each finding: <code>new</code>, <code>still open</code> (an earlier review had it too) or <code>closed</code>
-(no longer found). The stored findings hold their title, text and location, and
-a hash of each changed file&#39;s diff, never the diff or the model&#39;s whole answer.
-Anyone who can read the repository can read the branch.</p>
+(no longer found). After <code>init</code> rebuilds the guides, the next review starts
+over and shows every finding as <code>new</code>.</p>
+<p class="pg-text">The stored findings hold their title, text and location. A finding that is still
+open also holds the lines of code it points at, and the text of any finding can
+quote code. The diff is stored only as a hash of each changed file, and the
+model&#39;s whole answer is not stored. Anyone who can read the repository can read
+the branch, so when a finding is about a secret in the code, treat the secret as
+copied there and replace it.</p>
 <p class="pg-text">The <code>co-maintainer-state</code> concurrency group keeps two runs from writing at the
 same time, and <code>queue: max</code> makes the others wait instead of being canceled. A
 write that still finds the branch moved is tried once more on the new commit.

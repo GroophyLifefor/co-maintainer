@@ -229,7 +229,8 @@ export async function initChanges(repo: string): Promise<StateChanges> {
 }
 
 /** A file of the reviewed diff, with a hash of its patch in place of the
- * patch, so no code is copied to the branch. */
+ * patch, so the diff is not copied to the branch. An open finding still keeps
+ * the lines it points at. */
 type StateFile = Omit<RevisionFile, "patch"> & { patchHash: string };
 
 type StateFinding = StoredFinding & { state: ResolvedFinding["state"] };
@@ -391,7 +392,9 @@ export function nextPullState(input: {
       lineTo: row.lineTo,
       title: row.title,
       bodyMd: row.bodyMd,
-      anchorText: row.anchorText,
+      // Only an open finding is looked for again, so a closed one does not
+      // keep its lines of code.
+      anchorText: null,
       severity: row.severity,
       firstSeenReviewId: row.firstSeenReviewId,
       state: row.state,

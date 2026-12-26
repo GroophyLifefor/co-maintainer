@@ -126,15 +126,16 @@ const row = (
   firstSeenReviewId: null,
 });
 
-test("the stored state holds no code and carries only the findings still open", () => {
+test("the stored state keeps no diff, and lines of code only for open findings", () => {
   const files = [file("a.ts", "@@ -1 +1 @@\n+same"), file("b.ts", "+old")];
   const first = nextPullState({
     headSha: "1",
     guideBuiltAt: null,
     files,
     visiblePaths: ["a.ts", "b.ts"],
-    resolved: [row("x", "new"), row("y", "new")],
+    resolved: [{ ...row("x", "new"), anchorText: "+kept" }, row("y", "new")],
   });
+  assert.equal(first.findings[0]!.anchorText, "+kept");
   assert.ok(!JSON.stringify(first).includes("+same"));
   const previous = previousFromState(first, {
     files: [files[0]!, file("b.ts", "+new")],
@@ -150,8 +151,12 @@ test("the stored state holds no code and carries only the findings still open", 
     guideBuiltAt: null,
     files,
     visiblePaths: [],
-    resolved: [row("x2", "open", "x"), row("y2", "closed", "y")],
+    resolved: [
+      row("x2", "open", "x"),
+      { ...row("y2", "closed", "y"), anchorText: "+gone" },
+    ],
   });
+  assert.ok(!JSON.stringify(second).includes("+gone"));
   assert.deepEqual(
     second.findings.map((f) => [f.id, f.state]),
     [

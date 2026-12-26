@@ -125,9 +125,15 @@ Run the co-maintainer init workflow to teach the review this repository.
 
 From the second review of a pull request on, the job summary says what became
 of each finding: `new`, `still open` (an earlier review had it too) or `closed`
-(no longer found). The stored findings hold their title, text and location, and
-a hash of each changed file's diff, never the diff or the model's whole answer.
-Anyone who can read the repository can read the branch.
+(no longer found). After `init` rebuilds the guides, the next review starts
+over and shows every finding as `new`.
+
+The stored findings hold their title, text and location. A finding that is still
+open also holds the lines of code it points at, and the text of any finding can
+quote code. The diff is stored only as a hash of each changed file, and the
+model's whole answer is not stored. Anyone who can read the repository can read
+the branch, so when a finding is about a secret in the code, treat the secret as
+copied there and replace it.
 
 The `co-maintainer-state` concurrency group keeps two runs from writing at the
 same time, and `queue: max` makes the others wait instead of being canceled. A
