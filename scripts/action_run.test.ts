@@ -515,6 +515,56 @@ echo 'setInterval(() => {}, 1000);' > "$dest/node_modules/co-maintainer/dist/mai
   }
 });
 
+const serverlessInit = {
+  ...serverless,
+  COMMAND: "init",
+  EVENT_NAME: "workflow_dispatch",
+  HEAD_REPOSITORY: "",
+  GITHUB_TOKEN_INPUT: "ghs_token",
+};
+
+test("serverless init runs init with a token, and no base branch or head", () => {
+  const result = run({
+    ...serverlessInit,
+    TO_BRANCH: "main",
+    HEAD_REF: "feature/x",
+  });
+  if (result.code !== 0)
+    throw new Error(`exit ${result.code}\n${result.stderr}`);
+  const line = runLine(result);
+  if (
+    !line.endsWith(
+      "init o/r --auth=pat --ai=openrouter --low-model=low/model --high-model=high/model",
+    )
+  ) {
+    throw new Error(line);
+  }
+  if (!result.stdout.includes("::add-mask::ghs_token")) {
+    throw new Error("the token must be masked");
+  }
+});
+
+test("init is refused outside workflow_dispatch, server mode or a known command", () => {
+  const cases: [Record<string, string>, string][] = [
+    [
+      { ...serverlessInit, EVENT_NAME: "pull_request" },
+      "Run command: init on workflow_dispatch.",
+    ],
+    [{ ...serverlessInit, GITHUB_TOKEN_INPUT: "" }, "github-token is empty."],
+    [{ ...base, COMMAND: "init" }, "command: init needs mode: serverless."],
+    [
+      { ...serverless, COMMAND: "sync" },
+      "command must be review, prepare-fork or init.",
+    ],
+  ];
+  for (const [env, message] of cases) {
+    const result = run(env);
+    if (result.code !== 2 || result.stderr.trim() !== message) {
+      throw new Error(`exit ${result.code}: ${result.stderr}`);
+    }
+  }
+});
+
 test("prepare-fork runs on pull_request without a key and installs nothing", () => {
   const event = join(tempDirSync(), "event.json");
   // A pull request of the repository itself: nothing to prepare, so the
