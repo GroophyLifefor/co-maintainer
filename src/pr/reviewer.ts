@@ -25,6 +25,8 @@ import {
 } from "./review_tools.ts";
 import { emptyMcpSession } from "../tools/mcp_tools.ts";
 import {
+  copiedPassages,
+  PRIVATE_TEXT_REMOVED,
   privateTextWarning,
   removePrivateText,
 } from "../review/private_text.ts";
@@ -50,6 +52,7 @@ import { companionSection } from "../review/companions.ts";
 import {
   type ReviewCompanions,
   splitCompanionFindings,
+  splitCompanionObjects,
   withCompanionTools,
 } from "./companion_tools.ts";
 import type { ResolvedFinding } from "../review/carry_over.ts";
@@ -78,8 +81,13 @@ import { getEnv } from "../util/runtime.ts";
 import {
   FINDINGS_JSON_INSTRUCTIONS,
   FINDINGS_JSON_SCHEMA,
-  findingsMarkdownFromJson,
+  type JsonReview,
+  type JsonReviewFinding,
+  parsedFinding,
+  reviewFromJson,
+  reviewMarkdown,
 } from "./findings_json.ts";
+import type { ReviewAnswer } from "./answer.ts";
 import type { Snapshot } from "./snapshot.ts";
 import type {
   AiProvider,
@@ -182,6 +190,9 @@ type PrivateTools = ReviewTools & { companionPrivate?: () => string[] };
 
 /** What a review run returns to every flow. */
 export type ReviewOutcome = AiResponse & {
+  /** The findings and verdicts of a JSON answer. Left out when the answer was
+   * not JSON, and then `text` is all there is (`answerFindings`). */
+  structured?: ReviewAnswer["structured"];
   /** Set when a model answer could not be read. The review failed: nothing
    * may approve, exit 0 or be carried to the next round. */
   failure?: AnswerFailure;
@@ -297,6 +308,98 @@ function withoutPrivateText(
   };
 }
 
+/** {@link removePrivateText} on the text fields of each finding. */
+function scrubFindings(
+  findings: JsonReviewFinding[],
+  privateResults: string[],
+): { findings: JsonReviewFinding[]; removed: number } {
+  let removed = 0;
+  const scrub = (text: string) => {
+    const result = removePrivateText(text, privateResults);
+    removed += result.removed;
+    return result.text;
+  };
+  const scrubbed = findings.map((finding) => {
+    let body = scrub(finding.body);
+    let { suggestion } = finding;
+    const copied = copiedPassages(suggestion, privateResults);
+    if (copied > 0) {
+      removed += copied;
+      suggestion = "";
+      body = `${body}\n\n${PRIVATE_TEXT_REMOVED}`;
+    }
+    return { ...finding, symbol: scrub(finding.symbol), body, suggestion };
+  });
+  return { findings: scrubbed, removed };
+}
+
+/** {@link withoutPrivateText} for a JSON answer. */
+function withoutPrivateObjects(
+  findings: JsonReviewFinding[],
+  reviewTools: PrivateTools,
+): { findings: JsonReviewFinding[]; warnings: CoverageWarning[] } {
+  const privacy = scrubFindings(
+    findings,
+    asSent(reviewTools.mcp.privateResults()),
+  );
+  const companion = scrubFindings(
+    privacy.findings,
+    asSent(reviewTools.companionPrivate?.() ?? []),
+  );
+  return {
+    findings: companion.findings,
+    warnings: [
+      ...reviewTools.mcp.warnings(),
+      ...privateTextWarning(privacy.removed),
+      ...privateTextWarning(companion.removed, "a private companion"),
+    ],
+  };
+}
+
+/** The answer as it leaves the review: private text removed, companion
+ * findings taken out and diagrams rendered, on the objects of a JSON answer
+ * or on the Markdown of any other. */
+function finishedAnswer(
+  draft: { text: string; review?: JsonReview },
+  reviewTools: PrivateTools,
+  options: Options,
+  extras: ReviewExtras | undefined,
+): {
+  text: string;
+  structured?: ReviewAnswer["structured"];
+  warnings: CoverageWarning[];
+  companionFindings: ResolvedFinding[];
+} {
+  const companions = extras?.companions?.list;
+  if (!draft.review) {
+    const kept = withoutPrivateText(draft.text, reviewTools);
+    const moved = splitCompanionFindings(kept.text, companions);
+    return {
+      text: `${severitySection()}\n${renderDiagrams(moved.text, options)}`,
+      warnings: kept.warnings,
+      companionFindings: moved.findings,
+    };
+  }
+  const kept = withoutPrivateObjects(draft.review.findings, reviewTools);
+  const moved = splitCompanionObjects(kept.findings, companions);
+  const review = {
+    findings: moved.kept.map((finding) => ({
+      ...finding,
+      body: renderDiagrams(finding.body, options),
+    })),
+    previous: draft.review.previous,
+  };
+  return {
+    text: `${severitySection()}\n${reviewMarkdown(review)}`,
+    structured: {
+      findings: review.findings.map(parsedFinding),
+      verdicts: review.previous,
+    },
+    warnings: kept.warnings,
+    companionFindings: moved.findings,
+  };
+}
+
 /** Prints model text under a debug heading after the same copied-passage
  * check, so a private MCP passage never reaches the terminal either. */
 function printDebugText(
@@ -358,7 +461,7 @@ async function stoppable(
   }
 }
 
-/** Turns a model reply into the Markdown every consumer already parses.
+/** Reads a model reply as findings, with the Markdown that shows them.
  * A reply that is not usable JSON is retried once with an explicit reminder.
  * When that fails too, or either reply was cut off at the token limit,
  * `failure` says so and the review counts as failed. */
@@ -374,11 +477,12 @@ async function normalizeReviewResponse(
   gate: ToolGate,
   reviewTools: PrivateTools,
   signal?: AbortSignal,
-): Promise<{ text: string; failure?: AnswerFailure }> {
-  const direct = findingsMarkdownFromJson(response.text);
+): Promise<{ text: string; review?: JsonReview; failure?: AnswerFailure }> {
+  const direct = reviewFromJson(response.text);
   if (direct !== undefined) {
     return {
-      text: direct,
+      text: reviewMarkdown(direct),
+      review: direct,
       ...(response.cutOff ? { failure: "cut_off" as const } : {}),
     };
   }
@@ -405,11 +509,12 @@ async function normalizeReviewResponse(
     );
     printDebugText("JSON RETRY", retry.text, reviewTools);
   }
-  const afterRetry = findingsMarkdownFromJson(retry.text);
+  const afterRetry = reviewFromJson(retry.text);
   const cutOff = response.cutOff || retry.cutOff;
   if (afterRetry !== undefined) {
     return {
-      text: afterRetry,
+      text: reviewMarkdown(afterRetry),
+      review: afterRetry,
       ...(cutOff ? { failure: "cut_off" as const } : {}),
     };
   }
@@ -807,7 +912,11 @@ ${diff}`;
   // The model returns JSON. We render the Markdown. A reply
   // that is not usable JSON is retried once, and then the review fails.
   // A blank reply has already failed above.
-  let { text: reviewText, failure } = await normalizeReviewResponse(
+  let {
+    text: reviewText,
+    review,
+    failure,
+  } = await normalizeReviewResponse(
     provider,
     request,
     response,
@@ -881,7 +990,10 @@ ${reviewText}`,
     );
     // A failed pass keeps the draft it was auditing.
     failure = improved.failure;
-    if (improved.text) reviewText = improved.text;
+    if (improved.text) {
+      reviewText = improved.text;
+      review = improved.review;
+    }
     if (options.debug) {
       console.log(
         `[debug] improvement ${
@@ -891,11 +1003,16 @@ ${reviewText}`,
       printDebugText(`IMPROVED REVIEW ${pass - 1}`, reviewText, reviewTools);
     }
   }
-  const kept = withoutPrivateText(reviewText, reviewTools);
-  const moved = splitCompanionFindings(kept.text, extras?.companions?.list);
+  const finished = finishedAnswer(
+    { text: reviewText, review },
+    reviewTools,
+    options,
+    extras,
+  );
   return {
     ...response,
-    text: `${severitySection()}\n${renderDiagrams(moved.text, options)}`,
+    text: finished.text,
+    ...(finished.structured ? { structured: finished.structured } : {}),
     ...(failure ? { failure } : {}),
     visiblePaths: prepared.seenPaths,
     guideBuiltAt: guides.guideBuiltAt,
@@ -905,13 +1022,15 @@ ${reviewText}`,
     warnings: [
       ...prepared.warnings,
       ...gate.warnings(),
-      ...kept.warnings,
+      ...finished.warnings,
       ...secretsMaskedWarning(masks.count()),
     ],
     tools: gate.usage(),
     mcpServers: reviewTools.mcp.servers,
     diffStats: diffStats(named.map(({ file }) => diffFileFromGithub(file))),
-    ...(moved.findings.length ? { companionFindings: moved.findings } : {}),
+    ...(finished.companionFindings.length
+      ? { companionFindings: finished.companionFindings }
+      : {}),
     ...(excluded > 0 && excludedBy
       ? { excluded: { count: excluded, pattern: excludedBy } }
       : {}),
@@ -1082,7 +1201,11 @@ ${ownDiff}${unchangedListing}${excludedPromptNote(excluded)}`;
   if (!response.text.trim() && !response.cutOff) {
     throw new Error(`${aiProviderName(options)} returned an empty review`);
   }
-  let { text: reviewText, failure } = await normalizeReviewResponse(
+  let {
+    text: reviewText,
+    review,
+    failure,
+  } = await normalizeReviewResponse(
     provider,
     request,
     response,
@@ -1140,13 +1263,21 @@ ${reviewText}`,
     );
     // A failed pass keeps the draft it was auditing.
     failure = improved.failure;
-    if (improved.text) reviewText = improved.text;
+    if (improved.text) {
+      reviewText = improved.text;
+      review = improved.review;
+    }
   }
-  const kept = withoutPrivateText(reviewText, reviewTools);
-  const moved = splitCompanionFindings(kept.text, extras?.companions?.list);
+  const finished = finishedAnswer(
+    { text: reviewText, review },
+    reviewTools,
+    options,
+    extras,
+  );
   return {
     ...response,
-    text: `${severitySection()}\n${renderDiagrams(moved.text, options)}`,
+    text: finished.text,
+    ...(finished.structured ? { structured: finished.structured } : {}),
     ...(failure ? { failure } : {}),
     visiblePaths: prepared.seenPaths,
     guideBuiltAt: guides.guideBuiltAt,
@@ -1156,13 +1287,15 @@ ${reviewText}`,
     warnings: [
       ...prepared.warnings,
       ...gate.warnings(),
-      ...kept.warnings,
+      ...finished.warnings,
       ...secretsMaskedWarning(masks.count()),
     ],
     tools: gate.usage(),
     mcpServers: reviewTools.mcp.servers,
     diffStats: diffStats(files),
-    ...(moved.findings.length ? { companionFindings: moved.findings } : {}),
+    ...(finished.companionFindings.length
+      ? { companionFindings: finished.companionFindings }
+      : {}),
     ...(excluded > 0 && excludedBy
       ? { excluded: { count: excluded, pattern: excludedBy } }
       : {}),

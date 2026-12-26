@@ -263,6 +263,11 @@ test("an MCP tool is offered and read, and its text never reaches the review", a
   );
   assert.ok(!hasRun(outcome.text, FAKE_MCP_ISSUE_TEXT));
   assert.ok(outcome.text.includes(PRIVATE_TEXT_REMOVED));
+  // The objects are what is stored and posted, so they are checked too.
+  assert.ok(
+    !hasRun(JSON.stringify(outcome.structured), FAKE_MCP_ISSUE_TEXT),
+    JSON.stringify(outcome.structured),
+  );
   const codes = outcome.warnings.map((warning) => warning.code);
   assert.ok(codes.includes("mcp_tool_refused"));
   assert.ok(codes.includes("private_text_removed"));
