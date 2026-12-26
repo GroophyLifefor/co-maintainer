@@ -5,6 +5,7 @@ import { FakeAiProvider } from "../ai/fake.ts";
 import { runImportState } from "../cli/commands/import_state.ts";
 import { CliError, EXIT_RUNTIME } from "../errors.ts";
 import { GitHubHttpError } from "../github/client.ts";
+import { splitDiffPatches } from "../local/git_parse.ts";
 import { nextPullState } from "../local/serverless.ts";
 import { loadGuides } from "../review/guides.ts";
 import { closeAppDb, openAppDb } from "../store/app_db.ts";
@@ -29,7 +30,13 @@ isolateTestFile();
 
 const REPO = "acme/widgets";
 const BUILT_AT = "2027-01-02T03:04:05.000Z";
+/** As GitHub's API gives it: no newline after the last line. */
 const PATCH = "@@ -0,0 +1,2 @@\n+const a = 1\n+const b = a / 0";
+
+/** The same change as serverless CI reads it, from `git diff`. */
+const LOCAL_PATCH = splitDiffPatches(
+  `diff --git a/src/app.ts b/src/app.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/app.ts\n${PATCH}\n`,
+).get("src/app.ts")!;
 
 async function withStore(fn: () => Promise<void>): Promise<void> {
   const names = ["CM_APP_DB", "CM_REPOS_DIR", "CM_CONFIG_PATH"];
@@ -92,7 +99,7 @@ const STATE = nextPullState({
       binary: false,
       additions: 2,
       deletions: 0,
-      patch: PATCH,
+      patch: LOCAL_PATCH,
     },
   ],
   visiblePaths: ["src/app.ts"],
@@ -246,6 +253,24 @@ test("no state branch stops with the message and exit code 3", async () => {
         EXIT_RUNTIME === 3,
     );
     assert.equal(getRepo(REPO), undefined);
+  });
+});
+
+test("no state branch reads the same through gh", async () => {
+  await withStore(async () => {
+    const client: GitHubClient = {
+      ...github(null),
+      request<T>(endpoint: string): Promise<T> {
+        if (endpoint === `repos/${REPO}`) return Promise.resolve({} as T);
+        // What the gh client throws for a 404.
+        return Promise.reject(
+          new CliError("repo_not_found", `${REPO} was not found.`),
+        );
+      },
+    };
+    await assert.rejects(importState(client, REPO), {
+      message: "No co-maintainer-state branch in acme/widgets.",
+    });
   });
 });
 

@@ -364,7 +364,9 @@ export function parsePullState(text: string): PullState | null {
 
 /** A stored state keeps a hash in place of each patch. A file whose patch is
  * the one reviewed then gets the current patch back. Any other keeps what it
- * had, which no patch equals, so it counts as changed. */
+ * had, which no patch equals, so it counts as changed. A patch from `git diff`
+ * ends with a newline and one from GitHub's API does not, and either side may
+ * have written the hash. */
 export function restorePatches(
   files: RevisionFile[],
   revision: Revision,
@@ -374,7 +376,9 @@ export function restorePatches(
   );
   return files.map((file) => {
     const patch = current.get(normalizePath(file.path));
-    return patch !== undefined && patchHash(patch) === file.patch
+    if (patch === undefined) return file;
+    const body = patch.replace(/\n+$/, "");
+    return [body, `${body}\n`].some((form) => patchHash(form) === file.patch)
       ? { ...file, patch }
       : file;
   });

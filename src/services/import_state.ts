@@ -85,7 +85,12 @@ async function branchFiles(
       `repos/${repo}/git/trees/${STATE_BRANCH}?recursive=1`,
     );
   } catch (error) {
-    if (error instanceof GitHubHttpError && error.status === 404) {
+    // A 404 is `repo_not_found` from the gh client. The repository was read
+    // above, so here it is the branch that is missing.
+    if (
+      (error instanceof GitHubHttpError && error.status === 404) ||
+      (error instanceof CliError && error.code === "repo_not_found")
+    ) {
       throw new CliError(
         "no_state_branch",
         `No ${STATE_BRANCH} branch in ${repo}.`,
