@@ -95,10 +95,18 @@ async function acquireLock(): Promise<void> {
     );
   }
   await writeTextFile(path, String(process.pid));
+  heldLock = path;
 }
 
+/** The lock file this process wrote. Released by that path, not the one the
+ * environment names now: a test that moved its home back before closing must
+ * not reach the real data directory, and the lock it took must still go. */
+let heldLock: string | undefined;
+
 export async function releaseLock(): Promise<void> {
-  await remove(lockPath()).catch(() => {});
+  const path = heldLock ?? lockPath();
+  heldLock = undefined;
+  await remove(path).catch(() => {});
 }
 
 /** A database already at a migration this binary does not know about means
