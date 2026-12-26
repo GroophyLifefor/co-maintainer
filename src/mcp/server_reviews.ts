@@ -138,8 +138,8 @@ function orNull(value: unknown): unknown {
 }
 
 /** The fields the local source answers with, taken from the server's answer.
- * A server can send more (the review round, its own review settings); they are
- * left out, so an agent sees one shape whichever source answers. */
+ * A server can send more (the review round, its own review settings), and
+ * they are left out, so an agent sees one shape whichever source answers. */
 function head(body: Json, pr: unknown) {
   const review = object(body.review);
   return {
