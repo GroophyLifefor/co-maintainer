@@ -6,7 +6,13 @@
  * told not to. */
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tempDirSync } from "../src/testing/runtime.ts";
@@ -15,8 +21,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = dirname(here);
 const script = join(here, "action_run.sh");
 
-test("the Action installs the reviewer without running install scripts", () => {
+test("the Action installs the reviewer without running install scripts", (t) => {
   const bin = tempDirSync();
+  const runnerTemp = tempDirSync();
+  t.after(() => {
+    rmSync(bin, { recursive: true, force: true });
+    rmSync(runnerTemp, { recursive: true, force: true });
+  });
   const ran = join(bin, "install-script-ran");
   const argv = join(bin, "npm-argv");
   const npm = join(bin, "npm");
@@ -52,7 +63,7 @@ exit 0
       PATH: `${bin}${sep}${process.env.PATH ?? ""}`,
       HOME: process.env.HOME ?? "",
       SYSTEMROOT: process.env.SYSTEMROOT ?? "",
-      RUNNER_TEMP: tempDirSync(),
+      RUNNER_TEMP: runnerTemp,
       REMOTE_HOST: "https://review.example.com",
       REMOTE_TOKEN: "cmr_secret_token",
       ACTION_PATH: root,
