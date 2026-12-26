@@ -796,7 +796,9 @@ counts the files and says which of them the model received in full, see
 state. <code>usage.tools</code> counts the tool calls, see <a class="pg-a" href="#tool-usage">Tool usage</a>. <code>extensions</code> is always an array, empty when nothing is registered, and
 every finding has <code>extensionId</code>, which is <code>null</code> for an AI finding, see
 <a class="pg-a" href="#extensions">Extensions</a>. <code>subject.intent</code> is there only when the review was
-given an <a class="pg-a" href="#intent">intent</a>. Errors with <code>--json</code> are JSON on stdout as well.</p>
+given an <a class="pg-a" href="#intent">intent</a>. A PR review given flags it does not use lists
+their names in <code>ignoredFlags</code>, see <a class="pg-a" href="local-pr-review.html">PR review</a>. Errors with
+<code>--json</code> are JSON on stdout as well.</p>
 <p class="pg-text">Flag details per mode: <a class="pg-a" href="local-review.html">Local review</a>, <a class="pg-a" href="remote-review.html">Remote review</a>,
 <a class="pg-a" href="local-pr-review.html">PR review</a>.</p></section>
     <section class="pg-sec tight" aria-labelledby="github-output"><h2 class="pg-h3" id="github-output">GitHub output</h2>

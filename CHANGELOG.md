@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A pull request review names the flags it ignores.** `review owner/repo N` with `--to-branch`, `--branch` or `--repo`, which only a local review uses, prints one line on stderr naming each of them, never its value, and reviews as before. With `--json` the names are in `ignoredFlags`, which is left out when there are none.
 - **A review says how to leave out a file GitHub sends no diff for.** The `Not reviewed` list shows the added and removed lines of each such file and links to the new docs section [Files without a diff](https://docs.co-maintainer.com/docs/review#files-without-a-diff). The file still stops the approval unless you exclude it.
 
 - **The remote handshake checks the token before it reads the body.** A missing or wrong token gets 401 without the body being read, and a handshake body over 16 KB gets 413 `payload_too_large`. The other remote endpoints keep their limits.

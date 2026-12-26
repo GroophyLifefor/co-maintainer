@@ -53,6 +53,10 @@ join the result. The extension makes its own checkout if it needs one.
 `--repo=`, `--sync-before-review`. Use
 [local review](local-review.md) for working-tree changes or
 [remote review](remote-review.md) for a local diff against shared server context.
+`--remote` and `--sync-before-review` stop the run with an error. `--to-branch`,
+`--branch` and `--repo=` are ignored: the review prints one line on stderr that
+names each of them, never its value, and goes on. With `--json` the names are in
+`ignoredFlags`, which is left out when there are none.
 
 PR review indexes the checked-out repository with codegraph when it is already
 installed, and installs the pinned version when you pass `--allow-tool-install`.
