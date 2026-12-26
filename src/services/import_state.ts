@@ -231,17 +231,18 @@ export async function importState(
   const guides = new Map<string, string>();
   const pulls = new Map<number, PullState>();
   const unreadable: string[] = [];
-  // From the file list, so an oversized branch costs no downloads. A file over
-  // its own limit is never read and does not count.
-  const read = blobs.filter(
-    (blob) => PULL_FILE.test(blob.path) && blob.size <= MAX_PULL_STATE_BYTES,
-  );
-  if (read.length > MAX_PULL_FILES) {
+  // From the file list, so an oversized branch costs no downloads. Every pull
+  // file counts, because one too large to read is still listed as unreadable.
+  const listed = blobs.filter((blob) => PULL_FILE.test(blob.path));
+  if (listed.length > MAX_PULL_FILES) {
     throw unreadableBranch(
       `it has more than ${MAX_PULL_FILES} pull request files.`,
     );
   }
-  if (read.reduce((sum, blob) => sum + blob.size, 0) > MAX_PULLS_BYTES) {
+  const bytes = listed
+    .filter((blob) => blob.size <= MAX_PULL_STATE_BYTES)
+    .reduce((sum, blob) => sum + blob.size, 0);
+  if (bytes > MAX_PULLS_BYTES) {
     throw unreadableBranch("its pull request files are larger than 64 MiB.");
   }
   for (const blob of blobs) {

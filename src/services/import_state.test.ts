@@ -347,6 +347,12 @@ test("pull files too large or too many together are not downloaded", async () =>
   const cases = [
     { count: 17, size: 4 * 1024 * 1024, message: /larger than 64 MiB/ },
     { count: 5001, size: 1, message: /more than 5000 pull request files/ },
+    // Too large to read one by one, and still counted.
+    {
+      count: 5001,
+      size: 1024 ** 3,
+      message: /more than 5000 pull request files/,
+    },
   ];
   for (const { count, size, message } of cases) {
     await withStore(async () => {
