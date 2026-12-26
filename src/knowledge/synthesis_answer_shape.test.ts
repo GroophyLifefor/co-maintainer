@@ -97,8 +97,13 @@ for (const [name, text] of wrapped) {
         `the next run must send the unit again, it sent ${run.secondCalls} calls`,
       );
     }
-    if (run.first.length || run.second.length) {
-      throw new Error(`a failed unit gave ${run.first.length} facts`);
+    if (run.first.failed !== 1 || run.second.failed !== 1) {
+      throw new Error(
+        `failed units: ${run.first.failed} then ${run.second.failed}, expected 1`,
+      );
+    }
+    if (run.first.facts.length || run.second.facts.length) {
+      throw new Error(`a failed unit gave ${run.first.facts.length} facts`);
     }
   });
 }
@@ -108,7 +113,10 @@ test("an empty list is still cached as an empty result", async () => {
   if (run.firstCalls !== 1 || run.secondCalls !== 0) {
     throw new Error(`calls: ${run.firstCalls} then ${run.secondCalls}`);
   }
-  if (run.first.length || run.second.length) {
+  if (run.first.failed || run.second.failed) {
+    throw new Error("an empty list was counted as a failed unit");
+  }
+  if (run.first.facts.length || run.second.facts.length) {
     throw new Error("an empty list gave facts");
   }
 });
@@ -120,7 +128,9 @@ test("a list inside prose is still read and cached", async () => {
   if (run.firstCalls !== 1 || run.secondCalls !== 0) {
     throw new Error(`calls: ${run.firstCalls} then ${run.secondCalls}`);
   }
-  if (run.first.length !== 1 || run.second.length !== 1) {
-    throw new Error(`facts: ${run.first.length} then ${run.second.length}`);
+  if (run.first.facts.length !== 1 || run.second.facts.length !== 1) {
+    throw new Error(
+      `facts: ${run.first.facts.length} then ${run.second.facts.length}`,
+    );
   }
 });
