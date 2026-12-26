@@ -24,6 +24,7 @@ import {
 } from "../review/references.ts";
 import type { FindingRow, JobRow } from "../store/rows.ts";
 import type { Json } from "../types.ts";
+import { unreadableNote } from "../pr/findings_json.ts";
 import { breakMentions } from "../util/mentions.ts";
 import { outsideCode, redact } from "../util/redact.ts";
 import { VERSION } from "../version.ts";
@@ -131,6 +132,8 @@ export function bodyWithUndiffed(
 }
 
 export interface ReviewMetadata {
+  /** Findings of a usable answer that had no path or title. */
+  unreadableFindings?: number;
   jobId: string;
   model: string;
   durationMs: number;
@@ -248,7 +251,19 @@ function summaryLine(finding: ParsedFinding, since?: string): string {
   // The whole line at once: a backtick in the title can pair with one in the
   // summary.
   const line = breakMentions(`- ${title}${summary ? `: ${summary}` : ""}`);
-  return `${line}${first}`;
+  // A file-level finding has no inline comment, so its text is shown here.
+  const rest =
+    finding.path && finding.from <= 0
+      ? humanCopy(stripSuggestion(finding.excerpt))
+          .split(/\r?\n/)
+          .slice(1)
+          .join("\n")
+          .trim()
+      : "";
+  const under = rest
+    ? `\n\n${breakMentions(rest).replace(/^(?=.)/gm, "  ")}\n`
+    : "";
+  return `${line}${first}${under}`;
 }
 
 /** Short summary on the review itself, one line per open finding, split
@@ -261,12 +276,15 @@ export function reviewBody(
 ): string {
   const notReviewed = notReviewedBlock(metadata);
   const failed = metadata.unreadable ? UNREADABLE_ANSWER_SUMMARY : "";
+  const unread = metadata.unreadableFindings
+    ? `\n\n${unreadableNote(metadata.unreadableFindings)}`
+    : "";
   if (findings.length === 0 && stillOpen.length === 0) {
     if (failed) return `${failed}${notReviewed}${metadataBlock(metadata)}`;
     const none = notReviewed
       ? "No actionable findings in the files reviewed."
       : "No actionable findings.";
-    return `${none}${notReviewed}${metadataBlock(metadata)}`;
+    return `${none}${unread}${notReviewed}${metadataBlock(metadata)}`;
   }
   const lines: string[] = failed ? [failed, ""] : [];
   lines.push("Review summary");
@@ -280,7 +298,7 @@ export function reviewBody(
       lines.push(summaryLine(finding, since));
     }
   }
-  return lines.join("\n") + notReviewed + metadataBlock(metadata);
+  return lines.join("\n") + unread + notReviewed + metadataBlock(metadata);
 }
 
 /** The collapsed references block of a stored finding, or `""`. */

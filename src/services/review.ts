@@ -1,4 +1,5 @@
 /** Review jobs: run the model, persist findings, post to GitHub. */
+import { UNREADABLE_NOTE, unreadableNote } from "../pr/findings_json.ts";
 import { extensionsBlock } from "../extensions/report.ts";
 import { loadExtensionReport } from "../store/extensions.ts";
 import { setGitHubAuth } from "../pr/git_auth.ts";
@@ -675,6 +676,10 @@ async function publish(
   for (const row of repeats) {
     setFindingPosted(row.id, row.thread_comment_id ?? "");
   }
+  const event = reviewEventWithExtensions(
+    appReviewEvent(stored, mode),
+    extensions,
+  );
   const payload = {
     commit_id: headSha,
     body,
@@ -685,7 +690,10 @@ async function publish(
     event:
       metadata.unreadable || reviewPostsAsComment(readConfig(), job.repo, fork)
         ? ("COMMENT" as const)
-        : reviewEventWithExtensions(appReviewEvent(stored, mode), extensions),
+        : // A finding nobody could read may be a blocking one.
+          metadata.unreadableFindings && event === "APPROVE"
+          ? ("COMMENT" as const)
+          : event,
     comments,
   };
   // A failed review is posted and still counts as failed, so no later round
@@ -835,7 +843,11 @@ export async function reconcileReview(
       client,
       job,
       review.check_run_id ?? undefined,
-      unreadable ? "failure" : open.length === 0 ? "success" : "neutral",
+      unreadable
+        ? "failure"
+        : open.length === 0 && !UNREADABLE_NOTE.test(String(match.body ?? ""))
+          ? "success"
+          : "neutral",
       unreadable
         ? "Review failed."
         : open.length === 0
@@ -1407,6 +1419,7 @@ async function runReviewJobCore(
     openCount,
     closedCount,
     unreadable,
+    unreadableFindings,
     guideBuiltAt,
     visiblePaths,
   } = storeRoundFindings({
@@ -1465,6 +1478,7 @@ async function runReviewJobCore(
       companions: companions.metadata,
       ...(response.excluded ? { excluded: response.excluded } : {}),
       ...(unreadable ? { unreadable } : {}),
+      ...(unreadableFindings ? { unreadableFindings } : {}),
     },
     options.reviewBlocking,
     extensions,
@@ -1490,10 +1504,13 @@ async function runReviewJobCore(
     github,
     job,
     checkRunId,
-    openFindings === 0 ? "success" : "neutral",
+    openFindings === 0 && !unreadableFindings ? "success" : "neutral",
     openFindings === 0 ? "Review completed" : "Review findings",
     listFindingsForReview(reviewId),
     log,
+    unreadableFindings
+      ? `${openFindings} finding(s) reported. ${unreadableNote(unreadableFindings)}`
+      : undefined,
   );
 }
 
@@ -1622,6 +1639,8 @@ export async function approveAfterWithdrawal(
     (item) => String(item.id ?? "") === review.posted_review_id,
   );
   if (String(ours?.state ?? "") !== "CHANGES_REQUESTED") return "skipped";
+  // That review also held a finding nobody could read: nothing closed it.
+  if (UNREADABLE_NOTE.test(String(ours?.body ?? ""))) return "skipped";
   // Nor on a pull request from a fork, unless the repository chose
   // `auto-forks`. Only a pull request the App blocked can be approved here,
   // so the pull request is read only then.
