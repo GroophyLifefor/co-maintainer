@@ -29,7 +29,7 @@ isolateTestFile();
 
 const REPO = "acme/widgets";
 const BUILT_AT = "2027-01-02T03:04:05.000Z";
-const PATCH = "@@ -0,0 +1,2 @@\n+const a = 1;\n+const b = a / 0;";
+const PATCH = "@@ -0,0 +1,2 @@\n+const a = 1\n+const b = a / 0";
 
 async function withStore(fn: () => Promise<void>): Promise<void> {
   const names = ["CM_APP_DB", "CM_REPOS_DIR", "CM_CONFIG_PATH"];
@@ -69,7 +69,7 @@ function stored(id: string, title: string, state: "open" | "closed") {
     lineTo: 2,
     title,
     bodyMd: `${title} body`,
-    anchorText: "const b = a / 0;",
+    anchorText: "const b = a / 0",
     severity: "P1",
     firstSeenReviewId: null,
     state,
