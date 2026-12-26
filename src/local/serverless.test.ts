@@ -15,6 +15,7 @@ import {
   writeStateBranch,
   initChanges,
   loadPullState,
+  MAX_PULL_STATE_BYTES,
   pullStatePath,
 } from "./serverless.ts";
 
@@ -248,6 +249,14 @@ test("a stored state with a malformed entry reads as no state", async (t) => {
   ]) {
     assert.equal(await load({ ...valid, ...broken }), null);
   }
+  const padding = "x".repeat(MAX_PULL_STATE_BYTES);
+  assert.equal(
+    await load({
+      ...valid,
+      findings: [{ ...valid.findings[0], bodyMd: padding }],
+    }),
+    null,
+  );
 });
 
 test("only a missing init output is removed from the branch", async (t) => {

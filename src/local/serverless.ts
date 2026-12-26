@@ -325,8 +325,13 @@ const isPullState = shape({
   ),
 });
 
+/** Far above what one pull request's findings take, so only a file that was
+ * written by hand or grew by mistake is refused before it is read. */
+export const MAX_PULL_STATE_BYTES = 4 * 1024 * 1024;
+
 /** `null` on the first review of the pull request. A file that cannot be read
- * as a state counts as none, and the next write replaces it. */
+ * as a state, or is larger than {@link MAX_PULL_STATE_BYTES}, counts as none,
+ * and the next write replaces it. */
 export async function loadPullState(
   root: string,
   remote: string,
@@ -335,11 +340,14 @@ export async function loadPullState(
 ): Promise<PullState | null> {
   const head = await fetchStateHead(root, remote, run);
   if (head === null) return null;
-  const shown = await run(
-    "git",
-    ["show", `${head}:${pullStatePath(prNumber)}`],
-    root,
-  );
+  const blob = `${head}:${pullStatePath(prNumber)}`;
+  const size = await run("git", ["cat-file", "-s", blob], root);
+  if (size.code !== 0) return null;
+  const bytes = Number(size.stdout.trim());
+  if (!Number.isSafeInteger(bytes) || bytes > MAX_PULL_STATE_BYTES) {
+    return null;
+  }
+  const shown = await run("git", ["show", blob], root);
   if (shown.code !== 0) return null;
   try {
     const state: unknown = JSON.parse(shown.stdout);
