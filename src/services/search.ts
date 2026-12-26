@@ -44,7 +44,9 @@ const ACTIONS: SearchItem[] = [
 
 const LIMIT = 8;
 
-/** `allowed` says whether the user may open a fixed page or action. */
+/** `allowed` says whether the user may open a result: a fixed page or action,
+ * a repository or a pull request. It is asked before the result limit, so
+ * hidden repositories take no place in it. */
 export function searchAll(
   query: string,
   allowed: (href: string) => boolean = () => true,
@@ -55,13 +57,13 @@ export function searchAll(
   const shown = (item: SearchItem) => matches(item.label) && allowed(item.href);
 
   const repos = listActiveRepos()
-    .filter((repo) => matches(repo.full_name))
-    .slice(0, LIMIT)
     .map((repo) => ({
       label: repo.full_name,
       href: `/repos/${repo.full_name}`,
       icon: "git-branch",
-    }));
+    }))
+    .filter(shown)
+    .slice(0, LIMIT);
 
   // One result per pull request of an active repository, newest first. The
   // label "repo #7" is what the query is matched against, so "#7", "7" and
@@ -80,7 +82,7 @@ export function searchAll(
       href: `/repos/${row.repo}/pulls/${row.pr_number}`,
       icon: "git-pull-request",
     }))
-    .filter((item) => matches(item.label))
+    .filter(shown)
     .slice(0, LIMIT);
 
   return {
