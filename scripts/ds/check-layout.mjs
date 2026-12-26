@@ -19,18 +19,6 @@ import { pageUrl, allPageList, finish, launch, sleep } from "./chrome-cdp.mjs";
 export const ALLOWED = [
   {
     page: "/repos/acme/widgets/settings",
-    rule: "card-edge",
-    selector: "#reset-defaults",
-    task: "297",
-  },
-  {
-    page: "/repos/acme/widgets/settings",
-    rule: "card-edge",
-    selector: "#save-changes",
-    task: "297",
-  },
-  {
-    page: "/repos/acme/widgets/settings",
     rule: "select-value",
     selector: "#review-event",
     task: "new",
@@ -73,12 +61,6 @@ export const ALLOWED = [
     task: "new",
   },
   {
-    page: "/repos/acme/widgets/remote",
-    rule: "wrap-fragments",
-    selector: "div.empty > p",
-    task: "new",
-  },
-  {
     page: "/repos/acme/widgets/settings",
     rule: "wrap-fragments",
     selector: "label.choice > span",
@@ -112,6 +94,24 @@ export const ALLOWED = [
     page: "/settings/sign-in",
     rule: "wrap-fragments",
     selector: "div.fields > p.hint",
+    task: "new",
+  },
+  // A finding title with code in it leaves a short line.
+  ...[
+    "/findings",
+    "/findings?state=all&severity=P1",
+    "/repos/acme/widgets/findings",
+    "/repos/acme/widgets/findings?state=all&pr=7&q=a",
+  ].map((page) => ({
+    page,
+    rule: "wrap-fragments",
+    selector: "span.t > a",
+    task: "new",
+  })),
+  {
+    page: "/repos/acme/widgets/pulls/7",
+    rule: "wrap-fragments",
+    selector: "div.finding-head > b",
     task: "new",
   },
 ];
