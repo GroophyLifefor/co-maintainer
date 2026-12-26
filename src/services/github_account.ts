@@ -84,6 +84,8 @@ const REFRESH_EVERY_MS = 5 * 60 * 1000;
  * writes to `app.db` after it is closed. */
 export function startGithubLinkRefresh(
   licenseKeys?: PublicKeys,
+  /** What else to keep current for the linked accounts, after their tokens. */
+  after: () => Promise<void> = async () => {},
 ): () => Promise<void> {
   const run = async () => {
     try {
@@ -91,6 +93,7 @@ export function startGithubLinkRefresh(
       const refresh = refreshWith(githubClient());
       if (!requireModule(state, RBAC_MODULE) || !refresh) return;
       await refreshDueLinks(await tokenKey(), refresh);
+      await after();
     } catch (error) {
       log(
         "github",

@@ -57,6 +57,16 @@ function ledTeams(model: RbacModel, user: RbacUser): Set<number> {
   );
 }
 
+/** Whether the repository belongs to a team the user leads. */
+export function leadsRepo(
+  model: RbacModel,
+  user: RbacUser,
+  repo: string,
+): boolean {
+  const led = ledTeams(model, user);
+  return model.teamRepos.some((row) => led.has(row.team) && covers(row, repo));
+}
+
 export function createCan(model: RbacModel, sees: Sees): Can {
   return async (user, permission, repo, team) => {
     const scope = scopeOf(permission);

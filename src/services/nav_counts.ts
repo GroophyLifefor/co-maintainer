@@ -7,7 +7,7 @@ import {
   liveWebhookUrl,
   type WebhookUrlSource,
 } from "../server/webhook_url.ts";
-import { listActiveRepos } from "../store/repos.ts";
+import { listVisibleRepos } from "../store/repos.ts";
 import { openFailures, openFailuresHref } from "./open_failures.ts";
 import { readConfig } from "../config.ts";
 import { setupChecklist } from "./setup_checklist.ts";
@@ -30,7 +30,7 @@ export function navCounts(webhook: string | WebhookUrlSource): NavCounts {
   const steps = setupChecklist(liveWebhookUrl(readConfig(), webhook));
   const done = steps.filter((step) => step.done).length;
   return {
-    repos: listActiveRepos().length,
+    repos: listVisibleRepos().length,
     failed: openFailures(undefined, now),
     failedHref: openFailuresHref(undefined, now),
     setup: done === steps.length ? "✓" : `${done}/${steps.length}`,

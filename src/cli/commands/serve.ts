@@ -10,6 +10,7 @@ import { auditEeNote } from "../../services/ee_note.ts";
 import { startLicenseCheck } from "../../../ee/license/bind.ts";
 import { activateRbac } from "../../../ee/rbac/users.ts";
 import { startGithubLinkRefresh } from "../../services/github_account.ts";
+import { refreshDueRepoAccess } from "../../services/repo_access.ts";
 import {
   appDbPath,
   closeAppDb,
@@ -343,7 +344,10 @@ export async function runServe(args: string[]): Promise<void> {
   startWorkerLoop();
   startRemakeScheduler();
   const licenseCheck = startLicenseChecks();
-  const stopGithubLinkRefresh = startGithubLinkRefresh();
+  const stopGithubLinkRefresh = startGithubLinkRefresh(
+    undefined,
+    refreshDueRepoAccess,
+  );
   console.log(`[serve] listening on http://localhost:${port}`);
   console.log(`[serve] dashboard at http://localhost:${port}/`);
   const steps = setupChecklist(webhookUrl);
