@@ -35,23 +35,27 @@ async function withStore(fn: () => Promise<void>): Promise<void> {
   const names = ["CM_APP_DB", "CM_REPOS_DIR", "CM_CONFIG_PATH"];
   const originals = names.map((name) => getEnv(name));
   const dir = tempDirSync();
-  setEnv("CM_APP_DB", `${dir}/app.db`);
-  setEnv("CM_REPOS_DIR", `${dir}/repos`);
-  setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
-  const offline = offlineEnv(dir);
+  let offline: ReturnType<typeof offlineEnv> | undefined;
   try {
+    setEnv("CM_APP_DB", `${dir}/app.db`);
+    setEnv("CM_REPOS_DIR", `${dir}/repos`);
+    setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
+    offline = offlineEnv(dir);
     await openAppDb();
     await fn();
     assert.deepEqual(offline.fetched, [], "the test used the network");
   } finally {
-    await closeAppDb();
-    offline.restore();
-    await removePath(dir, { recursive: true });
-    names.forEach((name, i) => {
-      const original = originals[i];
-      if (original === undefined) deleteEnv(name);
-      else setEnv(name, original);
-    });
+    try {
+      await closeAppDb();
+    } finally {
+      offline?.restore();
+      names.forEach((name, i) => {
+        const original = originals[i];
+        if (original === undefined) deleteEnv(name);
+        else setEnv(name, original);
+      });
+      await removePath(dir, { recursive: true });
+    }
   }
 }
 
@@ -240,6 +244,17 @@ test("no state branch stops with the message and exit code 3", async () => {
         error.message === "No co-maintainer-state branch in acme/widgets." &&
         error.exitCode === EXIT_RUNTIME &&
         EXIT_RUNTIME === 3,
+    );
+    assert.equal(getRepo(REPO), undefined);
+  });
+});
+
+test("an oversized guide stops the import before anything is written", async () => {
+  await withStore(async () => {
+    const branch = { "PR_REVIEW_GUIDE.md": "x".repeat(4 * 1024 * 1024 + 1) };
+    await assert.rejects(
+      importState(github(branch), REPO),
+      /PR_REVIEW_GUIDE\.md is larger than 4 MiB/,
     );
     assert.equal(getRepo(REPO), undefined);
   });

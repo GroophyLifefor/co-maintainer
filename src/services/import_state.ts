@@ -49,6 +49,10 @@ export type ImportResult = {
   unreadable: string[];
 };
 
+/** Far above what a guide takes, so only a file that grew by mistake is
+ * refused before it is read. */
+const MAX_GUIDE_BYTES = 4 * 1024 * 1024;
+
 type Blob = { path: string; sha: string; size: number };
 
 function unreadableBranch(detail: string): CliError {
@@ -217,6 +221,9 @@ export async function importState(
   const unreadable: string[] = [];
   for (const blob of blobs) {
     if (STATE_FILES.includes(blob.path)) {
+      if (blob.size > MAX_GUIDE_BYTES) {
+        throw unreadableBranch(`${blob.path} is larger than 4 MiB.`);
+      }
       guides.set(blob.path, await blobText(client, repo, blob));
       continue;
     }
