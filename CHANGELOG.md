@@ -13,12 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The review prompt texts live in their own module.** The system prompt rules and guidance moved from `src/pr/reviewer.ts` to `src/pr/review_prompt.ts`. What is sent to the model is unchanged.
 - **The text of a review is built in its own module.** Comment bodies, the review summary and the failure note moved from `src/services/review.ts` to `src/services/review_text.ts`. What gets posted is unchanged.
+- **Storing the findings of a review round has its own module.** It moved from `src/services/review.ts` to `src/services/review_findings.ts`, with tests of its own. The findings that are stored are unchanged.
 
 ### Added
 
+- **Log lines can be written as JSON.** With `CM_LOG_FORMAT=json`, the server and the CLI write each progress log line as one JSON object with `time`, `phase` and `message`, so a log collector can read the fields. The default text format is unchanged, and so are job logs in the dashboard.
+- **A coding agent can read your local reviews.** `co-maintainer mcp` is an MCP server over stdio with three read-only tools: `list_findings`, `get_finding` with the fix suggestion, and `get_repo_rules`. It answers from the reviews and guides on your computer and needs no server. No tool starts a review or changes a finding. See [co-maintainer MCP](https://docs.co-maintainer.com/docs/mcp.html).
 - **The dashboard's layout is checked on every change to it.** A new design audit fails on content touching a card's edge, controls covering each other, a selected value that cannot be read, chart bars off their baseline and a sentence broken into fragments.
 - **A server can let the co-maintainer MCP read its reviews.** It is off until you turn on **co-maintainer MCP access** under **Settings → Remote access**, and a remote token needs the new `mcp:read` permission, which existing tokens do not have. With both, three read endpoints serve the open findings of a pull request, one finding with its fix suggestion, and the repository rules and review settings.
-- **The GitHub Action can review without a server.** With `mode: serverless` the review runs on the runner with your own model key. It uses the rules in the `co-maintainer-state` branch when the repository has one. It is for FOSS on github.com: fork pull requests are skipped for now, and GitHub Enterprise Server uses CI with a server.
+- **The GitHub Action can review without a server.** With `mode: serverless` the review runs on the runner with your own model key. It uses the rules in the `co-maintainer-state` branch when the repository has one. It is for FOSS on github.com, and GitHub Enterprise Server uses CI with a server.
+- **Serverless CI reviews pull requests from forks.** A first workflow with no secrets saves the pull request's changes, and a second one with your model key reviews them without checking out or running anything of the fork. The findings arrive as a comment and check annotations. The CI docs have both workflows.
 - **`npm run coverage` reports test coverage.** It runs the same test files as `npm test` and prints line, branch and function percentages, with no threshold. CI writes the totals to the job summary.
 
 ### Changed
@@ -29,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Every field of a review policy rule can be read.** On a repository's settings page, a rule under **Edit the rules** squeezed its fields into a narrow column, so names, choices and labels were cut off. The fields now use the whole rule, and the tick boxes in a rule and in the two lists of people no longer draw lines under each choice.
 - **The Save changes and Reset to defaults buttons no longer touch the top of their card.** On a repository's settings page, a card without a heading now has the same space above its content as below it.
 - **A finding's references read as one line on the dashboard.** A rule or instruction was broken over several rows, with the commas alone on their own rows. Finding titles on the pull request and Findings pages now show `inline code` as code.
 

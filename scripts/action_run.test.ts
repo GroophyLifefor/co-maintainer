@@ -444,7 +444,7 @@ test("serverless skips a fork pull request green, with a summary line", () => {
       throw new Error(result.stdout);
     }
     const text = readFileSync(summary, "utf8");
-    if (!text.includes("Fork pull requests are not reviewed yet")) {
+    if (!text.includes("no model key for a fork pull request")) {
       throw new Error(text);
     }
   }
@@ -512,5 +512,66 @@ echo 'setInterval(() => {}, 1000);' > "$dest/node_modules/co-maintainer/dist/mai
     !result.stderr.includes("did not finish in 1 minutes")
   ) {
     throw new Error(`exit ${result.code}\n${result.stderr}`);
+  }
+});
+
+test("prepare-fork runs on pull_request without a key and installs nothing", () => {
+  const event = join(tempDirSync(), "event.json");
+  // A pull request of the repository itself: nothing to prepare, so the
+  // real script reads the event and makes no request.
+  writeFileSync(
+    event,
+    JSON.stringify({
+      repository: { full_name: "o/r" },
+      pull_request: { number: 1, head: { repo: { full_name: "o/r" } } },
+    }),
+  );
+  const result = run({
+    ...serverless,
+    COMMAND: "prepare-fork",
+    HEAD_REPOSITORY: "someone/r",
+    MODEL_KEY: "",
+    LOW_MODEL_INPUT: "",
+    HIGH_MODEL_INPUT: "",
+    CM_ACTION_DRY_RUN: "",
+    GITHUB_EVENT_PATH: event,
+  });
+  if (result.code !== 0 || !result.stdout.includes("nothing to prepare")) {
+    throw new Error(`exit ${result.code}\n${result.stdout}${result.stderr}`);
+  }
+  for (const env of [{ EVENT_NAME: "workflow_run" }, { MODE: "server" }]) {
+    const refused = run({ ...serverless, COMMAND: "prepare-fork", ...env });
+    if (refused.code !== 2 || !refused.stderr.includes("prepare-fork needs")) {
+      throw new Error(`exit ${refused.code}\n${refused.stderr}`);
+    }
+  }
+});
+
+test("workflow_run reviews a fork's pull request and needs the key", () => {
+  // The event has no pull request, so the head repository is empty.
+  const stage2 = {
+    ...serverless,
+    EVENT_NAME: "workflow_run",
+    HEAD_REPOSITORY: "",
+  };
+  const result = run(stage2);
+  if (
+    result.code !== 0 ||
+    !runLine(result).includes("review --output=github")
+  ) {
+    throw new Error(`exit ${result.code}\n${result.stdout}${result.stderr}`);
+  }
+  const keyless = run({ ...stage2, MODEL_KEY: "" });
+  if (keyless.code !== 2) throw new Error(`exit ${keyless.code}`);
+});
+
+test("the manifest gives the token only to the fork stages and checks nothing out", () => {
+  if (manifest.includes("actions/checkout")) throw new Error("a checkout");
+  if (
+    !manifest.includes(
+      "FORK_TOKEN: ${{ (github.event_name == 'workflow_run' || inputs.command == 'prepare-fork') && github.token || '' }}",
+    )
+  ) {
+    throw new Error("the token reaches other runs");
   }
 });

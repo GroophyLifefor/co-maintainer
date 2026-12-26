@@ -84,6 +84,7 @@ starts keep it.
 | `--disable-auth=password` | Turn off password sign-in for this run |
 | `--enable-auth=github` | Turn on GitHub OAuth sign-in for this run |
 | `--trust-proxy` | Trust `x-forwarded-for` and `x-forwarded-proto` from a reverse proxy in front (also `CM_TRUST_PROXY=1`, see [Behind a reverse proxy](#behind-a-reverse-proxy)) |
+| `CM_LOG_FORMAT=json` | Write log lines as JSON objects with `time`, `phase` and `message`, one per line, instead of `[phase] message` text |
 | `--inject-500` | Every mutating `/api/*` call returns 500 (failure UI testing, also `CM_INJECT_500=1`) |
 | `CM_REMOTE_BYOK_POLICY` | Whether a remote review may bring its own AI key: `off` (the default), `allow` or `require`, see [your own key](remote-review.md#your-own-ai-key) |
 | `CM_REMOTE_CLIENT_TOOLS_POLICY` | Whether a remote review offers the model the tools a client declares, such as its own Review tools MCP servers: `off` (the default) or `on`, see [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) |

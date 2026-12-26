@@ -22,11 +22,14 @@
 #                 request review may take before the step fails
 #
 #   MODE          mode input, `server` (default) or `serverless`
+#   COMMAND       command input, `review` (default) or `prepare-fork`
 # Serverless mode also reads:
 #   MODEL_KEY, PROVIDER, LOW_MODEL_INPUT, HIGH_MODEL_INPUT, BASE_URL  inputs
 #   API_URL          github.api_url
 #   THIS_REPOSITORY  github.repository
 #   HEAD_REPOSITORY  the repository of the pull request's head
+#   FORK_TOKEN       the run's token, set only for the two stages of a fork
+#                    review: `prepare-fork` and `workflow_run`
 #
 # For tests only: CM_ACTION_PACKAGE replaces `co-maintainer@<version>`,
 # CM_ACTION_DRY_RUN prints the command instead of running it, and
@@ -61,6 +64,7 @@ LOW_MODEL_INPUT="${LOW_MODEL_INPUT:-}"
 HIGH_MODEL_INPUT="${HIGH_MODEL_INPUT:-}"
 BASE_URL="${BASE_URL:-}"
 API_URL="${API_URL:-}"
+COMMAND="${COMMAND:-review}"
 
 SERVERLESS=""
 case "${MODE}" in
@@ -68,6 +72,21 @@ case "${MODE}" in
   serverless) SERVERLESS=1 ;;
   *) fail 2 "mode must be server or serverless." ;;
 esac
+case "${COMMAND}" in
+  review | prepare-fork) ;;
+  *) fail 2 "command must be review or prepare-fork." ;;
+esac
+if [ "${COMMAND}" = "prepare-fork" ]; then
+  if [ -z "${SERVERLESS}" ] || [ "${EVENT_NAME}" != "pull_request" ]; then
+    fail 2 "command: prepare-fork needs mode: serverless on pull_request."
+  fi
+fi
+
+# Stage two of a fork review: it runs after the pull request's own workflow.
+FORK_REVIEW=""
+if [ -n "${SERVERLESS}" ] && [ "${EVENT_NAME}" = "workflow_run" ]; then
+  FORK_REVIEW=1
+fi
 
 if [ -n "${SERVERLESS}" ]; then
   # These checks come before anything is installed or sent to a model.
@@ -75,12 +94,18 @@ if [ -n "${SERVERLESS}" ]; then
     fail 2 "Serverless CI works with github.com only. On GitHub Enterprise Server use CI with a server: https://docs.co-maintainer.com/docs/ci.html#ci-with-a-server"
   fi
   case "${EVENT_NAME}" in
-    pull_request | pull_request_target) ;;
+    pull_request | pull_request_target | workflow_run) ;;
     *) fail 2 "Serverless CI reviews pull requests only. Run it on pull_request." ;;
   esac
+  # Stage one of a fork review needs no key and installs nothing.
+  if [ "${COMMAND}" = "prepare-fork" ]; then
+    export GITHUB_TOKEN="${FORK_TOKEN:-}"
+    exec node "${ACTION_PATH}/scripts/fork_prepare.ts" \
+      "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/co-maintainer-fork"
+  fi
   # A head repository that is gone is a fork's.
-  if [ "${HEAD_REPOSITORY:-}" != "${THIS_REPOSITORY:-}" ]; then
-    SKIP="Fork pull requests are not reviewed yet, so this one was skipped."
+  if [ -z "${FORK_REVIEW}" ] && [ "${HEAD_REPOSITORY:-}" != "${THIS_REPOSITORY:-}" ]; then
+    SKIP="This run has no model key for a fork pull request, so it was skipped. The two fork workflows review those: https://docs.co-maintainer.com/docs/ci.html#pull-requests-from-forks-serverless"
     echo "::notice title=co-maintainer::${SKIP}"
     if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
       printf '## co-maintainer review\n\n%s\n' "${SKIP}" >>"${GITHUB_STEP_SUMMARY}"
@@ -233,6 +258,10 @@ export XDG_CONFIG_HOME="${STATE_DIR}" XDG_CACHE_HOME="${STATE_DIR}/cache"
 export APPDATA="${STATE_DIR}" LOCALAPPDATA="${STATE_DIR}/cache"
 export CO_MAINTAINER_TOKEN="${MODEL_KEY}"
 unset CM_GITHUB_API_URL
+if [ -n "${FORK_REVIEW}" ]; then
+  export GITHUB_TOKEN="${FORK_TOKEN:-}"
+  export CM_FORK_ARTIFACT="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/co-maintainer-fork-in"
+fi
 if [ -n "${BASE_URL}" ]; then
   node "${CM_ENTRY}" set "--ai-base-url=${BASE_URL}" >/dev/null
 fi

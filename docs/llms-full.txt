@@ -7,7 +7,7 @@
 - Latest version: 0.7.64, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
-- Commands: `probe`, `estimate`, `add`, `init`, `sync`, `review`, `config`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
+- Commands: `probe`, `estimate`, `add`, `init`, `sync`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
 - AI providers: OpenRouter, OpenAI, Anthropic and OpenCode, on your own model key.
 - Git platform: GitHub only.
 - Runs as a CLI on your machine, in CI, or as a self-hosted GitHub App with `serve`. A hosted service runs `serve` at cloud.co-maintainer.com.
@@ -2290,9 +2290,46 @@ Source: https://co-maintainer.com/docs/mcp.md
 # co-maintainer MCP
 
 The co-maintainer MCP gives a coding agent read access to what co-maintainer
-knows about a repository: the open findings of a pull request, one finding with
-its fix suggestion, and the repository rules and review settings. It changes
+knows about a repository: the open findings of a review, one finding with its
+fix suggestion, and the repository rules and review settings. It changes
 nothing.
+
+## Local reviews
+
+`co-maintainer mcp` is an MCP server over stdio. It answers from the reviews
+and guides on your computer, so it needs no server, no AI key and no GitHub
+access.
+
+Add it to your agent's MCP config:
+
+```json
+{
+  "mcpServers": {
+    "co-maintainer": {
+      "command": "co-maintainer",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+In Claude Code, the same is `claude mcp add co-maintainer -- co-maintainer mcp`.
+
+### Tools
+
+| Tool | Returns |
+| ---- | ------- |
+| `list_findings(repo, pr)` | The open findings of the last [review](local-pr-review.md) of the pull request: id, severity, title, file and lines |
+| `get_finding(repo, pr, id)` | One finding: its text, location, fix suggestion (when it has one) and references |
+| `get_repo_rules(repo)` | The repository rules from its guides, and the review settings |
+
+`repo` is `owner/repo`. For a [review of local changes](local-review.md), which
+has no pull request number, pass `branch` in place of `pr`. When two clones
+hold a branch with the same name, the one reviewed last answers.
+
+No tool starts a review, and none changes or closes a finding. Run
+`co-maintainer review` to get new findings. A repository, pull request or
+branch with no review on this computer is answered with an error that says so.
 
 ## Server
 
@@ -2390,9 +2427,96 @@ default, so pick the [models](providers.md) you want to pay for. Keep
 | `low-model` | yes | none | The model that summarizes large files |
 | `high-model` | yes | none | The model that reviews |
 | `base-url` | no | empty | The address of an `openai-compatible` server |
+| `command` | no | `review` | `prepare-fork` saves a fork pull request's changes, see [forks](#pull-requests-from-forks-serverless) |
 
 `to-branch`, `version`, `node-version` and `review-timeout-minutes` work as in
 [the inputs table](#inputs). The `remote-` inputs are not used.
+
+### Pull requests from forks (serverless)
+
+GitHub gives a workflow started by a fork's pull request no secrets, so the
+workflow above skips it. Two more workflows review forks, and your model key
+never meets the fork's code:
+
+1. The first runs on `pull_request` with no secrets. It saves the list of
+   changed files and their diffs as a workflow artifact.
+2. The second runs on `workflow_run`, after the first, with your key. It checks
+   out nothing and runs nothing of the fork. It posts the findings as one
+   comment on the pull request and as annotations of a check run named
+   `co-maintainer review`.
+
+Add both to the default branch, GitHub only starts a `workflow_run` workflow
+from there. `.github/workflows/co-maintainer-fork-prepare.yml`:
+
+```yaml
+name: co-maintainer fork prepare
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  prepare:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
+          command: prepare-fork
+```
+
+`.github/workflows/co-maintainer-fork-review.yml`:
+
+```yaml
+name: co-maintainer fork review
+on:
+  workflow_run:
+    workflows: [co-maintainer fork prepare]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+  checks: write
+
+# A new push to the pull request replaces the review still going for the last.
+concurrency:
+  group: co-maintainer-fork-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
+          model-key: ${{ secrets.OPENROUTER_API_KEY }}
+          low-model: deepseek/deepseek-v4-flash-0731
+          high-model: deepseek/deepseek-v4-flash-0731
+```
+
+Do not add a checkout or any step that runs files of the pull request to the
+second workflow: it holds your key and a token that can write.
+
+The fork can edit the first workflow, so the second one does not trust what it
+saved. It reviews the pull request only when its head is the commit the run
+started for and the saved diffs are the ones GitHub lists for it. Otherwise the
+run fails and says why. When a newer commit has arrived, the older run ends
+without a review.
+
+Every push to a fork's pull request is a review you pay for. **Settings**,
+**Actions**, **General** can hold fork workflows until you approve them. A
+review that reaches `review-timeout-minutes` fails its run and posts nothing on
+the pull request. Forks of a private repository are not reviewed.
 
 ### What the review knows
 
@@ -2405,12 +2529,12 @@ Run the co-maintainer init workflow to teach the review this repository.
 ```
 
 The branch is read from `origin` with the workflow's own token, so
-`contents: read` is enough.
+`contents: read` is enough. A fork review reads it through the GitHub API.
 
 ### What it does not do
 
-- **Forks.** A pull request from a fork is skipped: the step is green and the
-  job summary says fork pull requests are not reviewed yet.
+- **Forks in one workflow.** The first workflow skips a fork's pull request:
+  the step is green. Add the [two fork workflows](#pull-requests-from-forks-serverless).
 - **Pushes.** Only pull requests are reviewed. On a `push` the step fails.
 - **GitHub Enterprise Server.** The step stops before any review and sends you
   to [CI with a server](#ci-with-a-server).
@@ -3862,6 +3986,7 @@ starts keep it.
 | `--disable-auth=password` | Turn off password sign-in for this run |
 | `--enable-auth=github` | Turn on GitHub OAuth sign-in for this run |
 | `--trust-proxy` | Trust `x-forwarded-for` and `x-forwarded-proto` from a reverse proxy in front (also `CM_TRUST_PROXY=1`, see [Behind a reverse proxy](#behind-a-reverse-proxy)) |
+| `CM_LOG_FORMAT=json` | Write log lines as JSON objects with `time`, `phase` and `message`, one per line, instead of `[phase] message` text |
 | `--inject-500` | Every mutating `/api/*` call returns 500 (failure UI testing, also `CM_INJECT_500=1`) |
 | `CM_REMOTE_BYOK_POLICY` | Whether a remote review may bring its own AI key: `off` (the default), `allow` or `require`, see [your own key](remote-review.md#your-own-ai-key) |
 | `CM_REMOTE_CLIENT_TOOLS_POLICY` | Whether a remote review offers the model the tools a client declares, such as its own Review tools MCP servers: `off` (the default) or `on`, see [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) |
@@ -5386,6 +5511,14 @@ co-maintainer config path [--all]
 | Flag | Default | Description |
 |---|---|---|
 | `--all` |  | With `path`, also print the repos and cache directories. |
+
+## `co-maintainer mcp`
+
+Give a coding agent the findings and rules of your local reviews, read only.
+
+```
+co-maintainer mcp
+```
 
 ## `co-maintainer view`
 

@@ -1059,6 +1059,14 @@ export const COMMANDS: CommandSpec[] = [
     ],
   },
   {
+    name: "mcp",
+    summary:
+      "Give a coding agent the findings and rules of your local reviews, read only.",
+    usage: ["co-maintainer mcp"],
+    groups: [],
+    examples: ["claude mcp add co-maintainer -- co-maintainer mcp"],
+  },
+  {
     name: "view",
     summary: "Print the guides co-maintainer generated for a repository.",
     usage: [
