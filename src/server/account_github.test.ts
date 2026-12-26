@@ -168,13 +168,10 @@ function browser(app: App): Browser {
   const cookies = new Map<string, string>();
   const send = async (path: string, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
-    if (cookies.size > 0) {
-      headers.set(
-        "cookie",
-        // punctuation: code, a Cookie header separates its pairs with a semicolon
-        [...cookies].map(([k, v]) => `${k}=${v}`).join("; "),
-      );
-    }
+    const pairs = [...cookies].map(([name, value]) => `${name}=${value}`);
+    // punctuation: code, a Cookie header separates its pairs with a semicolon
+    const jar = pairs.join("; ");
+    if (jar) headers.set("cookie", jar);
     const response = await app.fetch(
       new Request(new URL(path, ORIGIN), { ...init, headers }),
     );
