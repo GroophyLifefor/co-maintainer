@@ -18,7 +18,7 @@ it starts:
 
 The tools, their arguments and the fields of their answers are the same for
 both sources. A server can send more fields, such as the review round or its
-own review settings; the MCP leaves them out. The review settings are
+own review settings, and the MCP leaves them out. The review settings are
 `reviewBlocking`, `reviewEvent` and the repository's `reviewSystemPrompt`
 (`null` when it has none). `get_finding` answers open findings only: a closed
 or unknown finding is an error on both sources.

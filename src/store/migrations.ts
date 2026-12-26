@@ -540,4 +540,37 @@ export const migrations: string[][] = [
   // 30: `mcp:read`, the permission of a remote token to read reviews through
   // the co-maintainer MCP. A token made before it has none.
   [`ALTER TABLE remote_tokens ADD COLUMN mcp_read INTEGER NOT NULL DEFAULT 0`],
+  // 31: users, teams and roles (the enterprise `rbac` module). The tables
+  // stay empty until a license with the module opens it. A team's
+  // repositories are one repository or a whole organization. A team's people
+  // come from sources: only `user` (a user's id) for now, so `kind` has no
+  // CHECK and GitHub teams or SSO groups can be added without a migration.
+  [
+    `CREATE TABLE users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      github_id INTEGER UNIQUE,
+      github_login TEXT,
+      is_admin INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE UNIQUE INDEX idx_users_github_login ON users(lower(github_login))`,
+    `CREATE TABLE teams (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE team_repos (
+      team INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK (kind IN ('one', 'org')),
+      value TEXT NOT NULL,
+      PRIMARY KEY (team, kind, value)
+    )`,
+    `CREATE TABLE team_sources (
+      team INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL,
+      value TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('lead', 'member')),
+      PRIMARY KEY (team, kind, value)
+    )`,
+  ],
 ];

@@ -232,6 +232,7 @@ registry in the source, so it always matches <code>co-maintainer help</code> and
 <tr><td data-k="Flag"><code class="copy-val">--pr-state=<wbr>open,closed,merged</code></td><td data-k="Default"></td><td data-k="Description">Which pull request states to read.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--only-request-changed-pr</code></td><td data-k="Default"></td><td data-k="Description">Read only the pull requests with at least one CHANGES_REQUESTED review. Saved for the repository.</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--no-only-request-changed-pr</code></td><td data-k="Default"></td><td data-k="Description">Read every pull request again, turning a saved --only-request-changed-pr off.</td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--exclude-pr=<wbr>N,N,...</code></td><td data-k="Default"></td><td data-k="Description">Pull request numbers to leave out: their discussion, diff and reviews never reach the guides or the rules. For this run only, not saved. Every build writes the numbers it learned from to LEARNED_PRS.json beside the guide.</td></tr>
 </tbody></table></div>
 <h3 class="dc-h3" id="ai-2">AI</h3>
 <div class="pg-tbl"><table aria-label="co-maintainer init"><thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Description</th></tr></thead><tbody>

@@ -7,6 +7,13 @@ import type { ParsedFinding } from "../../src/pr/findings.ts";
 import { judgeMatches } from "./judge.ts";
 import { cloneDirFor, comaintainerRunner, ocrRunner } from "./runners.ts";
 import {
+  checkLearnedPrs,
+  goldPrsByRepo,
+  initCommand,
+  type LeakageResult,
+} from "./leakage.ts";
+import { LEARNED_PRS_FILE } from "../../src/knowledge/learned_prs.ts";
+import {
   isNotFound,
   mkdir,
   readTextFile,
@@ -121,17 +128,38 @@ if (selected.length === 0) {
 const repos = [...new Set(selected.map(repoOf))].sort();
 
 // Preparation is checked for every repo before the first review, so a missing
-// init fails in a second rather than partway through a paid run.
+// init fails in a second rather than partway through a paid run. The guide
+// must not have learned from any gold PR of its repo: the human comments the
+// run is scored against would otherwise be in the guide (see README.md).
+const goldByRepo = goldPrsByRepo(dataset, repoOf);
+const leakage: LeakageResult[] = [];
 if (runnerName === "comaintainer") {
   for (const name of repos) {
+    const dir = `${reposDir()}/${name}`;
+    const gold = goldByRepo.get(name) ?? [];
     try {
-      await stat(`${reposDir()}/${name}/PR_REVIEW_GUIDE.md`);
+      await stat(`${dir}/PR_REVIEW_GUIDE.md`);
     } catch {
       throw new Error(
-        `Missing ${reposDir()}/${name}/PR_REVIEW_GUIDE.md. Init first (not timed):\n  npm run init ${name} --max-pr-months=6 --log-time --env=.env`,
+        `Missing ${dir}/PR_REVIEW_GUIDE.md. Init first (not timed):\n  ${initCommand(name, gold)}`,
       );
     }
+    let learned: string | undefined;
+    try {
+      learned = await readTextFile(`${dir}/${LEARNED_PRS_FILE}`);
+    } catch (error) {
+      if (!isNotFound(error)) throw error;
+    }
+    leakage.push(checkLearnedPrs(name, dir, gold, learned));
   }
+  console.log(
+    `[bench-rereview] leakage check passed: no guide learned from a gold PR (${leakage
+      .map(
+        (row) =>
+          `${row.repo}: ${row.goldPrs.length} gold PRs, none among the ${row.learnedPrs} learned`,
+      )
+      .join(", ")})`,
+  );
 } else {
   for (const name of repos) {
     const dir = cloneDirFor(ocrCloneRoot, name);
@@ -438,6 +466,12 @@ const result = {
   avgCost: average(reports.map((row) => row.cost)),
   totalCost,
   costKnown,
+  // The comaintainer runner's guides were checked before the first review:
+  // none learned from a gold PR. The ocr runner reads no guide.
+  leakageCheck:
+    runnerName === "comaintainer"
+      ? { passed: true, repos: leakage }
+      : { passed: null, reason: "the ocr runner reads no guide" },
   perRepo,
   reports,
 };
@@ -464,6 +498,11 @@ console.log(
   )}/${result.avgTokensOut.toFixed(0)}/${result.avgTokens.toFixed(0)}  avgCost=$${
     costKnown ? result.avgCost.toFixed(4) : "unknown"
   }  totalCost=$${costKnown ? totalCost.toFixed(4) : "unknown"}`,
+);
+console.log(
+  runnerName === "comaintainer"
+    ? `leakage check: passed, no guide learned from a gold PR (${repos.length} repos)`
+    : "leakage check: not applicable, the ocr runner reads no guide",
 );
 
 await mkdir("benchmark/core_v2/results", { recursive: true });

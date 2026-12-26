@@ -141,6 +141,7 @@ Values from <code>set</code>, <code>--env=PATH</code>, or flags are not asked ag
 <tr><td data-k="Flag"><code>--max-comment=N</code></td><td data-k="Meaning">Cap discussion comments kept per pull request</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--only-request-changed-pr</code></td><td data-k="Meaning">Keep only pull requests with at least one <code class="copy-val">CHANGES_REQUESTED</code> review</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--pr-state=<wbr>open,closed,merged</code></td><td data-k="Meaning">Keep a comma-separated subset of <code>open</code>, <code>closed</code>, and <code>merged</code></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--exclude-pr=<wbr>N,N,...</code></td><td data-k="Meaning">Leave these pull requests out of the build, see <a class="pg-a" href="#leaving-pull-requests-out">Leaving pull requests out</a></td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Meaning">Parallel GitHub fetches (default 1)</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Meaning">Parallel AI jobs (default 3)</td></tr>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">One JSON document on stdout, no prompts (see <a class="pg-a" href="#json-output">JSON output</a>)</td></tr>
@@ -170,6 +171,17 @@ diff still fails is kept without it.</p>
 <p class="pg-text">Both are saved for the repo. A later <a class="pg-a" href="sync.html"><code>sync</code></a> without the flag
 keeps the saved choice. <code>--only-request-changed-pr</code> does not turn itself off.
 To collect every state again, pass <code>--pr-state=open,closed,merged</code>.</p>
+<h3 class="dc-h3" id="leaving-pull-requests-out">Leaving pull requests out</h3>
+<p class="pg-text"><code>--exclude-pr=12,40</code> takes pull request numbers, separated by commas. Their
+discussion, reviews and diff are not read into the build, so none of it reaches
+the guides or <code>RULES.json</code>. Use it when the guide must not know a pull
+request&#39;s review, for example when you measure reviews against those comments.
+The listing cache keeps them, and the option is for this run only: it is not
+saved, and a later <code>init</code> or <code>sync</code> without it reads them again. The run logs
+<code class="copy-val">--exclude-pr · left out N listed of N named</code>.</p>
+<p class="pg-text">A build on top of an earlier one still carries what the earlier one learned:
+its rules shape the new guide. To start without them, run
+<a class="pg-a" href="commands.html#co-maintainer-clear"><code>clear owner/repo</code></a> first.</p>
 <p class="pg-text">Limits and include defaults can also come from <a class="pg-a" href="configuration.html#per-repo-memory">per-repo config</a> after the first successful run.</p></section>
     <section class="pg-sec tight" aria-labelledby="what-it-writes"><h2 class="pg-h3" id="what-it-writes">What it writes</h2>
 <p class="pg-text">Under <code>&lt;config dir&gt;/repos/owner/repo/</code> (see <a class="pg-a" href="caching.html">Caching</a>):</p>
@@ -183,6 +195,9 @@ Each check line ends with an id such as <code>[R12]</code></li>
 pull requests behind each guide rule, with the date each merged, and the file
 lines behind each instruction rule. It is never sent to the model, and
 <a class="pg-a" href="view.html#sources"><code>view --sources</code></a> prints it</li>
+<li><code>LEARNED_PRS.json</code>: the numbers of the pull requests this build learned from
+(<code>prs</code>), with those of the earlier build it rests on. <code>complete</code> is <code>false</code>
+when that earlier build left no list. It is never sent to the model</li>
 </ul>
 <p class="pg-text">Every file is written by the AI provider. There is no offline or AI-free build,
 so <code>init</code> and <a class="pg-a" href="sync.html"><code>sync</code></a> refuse to run when no provider is configured.</p>

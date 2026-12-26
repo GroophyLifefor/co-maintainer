@@ -79,7 +79,18 @@ export const INIT_COMMAND: CommandSpec = {
         },
       ],
     },
-    PR_FILTER_FLAGS,
+    {
+      ...PR_FILTER_FLAGS,
+      flags: [
+        ...PR_FILTER_FLAGS.flags,
+        {
+          name: "exclude-pr",
+          value: "N,N,...",
+          description:
+            "Pull request numbers to leave out: their discussion, diff and reviews never reach the guides or the rules. For this run only, not saved. Every build writes the numbers it learned from to LEARNED_PRS.json beside the guide.",
+        },
+      ],
+    },
     AI_FLAGS_REQUIRED,
     EXPERIMENTAL_FLAGS,
     GITHUB_FLAGS,
