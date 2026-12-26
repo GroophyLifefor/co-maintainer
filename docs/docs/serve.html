@@ -243,6 +243,11 @@ without a subscription, so the manifest does not list them.</p></section>
 <p class="pg-text"><code>http://&lt;host&gt;:&lt;port&gt;/github/webhook</code></p>
 <p class="pg-text">The dashboard <strong>Settings</strong> field, <code>--webhook-url=...</code>, <code>CM_WEBHOOK_URL</code>, or
 saved config override the default <code class="copy-val">http:/<wbr>/<wbr>localhost:&lt;port&gt;/<wbr>github/<wbr>webhook</code>.</p>
+<p class="pg-text"><code>serve</code> cleans its database once at start and then every 24 hours. It removes
+expired sessions, webhook delivery records older than 30 days and the log lines
+of jobs that finished more than 90 days ago. Jobs, reviews and findings are
+kept. Each run logs how many rows it removed. After 30 days with no delivery,
+the dashboard shows the webhook as not received until the next one arrives.</p>
 <p class="pg-text">When a secret is configured, <code>serve</code> checks <code>x-hub-signature-256</code>. Duplicate
 delivery IDs are ignored. A delivery that fails while it is processed is
 answered with status 500 and listed as <code>error</code> among the skipped deliveries.
@@ -341,8 +346,10 @@ opened <code>app.db</code>.</p>
 </ol>
 <p class="pg-text">Restart after upgrading. Do not reinstall while the old process is still
 running. Same steps are listed on <a class="pg-a" href="dashboard.html#updating">Dashboard: Updating</a>.</p>
+<p class="pg-text">On a stop, <code>serve</code> waits at most 30 seconds for running jobs, logs how many are
+still running and exits.</p>
 <p class="pg-text">A review that was running when <code>serve</code> stopped is picked up on the next start,
-before the server listens. One still reading the pull request is reviewed again.
+after the server starts listening, so webhooks are answered meanwhile. One still reading the pull request is reviewed again.
 One GitHub already took is kept, with no second review. One GitHub never got is
 marked failed, its check run says the commit was not reviewed, and <strong>Retry</strong> on
 the dashboard runs it again.</p>

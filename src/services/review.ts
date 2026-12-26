@@ -15,6 +15,8 @@ import { type ParsedFinding } from "../pr/findings.ts";
 import { type Anchor } from "../pr/hunks.ts";
 import { stripSuggestion } from "../pr/suggestion.ts";
 import { githubPullRequestToRevision } from "../pr/github_revision.ts";
+import { restorePatches } from "../local/serverless.ts";
+import { IMPORT_TRIGGER } from "./import_state.ts";
 import { visiblePathsToSave } from "../review/visible_paths.ts";
 import {
   buildCarryPromptSection,
@@ -114,6 +116,7 @@ import {
   repeatsComment,
   type ReviewMetadata,
 } from "./review_text.ts";
+import { coverageMissing } from "../review/coverage.ts";
 import { requestedReviewBlocked } from "./webhook.ts";
 export { clientFor, resolveInstallationId };
 import type { AiProvider, GitHubClient, Json, Options } from "../types.ts";
@@ -250,6 +253,37 @@ export function appReviewEvent(
       isBlocking(mode, { severity: row.severity, text: row.title }),
   );
   return blocking ? "REQUEST_CHANGES" : "APPROVE";
+}
+
+function missingFiles(metadata: ReviewMetadata): number {
+  return metadata.coverage ? coverageMissing(metadata.coverage) : 0;
+}
+
+/** How the check run of a finished review ends. A review with files the model
+ * never received is not a success, whatever it found in the others. */
+function checkOutcome(
+  openFindings: number,
+  missing: number,
+): {
+  conclusion: "success" | "neutral";
+  title: string;
+  summary?: string;
+} {
+  if (missing > 0) {
+    const files = missing === 1 ? "1 file was" : `${missing} files were`;
+    const found =
+      openFindings === 0
+        ? "No actionable findings in the files reviewed."
+        : `${openFindings} finding(s) reported.`;
+    return {
+      conclusion: "neutral",
+      title: "Review incomplete",
+      summary: `${files} not reviewed. ${found}`,
+    };
+  }
+  return openFindings === 0
+    ? { conclusion: "success", title: "Review completed" }
+    : { conclusion: "neutral", title: "Review findings" };
 }
 
 /** Whether this repository shows references in review comments. Off unless
@@ -639,12 +673,26 @@ async function publish(
         : undefined,
     }));
   const extensionSplit = splitExtensionFindings(extensions, files, humanCopy);
+  // A repository in comment mode never approves or blocks, whatever the
+  // findings or the extensions say: people decide the merge. A pull request
+  // from a fork is posted the same way unless the repository chose
+  // `auto-forks`.
+  const asComment =
+    Boolean(metadata.unreadable) ||
+    reviewPostsAsComment(readConfig(), job.repo, fork);
+  // Findings cannot speak for a file the model never received, so a review
+  // with one never approves.
+  const missing = missingFiles(metadata);
   const shown = metadataLinesFrom(
     resolveRepoSettings(readConfig(), job.repo).reviewMetadata.value,
   );
   const body = withReviewMarker(
     reviewBodyWithExtensions(
-      reviewBody(summaryFindings, { ...metadata, shown }, stillOpen),
+      reviewBody(
+        summaryFindings,
+        { ...metadata, shown, withholdsApproval: !asComment && missing > 0 },
+        stillOpen,
+      ),
       extensions,
       extensionSplit.listed,
       humanCopy,
@@ -673,23 +721,20 @@ async function publish(
   for (const row of repeats) {
     setFindingPosted(row.id, row.thread_comment_id ?? "");
   }
-  const payload = {
-    commit_id: headSha,
-    body,
-    // A repository in comment mode never approves or blocks, whatever the
-    // findings or the extensions say: people decide the merge. A pull request
-    // from a fork is posted the same way unless the repository chose
-    // `auto-forks`.
-    event:
-      metadata.unreadable || reviewPostsAsComment(readConfig(), job.repo, fork)
-        ? ("COMMENT" as const)
-        : reviewEventWithExtensions(appReviewEvent(stored, mode), extensions),
-    comments,
-  };
+  const found = reviewEventWithExtensions(
+    appReviewEvent(stored, mode),
+    extensions,
+  );
+  const event =
+    asComment || (found === "APPROVE" && missing > 0)
+      ? ("COMMENT" as const)
+      : found;
+  const payload = { commit_id: headSha, body, event, comments };
   // A failed review is posted and still counts as failed, so no later round
   // treats its commit as reviewed.
   const postedStatus = metadata.unreadable ? "failed" : "posted";
-  setReviewStatus(reviewId, "posting");
+  // Stored before the post, so a restart and a late approval know about it.
+  setReviewStatus(reviewId, "posting", { missing_files: missing });
   try {
     const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
     let posted: Json;
@@ -829,19 +874,16 @@ export async function reconcileReview(
     // The process died before it closed the check run. Left as it is, the
     // pull request waits on it forever.
     const open = findings.filter((finding) => finding.state !== "closed");
+    const outcome = checkOutcome(open.length, review.missing_files ?? 0);
     await finishCheck(
       client,
       job,
       review.check_run_id ?? undefined,
-      unreadable ? "failure" : open.length === 0 ? "success" : "neutral",
-      unreadable
-        ? "Review failed."
-        : open.length === 0
-          ? "Review completed"
-          : "Review findings",
+      unreadable ? "failure" : outcome.conclusion,
+      unreadable ? "Review failed." : outcome.title,
       findings,
       log,
-      unreadable ? UNREADABLE_ANSWER_SUMMARY : undefined,
+      unreadable ? UNREADABLE_ANSWER_SUMMARY : outcome.summary,
     );
     return;
   }
@@ -1266,25 +1308,38 @@ async function runReviewJobCore(
   // verdicts and its "unchanged" suppression. Treat the run as
   // if it had started fresh: carry-over off, every changed file back in scope,
   // so a stale finding can never mask a new one.
+  // An imported round is the exception: its findings were promised to the
+  // team, and the server often builds newer guides before its first review.
+  // They are carried and judged again, and no file is left out as unchanged.
   const guideRebuilt =
     subjectRevision !== undefined &&
     guideRebuiltSince(
       subjectRevision.guide_built_at,
       guidesBefore.guideBuiltAt,
     );
-  if (subjectRevision && !guideRebuilt) {
-    const prevFiles = parseRevisionFiles(subjectRevision);
+  const imported =
+    subjectRevision !== undefined &&
+    getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
+  if (subjectRevision && (!guideRebuilt || imported)) {
+    // An imported round holds a hash in place of each patch.
+    const prevFiles = restorePatches(
+      parseRevisionFiles(subjectRevision),
+      revision,
+    );
     const { changed, unchanged } = incrementalDiffPaths(
       revision,
       prevFiles,
       parseVisiblePaths(subjectRevision),
     );
-    extras.unchangedPaths = scope === "incremental" ? unchanged : undefined;
+    extras.unchangedPaths =
+      scope === "incremental" && !guideRebuilt ? unchanged : undefined;
     if (scope === "incremental") {
       // The compare lists only what changed since the last round. A file
       // that round dropped or withheld is not in it when nobody touched it
       // since, so it is sent from the pull request's own file list.
-      const due = new Set(changed.map((file) => file.path));
+      const due = new Set(
+        (guideRebuilt ? revision.files : changed).map((file) => file.path),
+      );
       const compared = new Set(files.map((file) => String(file.filename)));
       extras.resend = publishFiles.filter((file) => {
         const path = String(file.filename ?? "");
@@ -1366,7 +1421,7 @@ async function runReviewJobCore(
           (message) => log("info", message),
           extras,
         ),
-      (result) => reviewResultJson(result.text, options.reviewBlocking),
+      (result) => reviewResultJson(result, options.reviewBlocking),
     ));
   } catch (error) {
     // A provider throw or an empty/unusable answer is a failed attempt, not a
@@ -1471,14 +1526,19 @@ async function runReviewJobCore(
   await resolveFailureNote(github, job, reviewId, log);
   const openFindings =
     totalFindings - closedCount + standingExtensionFindings(extensions);
+  const outcome = checkOutcome(
+    openFindings,
+    response.coverage ? coverageMissing(response.coverage) : 0,
+  );
   await finishCheck(
     github,
     job,
     checkRunId,
-    openFindings === 0 ? "success" : "neutral",
-    openFindings === 0 ? "Review completed" : "Review findings",
+    outcome.conclusion,
+    outcome.title,
     listFindingsForReview(reviewId),
     log,
+    outcome.summary,
   );
 }
 
@@ -1534,9 +1594,9 @@ export function roundArgs(
 
 /** After the bot withdrew a finding in a reply: when its latest review asked
  * for changes, the pull request is still on the commit that review read, no
- * blocking finding is left open and no extension asked for changes, it
- * approves that commit with a fixed text. No AI call. Otherwise nothing: the
- * next round decides (#144). Returns what it did, for the job log. */
+ * blocking finding is left open, no extension asked for changes and no file
+ * was left out of it, it approves that commit with a fixed text. No AI call.
+ * Otherwise nothing: the next round decides (#144). Returns what it did, for the job log. */
 /** A check run a review left open when its job ended without closing it,
  * completed as failed, the way a failed job completes it. Only an open run
  * is touched, so calling it twice writes once. */
@@ -1600,6 +1660,10 @@ export async function approveAfterWithdrawal(
   const findings = listFindingsForReview(review.id);
   if (appReviewEvent(findings, mode) !== "APPROVE") return "skipped";
   if (extensionsBlock(loadExtensionReport(review.id))) return "skipped";
+  if ((review.missing_files ?? 0) > 0) {
+    log("info", "not approved: the review did not receive every file");
+    return "skipped";
+  }
   const reviews = await client.pages<Json>(
     `repos/${repo}/pulls/${prNumber}/reviews`,
   );

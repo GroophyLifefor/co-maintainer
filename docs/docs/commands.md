@@ -334,6 +334,21 @@ co-maintainer sync owner/repo [options]
 | `--disable-codegraph` |  | No effect on sync. |
 | `--improve-matrix=N` |  | No effect on sync. |
 
+## `co-maintainer import-state`
+
+Copy what serverless CI learned, the co-maintainer-state branch, into this server.
+
+```
+co-maintainer import-state <owner/repo> [options]
+```
+
+### GitHub access
+
+| Flag | Default | Description |
+|---|---|---|
+| `--auth=gh\|pat` | gh | Use the gh CLI or a personal access token. |
+| `--github-pat=TOKEN` |  | The token when --auth=pat. |
+
 ## `co-maintainer review`
 
 Review a pull request, or the local changes in this workspace.

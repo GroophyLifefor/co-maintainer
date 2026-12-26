@@ -102,6 +102,7 @@ export function setReviewStatus(
       | "subject_id"
       | "guide_built_at"
       | "note_comment_id"
+      | "missing_files"
     >
   > = {},
 ): void {
@@ -123,7 +124,8 @@ export function setReviewStatus(
        posted_fallback = COALESCE(?, posted_fallback),
        subject_id = COALESCE(?, subject_id),
        guide_built_at = COALESCE(?, guide_built_at),
-       note_comment_id = COALESCE(?, note_comment_id)
+       note_comment_id = COALESCE(?, note_comment_id),
+       missing_files = COALESCE(?, missing_files)
      WHERE id = ?`,
     )
     .run(
@@ -150,6 +152,7 @@ export function setReviewStatus(
       patch.subject_id ?? null,
       patch.guide_built_at ?? null,
       patch.note_comment_id ?? null,
+      patch.missing_files ?? null,
       id,
     );
   // A posted review resolves the earlier failures of its pull request.

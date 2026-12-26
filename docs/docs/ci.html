@@ -301,7 +301,28 @@ read.</li>
 is kept.</li>
 </ul>
 <p class="pg-text">The step is red when a finding blocks, and also red, with the cause, when the
-model answer cannot be read.</p></section>
+model answer cannot be read.</p>
+<h3 class="dc-h3" id="move-to-a-server">Move to a server</h3>
+<p class="pg-text">This is the way from serverless CI to CI with a server, and so to
+<a class="pg-a" href="enterprise.html">Enterprise</a>. What the review learned comes with you, so you do
+not run <code>init</code> again. On the server, run:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">import-state</span> owner/repo</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">It reads the <code>co-maintainer-state</code> branch through the GitHub API and writes the
+rules, the guides and the findings of each reviewed pull request into the
+server&#39;s store. The first server review of a pull request shows each finding
+the branch had open as <code>still open</code> when the file it points at has not changed,
+and judges it again when it has. Closed findings stay closed.</p>
+<ul class="dc-list">
+<li>The server reads GitHub through its GitHub App when the App is installed on
+the repository, and otherwise the way <code>init</code> does. <code>--auth</code> and
+<code>--github-pat</code> choose it yourself.</li>
+<li>The repository is added with automatic review off. Turn it on in the
+dashboard when the server should review.</li>
+<li>A pull request the server has already reviewed is left as it is, and so are
+guides the server built after the branch&#39;s.</li>
+<li>Without the branch the command stops with
+<code class="copy-val">No co-maintainer-state branch in owner/<wbr>repo.</code></li>
+</ul></section>
     <section class="pg-sec tight" aria-labelledby="ci-with-a-server"><h2 class="pg-h3" id="ci-with-a-server">CI with a server</h2>
 <p class="pg-text">CI with a server is the way for Enterprise (roles, SSO, audit log) and for
 GitHub Enterprise Server.</p>

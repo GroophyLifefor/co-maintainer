@@ -263,8 +263,15 @@ there is one. With a dropped or withheld file, &quot;No actionable findings.&quo
 <li><strong>GitHub review</strong> (the App). The summary gains <code>Not reviewed (N)</code> with one row
 per file, at most 20 and then <code>- and N more</code>. The metadata always has a
 <code>Coverage</code> line. A file name is shown as a code span with its control
-characters removed, so it cannot add Markdown or a mention. Exit codes and the
-verdict do not change.</li>
+characters removed, so it cannot add Markdown or a mention.</li>
+<li><strong>No approval with missing files</strong> (the App). With a dropped or withheld file
+the pull request is not approved: a review that would approve is posted as a
+comment and says why, and one that requests changes still does. The check run
+ends neutral as <code>Review incomplete</code> and says how many files were not reviewed.
+Closing the last blocking finding of such a review does not approve either.
+GitHub sends no diff for a binary file, so a pull request that adds or changes
+one is not approved. Partial and summarized files do not count as missing.
+Exit codes do not change.</li>
 <li><strong><code>--output=github</code>.</strong> The job summary gets the coverage line and the list.
 Dropped files give one <code>::warning</code> that points at the job summary. Withheld
 files give no annotation.</li>
@@ -709,7 +716,9 @@ finding it requests changes. An approval also clears an earlier &quot;changes
 requested&quot; from the App, which a comment-only review could not.</p>
 <p class="pg-text">A bot approval counts toward a repository&#39;s required approvals, so a pull
 request with open non-blocking comments can become mergeable on the App&#39;s
-approval alone.</p>
+approval alone. It does not approve a review with a file the model did not
+receive, dropped or withheld, see <a class="pg-a" href="#large-diffs">Large diffs</a>. A person has to
+approve that pull request.</p>
 <p class="pg-text">A pull request from a fork is the exception: its author also writes what the
 change says about itself, so the App reviews it and posts the findings as a
 comment, and never approves or requests changes on it. A repository that wants

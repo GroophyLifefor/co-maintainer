@@ -51,10 +51,12 @@ export function deleteSession(tokenHash: string): void {
     .run(tokenHash);
 }
 
-export function deleteExpiredSessions(): void {
-  getAppDb()
+/** Returns how many rows were deleted. */
+export function deleteExpiredSessions(): number {
+  const { changes } = getAppDb()
     .prepare(`DELETE FROM sessions WHERE expires_at <= ?`)
     .run(nowIso());
+  return Number(changes);
 }
 
 export function deleteOtherSessions(keepTokenHash: string): void {

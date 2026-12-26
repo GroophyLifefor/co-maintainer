@@ -209,6 +209,14 @@ export const ENDPOINTS: readonly Endpoint[] = [
   },
   {
     method: "GET",
+    pattern: "repos/{repo}/git/blobs/{sha}",
+    permission: "contents",
+    level: "read",
+    identities: READERS,
+    feature: "Read the serverless state branch in import-state",
+  },
+  {
+    method: "GET",
     pattern: "repos/{repo}/commits",
     permission: "contents",
     level: "read",
