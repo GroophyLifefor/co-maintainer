@@ -149,13 +149,13 @@ export function closest(
   return bestDistance <= maxDistance ? best : undefined;
 }
 
-/** `prob` becomes `Unknown command: prob. Did you mean probe?`. */
 /** A mistyped `--tokn=<secret>` must not reach the terminal or a CI log, so an
  * error names an unknown option without its value. */
 export function withoutValue(input: string): string {
   return input.startsWith("-") ? input.replace(/=.*/s, "") : input;
 }
 
+/** `prob` becomes `Unknown command: prob. Did you mean probe?`. */
 export function unknownCommandMessage(input: string): string {
   const suggestion = closest(input, allNames());
   return suggestion
