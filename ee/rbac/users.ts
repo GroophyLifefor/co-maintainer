@@ -40,6 +40,24 @@ export async function listUsers(): Promise<User[]> {
   }));
 }
 
+/** The id of the listed user a session belongs to. A GitHub sign-in carries
+ * the login, and the password sign-in is the user without one. */
+export function userIdOf(login: string, password: boolean): number | undefined {
+  const db = rbacHost().db();
+  const row = (
+    password
+      ? db
+          .prepare(
+            `SELECT id FROM users WHERE github_login IS NULL ORDER BY id LIMIT 1`,
+          )
+          .get()
+      : db
+          .prepare(`SELECT id FROM users WHERE github_login = ? COLLATE NOCASE`)
+          .get(login)
+  ) as { id: number } | undefined;
+  return row?.id;
+}
+
 /** The team rows `can()` reads. Sources of a kind this build does not know
  * are left out, so they grant nothing. */
 export function readRbacModel(): RbacModel {
