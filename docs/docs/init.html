@@ -171,6 +171,16 @@ diff still fails is kept without it.</p>
 <p class="pg-text">Both are saved for the repo. A later <a class="pg-a" href="sync.html"><code>sync</code></a> without the flag
 keeps the saved choice. <code>--only-request-changed-pr</code> does not turn itself off.
 To collect every state again, pass <code>--pr-state=open,closed,merged</code>.</p>
+<h3 class="dc-h3" id="whose-comments-are-learned-from">Whose comments are learned from</h3>
+<p class="pg-text">A comment, review comment or review is used for review rules only when its
+<code>author_association</code>, as GitHub reports it to the token or App that reads it,
+is <code>OWNER</code>, <code>MEMBER</code> or <code>COLLABORATOR</code>. The App&#39;s own comments are never used.
+Everything else stays out of the extraction prompt, and <code>init</code> and <code>sync</code> log
+how many were left out. There is no setting to learn from everyone. Each entry
+is cached with its author, and a pull request cached before authors were kept is
+read from GitHub once more. A guide that already exists is not rebuilt for this.
+To start without the old rules, run
+<a class="pg-a" href="commands.html#co-maintainer-clear"><code>clear owner/repo</code></a> first.</p>
 <h3 class="dc-h3" id="leaving-pull-requests-out">Leaving pull requests out</h3>
 <p class="pg-text"><code>--exclude-pr=12,40</code> takes pull request numbers, separated by commas. Their
 discussion, reviews and diff are not read into the build, so none of it reaches

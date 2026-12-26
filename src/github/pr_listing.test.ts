@@ -104,6 +104,11 @@ test("init's listing progress shows the counted total", async () => {
   }
 });
 
+const MEMBER = {
+  author: { login: "team-member", __typename: "User" },
+  authorAssociation: "MEMBER",
+};
+
 function graphqlPull(number: number, extra: Json = {}): Json {
   return {
     number,
@@ -116,10 +121,10 @@ function graphqlPull(number: number, extra: Json = {}): Json {
     additions: 3,
     deletions: 1,
     labels: { nodes: [{ name: "bug" }] },
-    comments: { totalCount: 1, nodes: [{ body: "c", url: "u1" }] },
+    comments: { totalCount: 1, nodes: [{ body: "c", url: "u1", ...MEMBER }] },
     reviews: {
       totalCount: 1,
-      nodes: [{ body: "r", state: "CHANGES_REQUESTED", url: "u2" }],
+      nodes: [{ body: "r", state: "CHANGES_REQUESTED", url: "u2", ...MEMBER }],
     },
     reviewThreads: {
       totalCount: 1,
@@ -127,7 +132,9 @@ function graphqlPull(number: number, extra: Json = {}): Json {
         {
           comments: {
             totalCount: 1,
-            nodes: [{ body: "inline", path: "a.ts", line: 3, url: "u3" }],
+            nodes: [
+              { body: "inline", path: "a.ts", line: 3, url: "u3", ...MEMBER },
+            ],
           },
         },
       ],
@@ -150,6 +157,8 @@ test("a GraphQL pull request reads as a REST listing item with its discussion", 
         line: 3,
         original_line: null,
         html_url: "u3",
+        user: { login: "team-member" },
+        author_association: "MEMBER",
       },
     ])
   ) {
