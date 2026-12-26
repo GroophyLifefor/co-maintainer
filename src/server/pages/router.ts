@@ -28,6 +28,8 @@ import {
   linkGithub,
   linkingUser,
 } from "../../services/github_account.ts";
+import { repoView } from "../../util/repo_scope.ts";
+import { refreshRepoAccess } from "../../services/repo_access.ts";
 import { LINK_ERRORS, type LinkError, renderAccount } from "./account.ts";
 import { readBoundedUtf8 } from "../../remote/server/body.ts";
 import { handleClient, handleLogo, handleStyles } from "../assets.ts";
@@ -67,6 +69,7 @@ import {
 import {
   LOGIN_LINK_HEADERS,
   renderHome,
+  renderMemberHome,
   renderLogin,
   renderLoginLink,
 } from "./home.ts";
@@ -122,7 +125,7 @@ import { usageCsv } from "./usage_csv.ts";
 import { renderSettings, renderSettingsPage } from "./settings.ts";
 import type { SettingsSection } from "./settings.ts";
 import { renderCatalog } from "./catalog.ts";
-import { getRepo, listActiveRepos } from "../../store/repos.ts";
+import { getRepo, listVisibleRepos } from "../../store/repos.ts";
 import { activityStamp } from "../../store/activity.ts";
 import { cacheGet } from "../../store/cache_db.ts";
 import { getJob } from "../../store/jobs.ts";
@@ -310,6 +313,34 @@ export async function handlePageRequest(
       const all = listReposForHome();
       const ready = appReady();
       const q = url.searchParams.get("q") ?? "";
+      const view = repoView();
+      if (view) {
+        // Without a working link there is no list to show: the Account page
+        // is where the user links one.
+        if (!view.linked) {
+          return new Response(null, {
+            status: 303,
+            headers: { location: `${url.origin}/settings/account` },
+          });
+        }
+        const needle = q.trim().toLowerCase();
+        return renderMemberHome(
+          username,
+          all
+            .filter((item) =>
+              item.repo.full_name.toLowerCase().includes(needle),
+            )
+            .map((item) => ({
+              fullName: item.repo.full_name,
+              reviews: String(item.stats.completed),
+              failed: item.openFailures,
+              role: view.led.has(item.repo.full_name.toLowerCase())
+                ? "Lead"
+                : "Member",
+            })),
+          { q, total: all.length },
+        );
+      }
       const status = url.searchParams.get("status") ?? "all";
       return renderHome(
         username,
@@ -362,7 +393,7 @@ export async function handlePageRequest(
         activityFeed(query.page, ACTIVITY_PER_PAGE, activityStoreFilter(query)),
         skippedDeliveries(query.repo),
         query,
-        listActiveRepos().map((repo) => repo.full_name),
+        listVisibleRepos().map((repo) => repo.full_name),
         stamp,
       );
     }
@@ -1081,6 +1112,7 @@ async function finishGithubLink(
   if ((await linkGithub(userId, account, user.tokens)) === "taken") {
     return back("taken");
   }
+  await refreshRepoAccess(userId);
   audit("sign-in", `Linked the GitHub account @${account.login}`);
   return back();
 }
@@ -1127,6 +1159,7 @@ async function handleGithubCallback(
   const userId = linkingUser(login, deps.licenseKeys);
   if (userId !== undefined && user.id !== undefined) {
     await linkGithub(userId, { id: user.id, login }, user.tokens);
+    await refreshRepoAccess(userId);
   }
   audit("sign-in", "Signed in with GitHub", { actor: login });
   return new Response(null, {

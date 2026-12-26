@@ -15,7 +15,12 @@ import {
   scopeOf,
   type Permission,
 } from "../../ee/rbac/permissions.ts";
-import { createCan, type RbacUser, type Sees } from "../../ee/rbac/can.ts";
+import {
+  createCan,
+  leadsRepo,
+  type RbacUser,
+  type Sees,
+} from "../../ee/rbac/can.ts";
 import {
   RBAC_MODULE,
   readRbacModel,
@@ -25,7 +30,10 @@ import { requireModule } from "../../ee/license/gate.ts";
 import { peekLicenseState } from "../../ee/license/bind.ts";
 import type { PublicKeys } from "../../ee/license/format.ts";
 import { getAppDb } from "../store/app_db.ts";
-import { getRepo, listActiveRepos } from "../store/repos.ts";
+import { getRepo, listActiveRepos, listAllRepoRows } from "../store/repos.ts";
+import { setRepoView } from "../util/repo_scope.ts";
+import { userAccess, type UserAccess } from "../services/repo_access.ts";
+import type { GithubClientCredentials } from "../github/oauth.ts";
 import { errorResponse } from "./errors.ts";
 import { USERNAME } from "./auth.ts";
 import { forbidden, notFound } from "./pages/layout.ts";
@@ -35,10 +43,6 @@ import { setAnswers, type Answers } from "./allows.ts";
 export const REFUSAL = "Your role does not allow this.";
 
 const REPO_MISSING = "That repository is not on this server.";
-
-/** Until GitHub is asked, a user sees the repositories on this server. */
-export const seesServerRepos: Sees = (_user, repo) =>
-  getRepo(repo)?.active === 1;
 
 const REPO_PERMISSIONS = PERMISSIONS.filter((p) => p.scope === "repo").map(
   (p) => p.name,
@@ -69,7 +73,31 @@ async function answer(
 export type PermitDeps = {
   licenseKeys?: PublicKeys;
   sees?: Sees;
+  githubOAuth?: GithubClientCredentials;
+  githubApp?: { appId: string; privateKeyPem: string };
+  /** The public repositories of the server, beside the user's own list. */
+  publicRepos: (
+    own: ReadonlySet<string>,
+    app: PermitDeps["githubApp"],
+  ) => Promise<Set<string>>;
 };
+
+/** A user who is not an admin sees the repositories GitHub lists for their
+ * linked account, and the public ones of this server. */
+async function githubView(
+  userId: number,
+  deps: PermitDeps,
+): Promise<{ sees: Sees; access: UserAccess }> {
+  const access = await userAccess(userId, deps.githubOAuth);
+  const open = await deps.publicRepos(access.repos, deps.githubApp);
+  const sees: Sees = (_user, repo) => {
+    const name = repo.toLowerCase();
+    return (
+      (access.repos.has(name) || open.has(name)) && getRepo(repo) !== undefined
+    );
+  };
+  return { sees, access };
+}
 
 /** The refusal of a request, or undefined to let its handler run. `session`
  * reads the signed in user's login. Without one the handlers answer (sign-in
@@ -104,13 +132,38 @@ export async function authorize(
   const user = signedInUser(login, login === USERNAME);
   // A page asks about every repository, each with several permissions: the
   // visibility of one is read once per request.
-  const sees = deps.sees ?? seesServerRepos;
+  const github =
+    user && !user.isAdmin && !deps.sees
+      ? await githubView(user.id, deps)
+      : undefined;
+  const sees = deps.sees ?? github?.sees ?? (() => false);
   const seen = new Map<string, boolean | Promise<boolean>>();
-  const can = createCan(readRbacModel(), (who, name) => {
+  const model = readRbacModel();
+  const can = createCan(model, (who, name) => {
     const key = name.toLowerCase();
     if (!seen.has(key)) seen.set(key, sees(who, name));
     return seen.get(key)!;
   });
+  // Every list narrows to what the user sees. Only for requests that start no
+  // job: a job would carry the narrowing into its own work.
+  const lists =
+    request.method === "GET" || url.pathname === "/api/activity/dismiss";
+  if (user && !user.isAdmin && lists) {
+    const visible = new Set<string>();
+    const led = new Set<string>();
+    for (const { full_name } of listAllRepoRows()) {
+      if (!(await can(user, "repo.view", full_name))) continue;
+      visible.add(full_name.toLowerCase());
+      if (leadsRepo(model, user, full_name)) led.add(full_name.toLowerCase());
+    }
+    setRepoView({
+      visible,
+      led,
+      linked: github?.access.linked ?? true,
+      failed: github?.access.failed ?? false,
+      sso: github?.access.sso ?? false,
+    });
+  }
   // A page's menu and controls read the answers, the refusal pages too, and
   // so does the Ctrl K palette.
   if (page || url.pathname === "/api/search") {

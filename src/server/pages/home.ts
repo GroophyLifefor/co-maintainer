@@ -136,6 +136,82 @@ export function renderLoginLink(error?: string, status = 200): Response {
   );
 }
 
+/** The Repositories list of a user who is not an admin: the repositories
+ * GitHub lets them see, with their role on each. */
+export function renderMemberHome(
+  username: string,
+  rows: {
+    fullName: string;
+    reviews: string;
+    failed: number;
+    role: "Lead" | "Member";
+  }[],
+  filter: { q: string; total: number },
+): Response {
+  const table = dsTable({
+    id: "repos",
+    columns: [
+      { label: "Repository" },
+      { label: "Reviews (30d)", right: true },
+      { label: "Open failures", right: true },
+      { label: "Your role" },
+    ],
+    rows: rows.map((row) => ({
+      href: `/repos/${row.fullName}`,
+      cells: [
+        dsTitleCell(text(row.fullName), `/repos/${row.fullName}`),
+        text(row.reviews),
+        row.failed > 0
+          ? `<a class="danger-text" href="${escapeHtml(openFailuresHref(row.fullName))}">${row.failed}</a>`
+          : "0",
+        row.role,
+      ],
+    })),
+  });
+  const search = `<div class="filters">${dsSearch({
+    action: "/",
+    name: "q",
+    value: filter.q,
+    label: "Search repositories",
+    keep: {},
+  })}</div>`;
+  const body =
+    filter.total === 0
+      ? dsCard({
+          body: dsEmpty({
+            title: "No repositories",
+            lead: "No repositories. Ask an admin, or check your access on GitHub.",
+            icon: "layout-grid",
+          }),
+        })
+      : rows.length === 0
+        ? `${search}${dsCard({
+            body: dsEmpty({
+              title: "No repositories match",
+              lead: "Try another search.",
+              icon: "search-x",
+            }),
+          })}`
+        : `${search}<section class="card" data-async>
+    ${skSlot("table", "Checking your GitHub access...")}
+    <div class="card-body flush">${table}</div>
+    <div class="card-foot"><span>Showing ${rows.length} of ${plural(filter.total, "repository", "repositories")}</span></div>
+  </section>`;
+  return html(
+    layout({
+      title: "Repositories · co-maintainer",
+      username,
+      active: "/",
+      body: dsPage(
+        `${dsHead({
+          title: "Repositories",
+          lead: plural(filter.total, "repository", "repositories"),
+        })}${body}`,
+      ),
+    }),
+  );
+}
+
 export function renderHome(
   username: string,
   rows: {
