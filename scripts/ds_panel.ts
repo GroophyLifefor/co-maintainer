@@ -3,7 +3,8 @@
  *   npm run ds:panel
  *
  * Starts the sample panel (scripts/sample_panel.ts), signs in, runs
- * scripts/ds/run_all.mjs on the pages the dashboard smoke walks, then stops
+ * scripts/ds/run_all.mjs on the pages the dashboard smoke walks, after
+ * scripts/ds/empty_states.mjs has seen that none of them is empty, then stops
  * the server and deletes its folder, whether the audits passed or not. It
  * needs `npm ci` and Chrome (`google-chrome`, or `CHROME_BIN`).
  */
@@ -104,15 +105,12 @@ function runAudits(
   base: string,
   paths: string[],
   cookie: string,
+  script = "run_all.mjs",
 ): Promise<number> {
   return new Promise((resolve, reject) => {
     audits = spawn(
       process.execPath,
-      [
-        join(import.meta.dirname, "ds", "run_all.mjs"),
-        `--root=${base}`,
-        ...paths,
-      ],
+      [join(import.meta.dirname, "ds", script), `--root=${base}`, ...paths],
       {
         stdio: "inherit",
         env: {
@@ -156,8 +154,10 @@ try {
   const signedOut = await runAudits(base, ["/login"], "");
   const cookie = await signIn(base);
   await assertPagesAnswer(base, cookie);
+  // First, so an empty page is reported before the audits that would pass it.
+  const empty = await runAudits(base, PATHS, cookie, "empty_states.mjs");
   const signedIn = await runAudits(base, PATHS, cookie);
-  process.exitCode = signedOut || signedIn;
+  process.exitCode = signedOut || empty || signedIn;
   // A click that ended the session would have left the later pages unread.
   await assertPagesAnswer(base, cookie);
 } catch (error) {

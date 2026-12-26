@@ -3,6 +3,7 @@
 import { runLoginLink } from "./commands/login_link.ts";
 import { parseArgs } from "./args.ts";
 import { runServe } from "./commands/serve.ts";
+import { runImportState } from "./commands/import_state.ts";
 import { runRollback } from "./commands/rollback.ts";
 import { runSet } from "./commands/set.ts";
 import { runOAuth } from "./commands/oauth.ts";
@@ -11,13 +12,17 @@ import { runView } from "./commands/view.ts";
 import { runClear } from "./commands/clear.ts";
 import { runUninstall } from "./commands/uninstall.ts";
 import { runProbe } from "./commands/probe.ts";
+import { runMcp } from "./commands/mcp.ts";
 import { runEstimate } from "./commands/estimate.ts";
 import { runAdd } from "./commands/add.ts";
 import { runReviewFromCli } from "./commands/review.ts";
 import { runExtensionCommand } from "../extensions/command.ts";
 import { runInitOrRemake } from "../services/setup.ts";
+import { isServerless } from "../local/serverless.ts";
+import { runServerlessInit } from "../local/serverless_init.ts";
 import { VERSION } from "../version.ts";
 import { CliError, EXIT_RUNTIME, EXIT_USAGE, exitWith } from "./error.ts";
+import { ExtractionFailedError } from "../errors.ts";
 import { ANSWER_FAILURE_CAUSE } from "../review/failed_answer.ts";
 import {
   findCommand,
@@ -110,8 +115,16 @@ export async function run(args: string[]): Promise<void> {
     await runRollback(args.slice(1));
     return;
   }
+  if (args[0] === "import-state") {
+    await runImportState(args.slice(1));
+    return;
+  }
   if (args[0] === "login-link") {
     await runLoginLink(args.slice(1));
+    return;
+  }
+  if (args[0] === "mcp") {
+    await runMcp(args.slice(1));
     return;
   }
   if (args[0] === "review") {
@@ -136,7 +149,9 @@ export async function run(args: string[]): Promise<void> {
   if (options.command === "probe") await runProbe(options);
   else if (options.command === "estimate") await runEstimate(options);
   else if (options.command === "add") await runAdd(options);
-  else await runInitOrRemake(options);
+  else if (options.command === "init" && isServerless()) {
+    await runServerlessInit(options);
+  } else await runInitOrRemake(options);
 }
 
 /** The single place a CLI error turns into output and an exit code.
@@ -165,7 +180,14 @@ export function reportCliError(error: unknown): void {
       JSON.stringify({
         schemaVersion: 1,
         ok: false,
-        error: { code: cli.code, message: cli.message, hint: cli.hint },
+        error: {
+          code: cli.code,
+          message: cli.message,
+          hint: cli.hint,
+          ...(cli instanceof ExtractionFailedError
+            ? { units: cli.units, failed: cli.failed }
+            : {}),
+        },
         exitCode: cli.exitCode,
       }),
     );

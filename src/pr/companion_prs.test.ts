@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GitHubHttpError } from "../github/client.ts";
+import type { GitHubPull } from "../github/pull.ts";
 import type { GitHubClient, Json } from "../types.ts";
 import {
   companionLines,
@@ -151,7 +152,7 @@ const FILE = {
   patch: "@@ -1 +1 @@\n-a\n+b",
 };
 
-const reviewedPr = (body: string, ref = "feature/session-api"): Json => ({
+const reviewedPr = (body: string, ref = "feature/session-api"): GitHubPull => ({
   number: 7,
   body,
   head: { ref, sha: "head" },

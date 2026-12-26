@@ -97,52 +97,11 @@ p.lead {
   font-size: 14px;
 }
 
-.pagehead {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 22px;
-}
-
-.pagehead .actions {
-  margin-left: auto;
-  display: flex;
-  gap: 8px;
-}
-
 .card {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 6px;
   margin-bottom: 18px;
-}
-
-.card .hd {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.card .bd {
-  padding: 18px;
-}
-
-.card .bd.flush {
-  padding: 0;
-}
-
-.card .ft {
-  padding: 12px 18px;
-  border-top: 1px solid var(--border);
-  background: var(--surface);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--muted);
-  border-radius: 0 0 6px 6px;
 }
 
 /* table */
@@ -176,56 +135,13 @@ tbody tr:hover {
   background: var(--surface);
 }
 
-.num,
-.app th.num,
-.focus th.num {
+.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 .nowrap {
   white-space: nowrap;
-}
-
-.inline-lbl {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-/* status text, not badges */
-
-.st {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-
-.st::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--dim);
-}
-
-.st.ok::before {
-  background: var(--green);
-}
-
-.st.warn::before {
-  background: var(--amber);
-}
-
-.st.err::before {
-  background: var(--red);
-}
-
-.st.run::before {
-  background: var(--link);
 }
 
 /* buttons */
@@ -251,79 +167,14 @@ button:hover,
   text-decoration: none;
 }
 
-.btn.primary,
-button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--surface);
-  font-weight: 500;
-}
-
-.btn.primary:hover,
-button.primary:hover {
-  background: var(--accent-d);
-  border-color: var(--accent-d);
-}
-
 .btn.sm {
   padding: 4px 10px;
   font-size: 13px;
 }
 
-.btn.link {
-  border: none;
-  background: none;
-  color: var(--link);
-  padding: 0;
-}
-
-.btn.link:hover {
-  background: none;
-  text-decoration: underline;
-}
-
 button[disabled] {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-/* toggle */
-
-.tg {
-  position: relative;
-  width: 38px;
-  height: 22px;
-  border-radius: 22px;
-  background: var(--line-2);
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  transition: background 0.12s ease;
-}
-
-.tg::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--surface);
-  transition: left 0.12s ease;
-  box-shadow: var(--shadow-1);
-}
-
-.tg.on {
-  background: var(--accent);
-}
-
-.tg.on::after {
-  left: 18px;
-}
-
-.tg:hover {
-  filter: brightness(0.97);
 }
 
 /* forms */
@@ -369,10 +220,6 @@ textarea {
   line-height: 1.35;
 }
 
-.pem {
-  min-height: 150px;
-}
-
 .field {
   margin-bottom: 18px;
   max-width: 420px;
@@ -389,12 +236,6 @@ textarea {
   font-weight: 400;
 }
 
-.two {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 24px;
-}
-
 /* bits */
 
 .muted {
@@ -403,23 +244,6 @@ textarea {
 
 .dim {
   color: var(--dim);
-}
-
-.big {
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.kfig {
-  display: flex;
-  gap: 44px;
-}
-
-.kfig .k {
-  font-size: 13px;
-  color: var(--muted);
-  margin-bottom: 2px;
 }
 
 .notice {
@@ -438,11 +262,6 @@ textarea {
   border-color: var(--line);
 }
 
-.notice.bad {
-  background: var(--danger-soft);
-  border-color: var(--line);
-}
-
 .notice.warn {
   background: var(--am-bg);
   border-color: var(--am-b);
@@ -454,22 +273,6 @@ textarea {
 
 .notice b {
   font-weight: 600;
-}
-
-.notice .dismiss-worth {
-  margin-left: auto;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  padding: 0 4px;
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.notice .dismiss-worth:hover {
-  background: transparent;
-  color: var(--text);
 }
 
 .markdown > :first-child {
@@ -524,6 +327,63 @@ textarea {
   background: transparent;
 }
 
+/* A drawn Mermaid flowchart. It shrinks a little to fit, then scrolls, so the
+   text stays readable. The fade at its end shows that there is more. */
+.markdown .flowchart {
+  margin: 0 0 12px;
+  padding-right: 24px;
+  overflow-x: auto;
+  mask-image: linear-gradient(
+    90deg,
+    var(--text) calc(100% - 24px),
+    transparent
+  );
+}
+
+/* The mask would hide the focus ring. */
+.markdown .flowchart:focus-visible {
+  mask-image: none;
+}
+
+.flowchart svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  font-family: var(--font-text);
+  font-size: 13px;
+}
+
+.flowchart text {
+  fill: var(--text);
+}
+
+.flowchart .fc-node {
+  fill: var(--surface-2);
+  stroke: var(--text-3);
+}
+
+.flowchart .fc-edge {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+}
+
+.flowchart .fc-dotted {
+  stroke-dasharray: 4 4;
+}
+
+.flowchart .fc-thick {
+  stroke-width: 3;
+}
+
+.flowchart .fc-head {
+  fill: var(--text-2);
+}
+
+.flowchart .fc-label-bg {
+  fill: var(--surface);
+}
+
 .log {
   background: var(--surface-2);
   color: var(--text);
@@ -535,10 +395,6 @@ textarea {
   max-height: 320px;
   overflow: auto;
   white-space: pre-wrap;
-}
-
-.log .t {
-  color: var(--text-3);
 }
 
 .crumbs {
@@ -557,35 +413,16 @@ textarea {
   color: var(--muted);
 }
 
-.pager .sp {
-  margin-left: auto;
-}
-
 .empty {
   padding: 56px 24px;
   text-align: center;
   color: var(--muted);
 }
 
-.empty h2 {
-  margin-bottom: 6px;
-}
-
 .steps {
   list-style: none;
   padding: 0;
   margin: 0;
-}
-
-.steps li {
-  display: flex;
-  gap: 14px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--border2);
-}
-
-.steps li:last-child {
-  border-bottom: none;
 }
 
 .steps .n {
@@ -602,39 +439,12 @@ textarea {
   flex: none;
 }
 
-.steps li.done .n {
-  background: var(--green);
-  color: var(--surface);
-}
-
-.steps li.now .n {
-  background: var(--accent);
-  color: var(--surface);
-}
-
-.steps .body {
-  flex: 1;
-}
-
-.steps .body b {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 2px;
-}
-
 button,
 .btn {
   transition:
     background-color var(--fast) var(--ease),
     border-color var(--fast) var(--ease),
     color var(--fast) var(--ease);
-}
-
-.tg,
-.tg::after {
-  transition:
-    background-color var(--fast) var(--ease),
-    left var(--fast) var(--ease);
 }
 
 :focus-visible {
@@ -694,86 +504,25 @@ button,
   }
 }
 
-.trend {
-  font-size: 12px;
-  margin-top: 3px;
-}
-
 .cost-unknown {
   border-bottom: 1px dotted var(--muted);
   cursor: help;
 }
 
-.trend.up {
-  color: var(--green);
-}
-
-.trend.down {
-  color: var(--red);
-}
-
-.kfig.wrap4 {
-  flex-wrap: wrap;
-  gap: 28px 44px;
-}
-
-/* Review policy editor: one rule, and the tick boxes inside it, kept compact. */
+/* Review policy editor: one rule. */
 
 .rule {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 12px 14px;
-  margin-bottom: 10px;
   background: var(--card);
 }
-
-/* Rule N, Name and Then on one line. Every field drops its bottom margin
- * (only the last one used to), and the input and the select share a height,
- * so the labels and the controls line up. */
 
 .rule-head {
   display: flex;
   gap: 8px 12px;
   align-items: flex-end;
   flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-
-.app .rule-head .field,
-.rule-head .field {
-  margin-bottom: 0;
-}
-
-.rule-head .field input,
-.rule-head .field select {
-  height: 38px;
-}
-
-.rule-head > strong {
-  line-height: 38px;
-}
-
-.ticks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
-  border: 0;
-  padding: 0;
-  margin: 8px 0;
-}
-
-.ticks legend {
-  padding: 0;
-  margin-bottom: 4px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.ticks label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 0;
 }
 
 /* =====================================================================
@@ -3078,6 +2827,14 @@ svg.ic {
   padding: 0;
   gap: 0;
 }
+/* A body below a heading leans on the heading's padding. One that is the
+   card's first part pads its own top, the same as below. The hidden loading
+   slot in front of it does not count as a part. While the card is busy the
+   slot is shown and the body only holds its place, so it takes no padding. */
+.ds .card > .card-body:not(.flush):first-child,
+.ds .card:not(.busy) > .sk-slot:first-child + .card-body:not(.flush) {
+  padding-top: var(--sp-4);
+}
 .ds .card-foot {
   display: flex;
   align-items: center;
@@ -3441,6 +3198,10 @@ svg.ic {
     padding: 0 var(--sp-3) var(--sp-3);
     gap: var(--sp-3);
   }
+  .ds .card > .card-body:not(.flush):first-child,
+  .ds .card:not(.busy) > .sk-slot:first-child + .card-body:not(.flush) {
+    padding-top: var(--sp-3);
+  }
   .ds .card-foot {
     padding: var(--sp-3);
     flex-wrap: wrap;
@@ -3748,6 +3509,10 @@ svg.ic {
 }
 .ds .tbl code {
   white-space: nowrap;
+}
+/* Code in a title wraps with it: a long name must not widen the table. */
+.ds .tbl code.copy-val {
+  white-space: normal;
 }
 .ds .tbl .row-acts {
   display: flex;
@@ -4184,8 +3949,26 @@ svg.ic {
   font-weight: 500;
 }
 .ds .rule .fields {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-3) var(--sp-4);
+}
+.ds .rule .fields.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* Labels and branches take the whole card, past the older `.field` cap. */
+.ds .rule > .field,
+.ds .rule > .field .inp {
+  max-width: none;
+}
+/* The older `.app .checks label` rows (divider, padding) do not apply to the repository settings lists. */
+.ds .rule .checks label.check,
+.ds #p-requesters label.check,
+.ds #p-skippers label.check {
+  padding: 0;
+  border: 0;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
 }
 .ds .steps {
   display: flex;
@@ -4506,9 +4289,6 @@ svg.ic {
   .ds .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ds .rule .fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 767px) {
   .ds .page {
@@ -4547,6 +4327,10 @@ svg.ic {
     padding: 0 var(--sp-3) var(--sp-3);
     gap: var(--sp-3);
   }
+  .ds .card > .card-body:not(.flush):first-child,
+  .ds .card:not(.busy) > .sk-slot:first-child + .card-body:not(.flush) {
+    padding-top: var(--sp-3);
+  }
   .ds .card-foot {
     padding: var(--sp-3);
     flex-wrap: wrap;
@@ -4568,6 +4352,7 @@ svg.ic {
   .ds .fields,
   .ds .fields.one,
   .ds .rule .fields,
+  .ds .rule .fields.three,
   .ds .split {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--sp-3);
@@ -4653,7 +4438,7 @@ svg.ic {
 }
 
 .ds .add-rule {
-  margin-top: var(--sp-3);
+  margin-block: var(--sp-3) var(--sp-4);
 }
 
 .ds .facts {

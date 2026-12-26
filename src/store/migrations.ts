@@ -537,4 +537,70 @@ export const migrations: string[][] = [
      WHEN NEW.id IS NOT NULL AND EXISTS (SELECT 1 FROM audit_log WHERE id = NEW.id)
      BEGIN SELECT RAISE(ABORT, 'audit_log rows cannot be replaced'); END`,
   ],
+  // 30: `mcp:read`, the permission of a remote token to read reviews through
+  // the co-maintainer MCP. A token made before it has none.
+  [`ALTER TABLE remote_tokens ADD COLUMN mcp_read INTEGER NOT NULL DEFAULT 0`],
+  // 31: users, teams and roles (the enterprise `rbac` module). The tables
+  // stay empty until a license with the module opens it. A team's
+  // repositories are one repository or a whole organization. A team's people
+  // come from sources: only `user` (a user's id) for now, so `kind` has no
+  // CHECK and GitHub teams or SSO groups can be added without a migration.
+  [
+    `CREATE TABLE users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      github_id INTEGER UNIQUE,
+      github_login TEXT,
+      is_admin INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE UNIQUE INDEX idx_users_github_login ON users(lower(github_login))`,
+    `CREATE TABLE teams (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE team_repos (
+      team INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK (kind IN ('one', 'org')),
+      value TEXT NOT NULL,
+      PRIMARY KEY (team, kind, value)
+    )`,
+    `CREATE TABLE team_sources (
+      team INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL,
+      value TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('lead', 'member')),
+      PRIMARY KEY (team, kind, value)
+    )`,
+  ],
+  // 32: the GitHub account a user of the `rbac` module links. The two tokens
+  // are sealed with a key kept outside the database. A row without tokens is a
+  // link that expired.
+  [
+    `CREATE TABLE github_links (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      github_id INTEGER NOT NULL UNIQUE,
+      github_login TEXT NOT NULL,
+      access_token TEXT,
+      refresh_token TEXT,
+      access_expires_at TEXT,
+      refresh_expires_at TEXT,
+      linked_at TEXT NOT NULL
+    )`,
+  ],
+  // 33: the repositories a linked GitHub account can access, as last read
+  // with the user's own token.
+  [
+    `CREATE TABLE github_repo_access (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      repos TEXT NOT NULL,
+      sso INTEGER NOT NULL,
+      checked_at TEXT NOT NULL
+    )`,
+  ],
+  // 34: how many files of a review the model never received (dropped by the
+  // diff budget, or sent by GitHub without a patch). Such a review does not
+  // approve, also when a blocking finding is closed later. NULL on a row
+  // written before this.
+  [`ALTER TABLE reviews ADD COLUMN missing_files INTEGER`],
 ];

@@ -1,8 +1,8 @@
 /** Review jobs: run the model, persist findings, post to GitHub. */
+import { UNREADABLE_NOTE, unreadableNote } from "../pr/findings_json.ts";
 import { extensionsBlock } from "../extensions/report.ts";
 import { loadExtensionReport } from "../store/extensions.ts";
 import { setGitHubAuth } from "../pr/git_auth.ts";
-import { VERSION } from "../version.ts";
 import { createAiProvider } from "../ai/provider.ts";
 import { withRetrySignal } from "../ai/retry.ts";
 import { FakeAiProvider } from "../ai/fake.ts";
@@ -12,40 +12,23 @@ import {
   isAccessDenied,
   isRateLimited,
 } from "../github/client.ts";
-import { type ParsedFinding, parseFindings } from "../pr/findings.ts";
-import { type Anchor, anchorFor } from "../pr/hunks.ts";
-import {
-  stripSuggestion,
-  suggestionAnchor,
-  withoutSuggestionLine,
-} from "../pr/suggestion.ts";
+import { type ParsedFinding } from "../pr/findings.ts";
+import { type Anchor } from "../pr/hunks.ts";
+import { stripSuggestion } from "../pr/suggestion.ts";
 import { githubPullRequestToRevision } from "../pr/github_revision.ts";
+import { restorePatches } from "../local/serverless.ts";
+import { IMPORT_TRIGGER } from "./import_state.ts";
 import { visiblePathsToSave } from "../review/visible_paths.ts";
 import {
-  anchorTextFromPatch,
   buildCarryPromptSection,
-  type CarryItem,
   type CarryPrevious,
   classifyCarryItems,
   guideRebuiltSince,
   incrementalDiffPaths,
-  parsePreviousVerdicts,
-  resolveCarryOutcomes,
-  withoutWithdrawn,
 } from "../review/carry_over.ts";
 import { runReviewEngine } from "../review/engine.ts";
-import {
-  ANSWER_FAILURE_CAUSE,
-  UNREADABLE_ANSWER_SUMMARY,
-} from "../review/failed_answer.ts";
-import type { ToolUsage } from "../ai/tool_gate.ts";
+import { UNREADABLE_ANSWER_SUMMARY } from "../review/failed_answer.ts";
 import { breakMentions } from "../util/mentions.ts";
-import {
-  coverageCounts,
-  notReviewedLines,
-  postedPathSpan,
-  type Coverage,
-} from "../review/coverage.ts";
 import {
   addResponseCost,
   costColumns,
@@ -64,12 +47,9 @@ import {
 import {
   isOwnReviewBody,
   isReviewOfJob,
-  METADATA_LINES,
   metadataLinesFrom,
   withReviewMarker,
-  type MetadataLine,
 } from "../review/metadata.ts";
-import { matchRepeat } from "../pr/rounds.ts";
 import type { Snapshot } from "../pr/snapshot.ts";
 import {
   readConfig,
@@ -80,7 +60,7 @@ import {
   reviewEventMode,
   reviewPostsAsComment,
 } from "../config.ts";
-import { outsideCode, redact } from "../util/redact.ts";
+import { redact } from "../util/redact.ts";
 import { getRepo } from "../store/repos.ts";
 import { rememberPullTitle } from "../store/pull_titles.ts";
 import {
@@ -94,11 +74,8 @@ import {
   setReviewStatus,
 } from "../store/reviews.ts";
 import {
-  insertFinding,
   listCarryableFindingsForReview,
-  listFindingsForPr,
   listFindingsForReview,
-  listWithdrawnFindingsForPr,
   setFindingPosted,
 } from "../store/findings.ts";
 import {
@@ -123,12 +100,31 @@ import {
   releaseNote,
   waitedTooLong,
 } from "./queue_age.ts";
+import {
+  REVIEWED_NOTE,
+  SKIP_HINT,
+  humanCopy,
+  hasForbiddenCopy,
+  failedNoteBody,
+  splitInline,
+  commentsWithoutDiff,
+  bodyWithUndiffed,
+  reviewBody,
+  referencesText,
+  inlineCommentBody,
+  rowFinding,
+  sameBody,
+  repeatsComment,
+  type ReviewMetadata,
+} from "./review_text.ts";
+import { coverageMissing } from "../review/coverage.ts";
 import { requestedReviewBlocked } from "./webhook.ts";
 export { clientFor, resolveInstallationId };
 import type { AiProvider, GitHubClient, Json, Options } from "../types.ts";
 import type { FindingRow, JobRow, ReviewRow } from "../store/rows.ts";
 import { getEnv } from "../util/runtime.ts";
 import { hasWriteAccess } from "../github/write_access.ts";
+import { getPull, type GitHubPull } from "../github/pull.ts";
 import { withExtensions } from "../extensions/session.ts";
 import { appPrContext } from "../extensions/contexts.ts";
 import { reviewResultJson } from "../extensions/review_result.ts";
@@ -139,48 +135,18 @@ import {
   splitExtensionFindings,
   standingExtensionFindings,
 } from "../extensions/render_review.ts";
-import { closeFences } from "../extensions/render_markdown.ts";
-import {
-  parseStoredReferences,
-  referencesBlock,
-  referencesJson,
-} from "../review/references.ts";
+import { parseStoredReferences } from "../review/references.ts";
 import { addExtensionCost } from "../extensions/cost.ts";
 import {
   appReviewCompanions,
   companionsChangedSince,
 } from "./review_companions.ts";
+import { storeRoundFindings } from "./review_findings.ts";
 import { rechecked } from "../cli/review_carry.ts";
 import type { ReviewCompanions } from "../pr/companion_tools.ts";
 
 const ACCESS_DENIED_BODY =
   "The App does not have access to review this pull request.";
-
-/** The first words of the single note a failed review leaves on the pull
- * request. The note names no provider error and no retry command: both live
- * on the dashboard the note links to. */
-export const REVIEW_FAILED_NOTE_START =
-  "co-maintainer couldn't review this push";
-
-/** The failed note is rewritten to this once a retry posts a review. */
-export const REVIEWED_NOTE =
-  "co-maintainer reviewed this push. The review is below.";
-
-export function humanCopy(text: string): string {
-  // The semicolon is prose and always goes. The em dash is left alone here,
-  // because this function also sanitizes a finding title.
-  // punctuation: code, this cleaner must name the semicolon it removes from AI text
-  return outsideCode(redact(text), (prose) => prose.replaceAll(";", "."));
-}
-
-function hasForbiddenCopy(text: string): boolean {
-  // punctuation: code, this cleaner must name the semicolon it removes from AI text
-  return outsideCode(text, (prose) => prose.replaceAll(";", "")) !== text;
-}
-
-function severityOf(heading: string): string {
-  return heading.match(/\bP[0-3]\b/)?.[0] ?? "P2";
-}
 
 function post(
   client: GitHubClient,
@@ -204,20 +170,6 @@ function dashboardOrigin(): string {
   } catch {
     return "";
   }
-}
-
-/** The one note a failed review leaves on the pull request: the short line a
- * maintainer sees and a link to the job on the dashboard, where the provider's
- * own reason is kept. Never the raw provider body, never a retry command. */
-/** The paragraph a failed review's note ends with. */
-export const SKIP_HINT =
-  "To merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.";
-
-export function failedNoteBody(job: JobRow): string {
-  return (
-    `${REVIEW_FAILED_NOTE_START}. See the error on the dashboard: ` +
-    `${dashboardOrigin()}/activity/${job.id}\n\n${SKIP_HINT}`
-  );
 }
 
 /** The note already left for this push, if any, so a second failure or a retry
@@ -248,7 +200,7 @@ async function recordFailedReview(
     const posted = await post(
       github,
       `repos/${job.repo}/issues/${job.pr_number}/comments`,
-      { body: failedNoteBody(job) },
+      { body: failedNoteBody(job, dashboardOrigin()) },
     );
     setReviewStatus(reviewId, "failed", {
       note_comment_id: String(posted.id ?? ""),
@@ -284,68 +236,6 @@ async function resolveFailureNote(
   }
 }
 
-export function splitInline(
-  findings: ParsedFinding[],
-  files: Json[],
-): {
-  inline: { finding: ParsedFinding; anchor: Anchor; suggestion: boolean }[];
-  leftover: ParsedFinding[];
-} {
-  const patches = new Map(
-    files.map((file) => [
-      String(file.filename ?? ""),
-      String(file.patch ?? ""),
-    ]),
-  );
-  const inline: {
-    finding: ParsedFinding;
-    anchor: Anchor;
-    suggestion: boolean;
-  }[] = [];
-  const leftover: ParsedFinding[] = [];
-  for (const finding of findings) {
-    const patch = patches.get(finding.path);
-    if (patch === undefined || finding.from <= 0) {
-      leftover.push(finding);
-      continue;
-    }
-    const fix = suggestionAnchor(finding, patch);
-    const anchor = fix ?? anchorFor(patch, finding.from, finding.to);
-    if (anchor) inline.push({ finding, anchor, suggestion: fix !== undefined });
-    else leftover.push(finding);
-  }
-  return { inline, leftover };
-}
-
-/** The comments on files GitHub sends no patch for (binary, very large, a pure
- * rename). Their line cannot be checked, and GitHub can refuse a whole review
- * over one of them. */
-function commentsWithoutDiff<T extends { path: string }>(
-  comments: T[],
-  files: Json[],
-): T[] {
-  const bare = new Set(
-    files
-      .filter((file) => !file.patch)
-      .map((file) => String(file.filename ?? "")),
-  );
-  return comments.filter((comment) => bare.has(comment.path));
-}
-
-/** The review body with those comments written out under their own heading. */
-function bodyWithUndiffed(
-  body: string,
-  comments: { path: string; line: number; body: string }[],
-): string {
-  const entries = comments.map(
-    (comment) =>
-      `${postedPathSpan(comment.path)} line ${comment.line}\n\n${closeFences(comment.body)}`,
-  );
-  return [body, "#### Comments on files without a diff", ...entries].join(
-    "\n\n",
-  );
-}
-
 /** The GitHub review event for a set of stored findings (#137).
  *
  * Only open findings count, and the event follows the same blocking rule as
@@ -366,227 +256,52 @@ export function appReviewEvent(
   return blocking ? "REQUEST_CHANGES" : "APPROVE";
 }
 
-export interface ReviewMetadata {
-  jobId: string;
-  model: string;
-  durationMs: number;
-  /** What the model received, for the coverage line and the not-reviewed
-   * list. */
-  coverage?: Coverage;
-  /** Whether the next round sends the files this round dropped. */
-  catchesUp?: boolean;
-  /** What the review's tools did, for the Tools line. */
-  tools?: ToolUsage;
-  /** The MCP servers the review ran, by name only. */
-  mcpServers?: string[];
-  /** The `- Companions:` line, `""` or left out without companions. */
-  companions?: string;
-  /** The files the repository's exclude pattern dropped, for the Excluded
-   * line. Left out when it dropped none. */
-  excluded?: { count: number; pattern: string };
-  /** The model answer could not be read: the review failed. */
-  unreadable?: boolean;
-  /** The lines the repository's `reviewMetadata` shows. Left out shows every
-   * line. */
-  shown?: ReadonlySet<MetadataLine>;
+function missingFiles(metadata: ReviewMetadata): number {
+  return metadata.coverage ? coverageMissing(metadata.coverage) : 0;
 }
 
-/** `- Tools: 11 calls · MCP: tracker`, or nothing when no tool ran and no
- * MCP server did. Server names only: what a server returned is private. */
-export function toolsMetadataLine(
-  tools: ToolUsage | undefined,
-  mcpServers: string[] = [],
-): string {
-  const calls = tools?.calls ?? 0;
-  if (calls === 0 && mcpServers.length === 0) return "";
-  return `- Tools: ${calls} ${calls === 1 ? "call" : "calls"}${
-    mcpServers.length ? ` · Review tools MCP: ${mcpServers.join(", ")}` : ""
-  }\n`;
-}
-
-/** `- Excluded: 12 files matching `^vendor/``. The pattern goes in a safe
- * code span, the same as a path: it is typed by a maintainer but still must
- * not break the Markdown or mention anyone. */
-export function excludedMetadataLine(excluded: {
-  count: number;
-  pattern: string;
-}): string {
-  const files = excluded.count === 1 ? "1 file" : `${excluded.count} files`;
-  return `- Excluded: ${files} matching ${postedPathSpan(excluded.pattern)}\n`;
-}
-
-export function formatDuration(ms: number): string {
-  const totalSeconds = Math.max(0, Math.round(ms / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
-  if (minutes > 0) return `${minutes}m ${seconds}s`;
-  return `${seconds}s`;
-}
-
-function metadataBlock({
-  jobId,
-  model,
-  durationMs,
-  coverage,
-  tools,
-  mcpServers,
-  companions,
-  excluded,
-  shown = new Set(METADATA_LINES),
-}: ReviewMetadata): string {
-  const line = (name: MetadataLine, text: string) =>
-    shown.has(name) ? text : "";
-  const lines =
-    line("activity", `- Activity: ${jobId}\n`) +
-    line("version", `- co-maintainer version: ${VERSION}\n`) +
-    line("model", `- Model: ${model}\n`) +
-    line("duration", `- Duration: ${formatDuration(durationMs)}\n`) +
-    line(
-      "coverage",
-      coverage ? `- Coverage: ${coverageCounts(coverage)}\n` : "",
-    ) +
-    line("excluded", excluded ? excludedMetadataLine(excluded) : "") +
-    line("tools", toolsMetadataLine(tools, mcpServers)) +
-    line("companions", companions ?? "");
-  // No line to show, so no block: an empty fold says nothing.
-  return lines
-    ? `\n\n<details>\n<summary>Metadata</summary>\n\n${lines}</details>`
-    : "";
-}
-
-/** The files this round never sent to the model, as a list under the
- * findings. Paths are made safe code spans: a path is not prose, the copy
- * guard must not read a semicolon in one as a sentence, and the author's file
- * names must not inject Markdown or mentions. */
-function notReviewedBlock(metadata: ReviewMetadata): string {
-  const lines = notReviewedLines(
-    metadata.coverage,
-    metadata.catchesUp ?? false,
-    postedPathSpan,
-  );
-  return lines.length > 0 ? `\n\n${lines.join("\n")}` : "";
-}
-
-/** A finding an earlier round reported that this round still finds, with the
- * commit that first found it when known. */
-export type StillOpenFinding = { finding: ParsedFinding; since?: string };
-
-function summaryLine(finding: ParsedFinding, since?: string): string {
-  const title = humanCopy(finding.heading || finding.path);
-  const summary = humanCopy(
-    finding.summary ??
-      finding.excerpt.split(/\r?\n/).find((line) => line.trim()) ??
-      "",
-  );
-  const first = since ? ` (first found in ${since.slice(0, 7)})` : "";
-  // The whole line at once: a backtick in the title can pair with one in the
-  // summary.
-  const line = breakMentions(`- ${title}${summary ? `: ${summary}` : ""}`);
-  return `${line}${first}`;
-}
-
-/** Short summary on the review itself, one line per open finding, split
- * into what this round found and what earlier rounds found that still
- * holds, so a repeat never reads as a new problem. */
-export function reviewBody(
-  findings: ParsedFinding[],
-  metadata: ReviewMetadata,
-  stillOpen: StillOpenFinding[] = [],
-): string {
-  const notReviewed = notReviewedBlock(metadata);
-  const failed = metadata.unreadable ? UNREADABLE_ANSWER_SUMMARY : "";
-  if (findings.length === 0 && stillOpen.length === 0) {
-    if (failed) return `${failed}${notReviewed}${metadataBlock(metadata)}`;
-    const none = notReviewed
-      ? "No actionable findings in the files reviewed."
-      : "No actionable findings.";
-    return `${none}${notReviewed}${metadataBlock(metadata)}`;
+/** How the check run of a finished review ends. A review with files the model
+ * never received, or with a finding nobody could read (`unread` is the
+ * sentence that says so), is not a success, whatever else it found. */
+function checkOutcome(
+  openFindings: number,
+  missing: number,
+  unread?: string,
+): {
+  conclusion: "success" | "neutral";
+  title: string;
+  summary?: string;
+} {
+  if (missing > 0) {
+    const files = missing === 1 ? "1 file was" : `${missing} files were`;
+    const found =
+      openFindings === 0 && !unread
+        ? "No actionable findings in the files reviewed."
+        : `${openFindings} finding(s) reported.`;
+    return {
+      conclusion: "neutral",
+      title: "Review incomplete",
+      summary: [`${files} not reviewed.`, found, unread]
+        .filter(Boolean)
+        .join(" "),
+    };
   }
-  const lines: string[] = failed ? [failed, ""] : [];
-  lines.push("Review summary");
-  if (findings.length) {
-    lines.push("", `New (${findings.length})`);
-    for (const finding of findings) lines.push(summaryLine(finding));
+  if (unread) {
+    return {
+      conclusion: "neutral",
+      title: openFindings === 0 ? "Review completed" : "Review findings",
+      summary: `${openFindings} finding(s) reported. ${unread}`,
+    };
   }
-  if (stillOpen.length) {
-    lines.push("", `Still open (${stillOpen.length})`);
-    for (const { finding, since } of stillOpen) {
-      lines.push(summaryLine(finding, since));
-    }
-  }
-  return lines.join("\n") + notReviewed + metadataBlock(metadata);
-}
-
-/** The collapsed references block of a stored finding, or `""`. */
-function referencesText(row: FindingRow): string {
-  return referencesBlock(parseStoredReferences(row.references_json));
+  return openFindings === 0
+    ? { conclusion: "success", title: "Review completed" }
+    : { conclusion: "neutral", title: "Review findings" };
 }
 
 /** Whether this repository shows references in review comments. Off unless
  * `set --repo <repo> --review-references=on` turned it on. */
 function showsReferences(repo: string): boolean {
   return readConfig().repos?.[repo]?.reviewReferences === true;
-}
-
-function inlineCommentBody(
-  finding: ParsedFinding,
-  suggestion = false,
-  references = "",
-): string {
-  const body = inlineCommentText(finding, suggestion);
-  return references ? `${body}\n\n${references}` : body;
-}
-
-function inlineCommentText(finding: ParsedFinding, suggestion = false): string {
-  const heading = humanCopy(finding.heading);
-  const excerpt = humanCopy(
-    suggestion
-      ? withoutSuggestionLine(finding.excerpt)
-      : stripSuggestion(finding.excerpt),
-  );
-  const marker = `${finding.path}:${finding.from}`;
-  const at = excerpt.indexOf(marker);
-  const rest =
-    at >= 0 ? excerpt.slice(at + marker.length).trim() : excerpt.trim();
-  return breakMentions(rest ? `${heading}\n\n${rest}` : heading);
-}
-
-function rowFinding(row: FindingRow): ParsedFinding {
-  return {
-    path: row.path ?? "",
-    from: row.line_from ?? 0,
-    to: row.line_to ?? row.line_from ?? 0,
-    heading: row.title,
-    excerpt: row.body_md,
-  };
-}
-
-function sameBody(a: string, b: string): boolean {
-  // Comments posted before mentions were broken still match.
-  const clean = (text: string) =>
-    text
-      .replace(/\r\n/g, "\n")
-      // Also the one after an `@` written as an entity.
-      .replaceAll(String.fromCharCode(0x200b), "")
-      .trim();
-  return clean(a) === clean(b);
-}
-
-/** Whether a posted comment already says what this finding says. The comment
- * may have gone out with its suggestion block, so both forms count. */
-function repeatsComment(row: FindingRow, posted: string): boolean {
-  const finding = rowFinding(row);
-  // With and without references too, so turning the setting on or off does
-  // not post every open finding again.
-  const references = referencesText(row);
-  return [false, true].some(
-    (suggestion) =>
-      sameBody(posted, inlineCommentBody(finding, suggestion)) ||
-      (references !== "" &&
-        sameBody(posted, inlineCommentBody(finding, suggestion, references))),
-  );
 }
 
 /** The pull request's review comments by id. An unreadable list comes back
@@ -970,12 +685,39 @@ async function publish(
         : undefined,
     }));
   const extensionSplit = splitExtensionFindings(extensions, files, humanCopy);
+  // A repository in comment mode never approves or blocks, whatever the
+  // findings or the extensions say: people decide the merge. A pull request
+  // from a fork is posted the same way unless the repository chose
+  // `auto-forks`.
+  const asComment =
+    Boolean(metadata.unreadable) ||
+    reviewPostsAsComment(readConfig(), job.repo, fork);
+  // Findings cannot speak for a file the model never received, so a review
+  // with one never approves.
+  const missing = missingFiles(metadata);
   const shown = metadataLinesFrom(
     resolveRepoSettings(readConfig(), job.repo).reviewMetadata.value,
   );
   const body = withReviewMarker(
     reviewBodyWithExtensions(
-      reviewBody(summaryFindings, { ...metadata, shown }, stillOpen),
+      reviewBody(
+        summaryFindings,
+        {
+          ...metadata,
+          shown,
+          withholdsApproval: !asComment && missing > 0,
+          lineCounts: new Map(
+            files.map((file) => [
+              String(file.filename ?? ""),
+              {
+                additions: Number(file.additions ?? 0),
+                deletions: Number(file.deletions ?? 0),
+              },
+            ]),
+          ),
+        },
+        stillOpen,
+      ),
       extensions,
       extensionSplit.listed,
       humanCopy,
@@ -1004,23 +746,22 @@ async function publish(
   for (const row of repeats) {
     setFindingPosted(row.id, row.thread_comment_id ?? "");
   }
-  const payload = {
-    commit_id: headSha,
-    body,
-    // A repository in comment mode never approves or blocks, whatever the
-    // findings or the extensions say: people decide the merge. A pull request
-    // from a fork is posted the same way unless the repository chose
-    // `auto-forks`.
-    event:
-      metadata.unreadable || reviewPostsAsComment(readConfig(), job.repo, fork)
-        ? ("COMMENT" as const)
-        : reviewEventWithExtensions(appReviewEvent(stored, mode), extensions),
-    comments,
-  };
+  const found = reviewEventWithExtensions(
+    appReviewEvent(stored, mode),
+    extensions,
+  );
+  // A finding nobody could read may be a blocking one.
+  const withheld = missing > 0 || Boolean(metadata.unreadableFindings);
+  const event =
+    asComment || (found === "APPROVE" && withheld)
+      ? ("COMMENT" as const)
+      : found;
+  const payload = { commit_id: headSha, body, event, comments };
   // A failed review is posted and still counts as failed, so no later round
   // treats its commit as reviewed.
   const postedStatus = metadata.unreadable ? "failed" : "posted";
-  setReviewStatus(reviewId, "posting");
+  // Stored before the post, so a restart and a late approval know about it.
+  setReviewStatus(reviewId, "posting", { missing_files: missing });
   try {
     const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
     let posted: Json;
@@ -1160,19 +901,20 @@ export async function reconcileReview(
     // The process died before it closed the check run. Left as it is, the
     // pull request waits on it forever.
     const open = findings.filter((finding) => finding.state !== "closed");
+    const outcome = checkOutcome(
+      open.length,
+      review.missing_files ?? 0,
+      UNREADABLE_NOTE.exec(String(match.body ?? ""))?.[0],
+    );
     await finishCheck(
       client,
       job,
       review.check_run_id ?? undefined,
-      unreadable ? "failure" : open.length === 0 ? "success" : "neutral",
-      unreadable
-        ? "Review failed."
-        : open.length === 0
-          ? "Review completed"
-          : "Review findings",
+      unreadable ? "failure" : outcome.conclusion,
+      unreadable ? "Review failed." : outcome.title,
       findings,
       log,
-      unreadable ? UNREADABLE_ANSWER_SUMMARY : undefined,
+      unreadable ? UNREADABLE_ANSWER_SUMMARY : outcome.summary,
     );
     return;
   }
@@ -1337,17 +1079,10 @@ async function runReviewJobCore(
   const options = reviewOptionsForJob(job.repo, job.pr_number, args, (text) =>
     log("info", text),
   );
-  const pr = await github.request<Json>(
-    `repos/${job.repo}/pulls/${job.pr_number}`,
-  );
+  const pr = await getPull(github, job.repo, job.pr_number);
   // The dashboard shows the title and filters by author without asking
   // GitHub again.
-  rememberPullTitle(
-    job.repo,
-    job.pr_number,
-    pr.title,
-    (pr.user as Json | undefined)?.login,
-  );
+  rememberPullTitle(job.repo, job.pr_number, pr.title, pr.user?.login);
   if (args.trigger === "request-comment" && !existing) {
     const blocked = requestedReviewBlocked(job.repo, pr);
     if (blocked) {
@@ -1364,8 +1099,8 @@ async function runReviewJobCore(
       log("warn", `could not react to the review request: ${String(error)}`);
     }
   }
-  const headSha = String((pr.head as Json | undefined)?.sha ?? "");
-  const mergeBase = String((pr.base as Json | undefined)?.sha ?? "");
+  const headSha = pr.head?.sha ?? "";
+  const mergeBase = pr.base?.sha ?? "";
   let priorReviews: Json[] | undefined;
   if (!existing) {
     const last = latestPostedReview(job.repo, job.pr_number);
@@ -1478,12 +1213,40 @@ async function runReviewJobCore(
       return id === undefined ? undefined : clientFor(id);
     },
   });
+  const subjectRevision = getSubjectRevision(subject.id);
   const companionChanged = companionsChangedSince(
-    getSubjectRevision(subject.id),
+    subjectRevision,
     companions.records,
   );
   if (companionChanged && scope === "incremental") {
     log("info", "a companion changed, reviewing the whole pull request");
+    scope = "whole-pr";
+    reviewBase = mergeBase;
+  }
+  const guidesBefore = await loadGuides(job.repo);
+  // A guide rebuilt after the previous review invalidates that review's
+  // verdicts and its "unchanged" suppression. Treat the run as
+  // if it had started fresh: carry-over off, every changed file back in scope,
+  // so a stale finding can never mask a new one. An incremental round reviews
+  // the whole pull request, so a file no round has read stays in the coverage.
+  // An imported round is the exception: its findings were promised to the
+  // team, and the server often builds newer guides before its first review.
+  // They are carried and judged again, and no file is left out as unchanged.
+  const guideRebuilt =
+    subjectRevision !== undefined &&
+    guideRebuiltSince(
+      subjectRevision.guide_built_at,
+      guidesBefore.guideBuiltAt,
+    );
+  const imported =
+    subjectRevision !== undefined &&
+    getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
+  const rebuiltWholePr = scope === "incremental" && guideRebuilt && !imported;
+  if (rebuiltWholePr) {
+    log(
+      "info",
+      "the review guide was rebuilt, reviewing the whole pull request",
+    );
     scope = "whole-pr";
     reviewBase = mergeBase;
   }
@@ -1553,7 +1316,7 @@ async function runReviewJobCore(
     throw error;
   }
 
-  if (!existing) {
+  if (!existing || rebuiltWholePr) {
     setReviewScope(reviewId, scope, reviewBase);
   }
 
@@ -1570,12 +1333,8 @@ async function runReviewJobCore(
     );
   }
   log("info", `reviewing ${job.repo}#${job.pr_number}`);
-  const baseLabel = `origin/${String((pr.base as Json | undefined)?.ref ?? "main")}`;
+  const baseLabel = `origin/${pr.base?.ref ?? "main"}`;
   const revision = githubPullRequestToRevision(publishFiles, pr, baseLabel);
-  const guidesBefore = await loadGuides(job.repo);
-  let guideBuiltAt = guidesBefore.guideBuiltAt;
-  const subjectRevision = getSubjectRevision(subject.id);
-  let carryItems: CarryItem[] = [];
   let carryPrevious: CarryPrevious | null = null;
   // Only an incremental round leaves out what the last round saw, so only
   // it sends the files the last round dropped.
@@ -1588,7 +1347,7 @@ async function runReviewJobCore(
     signal?: AbortSignal;
     mcpForkRule?: boolean;
     companions?: ReviewCompanions;
-    prefetched?: { pull: Json; files: Json[]; reviews?: Json[] };
+    prefetched?: { pull: GitHubPull; files: Json[]; reviews?: Json[] };
   } = {
     catchesUp,
     signal,
@@ -1602,29 +1361,26 @@ async function runReviewJobCore(
     mcpForkRule: true,
     ...(companions.extras ? { companions: companions.extras } : {}),
   };
-  // A guide rebuilt after the previous review invalidates that review's
-  // verdicts and its "unchanged" suppression. Treat the run as
-  // if it had started fresh: carry-over off, every changed file back in scope,
-  // so a stale finding can never mask a new one.
-  const guideRebuilt =
-    subjectRevision !== undefined &&
-    guideRebuiltSince(
-      subjectRevision.guide_built_at,
-      guidesBefore.guideBuiltAt,
+  if (subjectRevision && (!guideRebuilt || imported)) {
+    // An imported round holds a hash in place of each patch.
+    const prevFiles = restorePatches(
+      parseRevisionFiles(subjectRevision),
+      revision,
     );
-  if (subjectRevision && !guideRebuilt) {
-    const prevFiles = parseRevisionFiles(subjectRevision);
     const { changed, unchanged } = incrementalDiffPaths(
       revision,
       prevFiles,
       parseVisiblePaths(subjectRevision),
     );
-    extras.unchangedPaths = scope === "incremental" ? unchanged : undefined;
+    extras.unchangedPaths =
+      scope === "incremental" && !guideRebuilt ? unchanged : undefined;
     if (scope === "incremental") {
       // The compare lists only what changed since the last round. A file
       // that round dropped or withheld is not in it when nobody touched it
       // since, so it is sent from the pull request's own file list.
-      const due = new Set(changed.map((file) => file.path));
+      const due = new Set(
+        (guideRebuilt ? revision.files : changed).map((file) => file.path),
+      );
       const compared = new Set(files.map((file) => String(file.filename)));
       extras.resend = publishFiles.filter((file) => {
         const path = String(file.filename ?? "");
@@ -1655,7 +1411,7 @@ async function runReviewJobCore(
       })),
       guideBuiltAt: subjectRevision.guide_built_at,
     };
-    carryItems = rechecked(
+    const carryItems = rechecked(
       classifyCarryItems(
         carryPrevious,
         revision,
@@ -1680,7 +1436,7 @@ async function runReviewJobCore(
         prNumber: job.pr_number,
         headSha,
         baseSha: reviewBase,
-        branch: String((pr.head as Json | undefined)?.ref ?? "") || null,
+        branch: pr.head?.ref || null,
         scope,
         sinceCommit:
           scope === "incremental" ? (args.sinceCommit ?? null) : null,
@@ -1706,7 +1462,7 @@ async function runReviewJobCore(
           (message) => log("info", message),
           extras,
         ),
-      (result) => reviewResultJson(result.text, options.reviewBlocking),
+      (result) => reviewResultJson(result, options.reviewBlocking),
     ));
   } catch (error) {
     // A provider throw or an empty/unusable answer is a failed attempt, not a
@@ -1727,141 +1483,25 @@ async function runReviewJobCore(
     await stoppedReview(github, job, reviewId, checkRunId, log, costTally);
     return;
   }
-  const unreadable = response.failure !== undefined;
-  if (unreadable) {
-    log("warn", `review failed: ${ANSWER_FAILURE_CAUSE[response.failure!]}`);
-    // A failed answer judges none of the earlier findings.
-    carryPrevious = null;
-  }
-  guideBuiltAt = response.guideBuiltAt;
-  const visiblePaths = new Set(response.visiblePaths);
-  if (carryPrevious) {
-    carryItems = rechecked(
-      classifyCarryItems(carryPrevious, revision, visiblePaths, guideBuiltAt),
-      companionChanged,
-    );
-  }
-  const { kept: parsed, dropped: repeatsOfWithdrawn } = withoutWithdrawn(
-    parseFindings(response.text),
-    listWithdrawnFindingsForPr(job.repo, job.pr_number).map((row) => ({
-      path: row.path,
-      lineFrom: row.line_from,
-      anchorText: row.anchor_text,
-    })),
+  const {
+    totalFindings,
+    openCount,
+    closedCount,
+    unreadable,
+    unreadableFindings,
+    guideBuiltAt,
+    visiblePaths,
+  } = storeRoundFindings({
+    repo: job.repo,
+    prNumber: job.pr_number,
+    reviewId,
+    response,
     revision,
-  );
-  if (repeatsOfWithdrawn.length > 0) {
-    log(
-      "info",
-      `dropped ${repeatsOfWithdrawn.length} finding(s) the bot withdrew earlier, their lines are unchanged`,
-    );
-  }
-  log("info", `parsed ${parsed.length} new finding(s) from the AI response`);
-  let totalFindings = parsed.length;
-  let openCount = 0;
-  let closedCount = 0;
-  if (carryPrevious) {
-    const postedById = new Map(
-      listCarryableFindingsForReview(subjectRevision!.review_id).map((row) => [
-        row.id,
-        row.posted_comment_id,
-      ]),
-    );
-    const verdicts = parsePreviousVerdicts(response.text);
-    const resolved = resolveCarryOutcomes(
-      carryItems,
-      revision,
-      visiblePaths,
-      verdicts,
-      parsed,
-    );
-    totalFindings = resolved.length;
-    for (const row of resolved) {
-      if (row.state === "open") openCount++;
-      if (row.state === "closed") closedCount++;
-      const patch =
-        revision.files.find((file) => file.path === row.path)?.patch ?? "";
-      insertFinding({
-        id: row.id,
-        reviewId,
-        severity: row.severity,
-        path: row.path ?? undefined,
-        lineFrom: row.lineFrom ?? undefined,
-        lineTo: row.lineTo ?? undefined,
-        title: row.title,
-        bodyMd: redact(row.bodyMd),
-        anchorText:
-          row.anchorText ??
-          (row.path && row.lineFrom
-            ? anchorTextFromPatch(
-                patch,
-                row.lineFrom,
-                row.lineTo ?? row.lineFrom,
-              )
-            : null),
-        state: row.state,
-        referencesJson: referencesJson(
-          row,
-          job.repo,
-          response.referenceContext,
-        ),
-        carriedFromFindingId: row.carriedFromId,
-        closeReason: row.closeReason ?? undefined,
-        firstSeenReviewId: row.firstSeenReviewId ?? undefined,
-        threadCommentId:
-          row.state === "open" && row.carriedFromId
-            ? (postedById.get(row.carriedFromId) ?? undefined)
-            : undefined,
-      });
-    }
-  } else {
-    const previous = listFindingsForPr(job.repo, job.pr_number).filter(
-      (row) => row.review_id !== reviewId,
-    );
-    for (const finding of parsed) {
-      const repeat = matchRepeat(finding, previous);
-      // The next round finds the line again by this text, as the carry-over
-      // branch above stores it for its own new findings.
-      const patch =
-        revision.files.find((file) => file.path === finding.path)?.patch ?? "";
-      insertFinding({
-        id: crypto.randomUUID(),
-        reviewId,
-        severity: finding.severity ?? severityOf(finding.heading),
-        path: finding.path,
-        lineFrom: finding.from,
-        lineTo: finding.to,
-        title: finding.heading || finding.path,
-        bodyMd: redact(finding.excerpt),
-        anchorText: anchorTextFromPatch(patch, finding.from, finding.to),
-        state: "new",
-        referencesJson: referencesJson(
-          { referenceIds: finding.references ?? [] },
-          job.repo,
-          response.referenceContext,
-        ),
-        firstSeenReviewId: repeat
-          ? (repeat.first_seen_review_id ?? repeat.review_id)
-          : undefined,
-        threadCommentId: repeat?.posted_comment_id ?? undefined,
-      });
-    }
-  }
-  // A finding the model placed on a companion file has no location: the
-  // summary lists it, labeled with the companion.
-  for (const row of response.companionFindings ?? []) {
-    insertFinding({
-      id: row.id,
-      reviewId,
-      severity: row.severity,
-      title: row.title,
-      bodyMd: redact(row.bodyMd),
-      anchorText: null,
-      state: "new",
-      referencesJson: referencesJson(row, job.repo, response.referenceContext),
-    });
-    totalFindings++;
-  }
+    carryPrevious,
+    subjectRevision,
+    companionChanged,
+    log,
+  });
   addExtensionCost(costTally, extensions);
   setReviewStatus(reviewId, "drafting", {
     findings_count: totalFindings,
@@ -1906,7 +1546,10 @@ async function runReviewJobCore(
       mcpServers: response.mcpServers,
       companions: companions.metadata,
       ...(response.excluded ? { excluded: response.excluded } : {}),
+      binaryFiles: response.binaryFiles,
+      noTextChanges: response.noTextChanges,
       ...(unreadable ? { unreadable } : {}),
+      ...(unreadableFindings ? { unreadableFindings } : {}),
     },
     options.reviewBlocking,
     extensions,
@@ -1928,14 +1571,20 @@ async function runReviewJobCore(
   await resolveFailureNote(github, job, reviewId, log);
   const openFindings =
     totalFindings - closedCount + standingExtensionFindings(extensions);
+  const outcome = checkOutcome(
+    openFindings,
+    response.coverage ? coverageMissing(response.coverage) : 0,
+    unreadableFindings ? unreadableNote(unreadableFindings) : undefined,
+  );
   await finishCheck(
     github,
     job,
     checkRunId,
-    openFindings === 0 ? "success" : "neutral",
-    openFindings === 0 ? "Review completed" : "Review findings",
+    outcome.conclusion,
+    outcome.title,
     listFindingsForReview(reviewId),
     log,
+    outcome.summary,
   );
 }
 
@@ -1991,9 +1640,9 @@ export function roundArgs(
 
 /** After the bot withdrew a finding in a reply: when its latest review asked
  * for changes, the pull request is still on the commit that review read, no
- * blocking finding is left open and no extension asked for changes, it
- * approves that commit with a fixed text. No AI call. Otherwise nothing: the
- * next round decides (#144). Returns what it did, for the job log. */
+ * blocking finding is left open, no extension asked for changes and no file
+ * was left out of it, it approves that commit with a fixed text. No AI call.
+ * Otherwise nothing: the next round decides (#144). Returns what it did, for the job log. */
 /** A check run a review left open when its job ended without closing it,
  * completed as failed, the way a failed job completes it. Only an open run
  * is touched, so calling it twice writes once. */
@@ -2057,6 +1706,10 @@ export async function approveAfterWithdrawal(
   const findings = listFindingsForReview(review.id);
   if (appReviewEvent(findings, mode) !== "APPROVE") return "skipped";
   if (extensionsBlock(loadExtensionReport(review.id))) return "skipped";
+  if ((review.missing_files ?? 0) > 0) {
+    log("info", "not approved: the review did not receive every file");
+    return "skipped";
+  }
   const reviews = await client.pages<Json>(
     `repos/${repo}/pulls/${prNumber}/reviews`,
   );
@@ -2064,11 +1717,13 @@ export async function approveAfterWithdrawal(
     (item) => String(item.id ?? "") === review.posted_review_id,
   );
   if (String(ours?.state ?? "") !== "CHANGES_REQUESTED") return "skipped";
+  // That review also held a finding nobody could read: nothing closed it.
+  if (UNREADABLE_NOTE.test(String(ours?.body ?? ""))) return "skipped";
   // Nor on a pull request from a fork, unless the repository chose
   // `auto-forks`. Only a pull request the App blocked can be approved here,
   // so the pull request is read only then.
   if (reviewEventMode(readConfig(), repo) !== "auto-forks") {
-    const pull = await client.request<Json>(`repos/${repo}/pulls/${prNumber}`);
+    const pull = await getPull(client, repo, prNumber);
     if (isForkPull(pull, repo)) return "skipped";
   }
   // A review keeps its own state after a later approval, so a second call
@@ -2081,8 +1736,8 @@ export async function approveAfterWithdrawal(
       Number(item.id ?? 0) > Number(ours?.id ?? 0),
   );
   if (onlyOnce && later) return "skipped";
-  const pull = await client.request<Json>(`repos/${repo}/pulls/${prNumber}`);
-  const head = String((pull.head as Json | undefined)?.sha ?? "");
+  const pull = await getPull(client, repo, prNumber);
+  const head = pull.head?.sha ?? "";
   if (head !== review.head_sha) return "skipped";
   const where = withdrawnPath ? ` on \`${withdrawnPath}\`` : "";
   // A GitHub login is named as one, anything else (a dashboard password

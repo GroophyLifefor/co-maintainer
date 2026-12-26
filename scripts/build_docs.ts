@@ -30,6 +30,7 @@ import {
 import { applySchemaBlock } from "../src/extensions/schema.ts";
 import { logo } from "../src/server/logo.ts";
 import { permissionTable, type TableKind } from "../src/github/permissions.ts";
+import { ROLES_TABLE_COLUMNS, rolesTableRows } from "../ee/rbac/table.ts";
 import {
   mkdir,
   readTextFile,
@@ -86,6 +87,7 @@ const NAV: NavSection[] = [
       { slug: "review", label: "Review" },
       { slug: "local-review", label: "Local review" },
       { slug: "remote-review", label: "Remote review" },
+      { slug: "mcp", label: "co-maintainer MCP" },
       { slug: "ci", label: "CI" },
       { slug: "review-policy", label: "Review policy" },
       { slug: "local-pr-review", label: "PR review" },
@@ -126,7 +128,10 @@ const NAV: NavSection[] = [
  * menu of an Enterprise page lists this group first, then the groups above. */
 const ENTERPRISE_NAV: NavSection = {
   title: "Enterprise",
-  items: [{ slug: "enterprise", label: "License and modules" }],
+  items: [
+    { slug: "enterprise", label: "License and modules" },
+    { slug: "roles", label: "Roles" },
+  ],
 };
 
 const FOSS_PAGES: NavItem[] = NAV.flatMap((s) => s.items);
@@ -283,6 +288,21 @@ export function applyPermissionBlocks(md: string): string {
     /<!-- permissions:([a-z-]+):start -->[\s\S]*?<!-- permissions:\1:end -->/g,
     (_, kind: string) =>
       `<!-- permissions:${kind}:start -->\n${permissionTable(kind as TableKind)}\n<!-- permissions:${kind}:end -->`,
+  );
+}
+
+/** Rewrites the `<!-- roles:start -->` block from the permission list and the
+ * role definitions, the same rows the dashboard's Roles page shows. */
+export function applyRolesBlock(md: string): string {
+  const line = (cells: readonly string[]) => `| ${cells.join(" | ")} |`;
+  const table = [
+    line(ROLES_TABLE_COLUMNS),
+    line(ROLES_TABLE_COLUMNS.map(() => "---")),
+    ...rolesTableRows().map(line),
+  ].join("\n");
+  return md.replace(
+    /<!-- roles:start -->[\s\S]*?<!-- roles:end -->/g,
+    () => `<!-- roles:start -->\n${table}\n<!-- roles:end -->`,
   );
 }
 
@@ -1151,7 +1171,7 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   for (const { slug } of ALL_PAGES) {
     const mdPath = new URL(`${slug}.md`, MD_DIR);
     const source = await readTextFile(mdPath);
-    let md = applySchemaBlock(applyPermissionBlocks(source));
+    let md = applySchemaBlock(applyRolesBlock(applyPermissionBlocks(source)));
     if (md !== source) await writeTextFile(mdPath, md);
     lintDocMd(md, `${slug}.md`);
     md = fixMdSourceLinks(md);

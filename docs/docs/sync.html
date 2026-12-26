@@ -62,6 +62,7 @@
         <li><a href="review.html">Review</a></li>
         <li><a href="local-review.html">Local review</a></li>
         <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="mcp.html">co-maintainer MCP</a></li>
         <li><a href="ci.html">CI</a></li>
         <li><a href="review-policy.html">Review policy</a></li>
         <li><a href="local-pr-review.html">PR review</a></li>
@@ -294,7 +295,11 @@ text is kept.</li>
 </ul>
 <p class="pg-text">When the guide call fails, <code>sync</code> keeps the review guides the last run wrote,
 <code>SKILL.md</code> keeps its link to them, and <code>--json</code> says <code>reviewGuide</code> <code>kept</code>, see
-<a class="pg-a" href="init.html#json-output"><code>init --json</code></a>.</p></section>
+<a class="pg-a" href="init.html#json-output"><code>init --json</code></a>.</p>
+<p class="pg-text">An AI extraction unit that still fails after its retries is different: the run
+prints how many failed, exits with code 3 and leaves the review guides,
+<code>RULES.json</code> and <code>SKILL.md</code> as they are, see <a class="pg-a" href="init.html"><code>init</code></a>. The next <code>sync</code>
+sends the failed units again.</p></section>
     <section class="pg-sec tight" aria-labelledby="scheduled-sync"><h2 class="pg-h3" id="scheduled-sync">Scheduled sync</h2>
 <p class="pg-text">A <a class="pg-a" href="serve.html"><code>serve</code></a> instance can run <code>sync</code> for you. Open a repository in the
 dashboard, go to <strong>Settings</strong>, and fill <strong>Scheduled sync</strong> with a five field

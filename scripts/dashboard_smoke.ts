@@ -115,6 +115,59 @@ function updateRunningJobArgs(args: unknown): void {
   }
 }
 
+/** A card with no heading pads its buttons the same above as below, on a wide
+ * and on a narrow screen. Only a browser can see which rule wins. */
+async function checkHeadlessCard(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
+  const path = `/repos/${REPO}/settings`;
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(`${base}${path}`, { waitUntil: "load" });
+    const gap = await page.evaluate(() => {
+      const card = document.querySelector("#settings-footer");
+      const row = card?.querySelector(".actions");
+      if (!card || !row) return undefined;
+      const outer = card.getBoundingClientRect();
+      const inner = row.getBoundingClientRect();
+      return {
+        top: inner.top - outer.top,
+        bottom: outer.bottom - inner.bottom,
+      };
+    });
+    if (!gap || gap.bottom < 8 || Math.abs(gap.top - gap.bottom) > 0.5) {
+      issues.push({
+        path,
+        kind: "text",
+        text: `at ${width}px the save buttons sit ${gap?.top}px under the card top and ${gap?.bottom}px above its bottom`,
+      });
+    }
+    // A card that shows a loading slot while busy leaves the body below it
+    // hidden, only holding its place, so that body takes no top padding.
+    const slotted = await page.evaluate(() => {
+      const card = document.querySelector("#settings-footer");
+      const body = card?.querySelector(".card-body");
+      if (!card || !body) return undefined;
+      const slot = document.createElement("div");
+      slot.className = "sk-slot";
+      card.prepend(slot);
+      const idle = getComputedStyle(body).paddingTop;
+      card.classList.add("busy");
+      return { idle, busy: getComputedStyle(body).paddingTop };
+    });
+    if (!slotted || slotted.idle === "0px" || slotted.busy !== "0px") {
+      issues.push({
+        path,
+        kind: "text",
+        text: `at ${width}px a body behind a loading slot is padded ${slotted?.idle} at the top, ${slotted?.busy} while busy`,
+      });
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
+
 /** Seeds two earlier days that cost more and less than each other, then
  * measures the Usage page's daily chart. Every bar, the empty days included,
  * has to end where the chart does. */
@@ -930,6 +983,28 @@ try {
         });
       }
     }
+    // A finding title with a long name in code wraps: neither Findings page
+    // scrolls sideways, at desktop or phone width.
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const path of [
+        "/findings?state=all",
+        `/repos/${REPO}/findings?state=all`,
+      ]) {
+        await page.goto(`${base}${path}`, { waitUntil: "load" });
+        await sleep(150);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        );
+        if (overflow > 1) {
+          issues.push({
+            path,
+            kind: "text",
+            text: `the page scrolls sideways by ${overflow}px at ${width}px`,
+          });
+        }
+      }
+    }
     await page.setViewportSize({ width: 1280, height: 720 });
     console.log("wide tables fit at desktop width");
 
@@ -937,6 +1012,9 @@ try {
     // is a taller bar. Only a browser can see where a bar ends up.
     await checkCostBars(page, base, issues);
     console.log("cost bars stand on the baseline");
+
+    await checkHeadlessCard(page, base, issues);
+    console.log("a card without a heading keeps its top padding");
 
     // --- Server page: the status rows describe this process, not just the
     // saved config. The port and data directory are unique to this sandbox.
@@ -1420,6 +1498,15 @@ try {
       );
     };
 
+    // The editor is driven from the start: a repository nobody gave a policy.
+    const db = sandboxDatabase();
+    try {
+      db.prepare(
+        "UPDATE repos SET review_policy_json = NULL WHERE full_name = ?",
+      ).run(REPO);
+    } finally {
+      db.close();
+    }
     await page.goto(`${base}/repos/${REPO}/settings`, { waitUntil: "load" });
     if ((await page.locator("#policy-template").inputValue()) !== "legacy") {
       throw new Error(
@@ -1445,6 +1532,58 @@ try {
       throw new Error(
         "editing a rule must turn the template into custom rules",
       );
+    }
+    // The rule card's rows, measured in the browser: a grid rule that leaks
+    // into it squeezes every field to a fraction of the card.
+    const layout = await page.evaluate(() => {
+      const rule = document.querySelector("#r3-name")!.closest(".rule")!;
+      const inner = rule.clientWidth - 2 * 16;
+      const box = (id: string) =>
+        document.getElementById(`r3-${id}`)!.getBoundingClientRect();
+      const row = (...ids: string[]) =>
+        new Set(ids.map((id) => Math.round(box(id).top))).size === 1;
+      const wide = (share: number, ...ids: string[]) =>
+        ids.every((id) => box(id).width >= inner * share);
+      const tick = getComputedStyle(rule.querySelector(".check")!);
+      const gaps = (nodes: Element[]) =>
+        nodes.slice(1).map((node, i) => {
+          const above = nodes[i]!.getBoundingClientRect().bottom;
+          return Math.round(node.getBoundingClientRect().top - above);
+        });
+      const list = rule.parentElement!;
+      const listGap = Math.round(parseFloat(getComputedStyle(list).rowGap));
+      return {
+        "every row of the card is spaced alike":
+          new Set(gaps([...rule.children])).size === 1,
+        "rules are apart by the list gap only": gaps([...list.children]).every(
+          (gap) => gap === listGap,
+        ),
+        "Name and Then share a row": row("name", "action"),
+        "Name and Then take half each": wide(0.45, "name", "action"),
+        "the yes or no selects share a row": row("fork", "draft", "bot"),
+        "the yes or no selects take a third each": wide(
+          0.3,
+          "fork",
+          "draft",
+          "bot",
+        ),
+        "labels and branches take the whole card": wide(
+          0.95,
+          "labels",
+          "branches",
+        ),
+        "the line counts share a row": row("min", "max"),
+        "a tick box row has no divider": tick.borderBottomWidth === "0px",
+      };
+    });
+    for (const [rule, holds] of Object.entries(layout)) {
+      if (!holds) {
+        issues.push({
+          path: `/repos/${REPO}/settings`,
+          kind: "text",
+          text: `rule card layout: ${rule} does not hold`,
+        });
+      }
     }
     const editorIssues = await controlIssues("#policy-card");
     for (const problem of editorIssues) {

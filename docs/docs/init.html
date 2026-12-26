@@ -62,6 +62,7 @@
         <li><a href="review.html">Review</a></li>
         <li><a href="local-review.html">Local review</a></li>
         <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="mcp.html">co-maintainer MCP</a></li>
         <li><a href="ci.html">CI</a></li>
         <li><a href="review-policy.html">Review policy</a></li>
         <li><a href="local-pr-review.html">PR review</a></li>
@@ -140,6 +141,7 @@ Values from <code>set</code>, <code>--env=PATH</code>, or flags are not asked ag
 <tr><td data-k="Flag"><code>--max-comment=N</code></td><td data-k="Meaning">Cap discussion comments kept per pull request</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--only-request-changed-pr</code></td><td data-k="Meaning">Keep only pull requests with at least one <code class="copy-val">CHANGES_REQUESTED</code> review</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--pr-state=<wbr>open,closed,merged</code></td><td data-k="Meaning">Keep a comma-separated subset of <code>open</code>, <code>closed</code>, and <code>merged</code></td></tr>
+<tr><td data-k="Flag"><code class="copy-val">--exclude-pr=<wbr>N,N,...</code></td><td data-k="Meaning">Leave these pull requests out of the build, see <a class="pg-a" href="#leaving-pull-requests-out">Leaving pull requests out</a></td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--gh-concurrent=<wbr>N</code></td><td data-k="Meaning">Parallel GitHub fetches (default 1)</td></tr>
 <tr><td data-k="Flag"><code class="copy-val">--ai-concurrent=<wbr>N</code></td><td data-k="Meaning">Parallel AI jobs (default 3)</td></tr>
 <tr><td data-k="Flag"><code>--json</code></td><td data-k="Meaning">One JSON document on stdout, no prompts (see <a class="pg-a" href="#json-output">JSON output</a>)</td></tr>
@@ -169,6 +171,27 @@ diff still fails is kept without it.</p>
 <p class="pg-text">Both are saved for the repo. A later <a class="pg-a" href="sync.html"><code>sync</code></a> without the flag
 keeps the saved choice. <code>--only-request-changed-pr</code> does not turn itself off.
 To collect every state again, pass <code>--pr-state=open,closed,merged</code>.</p>
+<h3 class="dc-h3" id="whose-comments-are-learned-from">Whose comments are learned from</h3>
+<p class="pg-text">A comment, review comment or review is used for review rules only when its
+<code>author_association</code>, as GitHub reports it to the token or App that reads it,
+is <code>OWNER</code>, <code>MEMBER</code> or <code>COLLABORATOR</code>. The App&#39;s own comments are never used.
+Everything else stays out of the extraction prompt, and <code>init</code> and <code>sync</code> log
+how many were left out. There is no setting to learn from everyone. Each entry
+is cached with its author, and a pull request cached before authors were kept is
+read from GitHub once more. A guide that already exists is not rebuilt for this.
+To start without the old rules, run
+<a class="pg-a" href="commands.html#co-maintainer-clear"><code>clear owner/repo</code></a> first.</p>
+<h3 class="dc-h3" id="leaving-pull-requests-out">Leaving pull requests out</h3>
+<p class="pg-text"><code>--exclude-pr=12,40</code> takes pull request numbers, separated by commas. Their
+discussion, reviews and diff are not read into the build, so none of it reaches
+the guides or <code>RULES.json</code>. Use it when the guide must not know a pull
+request&#39;s review, for example when you measure reviews against those comments.
+The listing cache keeps them, and the option is for this run only: it is not
+saved, and a later <code>init</code> or <code>sync</code> without it reads them again. The run logs
+<code class="copy-val">--exclude-pr · left out N listed of N named</code>.</p>
+<p class="pg-text">A build on top of an earlier one still carries what the earlier one learned:
+its rules shape the new guide. To start without them, run
+<a class="pg-a" href="commands.html#co-maintainer-clear"><code>clear owner/repo</code></a> first.</p>
 <p class="pg-text">Limits and include defaults can also come from <a class="pg-a" href="configuration.html#per-repo-memory">per-repo config</a> after the first successful run.</p></section>
     <section class="pg-sec tight" aria-labelledby="what-it-writes"><h2 class="pg-h3" id="what-it-writes">What it writes</h2>
 <p class="pg-text">Under <code>&lt;config dir&gt;/repos/owner/repo/</code> (see <a class="pg-a" href="caching.html">Caching</a>):</p>
@@ -182,6 +205,9 @@ Each check line ends with an id such as <code>[R12]</code></li>
 pull requests behind each guide rule, with the date each merged, and the file
 lines behind each instruction rule. It is never sent to the model, and
 <a class="pg-a" href="view.html#sources"><code>view --sources</code></a> prints it</li>
+<li><code>LEARNED_PRS.json</code>: the numbers of the pull requests this build learned from
+(<code>prs</code>), with those of the earlier build it rests on. <code>complete</code> is <code>false</code>
+when that earlier build left no list. It is never sent to the model</li>
 </ul>
 <p class="pg-text">Every file is written by the AI provider. There is no offline or AI-free build,
 so <code>init</code> and <a class="pg-a" href="sync.html"><code>sync</code></a> refuse to run when no provider is configured.</p>
@@ -205,12 +231,15 @@ and merged-PR feedback. A repository with fewer keeps only <code>SKILL.md</code>
 running <a class="pg-a" href="sync.html"><code>sync</code></a> can push a repository over the threshold. The
 threshold itself does not change.</p>
 <p class="pg-text">Evidence and AI job results go into <code>cache.db</code> for faster <a class="pg-a" href="sync.html"><code>sync</code></a>. A
-provider call is retried three times, and if it still fails that one unit is
-dropped, or a response that never matches its shape is left out. A format or
-provider failure never fails the whole run: <code>SKILL.md</code> and <code>CODEBASE.md</code> are
-still written, and a guide the last run wrote is kept. Fetching and extraction
-are cached, so rerunning <a class="pg-a" href="sync.html"><code>sync</code></a> continues without re-fetching. After
-<code>init</code> succeeds, run <a class="pg-a" href="review.html"><code>review</code></a> on a PR or local changes.</p></section>
+provider call is retried three times. An extraction unit that still fails, or
+whose answer never matches its shape, fails the run: <code>init</code> and <code>sync</code> print
+<q>2 of 40 AI extraction units failed, the existing guides were kept</q>, exit with
+code 3, and leave the review guides, <code>RULES.json</code> and <code>SKILL.md</code> of the last
+run as they are. With <code>--json</code>, <code>ok</code> is <code>false</code> and <code>error</code> has <code>units</code> and
+<code>failed</code>. A failed unit is never cached, so the next run sends it again, and
+what was fetched and answered is not asked for twice. A failed synthesis call
+does not fail the run: a guide the last run wrote is kept. After <code>init</code>
+succeeds, run <a class="pg-a" href="review.html"><code>review</code></a> on a PR or local changes.</p></section>
     <section class="pg-sec tight" aria-labelledby="agent-instruction-files"><h2 class="pg-h3" id="agent-instruction-files">Agent instruction files</h2>
 <p class="pg-text">Many repositories keep rules for coding agents in files such as <code>AGENTS.md</code>.
 Those files are written for an agent that writes code, not for a reviewer, and

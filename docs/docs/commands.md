@@ -42,6 +42,34 @@ co-maintainer probe owner/repo [options]
 | `--log-time` |  | Print how long each phase took. |
 | `--env=PATH` |  | Read environment variables from a .env file first. A variable already set wins. |
 
+### Also accepted
+
+| Flag | Default | Description |
+|---|---|---|
+| `--ai=none\|openrouter\|openai\|anthropic\|opencode-zen\|opencode-go\|openai-compatible` |  | Provider for the cost estimate and for the init --run starts. |
+| `--token=KEY` |  | The provider API key. |
+| `--ai-key=KEY` |  | The same key as --token, named for what it is. |
+| `--low-model=ID` |  | Model for extraction work. |
+| `--high-model=ID` |  | Model for the review itself. |
+| `--experimental-siwc` |  | Run on your ChatGPT plan instead of an API key. |
+| `--gh-concurrent=N` |  | Concurrent GitHub calls for this run. |
+| `--ai-concurrent=N` |  | Concurrent AI calls for this run. |
+| `--include-codebase` |  | With --run, read the source tree. |
+| `--include-pull-requests` |  | With --run, read pull request history. |
+| `--include-pull-request-changes` |  | With --run, read the diffs of those pull requests. |
+| `--include-commit-history` |  | With --run, read commit history. |
+| `--include-how-repo-works` |  | With --run, read the docs and layout. |
+| `--agent-instructions=REGEX` |  | With --run, the paths to read as agent instruction files. |
+| `--agent-instructions-max-chars=N` |  | With --run, the cap on INSTRUCTIONS.md in characters. |
+| `--max-comment=N` |  | With --run, cap the comments read per pull request. |
+| `--pr-state=open,closed,merged` |  | With --run, which pull request states to read. |
+| `--only-request-changed-pr` |  | With --run, read only pull requests with a CHANGES_REQUESTED review. |
+| `--no-only-request-changed-pr` |  | With --run, turn a saved --only-request-changed-pr off. |
+| `--full-guide` |  | No effect on probe. |
+| `--review-upstream` |  | No effect on probe. |
+| `--disable-codegraph` |  | No effect on probe. |
+| `--improve-matrix=N` |  | No effect on probe. |
+
 ## `co-maintainer estimate`
 
 Estimate what init would cost for a whole organisation, before anything starts.
@@ -82,6 +110,13 @@ co-maintainer estimate --org <org> [options]
 | `--debug` |  | Print the underlying gh and HTTP calls. |
 | `--log-time` |  | Print how long each phase took. |
 | `--env=PATH` |  | Read environment variables from a .env file first. A variable already set wins. |
+
+### Performance
+
+| Flag | Default | Description |
+|---|---|---|
+| `--gh-concurrent=N` |  | Concurrent GitHub calls while estimating. |
+| `--ai-concurrent=N` |  | Concurrent AI calls the estimate assumes. |
 
 ## `co-maintainer add`
 
@@ -157,6 +192,7 @@ co-maintainer init owner/repo [options]
 | `--pr-state=open,closed,merged` |  | Which pull request states to read. |
 | `--only-request-changed-pr` |  | Read only the pull requests with at least one CHANGES_REQUESTED review. Saved for the repository. |
 | `--no-only-request-changed-pr` |  | Read every pull request again, turning a saved --only-request-changed-pr off. |
+| `--exclude-pr=N,N,...` |  | Pull request numbers to leave out: their discussion, diff and reviews never reach the guides or the rules. For this run only, not saved. Every build writes the numbers it learned from to LEARNED_PRS.json beside the guide. |
 
 ### AI
 
@@ -196,6 +232,16 @@ co-maintainer init owner/repo [options]
 |---|---|---|
 | `--gh-concurrent=N` | 1 | Concurrent GitHub calls for this run only. It does not change the saved default. |
 | `--ai-concurrent=N` | 3 | Concurrent AI calls for this run only. It does not change the saved default. |
+
+### Also accepted
+
+| Flag | Default | Description |
+|---|---|---|
+| `--run` |  | No effect on init. |
+| `--full-guide` |  | No effect on init. |
+| `--review-upstream` |  | No effect on init. |
+| `--disable-codegraph` |  | No effect on init. |
+| `--improve-matrix=N` |  | No effect on init. |
 
 ## `co-maintainer sync`
 
@@ -278,6 +324,30 @@ co-maintainer sync owner/repo [options]
 | Flag | Default | Description |
 |---|---|---|
 | `--full-guide` |  | Rewrite the review guide in full now, instead of editing it, and start the count of --guide-full-every again. |
+
+### Also accepted
+
+| Flag | Default | Description |
+|---|---|---|
+| `--run` |  | No effect on sync. |
+| `--review-upstream` |  | No effect on sync. |
+| `--disable-codegraph` |  | No effect on sync. |
+| `--improve-matrix=N` |  | No effect on sync. |
+
+## `co-maintainer import-state`
+
+Copy what serverless CI learned, the co-maintainer-state branch, into this server.
+
+```
+co-maintainer import-state <owner/repo> [options]
+```
+
+### GitHub access
+
+| Flag | Default | Description |
+|---|---|---|
+| `--auth=gh\|pat` | gh | Use the gh CLI or a personal access token. |
+| `--github-pat=TOKEN` |  | The token when --auth=pat. |
 
 ## `co-maintainer review`
 
@@ -391,6 +461,29 @@ co-maintainer review [options]
 | `--output=github` |  | Print GitHub workflow annotations and write the job summary instead of prose. Cannot be used with --json. |
 | `--include-extension-markdowns` |  | With --json, keep each extension's markdown. It is empty otherwise. |
 
+### Also accepted
+
+| Flag | Default | Description |
+|---|---|---|
+| `--include-codebase` |  | With --sync-before-review, read the source tree. |
+| `--include-pull-requests` |  | With --sync-before-review, read pull request history. |
+| `--include-pull-request-changes` |  | With --sync-before-review, read the diffs of those pull requests. |
+| `--include-commit-history` |  | With --sync-before-review, read commit history. |
+| `--include-how-repo-works` |  | With --sync-before-review, read the docs and layout. |
+| `--agent-instructions=REGEX` |  | With --sync-before-review, the paths to read as agent instruction files. |
+| `--agent-instructions-max-chars=N` |  | With --sync-before-review, the cap on INSTRUCTIONS.md in characters. |
+| `--max-comment=N` |  | With --sync-before-review, cap the comments read per pull request. |
+| `--pr-state=open,closed,merged` |  | With --sync-before-review, which pull request states to read. |
+| `--only-request-changed-pr` |  | With --sync-before-review, read only pull requests with a CHANGES_REQUESTED review. |
+| `--no-only-request-changed-pr` |  | With --sync-before-review, turn a saved --only-request-changed-pr off. |
+| `--max-commits=N` |  | With --sync-before-review, cap the commits read. |
+| `--max-pr-months=N` |  | With --sync-before-review, cap how far back pull requests are read. |
+| `--max-pull-request-change-lines=N` |  | With --sync-before-review, cap the diff size read. |
+| `--full-guide` |  | With --sync-before-review, rewrite the review guide in full. |
+| `--gh-concurrent=N` |  | Concurrent GitHub calls for this run. |
+| `--ai-concurrent=N` |  | Concurrent AI calls for this run. |
+| `--run` |  | No effect on review. |
+
 ## `co-maintainer config`
 
 Read and edit the user config without opening the file.
@@ -408,6 +501,21 @@ co-maintainer config path [--all]
 | Flag | Default | Description |
 |---|---|---|
 | `--all` |  | With `path`, also print the repos and cache directories. |
+
+## `co-maintainer mcp`
+
+Give a coding agent the findings and rules of your reviews, read only, from your server or this computer.
+
+```
+co-maintainer mcp
+co-maintainer mcp --local
+```
+
+### Source
+
+| Flag | Default | Description |
+|---|---|---|
+| `--local` |  | Read the reviews on this computer, even when a server is set up for remote review. |
 
 ## `co-maintainer view`
 

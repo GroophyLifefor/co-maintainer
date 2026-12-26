@@ -130,9 +130,11 @@ have no patch text, so each shows one line instead:
 - `[<status>: binary file]`
 - `[renamed without changes from <old path>]`
 
-Both are `full`, and so is a pure rename on GitHub. The exception is PR review
-and push review, where GitHub sends no patch for a binary file and does not say
-why, so a binary file there is `withheld`.
+Both are `full`, and so is a pure rename on GitHub. In PR review, GitHub gives a
+binary file, an empty file and a permission-only change the same shape, no patch
+and no changed lines, so each shows as a binary file and is `full`. A file with
+changed lines and no patch is `withheld`. In push review a binary file is
+`withheld`, because GitHub does not say why it sends no patch.
 
 ### Reading the rest of a file
 
@@ -167,6 +169,10 @@ next one.
 | App review, whole-pr scope | Not covered, for the same reason |
 
 The warning in each result says which case it is.
+
+In an App review with incremental scope, a review guide rebuilt since the last
+round makes the next round review the whole pull request (`whole-pr`), except
+after an imported round.
 
 ### Where the result says it
 
@@ -206,14 +212,43 @@ review: that file is `partial`.
 - **GitHub review** (the App). The summary gains `Not reviewed (N)` with one row
   per file, at most 20 and then `- and N more`. The metadata always has a
   `Coverage` line. A file name is shown as a code span with its control
-  characters removed, so it cannot add Markdown or a mention. Exit codes and the
-  verdict do not change.
+  characters removed, so it cannot add Markdown or a mention.
+- **No approval with missing files** (the App). With a dropped or withheld file
+  the pull request is not approved: a review that would approve is posted as a
+  comment and says why, and one that requests changes still does. The check run
+  ends neutral as `Review incomplete` and says how many files were not reviewed.
+  Closing the last blocking finding of such a review does not approve either.
+  Binary files, empty files and permission-only changes are listed as not read
+  and do not stop the approval. Partial and summarized files do not count as
+  missing. Exit codes do not change.
+- **Files GitHub sends no diff for** (the App). Each row shows the file's
+  added and removed lines, and one line under the list links to
+  [Files without a diff](#files-without-a-diff).
+- **Binary files** (the App). The summary lists them under
+  `Binary files, not read (N)`, at most 20 and then `- and N more`. A pull
+  request with no file with text changes to review says
+  `No text changes to review.`
 - **`--output=github`.** The job summary gets the coverage line and the list.
   Dropped files give one `::warning` that points at the job summary. Withheld
   files give no annotation.
 - **Remote review.** The server plans the diff. A newer client with an older
   server prints no coverage line, and an older client with a newer server gets
   the new fields in `--json` and ignores them elsewhere.
+
+### Files without a diff
+
+GitHub sends no diff for some text files, such as a very large one. In the App's
+review such a file stops the approval, because nobody read it. When the file is
+generated, leave it out of review:
+
+```sh
+co-maintainer set --repo owner/repo --review-exclude-glob=dist/**
+```
+
+A shell such as zsh reads `**` itself, so there put the option in quotes. You can
+also set a pattern under **Excluded files** in the repository settings
+of the [dashboard](dashboard.md). An excluded file is never reviewed, so exclude
+only generated files, never source code. Binary files do not stop the approval.
 
 ## Review tools
 
@@ -767,9 +802,18 @@ non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier "changes
 requested" from the App, which a comment-only review could not.
 
+A finding with a file but no line is about the file as a whole. It is listed
+with its text in the review summary, gets no inline comment, and blocks like any
+other finding. A finding with no file or no title cannot be read. The review says
+how many there were, the App does not approve it (it comments, or still requests
+changes when another finding blocks) and its check run ends as neutral. The push
+review and the remote review report them the same way.
+
 A bot approval counts toward a repository's required approvals, so a pull
 request with open non-blocking comments can become mergeable on the App's
-approval alone.
+approval alone. It does not approve a review with a file the model did not
+receive, dropped or withheld, see [Large diffs](#large-diffs). A person has to
+approve that pull request.
 
 A pull request from a fork is the exception: its author also writes what the
 change says about itself, so the App reviews it and posts the findings as a

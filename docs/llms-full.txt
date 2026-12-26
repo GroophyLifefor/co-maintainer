@@ -4,10 +4,10 @@
 
 ## Facts
 
-- Latest version: 0.7.63, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.64, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
-- Commands: `probe`, `estimate`, `add`, `init`, `sync`, `review`, `config`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
+- Commands: `probe`, `estimate`, `add`, `init`, `sync`, `import-state`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
 - AI providers: OpenRouter, OpenAI, Anthropic and OpenCode, on your own model key.
 - Git platform: GitHub only.
 - Runs as a CLI on your machine, in CI, or as a self-hosted GitHub App with `serve`. A hosted service runs `serve` at cloud.co-maintainer.com.
@@ -279,6 +279,7 @@ Values from `set`, `--env=PATH`, or flags are not asked again.
 | `--max-comment=N` | Cap discussion comments kept per pull request |
 | `--only-request-changed-pr` | Keep only pull requests with at least one `CHANGES_REQUESTED` review |
 | `--pr-state=open,closed,merged` | Keep a comma-separated subset of `open`, `closed`, and `merged` |
+| `--exclude-pr=N,N,...` | Leave these pull requests out of the build, see [Leaving pull requests out](#leaving-pull-requests-out) |
 | `--gh-concurrent=N` | Parallel GitHub fetches (default `1`) |
 | `--ai-concurrent=N` | Parallel AI jobs (default `3`) |
 | `--json` | One JSON document on stdout, no prompts (see [JSON output](#json-output)) |
@@ -312,6 +313,32 @@ Both are saved for the repo. A later [`sync`](sync.md) without the flag
 keeps the saved choice. `--only-request-changed-pr` does not turn itself off.
 To collect every state again, pass `--pr-state=open,closed,merged`.
 
+### Whose comments are learned from
+
+A comment, review comment or review is used for review rules only when its
+`author_association`, as GitHub reports it to the token or App that reads it,
+is `OWNER`, `MEMBER` or `COLLABORATOR`. The App's own comments are never used.
+Everything else stays out of the extraction prompt, and `init` and `sync` log
+how many were left out. There is no setting to learn from everyone. Each entry
+is cached with its author, and a pull request cached before authors were kept is
+read from GitHub once more. A guide that already exists is not rebuilt for this.
+To start without the old rules, run
+[`clear owner/repo`](commands.md#co-maintainer-clear) first.
+
+### Leaving pull requests out
+
+`--exclude-pr=12,40` takes pull request numbers, separated by commas. Their
+discussion, reviews and diff are not read into the build, so none of it reaches
+the guides or `RULES.json`. Use it when the guide must not know a pull
+request's review, for example when you measure reviews against those comments.
+The listing cache keeps them, and the option is for this run only: it is not
+saved, and a later `init` or `sync` without it reads them again. The run logs
+`--exclude-pr · left out N listed of N named`.
+
+A build on top of an earlier one still carries what the earlier one learned:
+its rules shape the new guide. To start without them, run
+[`clear owner/repo`](commands.md#co-maintainer-clear) first.
+
 Limits and include defaults can also come from [per-repo config](configuration.md#per-repo-memory) after the first successful run.
 
 ## What it writes
@@ -327,6 +354,9 @@ Under `<config dir>/repos/owner/repo/` (see [Caching](caching.md)):
   pull requests behind each guide rule, with the date each merged, and the file
   lines behind each instruction rule. It is never sent to the model, and
   [`view --sources`](view.md#sources) prints it
+- `LEARNED_PRS.json`: the numbers of the pull requests this build learned from
+  (`prs`), with those of the earlier build it rests on. `complete` is `false`
+  when that earlier build left no list. It is never sent to the model
 
 Every file is written by the AI provider. There is no offline or AI-free build,
 so `init` and [`sync`](sync.md) refuse to run when no provider is configured.
@@ -358,12 +388,15 @@ running [`sync`](sync.md) can push a repository over the threshold. The
 threshold itself does not change.
 
 Evidence and AI job results go into `cache.db` for faster [`sync`](sync.md). A
-provider call is retried three times, and if it still fails that one unit is
-dropped, or a response that never matches its shape is left out. A format or
-provider failure never fails the whole run: `SKILL.md` and `CODEBASE.md` are
-still written, and a guide the last run wrote is kept. Fetching and extraction
-are cached, so rerunning [`sync`](sync.md) continues without re-fetching. After
-`init` succeeds, run [`review`](review.md) on a PR or local changes.
+provider call is retried three times. An extraction unit that still fails, or
+whose answer never matches its shape, fails the run: `init` and `sync` print
+`2 of 40 AI extraction units failed, the existing guides were kept`, exit with
+code 3, and leave the review guides, `RULES.json` and `SKILL.md` of the last
+run as they are. With `--json`, `ok` is `false` and `error` has `units` and
+`failed`. A failed unit is never cached, so the next run sends it again, and
+what was fetched and answered is not asked for twice. A failed synthesis call
+does not fail the run: a guide the last run wrote is kept. After `init`
+succeeds, run [`review`](review.md) on a PR or local changes.
 
 ## Agent instruction files
 
@@ -775,6 +808,11 @@ When the guide call fails, `sync` keeps the review guides the last run wrote,
 `SKILL.md` keeps its link to them, and `--json` says `reviewGuide` `kept`, see
 [`init --json`](init.md#json-output).
 
+An AI extraction unit that still fails after its retries is different: the run
+prints how many failed, exits with code 3 and leaves the review guides,
+`RULES.json` and `SKILL.md` as they are, see [`init`](init.md). The next `sync`
+sends the failed units again.
+
 ## Scheduled sync
 
 A [`serve`](serve.md) instance can run `sync` for you. Open a repository in the
@@ -1048,9 +1086,11 @@ have no patch text, so each shows one line instead:
 - `[<status>: binary file]`
 - `[renamed without changes from <old path>]`
 
-Both are `full`, and so is a pure rename on GitHub. The exception is PR review
-and push review, where GitHub sends no patch for a binary file and does not say
-why, so a binary file there is `withheld`.
+Both are `full`, and so is a pure rename on GitHub. In PR review, GitHub gives a
+binary file, an empty file and a permission-only change the same shape, no patch
+and no changed lines, so each shows as a binary file and is `full`. A file with
+changed lines and no patch is `withheld`. In push review a binary file is
+`withheld`, because GitHub does not say why it sends no patch.
 
 ### Reading the rest of a file
 
@@ -1085,6 +1125,10 @@ next one.
 | App review, whole-pr scope | Not covered, for the same reason |
 
 The warning in each result says which case it is.
+
+In an App review with incremental scope, a review guide rebuilt since the last
+round makes the next round review the whole pull request (`whole-pr`), except
+after an imported round.
 
 ### Where the result says it
 
@@ -1124,14 +1168,43 @@ review: that file is `partial`.
 - **GitHub review** (the App). The summary gains `Not reviewed (N)` with one row
   per file, at most 20 and then `- and N more`. The metadata always has a
   `Coverage` line. A file name is shown as a code span with its control
-  characters removed, so it cannot add Markdown or a mention. Exit codes and the
-  verdict do not change.
+  characters removed, so it cannot add Markdown or a mention.
+- **No approval with missing files** (the App). With a dropped or withheld file
+  the pull request is not approved: a review that would approve is posted as a
+  comment and says why, and one that requests changes still does. The check run
+  ends neutral as `Review incomplete` and says how many files were not reviewed.
+  Closing the last blocking finding of such a review does not approve either.
+  Binary files, empty files and permission-only changes are listed as not read
+  and do not stop the approval. Partial and summarized files do not count as
+  missing. Exit codes do not change.
+- **Files GitHub sends no diff for** (the App). Each row shows the file's
+  added and removed lines, and one line under the list links to
+  [Files without a diff](#files-without-a-diff).
+- **Binary files** (the App). The summary lists them under
+  `Binary files, not read (N)`, at most 20 and then `- and N more`. A pull
+  request with no file with text changes to review says
+  `No text changes to review.`
 - **`--output=github`.** The job summary gets the coverage line and the list.
   Dropped files give one `::warning` that points at the job summary. Withheld
   files give no annotation.
 - **Remote review.** The server plans the diff. A newer client with an older
   server prints no coverage line, and an older client with a newer server gets
   the new fields in `--json` and ignores them elsewhere.
+
+### Files without a diff
+
+GitHub sends no diff for some text files, such as a very large one. In the App's
+review such a file stops the approval, because nobody read it. When the file is
+generated, leave it out of review:
+
+```sh
+co-maintainer set --repo owner/repo --review-exclude-glob=dist/**
+```
+
+A shell such as zsh reads `**` itself, so there put the option in quotes. You can
+also set a pattern under **Excluded files** in the repository settings
+of the [dashboard](dashboard.md). An excluded file is never reviewed, so exclude
+only generated files, never source code. Binary files do not stop the approval.
 
 ## Review tools
 
@@ -1685,9 +1758,18 @@ non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier "changes
 requested" from the App, which a comment-only review could not.
 
+A finding with a file but no line is about the file as a whole. It is listed
+with its text in the review summary, gets no inline comment, and blocks like any
+other finding. A finding with no file or no title cannot be read. The review says
+how many there were, the App does not approve it (it comments, or still requests
+changes when another finding blocks) and its check run ends as neutral. The push
+review and the remote review report them the same way.
+
 A bot approval counts toward a repository's required approvals, so a pull
 request with open non-blocking comments can become mergeable on the App's
-approval alone.
+approval alone. It does not approve a review with a file the model did not
+receive, dropped or withheld, see [Large diffs](#large-diffs). A person has to
+approve that pull request.
 
 A pull request from a fork is the exception: its author also writes what the
 change says about itself, so the App reviews it and posts the findings as a
@@ -2272,6 +2354,9 @@ hint. Everything else about the two codes is on
   While the CLI runs the server's tool calls it keeps sending a sync with no
   results, at the poll interval and at least three times per timeout, so a slow
   tool batch is not taken for a client that went away.
+- Your machine has 5 minutes to answer each tool call the server asks for.
+  After that the review fails with a message naming the tool, and its slot is
+  free for the next review.
 - The server plans a large diff, and a file it dropped is sent again in your next
   `review --remote`. See [Large diffs](review.md#large-diffs).
 
@@ -2285,9 +2370,392 @@ hint. Everything else about the two codes is on
 
 ---
 
+Source: https://co-maintainer.com/docs/mcp.md
+
+# co-maintainer MCP
+
+The co-maintainer MCP gives a coding agent read access to what co-maintainer
+knows about a repository: the open findings of a review, one finding with its
+fix suggestion, and the repository rules and review settings. It changes
+nothing.
+
+## Where it reads from
+
+`co-maintainer mcp` is an MCP server over stdio. It picks its source once, when
+it starts:
+
+| Setup                                                                                                                                                                                                    | Source                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| A server is set up for [remote review](remote-review.md): both a remote host and a remote token, from `co-maintainer set --remote-host=... --remote-token=...` or `CM_REMOTE_HOST` and `CM_REMOTE_TOKEN` | The team's reviews on that [server](#server), through its read endpoints |
+| No server is set up                                                                                                                                                                                      | The reviews and guides on your computer                                  |
+| `co-maintainer mcp --local`                                                                                                                                                                              | The reviews and guides on your computer, even when a server is set up    |
+
+The tools, their arguments and the fields of their answers are the same for
+both sources. A server can send more fields, such as the review round or its
+own review settings, and the MCP leaves them out. The review settings are
+`reviewBlocking`, `reviewEvent` and the repository's `reviewSystemPrompt`
+(`null` when it has none). `get_finding` answers open findings only: a closed
+or unknown finding is an error on both sources.
+
+When the server refuses a read, for example because **co-maintainer MCP access**
+is off or the token has no `mcp:read`, the tool returns the server's message as
+an error. It never answers from your computer in its place. Run
+`co-maintainer mcp --local` to read your own reviews instead.
+
+The server keeps reviews of pull requests only, so on the server source a call
+with `branch` is refused. Use `--local` for reviews of local changes.
+
+## Local reviews
+
+From your computer, the MCP needs no server, no AI key and no GitHub access.
+
+Add it to your agent's MCP config:
+
+```json
+{
+  "mcpServers": {
+    "co-maintainer": {
+      "command": "co-maintainer",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+In Claude Code, the same is `claude mcp add co-maintainer -- co-maintainer mcp`.
+Add `--local` to the arguments to keep it on your computer.
+
+### Tools
+
+| Tool                        | Returns                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `list_findings(repo, pr)`   | The open findings of the last [review](local-pr-review.md) of the pull request: id, severity, title, file and lines |
+| `get_finding(repo, pr, id)` | One open finding: its text, location, fix suggestion (when it has one) and references                               |
+| `get_repo_rules(repo)`      | The repository rules from its guides, and the review settings                                                       |
+
+`repo` is `owner/repo`. For a [review of local changes](local-review.md), which
+has no pull request number, pass `branch` in place of `pr`. When two clones
+hold a branch with the same name, the one reviewed last answers.
+
+No tool starts a review, and none changes or closes a finding. Run
+`co-maintainer review` to get new findings. A repository, pull request or
+branch with no review on this computer is answered with an error that says so.
+
+## Server
+
+A server that runs [`serve`](serve.md) answers these reads only when both of
+the following are true. Both are off until you turn them on.
+
+1. On the [dashboard](dashboard.md), open **Settings → Remote access**, turn on
+   **co-maintainer MCP access** and save.
+2. On the same page, create a remote token and check **Grant `mcp:read`**.
+
+A token without `mcp:read` is refused with `403`. That includes every token
+created before this permission existed and every new token you create without
+the box checked. To give an existing user the permission, create a new token.
+
+While **co-maintainer MCP access** is off, every read is refused with `403` and
+the message `co-maintainer MCP is turned off on this server.`
+
+A token with `mcp:read` can read **every active repository** of the server, and
+it can still run [remote reviews](remote-review.md). Delete one that leaks.
+
+## Read endpoints
+
+Send the token as `Authorization: Bearer cmr_…`.
+
+| Request                                             | Returns                                                                                        |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET /api/remote/mcp/findings?repo=owner/name&pr=N` | The open findings of the newest posted review of the pull request                              |
+| `GET /api/remote/mcp/findings/ID?repo=owner/name`   | One open finding: its text, location, fix suggestion and references. A closed finding is `404` |
+| `GET /api/remote/mcp/rules?repo=owner/name`         | The repository rules and its review settings, with its review system prompt                    |
+
+Only findings of pull request reviews are served. Findings of a remote review
+of a local diff are not.
+
+---
+
 Source: https://co-maintainer.com/docs/ci.md
 
 # CI (GitHub Action)
+
+Review every pull request from a workflow. The findings show up as annotations
+on the changed files, a table lands in the job summary, and the step turns red
+when a finding blocks. There are two ways to run it:
+
+- [Serverless CI](#serverless-ci): the review runs on the GitHub runner with
+  your model key.
+- [CI with a server](#ci-with-a-server): the runner sends the diff to your
+  `co-maintainer serve`.
+
+## Serverless CI
+
+Serverless CI is for FOSS repositories on github.com that do not want to run a
+server, and it has no Enterprise features.
+
+Add your AI provider key as a repository secret (**Settings**, **Secrets and
+variables**, **Actions**) named `OPENROUTER_API_KEY`, then add this workflow as
+`.github/workflows/co-maintainer.yml`:
+
+```yaml
+name: co-maintainer
+on:
+  pull_request:
+
+permissions:
+  # Write, to keep the findings in the co-maintainer-state branch.
+  contents: write
+
+# A new push to the pull request replaces the run still going for the last.
+concurrency:
+  group: co-maintainer-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    # One job of the repository writes the state branch at a time. The others
+    # wait in line.
+    concurrency:
+      group: co-maintainer-state
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
+          model-key: ${{ secrets.OPENROUTER_API_KEY }}
+          low-model: deepseek/deepseek-v4-flash-0731
+          high-model: deepseek/deepseek-v4-flash-0731
+```
+
+`low-model` summarizes large files and `high-model` reviews. Neither has a
+default, so pick the [models](providers.md) you want to pay for. Keep
+`fetch-depth: 0`, the review compares the pull request with its base branch.
+
+| Input | Required | Default | What it does |
+| ----- | -------- | ------- | ------------ |
+| `mode` | yes | `server` | `serverless` for this mode |
+| `model-key` | yes | none | Your AI provider key. Pass it as a secret. An `openai-compatible` server may need none |
+| `provider` | no | `openrouter` | `openrouter`, `openai`, `anthropic`, `opencode-zen`, `opencode-go` or `openai-compatible` |
+| `low-model` | yes | none | The model that summarizes large files |
+| `high-model` | yes | none | The model that reviews |
+| `base-url` | no | empty | The address of an `openai-compatible` server |
+| `command` | no | `review` | `prepare-fork` saves a fork pull request's changes, see [forks](#pull-requests-from-forks-serverless) |
+
+`to-branch`, `version`, `node-version` and `review-timeout-minutes` work as in
+[the inputs table](#inputs). The `remote-` inputs are not used.
+
+### Teach it your repository
+
+Add a second workflow as `.github/workflows/co-maintainer-init.yml`, then run
+it from the **Actions** tab (**co-maintainer init**, **Run workflow**). Run it
+again when you want the rules rebuilt from newer pull requests.
+
+```yaml
+name: co-maintainer init
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+  issues: read
+
+jobs:
+  init:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: co-maintainer-state
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
+          command: init
+          model-key: ${{ secrets.OPENROUTER_API_KEY }}
+          low-model: deepseek/deepseek-v4-flash-0731
+          high-model: deepseek/deepseek-v4-flash-0731
+```
+
+This runs [`init`](init.md) on the runner, with the workflow's own token (the
+`github-token` input) to read the repository. The time limit of the job is the
+only one: `review-timeout-minutes` does not apply.
+
+### The state branch
+
+What the review knows lives in the `co-maintainer-state` branch of your
+repository. The branch always has one commit: every write replaces it.
+
+| File | Written by | What it holds |
+| ---- | ---------- | ------------- |
+| `PR_REVIEW_GUIDE.md`, `PR_REVIEW_DETAILED_GUIDE.md` | `init` | The review guides. A repository with few review comments gets none |
+| `RULES.json`, `INSTRUCTIONS.md` | `init` | The rules, and the ones taken from files such as `AGENTS.md` |
+| `reviews/pr-<number>.json` | each review | The findings of the pull request and what became of them |
+
+A review uses the guides in the branch, and the run log names the files it
+read. Without guides it runs on the diff alone, and the job summary ends with:
+
+```text
+Run the co-maintainer init workflow to teach the review this repository.
+```
+
+From the second review of a pull request on, the job summary says what became
+of each finding: `new`, `still open` (an earlier review had it too) or `closed`
+(no longer found). After `init` rebuilds the guides, the next review starts
+over and shows every finding as `new`.
+
+The stored findings hold their title, text and location. A finding that is still
+open also holds the lines of code it points at, and the text of any finding can
+quote code. The diff is stored only as a hash of each changed file, and the
+model's whole answer is not stored. Anyone who can read the repository can read
+the branch, so when a finding is about a secret in the code, treat the secret as
+copied there and replace it.
+
+The `co-maintainer-state` concurrency group keeps two runs from writing at the
+same time, and `queue: max` makes the others wait instead of being canceled. A
+write that still finds the branch moved is tried once more on the new commit.
+When the branch cannot be written, for example without `contents: write`, the
+review is shown as usual and the job summary says why the state was not saved.
+
+A fork review reads the guides through the GitHub API, but it does not label
+findings or save their state: each one shows its findings as they are.
+
+### Pull requests from forks (serverless)
+
+GitHub gives a workflow started by a fork's pull request no secrets, so the
+review workflow skips it. Two more workflows review forks, and your model key
+never meets the fork's code:
+
+1. The first runs on `pull_request` with no secrets. It saves the list of
+   changed files and their diffs as a workflow artifact.
+2. The second runs on `workflow_run`, after the first, with your key. It checks
+   out nothing and runs nothing of the fork. It posts the findings as one
+   comment on the pull request and as annotations of a check run named
+   `co-maintainer review`.
+
+Add both to the default branch, GitHub only starts a `workflow_run` workflow
+from there. `.github/workflows/co-maintainer-fork-prepare.yml`:
+
+```yaml
+name: co-maintainer fork prepare
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  prepare:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
+          command: prepare-fork
+```
+
+`.github/workflows/co-maintainer-fork-review.yml`:
+
+```yaml
+name: co-maintainer fork review
+on:
+  workflow_run:
+    workflows: [co-maintainer fork prepare]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+  checks: write
+
+# A new push to the pull request replaces the review still going for the last.
+concurrency:
+  group: co-maintainer-fork-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
+          model-key: ${{ secrets.OPENROUTER_API_KEY }}
+          low-model: deepseek/deepseek-v4-flash-0731
+          high-model: deepseek/deepseek-v4-flash-0731
+```
+
+Do not add a checkout or any step that runs files of the pull request to the
+second workflow: it holds your key and a token that can write.
+
+The fork can edit the first workflow, so the second one does not trust what it
+saved. It reviews the pull request only when its head is the commit the run
+started for and the saved diffs are the ones GitHub lists for it. Otherwise the
+run fails and says why. When a newer commit has arrived, the older run ends
+without a review.
+
+Every push to a fork's pull request is a review you pay for. **Settings**,
+**Actions**, **General** can hold fork workflows until you approve them. A
+review that reaches `review-timeout-minutes` fails its run and posts nothing on
+the pull request. Forks of a private repository are not reviewed.
+
+
+### What it does not do
+
+- **Forks in one workflow.** The review workflow skips a fork's pull request:
+  the step is green. Add the [two fork workflows](#pull-requests-from-forks-serverless).
+- **Pushes.** Only pull requests are reviewed. On a `push` the step fails.
+- **GitHub Enterprise Server.** The step stops before any review and sends you
+  to [CI with a server](#ci-with-a-server).
+- **Enterprise features.** No roles, SSO or audit log, and no license key is
+  read.
+- **Dashboard.** There is none: the job summary and the state branch are what
+  is kept.
+
+The step is red when a finding blocks, and also red, with the cause, when the
+model answer cannot be read.
+
+### Move to a server
+
+This is the way from serverless CI to CI with a server, and so to
+[Enterprise](enterprise.md). What the review learned comes with you, so you do
+not run `init` again. On the server, run:
+
+```bash
+co-maintainer import-state owner/repo
+```
+
+It reads the `co-maintainer-state` branch through the GitHub API and writes the
+rules, the guides and the findings of each reviewed pull request into the
+server's store. The first server review of a pull request shows each finding
+the branch had open as `still open` when the file it points at has not changed,
+and judges it again when it has. Closed findings stay closed.
+
+- The server reads GitHub through its GitHub App when the App is installed on
+  the repository, and otherwise the way `init` does. `--auth` and
+  `--github-pat` choose it yourself.
+- The repository is added with automatic review off. Turn it on in the
+  dashboard when the server should review.
+- A pull request the server has already reviewed is left as it is, and so are
+  guides the server built after the branch's.
+- Without the branch the command stops with
+  `No co-maintainer-state branch in owner/repo.`
+
+## CI with a server
+
+CI with a server is the way for Enterprise (roles, SSO, audit log) and for
+GitHub Enterprise Server.
 
 Run [remote review](remote-review.md) on every pull request from a workflow. The
 findings show up as annotations on the changed files, a table lands in the job
@@ -2298,7 +2766,7 @@ repository added, and a remote review token from its dashboard. It sends the
 diff of the pull request to that server, the same way `review --remote` does
 from a laptop.
 
-## Set it up
+### Set it up
 
 1. On the dashboard open **Settings**, **Remote review tokens** and create a
    token for CI.
@@ -2347,7 +2815,7 @@ too, so a retry can tell it apart from a wrong workflow (exit code 2).
 request branched off. Without it the action fetches what is missing, which is
 slower.
 
-## Inputs
+### Inputs
 
 | Input | Required | Default | What it does |
 | ----- | -------- | ------- | ------------ |
@@ -2363,7 +2831,7 @@ slower.
 Inputs are never removed or renamed within `v0`. A new input is only ever added,
 with a default that keeps the old behavior.
 
-## What you see
+### What you see
 
 - **Annotations.** Each finding that is still open is an error when it blocks
   and a warning when it does not. They appear on the **Files changed** tab and
@@ -2390,7 +2858,7 @@ Nothing else goes to the step's output in this mode, so a finding can never
 write a workflow command of its own. See [`review`](review.md) for the
 `--output=github` option the action uses.
 
-## Choose which pull requests get reviewed
+### Choose which pull requests get reviewed
 
 The action reviews the diff it is given. The server's
 [review policy](dashboard.md) decides which pull requests its GitHub App reviews,
@@ -2411,7 +2879,7 @@ pull request. Choose in the workflow instead:
     if: contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
 ```
 
-## Review pushes (commit watch)
+### Review pushes (commit watch)
 
 The same action reviews a push when the workflow runs on `push`. It sends the
 diff from the commit before the push to the commit after it. This is
@@ -2445,7 +2913,7 @@ the commit a skipped check run. The action runs
 `review --remote --range=<before>..<after>`, which you can run from any other
 CI the same way.
 
-## Pull requests from forks
+### Pull requests from forks
 
 GitHub does not give repository secrets to a workflow started by a pull request
 from a fork. The action then sees an empty `remote-token`, stops, and the step
@@ -2466,7 +2934,7 @@ rather not see red on fork pull requests, skip the job for them:
 Do not switch the trigger to `pull_request_target` and check out the fork's code
 to get around this. That runs untrusted code with your secrets.
 
-## Pin a version
+### Pin a version
 
 | You write | What runs | When it changes |
 | --------- | --------- | --------------- |
@@ -2479,7 +2947,7 @@ pinning the action pins the tool too. Use `@v0.5.1` or a SHA when a workflow
 must not change without a pull request. Beta releases are never reached through
 `@v0`.
 
-## Your own AI key
+### Your own AI key
 
 If the server allows it, pass your own key and the review is billed to you and
 not to the server. See [remote review](remote-review.md) for the server side of
@@ -2502,14 +2970,14 @@ without one. A server older than 0.7.20 cannot take your key for a push, and
 the run says so instead of letting the server pay.
 Use an `https://` host. The key travels with the request.
 
-## Environment variables
+### Environment variables
 
 Outside the action the same settings can be given to the CLI by environment:
 `CM_REMOTE_HOST`, `CM_REMOTE_TOKEN` and `CM_REMOTE_BYOK`. A flag wins over the
 environment, and the environment wins over the saved config. An empty value
 counts as not set.
 
-## When it fails
+### When it fails
 
 | Message | Cause |
 | ------- | ----- |
@@ -3724,6 +4192,7 @@ starts keep it.
 | `--disable-auth=password` | Turn off password sign-in for this run |
 | `--enable-auth=github` | Turn on GitHub OAuth sign-in for this run |
 | `--trust-proxy` | Trust `x-forwarded-for` and `x-forwarded-proto` from a reverse proxy in front (also `CM_TRUST_PROXY=1`, see [Behind a reverse proxy](#behind-a-reverse-proxy)) |
+| `CM_LOG_FORMAT=json` | Write log lines as JSON objects with `time`, `phase` and `message`, one per line, instead of `[phase] message` text |
 | `--inject-500` | Every mutating `/api/*` call returns 500 (failure UI testing, also `CM_INJECT_500=1`) |
 | `CM_REMOTE_BYOK_POLICY` | Whether a remote review may bring its own AI key: `off` (the default), `allow` or `require`, see [your own key](remote-review.md#your-own-ai-key) |
 | `CM_REMOTE_CLIENT_TOOLS_POLICY` | Whether a remote review offers the model the tools a client declares, such as its own Review tools MCP servers: `off` (the default) or `on`, see [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) |
@@ -3829,6 +4298,12 @@ Point the GitHub App webhook at:
 
 The dashboard **Settings** field, `--webhook-url=...`, `CM_WEBHOOK_URL`, or
 saved config override the default `http://localhost:<port>/github/webhook`.
+
+`serve` cleans its database once at start and then every 24 hours. It removes
+expired sessions, webhook delivery records older than 30 days and the log lines
+of jobs that finished more than 90 days ago. Jobs, reviews and findings are
+kept. Each run logs how many rows it removed. After 30 days with no delivery,
+the dashboard shows the webhook as not received until the next one arrives.
 
 When a secret is configured, `serve` checks `x-hub-signature-256`. Duplicate
 delivery IDs are ignored. A delivery that fails while it is processed is
@@ -3955,8 +4430,11 @@ opened `app.db`.
 Restart after upgrading. Do not reinstall while the old process is still
 running. Same steps are listed on [Dashboard: Updating](dashboard.md#updating).
 
+On a stop, `serve` waits at most 30 seconds for running jobs, logs how many are
+still running and exits.
+
 A review that was running when `serve` stopped is picked up on the next start,
-before the server listens. One still reading the pull request is reviewed again.
+after the server starts listening, so webhooks are answered meanwhile. One still reading the pull request is reviewed again.
 One GitHub already took is kept, with no second review. One GitHub never got is
 marked failed, its check run says the commit was not reviewed, and **Retry** on
 the dashboard runs it again.
@@ -4275,10 +4753,12 @@ Each section is its own page in the left menu:
 
 | Page | What you configure |
 | ---- | ------------------ |
+| Account | With the Enterprise `rbac` module, your [linked GitHub account](enterprise.md#linked-github-account) |
+| Roles | With the Enterprise `rbac` module, a read only table of [who can do what](roles.md) |
 | AI models | Provider (OpenRouter, OpenAI, Anthropic, OpenCode Zen or OpenCode Go, see [AI providers](providers.md)), token, high model (reviews and synthesis), low model (history extraction). No model is pre-filled |
 | GitHub | `gh` or PAT for init/sync and server-side Git reads, the GitHub App (**Create GitHub App**) and the webhook URL |
 | Review defaults | Limits for new repositories, the [review policy](review-policy.md) template they start with, and the blocking rule every repository uses unless it has its own |
-| Remote access | `cmr_…` tokens (secret shown once, with copy) and the **Client key policy (BYOK)**, see [your own key](remote-review.md#your-own-ai-key) |
+| Remote access | `cmr_…` tokens (secret shown once, with copy, and an optional `mcp:read` permission), **co-maintainer MCP access** (off by default, see [co-maintainer MCP](mcp.md#server)) and the **Client key policy (BYOK)**, see [your own key](remote-review.md#your-own-ai-key) |
 | Server | Version, port and data folder, [Updates](#updates), [Security notices](#security-notices), the job queue and remote limits |
 | Sign-in | Password vs GitHub sign-in toggles, and the password. A change applies to the next request, without a restart, and signs out the sessions opened before it. A `serve` flag (`--disable-auth`, `--enable-auth`) still wins |
 | Extensions | Register, enable, disable and remove [extensions](extensions.md) |
@@ -4509,7 +4989,7 @@ The manifest requests exactly the permissions the code uses, not a superset.
 <!-- permissions:app:start -->
 | Permission | Access | Why |
 | ---------- | ------ | --- |
-| Contents | Read | Read files and PR_REVIEW_GUIDE.md, read the file tree, read commit history, compare two commits, read releases in the probe |
+| Contents | Read | Read files and PR_REVIEW_GUIDE.md, read the file tree, read the serverless state branch in import-state, read commit history, compare two commits, read releases in the probe |
 | Issues | Read and write | Read the conversation on a pull request, post a conversation comment, open an issue for a P0 or P1 commit watch finding, see whether a commit watch issue was closed, close a commit watch issue once its finding is fixed, create the co-maintainer and cm-P0 / cm-P1 labels, acknowledge a review request on the pull request, edit the failure note left on a pull request, acknowledge a review request in a comment |
 | Pull requests | Read and write | List pull requests, read a pull request, read the files a pull request changes, read earlier reviews, read review comment threads, post a review, reply in a review comment thread |
 | Checks | Read and write | Create the review check run, update the review check run |
@@ -4805,6 +5285,34 @@ co-maintainer probe owner/repo [options]
 | `--log-time` |  | Print how long each phase took. |
 | `--env=PATH` |  | Read environment variables from a .env file first. A variable already set wins. |
 
+### Also accepted
+
+| Flag | Default | Description |
+|---|---|---|
+| `--ai=none\|openrouter\|openai\|anthropic\|opencode-zen\|opencode-go\|openai-compatible` |  | Provider for the cost estimate and for the init --run starts. |
+| `--token=KEY` |  | The provider API key. |
+| `--ai-key=KEY` |  | The same key as --token, named for what it is. |
+| `--low-model=ID` |  | Model for extraction work. |
+| `--high-model=ID` |  | Model for the review itself. |
+| `--experimental-siwc` |  | Run on your ChatGPT plan instead of an API key. |
+| `--gh-concurrent=N` |  | Concurrent GitHub calls for this run. |
+| `--ai-concurrent=N` |  | Concurrent AI calls for this run. |
+| `--include-codebase` |  | With --run, read the source tree. |
+| `--include-pull-requests` |  | With --run, read pull request history. |
+| `--include-pull-request-changes` |  | With --run, read the diffs of those pull requests. |
+| `--include-commit-history` |  | With --run, read commit history. |
+| `--include-how-repo-works` |  | With --run, read the docs and layout. |
+| `--agent-instructions=REGEX` |  | With --run, the paths to read as agent instruction files. |
+| `--agent-instructions-max-chars=N` |  | With --run, the cap on INSTRUCTIONS.md in characters. |
+| `--max-comment=N` |  | With --run, cap the comments read per pull request. |
+| `--pr-state=open,closed,merged` |  | With --run, which pull request states to read. |
+| `--only-request-changed-pr` |  | With --run, read only pull requests with a CHANGES_REQUESTED review. |
+| `--no-only-request-changed-pr` |  | With --run, turn a saved --only-request-changed-pr off. |
+| `--full-guide` |  | No effect on probe. |
+| `--review-upstream` |  | No effect on probe. |
+| `--disable-codegraph` |  | No effect on probe. |
+| `--improve-matrix=N` |  | No effect on probe. |
+
 ## `co-maintainer estimate`
 
 Estimate what init would cost for a whole organisation, before anything starts.
@@ -4845,6 +5353,13 @@ co-maintainer estimate --org <org> [options]
 | `--debug` |  | Print the underlying gh and HTTP calls. |
 | `--log-time` |  | Print how long each phase took. |
 | `--env=PATH` |  | Read environment variables from a .env file first. A variable already set wins. |
+
+### Performance
+
+| Flag | Default | Description |
+|---|---|---|
+| `--gh-concurrent=N` |  | Concurrent GitHub calls while estimating. |
+| `--ai-concurrent=N` |  | Concurrent AI calls the estimate assumes. |
 
 ## `co-maintainer add`
 
@@ -4920,6 +5435,7 @@ co-maintainer init owner/repo [options]
 | `--pr-state=open,closed,merged` |  | Which pull request states to read. |
 | `--only-request-changed-pr` |  | Read only the pull requests with at least one CHANGES_REQUESTED review. Saved for the repository. |
 | `--no-only-request-changed-pr` |  | Read every pull request again, turning a saved --only-request-changed-pr off. |
+| `--exclude-pr=N,N,...` |  | Pull request numbers to leave out: their discussion, diff and reviews never reach the guides or the rules. For this run only, not saved. Every build writes the numbers it learned from to LEARNED_PRS.json beside the guide. |
 
 ### AI
 
@@ -4959,6 +5475,16 @@ co-maintainer init owner/repo [options]
 |---|---|---|
 | `--gh-concurrent=N` | 1 | Concurrent GitHub calls for this run only. It does not change the saved default. |
 | `--ai-concurrent=N` | 3 | Concurrent AI calls for this run only. It does not change the saved default. |
+
+### Also accepted
+
+| Flag | Default | Description |
+|---|---|---|
+| `--run` |  | No effect on init. |
+| `--full-guide` |  | No effect on init. |
+| `--review-upstream` |  | No effect on init. |
+| `--disable-codegraph` |  | No effect on init. |
+| `--improve-matrix=N` |  | No effect on init. |
 
 ## `co-maintainer sync`
 
@@ -5041,6 +5567,30 @@ co-maintainer sync owner/repo [options]
 | Flag | Default | Description |
 |---|---|---|
 | `--full-guide` |  | Rewrite the review guide in full now, instead of editing it, and start the count of --guide-full-every again. |
+
+### Also accepted
+
+| Flag | Default | Description |
+|---|---|---|
+| `--run` |  | No effect on sync. |
+| `--review-upstream` |  | No effect on sync. |
+| `--disable-codegraph` |  | No effect on sync. |
+| `--improve-matrix=N` |  | No effect on sync. |
+
+## `co-maintainer import-state`
+
+Copy what serverless CI learned, the co-maintainer-state branch, into this server.
+
+```
+co-maintainer import-state <owner/repo> [options]
+```
+
+### GitHub access
+
+| Flag | Default | Description |
+|---|---|---|
+| `--auth=gh\|pat` | gh | Use the gh CLI or a personal access token. |
+| `--github-pat=TOKEN` |  | The token when --auth=pat. |
 
 ## `co-maintainer review`
 
@@ -5154,6 +5704,29 @@ co-maintainer review [options]
 | `--output=github` |  | Print GitHub workflow annotations and write the job summary instead of prose. Cannot be used with --json. |
 | `--include-extension-markdowns` |  | With --json, keep each extension's markdown. It is empty otherwise. |
 
+### Also accepted
+
+| Flag | Default | Description |
+|---|---|---|
+| `--include-codebase` |  | With --sync-before-review, read the source tree. |
+| `--include-pull-requests` |  | With --sync-before-review, read pull request history. |
+| `--include-pull-request-changes` |  | With --sync-before-review, read the diffs of those pull requests. |
+| `--include-commit-history` |  | With --sync-before-review, read commit history. |
+| `--include-how-repo-works` |  | With --sync-before-review, read the docs and layout. |
+| `--agent-instructions=REGEX` |  | With --sync-before-review, the paths to read as agent instruction files. |
+| `--agent-instructions-max-chars=N` |  | With --sync-before-review, the cap on INSTRUCTIONS.md in characters. |
+| `--max-comment=N` |  | With --sync-before-review, cap the comments read per pull request. |
+| `--pr-state=open,closed,merged` |  | With --sync-before-review, which pull request states to read. |
+| `--only-request-changed-pr` |  | With --sync-before-review, read only pull requests with a CHANGES_REQUESTED review. |
+| `--no-only-request-changed-pr` |  | With --sync-before-review, turn a saved --only-request-changed-pr off. |
+| `--max-commits=N` |  | With --sync-before-review, cap the commits read. |
+| `--max-pr-months=N` |  | With --sync-before-review, cap how far back pull requests are read. |
+| `--max-pull-request-change-lines=N` |  | With --sync-before-review, cap the diff size read. |
+| `--full-guide` |  | With --sync-before-review, rewrite the review guide in full. |
+| `--gh-concurrent=N` |  | Concurrent GitHub calls for this run. |
+| `--ai-concurrent=N` |  | Concurrent AI calls for this run. |
+| `--run` |  | No effect on review. |
+
 ## `co-maintainer config`
 
 Read and edit the user config without opening the file.
@@ -5171,6 +5744,21 @@ co-maintainer config path [--all]
 | Flag | Default | Description |
 |---|---|---|
 | `--all` |  | With `path`, also print the repos and cache directories. |
+
+## `co-maintainer mcp`
+
+Give a coding agent the findings and rules of your reviews, read only, from your server or this computer.
+
+```
+co-maintainer mcp
+co-maintainer mcp --local
+```
+
+### Source
+
+| Flag | Default | Description |
+|---|---|---|
+| `--local` |  | Read the reviews on this computer, even when a server is set up for remote review. |
 
 ## `co-maintainer view`
 
@@ -6314,7 +6902,7 @@ co-maintainer init owner/repo --auth=pat --env=./.env
 <!-- permissions:pat-fine:start -->
 | Repository permission | Access | Needed for |
 | --------------------- | ------ | ---------- |
-| Contents | Read | Read files and PR_REVIEW_GUIDE.md, read the file tree, read commit history, compare two commits, read releases in the probe |
+| Contents | Read | Read files and PR_REVIEW_GUIDE.md, read the file tree, read the serverless state branch in import-state, read commit history, compare two commits, read releases in the probe |
 | Issues | Read | Read the conversation on a pull request |
 | Pull requests | Read | List pull requests, read a pull request, read the files a pull request changes, read earlier reviews, read review comment threads |
 | Metadata | Read | Read the repository and its default branch, check the token can list repositories |
@@ -6495,11 +7083,13 @@ Under `repos/<owner>/<repo>/` (the literal repository name, so `repos/acme/widge
 - `INSTRUCTIONS.md` when the repository has agent instruction files, see
   [`init`](init.md#agent-instruction-files)
 - `RULES.json` when the guides or `INSTRUCTIONS.md` have a rule
+- `LEARNED_PRS.json`, the pull requests the build learned from, see
+  [`init`](init.md#leaving-pull-requests-out)
 
 A review reads `INSTRUCTIONS.md` inside the cached guide block of its system
 prompt, as a `REPOSITORY INSTRUCTIONS` section after the codebase conventions.
-Without the file the system prompt is what it was before. `RULES.json` never
-enters a prompt.
+Without the file the system prompt is what it was before. `RULES.json` and
+`LEARNED_PRS.json` never enter a prompt.
 
 Evidence for all repos shares one `cache.db` at the cache root (see above).
 
@@ -7081,7 +7671,7 @@ is the safe default.
 | `No low model is configured.` or `No high model is configured.` | A review reached a model that was never set | Run `co-maintainer set --low-model=...`, or pass `--low-model=...` on the command |
 | `review needs an AI provider` | `review --ai=none` | Pass a provider, or leave `--ai` out to use the saved one. See [AI providers](providers.md#where-each-provider-works) |
 | `init and sync need an AI provider` | `init` or `sync` ran with `--ai=none`, or `none` is saved. Exit code 2 | The guides are written by the provider. Pass `--ai=...`, or save one with `co-maintainer set --ai=... --token=... --low-model=... --high-model=...` |
-| `AI failed to generate the guides` | A non-provider error (for example a cache-write failure) broke the build | The provider path itself is not fatal: a failed unit is dropped and the run continues. Rerun [`sync`](sync.md), which continues from the cached fetch and extraction |
+| `AI failed to generate the guides` | A non-provider error (for example a cache-write failure) broke the build | Rerun [`sync`](sync.md), which continues from the cached fetch and extraction. An AI extraction unit that fails has its own message, under [Runtime failures](#runtime-failures-exit-3) |
 | `GitHub refused <METHOD> <endpoint>` | The token or the App lacks a permission for that call | The message names the missing permission, for example `Pull requests: Read and write`. See [Authentication](authentication.md) and [GitHub App](github-app.md) |
 | `GitHub returned 404 for` | The repository does not exist, or the token or App cannot see it | The message repeats the permission the call needs |
 | `--output must be: github` or `--output=github cannot be used with --json` | A bad `--output` value, or both output modes at once | Use `--output=github` alone. See [CI](ci.md) |
@@ -7117,6 +7707,7 @@ missing value with no default becomes a `2` with a message naming the flag.
 | `OpenRouter request failed` | The provider returned an unclassified error | The raw body is never printed. Retry, then check `--debug` for the call |
 | `OpenAI failed with` or `Anthropic failed with` | The provider returned an error that is not about the key or the model | The message carries the status. Retry, then check the provider's status page |
 | `OpenAI refused to answer` or `Anthropic refused to answer` | The model declined the request | The message says why when the provider did. Change the model or the diff |
+| `<n> of <m> AI extraction units failed, the existing guides were kept` | In `init`, `sync` or a dashboard build or sync job, a unit still failed after its retries, or its answer never matched its shape. The review guides, `RULES.json` and `SKILL.md` of the last run are unchanged | Check the provider and the low model, then run [`sync`](sync.md) again. Only the units that are not cached are sent. See [`init`](init.md) |
 | `model answer was not valid JSON` | The model returned no usable JSON twice | Nothing was approved. Re-run the review. If it repeats, use a different high model |
 | `model answer was cut off at the token limit` | The answer stopped before it was complete | Nothing was approved. Re-run the review. If it repeats, use a different high model or a lower reasoning effort |
 | `git diff failed` / `git <command> failed` | A git operation did not complete | Make sure the clone is healthy and no rebase or merge is in progress |
@@ -7258,6 +7849,12 @@ A module registers only while the license state lists it. With no license, a fil
 
 The audit log is the one module the server checks by name today. It is called `audit`.
 
+## Linked GitHub account
+
+With the `rbac` module, every signed in user has **Settings → Account** and can link one GitHub account there with **Link GitHub account**. **Change** links another one and **Unlink** removes it. Signing in with GitHub links that account without a second step. One GitHub account can be linked to one user only. The link follows the account's numeric id, so a renamed login stays linked. Lists are not narrowed by the linked account yet.
+
+Linking uses the GitHub App's user sign-in, so it needs the OAuth client ID and secret (see [`serve`: Sign in](serve.md#sign-in-to-the-dashboard)), even with GitHub sign-in turned off. The server keeps the access token and the refresh token encrypted in `app.db`, with a key in `token.key` beside it, and refreshes the access token before it expires. If GitHub refuses the refresh, because the access was revoked or the refresh token expired, the account counts as not linked and the page says to link again. Without `token.key`, for example after restoring `app.db` alone, every user links again.
+
 ## Changed Enterprise files
 
 Each release carries a list of the SHA-256 of every file under `ee/`, in a file called `ee.manifest`. The list is signed with its own key, made in the build, not the license key. With a license loaded, the server compares the files on disk with the list. The License page and the audit log then name the files that changed, are missing or were added. Test files and the simulate helpers are not compared.
@@ -7290,3 +7887,60 @@ The Enterprise code includes a PostgreSQL store for the license data. It makes t
 The `pg` driver is an optional peer. The free npm package never installs it and the Enterprise container image does. It is loaded only when needed, so a machine without it opens the free product normally. Where PostgreSQL is used without it, the message says to run `npm install pg` next to co-maintainer, or to use the Enterprise container image, which includes it.
 
 An installation that drops back to FOSS can copy the license data from PostgreSQL into the same two tables of `app.db`, row for row. Run it with the server stopped. It is one transaction, and a database that already holds license data is refused, so nothing is overwritten and a failed run changes nothing.
+
+---
+
+Source: https://co-maintainer.com/docs/roles.md
+
+# Roles
+
+Who can do what on a self-hosted server with the Enterprise `rbac` module: the three roles, teams, and what a member sees.
+
+Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins.
+
+## The three roles
+
+The roles are fixed. There is no custom role.
+
+- **Admin**: a user marked as admin. An admin can do everything, on every repository and team.
+- **Member**: every listed user, with or without a team. A member reads the repositories they can access.
+- **Team lead**: the lead of a team, on top of Member. The extra rights hold only for that team and its repositories.
+
+## Who can do what
+
+<!-- roles:start -->
+| Job | Admin | Team lead | Member |
+| --- | --- | --- | --- |
+| Manage the AI models and the API key | yes | no | no |
+| Manage the license | yes | no | no |
+| Manage users | yes | no | no |
+| Manage teams | yes | no | no |
+| Change server settings and extensions | yes | no | no |
+| Add, remove and resume repositories | yes | no | no |
+| Read the audit log | yes | no | no |
+| Manage remote access tokens | yes | no | no |
+| Manage co-maintainer MCP access | yes | no | no |
+| Add and remove team members | all | own team | no |
+| See a repository and its reviews | all | accessible | accessible |
+| Change a repository's settings | all | own team's repositories | no |
+| Sync a repository's review guides | all | own team's repositories | no |
+| Clear a repository's knowledge | all | no | no |
+| Start reviews and act on findings | all | own team's repositories | no |
+| Manage their own account | yes | yes | yes |
+<!-- roles:end -->
+
+`all` is every repository or team, `accessible` is the repositories the user can access, `own team` is a team the user leads, and `own team's repositories` is the repositories of those teams that the user can access.
+
+Reviews and Sync started by a team lead use the admin's model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.
+
+With the module, every signed in user has **Settings → Roles**, which shows the same table and changes nothing.
+
+## Teams and org rows
+
+A team has people and repositories. Each person in it is a member or a lead. A repository row names either one repository, `owner/name`, or an org, which covers every repository of that owner on the server.
+
+A team never hides a repository. It only decides which repositories its leads can change.
+
+## What a member sees
+
+GitHub decides it. A user sees a repository when their [linked GitHub account](enterprise.md#linked-github-account) can access it, whatever their teams are. A repository a user cannot see answers as if it did not exist.

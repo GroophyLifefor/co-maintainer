@@ -57,6 +57,7 @@ Values from `set`, `--env=PATH`, or flags are not asked again.
 | `--max-comment=N` | Cap discussion comments kept per pull request |
 | `--only-request-changed-pr` | Keep only pull requests with at least one `CHANGES_REQUESTED` review |
 | `--pr-state=open,closed,merged` | Keep a comma-separated subset of `open`, `closed`, and `merged` |
+| `--exclude-pr=N,N,...` | Leave these pull requests out of the build, see [Leaving pull requests out](#leaving-pull-requests-out) |
 | `--gh-concurrent=N` | Parallel GitHub fetches (default `1`) |
 | `--ai-concurrent=N` | Parallel AI jobs (default `3`) |
 | `--json` | One JSON document on stdout, no prompts (see [JSON output](#json-output)) |
@@ -90,6 +91,32 @@ Both are saved for the repo. A later [`sync`](sync.md) without the flag
 keeps the saved choice. `--only-request-changed-pr` does not turn itself off.
 To collect every state again, pass `--pr-state=open,closed,merged`.
 
+### Whose comments are learned from
+
+A comment, review comment or review is used for review rules only when its
+`author_association`, as GitHub reports it to the token or App that reads it,
+is `OWNER`, `MEMBER` or `COLLABORATOR`. The App's own comments are never used.
+Everything else stays out of the extraction prompt, and `init` and `sync` log
+how many were left out. There is no setting to learn from everyone. Each entry
+is cached with its author, and a pull request cached before authors were kept is
+read from GitHub once more. A guide that already exists is not rebuilt for this.
+To start without the old rules, run
+[`clear owner/repo`](commands.md#co-maintainer-clear) first.
+
+### Leaving pull requests out
+
+`--exclude-pr=12,40` takes pull request numbers, separated by commas. Their
+discussion, reviews and diff are not read into the build, so none of it reaches
+the guides or `RULES.json`. Use it when the guide must not know a pull
+request's review, for example when you measure reviews against those comments.
+The listing cache keeps them, and the option is for this run only: it is not
+saved, and a later `init` or `sync` without it reads them again. The run logs
+`--exclude-pr · left out N listed of N named`.
+
+A build on top of an earlier one still carries what the earlier one learned:
+its rules shape the new guide. To start without them, run
+[`clear owner/repo`](commands.md#co-maintainer-clear) first.
+
 Limits and include defaults can also come from [per-repo config](configuration.md#per-repo-memory) after the first successful run.
 
 ## What it writes
@@ -105,6 +132,9 @@ Under `<config dir>/repos/owner/repo/` (see [Caching](caching.md)):
   pull requests behind each guide rule, with the date each merged, and the file
   lines behind each instruction rule. It is never sent to the model, and
   [`view --sources`](view.md#sources) prints it
+- `LEARNED_PRS.json`: the numbers of the pull requests this build learned from
+  (`prs`), with those of the earlier build it rests on. `complete` is `false`
+  when that earlier build left no list. It is never sent to the model
 
 Every file is written by the AI provider. There is no offline or AI-free build,
 so `init` and [`sync`](sync.md) refuse to run when no provider is configured.
@@ -136,12 +166,15 @@ running [`sync`](sync.md) can push a repository over the threshold. The
 threshold itself does not change.
 
 Evidence and AI job results go into `cache.db` for faster [`sync`](sync.md). A
-provider call is retried three times, and if it still fails that one unit is
-dropped, or a response that never matches its shape is left out. A format or
-provider failure never fails the whole run: `SKILL.md` and `CODEBASE.md` are
-still written, and a guide the last run wrote is kept. Fetching and extraction
-are cached, so rerunning [`sync`](sync.md) continues without re-fetching. After
-`init` succeeds, run [`review`](review.md) on a PR or local changes.
+provider call is retried three times. An extraction unit that still fails, or
+whose answer never matches its shape, fails the run: `init` and `sync` print
+`2 of 40 AI extraction units failed, the existing guides were kept`, exit with
+code 3, and leave the review guides, `RULES.json` and `SKILL.md` of the last
+run as they are. With `--json`, `ok` is `false` and `error` has `units` and
+`failed`. A failed unit is never cached, so the next run sends it again, and
+what was fetched and answered is not asked for twice. A failed synthesis call
+does not fail the run: a guide the last run wrote is kept. After `init`
+succeeds, run [`review`](review.md) on a PR or local changes.
 
 ## Agent instruction files
 

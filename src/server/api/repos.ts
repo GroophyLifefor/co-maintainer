@@ -17,7 +17,7 @@ import {
   deactivateRepo,
   resumeRepo,
   getRepo,
-  listActiveRepos,
+  listVisibleRepos,
   updateRepoSettings,
 } from "../../store/repos.ts";
 import { readConfig, reposDir, writeRepoConfig } from "../../config.ts";
@@ -70,7 +70,7 @@ export async function handleReposRoute(
     const q = url.searchParams.get("q");
     const status = url.searchParams.get("status");
     if (q === null && status === null) {
-      return Response.json({ items: listActiveRepos() });
+      return Response.json({ items: listVisibleRepos() });
     }
     const items = filterRepoList(
       listReposForHome(),

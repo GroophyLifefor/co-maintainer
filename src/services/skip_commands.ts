@@ -7,6 +7,7 @@
  * does not claim a review happened. The webhook decides who may run them and
  * ignores anyone else. This job does the GitHub side. */
 import type { GitHubClient, Json } from "../types.ts";
+import { getPull } from "../github/pull.ts";
 import type { JobRow } from "../store/rows.ts";
 import { getRepo } from "../store/repos.ts";
 import { findNoteCommentId, listReviewsForPr } from "../store/reviews.ts";
@@ -119,11 +120,8 @@ export async function runSkipJob(
   if (job.pr_number === null) throw new Error("skip job has no pull request");
   const args = JSON.parse(job.args || "{}") as SkipJobArgs;
   const github = await githubFor(job, client);
-  const pull = await github.request<Json>(
-    `repos/${job.repo}/pulls/${job.pr_number}`,
-  );
-  const head =
-    args.headSha || String((pull.head as Json | undefined)?.sha ?? "");
+  const pull = await getPull(github, job.repo, job.pr_number);
+  const head = args.headSha || (pull.head?.sha ?? "");
   if (!head) throw new Error("the pull request has no head commit");
 
   switch (args.command) {

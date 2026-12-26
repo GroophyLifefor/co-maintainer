@@ -20,6 +20,9 @@ import {
 } from "../../util/log.ts";
 import type { Options } from "../../types.ts";
 import { runLocalReview } from "../../local/review_local.ts";
+import { runForkReview } from "../../local/fork_review.ts";
+import { isServerless } from "../../local/serverless.ts";
+import { getEnv } from "../../util/runtime.ts";
 import { runRemoteReview } from "../../remote/client.ts";
 import { runRemotePushReview } from "../../remote/push_client.ts";
 import { reviewExitCode } from "../review_output.ts";
@@ -50,6 +53,11 @@ import { runSummaryWithExtensions } from "../../extensions/render_json.ts";
 export async function runReviewFromCli(args: string[]): Promise<void> {
   const parsed = await parseReviewArgs(args);
   if (parsed.mode === "local") {
+    // Stage two of the serverless Action's fork review has no checkout.
+    if (isServerless() && getEnv("CM_FORK_ARTIFACT")) {
+      await runForkReview(parsed.rawArgs);
+      return;
+    }
     await runLocalReview(parsed);
     return;
   }
@@ -172,7 +180,7 @@ async function runReviewPr(
               },
             ),
           ),
-        (review) => reviewResultJson(review.text, options.reviewBlocking),
+        (review) => reviewResultJson(review, options.reviewBlocking),
       );
       const durationMs = Math.round(performance.now() - operationStarted);
       const usage = {
@@ -290,7 +298,7 @@ async function runReviewPr(
           cli.json
             ? reviewExitCodeFromResolved(resolved, options.reviewBlocking)
             : Math.max(
-                reviewExitCode(result.text, options.reviewBlocking),
+                reviewExitCode(result, options.reviewBlocking),
                 reviewExitCodeFromResolved(resolved, options.reviewBlocking),
               ),
           extensions,

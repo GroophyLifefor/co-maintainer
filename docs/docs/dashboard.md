@@ -295,10 +295,12 @@ Each section is its own page in the left menu:
 
 | Page | What you configure |
 | ---- | ------------------ |
+| Account | With the Enterprise `rbac` module, your [linked GitHub account](enterprise.md#linked-github-account) |
+| Roles | With the Enterprise `rbac` module, a read only table of [who can do what](roles.md) |
 | AI models | Provider (OpenRouter, OpenAI, Anthropic, OpenCode Zen or OpenCode Go, see [AI providers](providers.md)), token, high model (reviews and synthesis), low model (history extraction). No model is pre-filled |
 | GitHub | `gh` or PAT for init/sync and server-side Git reads, the GitHub App (**Create GitHub App**) and the webhook URL |
 | Review defaults | Limits for new repositories, the [review policy](review-policy.md) template they start with, and the blocking rule every repository uses unless it has its own |
-| Remote access | `cmr_…` tokens (secret shown once, with copy) and the **Client key policy (BYOK)**, see [your own key](remote-review.md#your-own-ai-key) |
+| Remote access | `cmr_…` tokens (secret shown once, with copy, and an optional `mcp:read` permission), **co-maintainer MCP access** (off by default, see [co-maintainer MCP](mcp.md#server)) and the **Client key policy (BYOK)**, see [your own key](remote-review.md#your-own-ai-key) |
 | Server | Version, port and data folder, [Updates](#updates), [Security notices](#security-notices), the job queue and remote limits |
 | Sign-in | Password vs GitHub sign-in toggles, and the password. A change applies to the next request, without a restart, and signs out the sessions opened before it. A `serve` flag (`--disable-auth`, `--enable-auth`) still wins |
 | Extensions | Register, enable, disable and remove [extensions](extensions.md) |

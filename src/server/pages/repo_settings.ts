@@ -1,4 +1,5 @@
 import { html, layout, skSlot, text } from "./layout.ts";
+import { allows } from "../allows.ts";
 import { SAVE_STATE, icon } from "./ui.ts";
 import {
   cliFold,
@@ -286,6 +287,11 @@ export function renderRepoSettings(
     config.remakeCronDraft,
   );
   const cronValue = config.remakeCronDraft ?? config.remakeCron ?? "";
+  // A role without these permissions sees the settings without the controls
+  // that change them. The server refuses the change anyway.
+  const configure = allows("repo.configure", name);
+  const save = (id: string, label?: string) =>
+    configure ? saveButton(id, label) : "";
 
   return html(
     layout({
@@ -351,7 +357,7 @@ export function renderRepoSettings(
           </details>
         </div>
       </div>`,
-      save: saveButton("save-policy"),
+      save: save("save-policy"),
     })}
     ${settingsCard({
       title: "How reviews run",
@@ -429,7 +435,7 @@ export function renderRepoSettings(
           desc: "Slower and costs more tokens per review, try it before turning it on everywhere.",
         })}
       </div>`,
-      save: saveButton("save-auto"),
+      save: save("save-auto"),
     })}
     ${settingsCard({
       id: "commit-watch-settings",
@@ -460,7 +466,7 @@ export function renderRepoSettings(
           },
         )}<p class="hint">Cancel and merge stops a waiting or running review and reviews the pushes together.</p></div>
       </div>`,
-      save: saveButton("save-watch"),
+      save: save("save-watch"),
     })}
     ${settingsCard({
       title: "Custom review instructions",
@@ -479,7 +485,7 @@ export function renderRepoSettings(
           hint: `Blank uses ${DEFAULT_REVIEW_SYSTEM_PROMPT_MAX_CHARS}. 0 or -1 means no limit.`,
         })}
       </div>`,
-      save: saveButton("save-prompt"),
+      save: save("save-prompt"),
     })}
     ${settingsCard({
       title: "Excluded files",
@@ -489,7 +495,7 @@ export function renderRepoSettings(
         label: "Exclude pattern",
         control: `<input class="inp mono" id="review-exclude" placeholder="For example: ^(vendor|dist)/|\\.lock$" value="${text(config.reviewExclude ?? "")}" autocomplete="off" spellcheck="false">`,
       })}</div>`,
-      save: saveButton("save-exclude"),
+      save: save("save-exclude"),
     })}
     ${settingsCard({
       id: "repo-ai",
@@ -533,7 +539,7 @@ export function renderRepoSettings(
           cli: `set --repo=${text(name)} --low-model=…`,
         })}
       </div>`,
-      save: saveButton("save-repo-ai"),
+      save: save("save-repo-ai"),
     })}
     ${settingsCard({
       id: "repo-tools",
@@ -603,7 +609,7 @@ export function renderRepoSettings(
           cli: "--mcp-allow-forks=true|false",
         })}
       </div>`,
-      save: saveButton("save-repo-tools"),
+      save: save("save-repo-tools"),
     })}
     ${settingsCard({
       title: "What knowledge reads",
@@ -647,16 +653,29 @@ export function renderRepoSettings(
           },
         )}</div>
       </div>`,
-      save: `${saveButton("save-init")}${saveButton("save-cron", "Save schedule")}`,
+      save: `${save("save-init")}${save("save-cron", "Save schedule")}`,
     })}
-    <section class="card danger-card" data-async>${skSlot()}<div class="card-head"><div><h2>Danger</h2><p>Stop reviewing this repository. Review history is kept.</p></div><div class="actions"><button type="button" class="btn danger" id="remove">Remove repository</button></div></div></section>
-    <section class="card" data-async id="settings-footer"><div class="card-body"><div class="actions start">
+    ${
+      allows("repos.manage")
+        ? `<section class="card danger-card" data-async>${skSlot()}<div class="card-head"><div><h2>Danger</h2><p>Stop reviewing this repository. Review history is kept.</p></div><div class="actions"><button type="button" class="btn danger" id="remove">Remove repository</button></div></div></section>`
+        : ""
+    }
+    ${
+      configure
+        ? `<section class="card" data-async id="settings-footer"><div class="card-body"><div class="actions start">
       <button type="button" class="btn pri" id="save-changes">Save changes</button>
       <button class="btn" type="button" id="reset-defaults">Reset to defaults</button>
-    </div></div></section>
+    </div></div></section>`
+        : ""
+    }
     </div>`)}
 <script>
 var repo = ${JSON.stringify(name)};
+// A control the role may not use is not on the page.
+function onClick(id, fn) {
+  var node = document.getElementById(id);
+  if (node) node.addEventListener("click", fn);
+}
 var P = ${scriptJson(policyData)};
 var S = ${scriptJson({
         gh: resolved.gh,
@@ -777,7 +796,7 @@ async function preview() {
   var flow = document.getElementById("policy-flow");
   var status = document.getElementById("policy-flow-status");
   var problem = document.getElementById("policy-problem");
-  var saveBtn = document.getElementById("save-policy");
+  var saveBtn = document.getElementById("save-policy") || {};
   if (document.getElementById("policy-template").value === "legacy") return;
   // An answer to an older edit must not draw over a newer one.
   var run = ++previewRun;
@@ -866,16 +885,18 @@ function renderRules() {
     ]);
     tickList(checks, pre + "a-", function() { return rule.association; }, function(next) { rule.association = next; });
     var yesNo = [["any", "Either"], ["yes", "Yes"], ["no", "No"]];
-    var flags = el("div", { "class": "fields" }, [
+    var flags = el("div", { "class": "fields three" }, [
       field(pre + "fork", "Opened from a fork", pick(pre + "fork", "fork", yesNo)),
       field(pre + "draft", "Is a draft", pick(pre + "draft", "draft", yesNo)),
-      field(pre + "bot", "Is by a bot", pick(pre + "bot", "bot", yesNo)),
-      field(pre + "labels", "Has one of these labels (comma separated)", bind(el("input", { id: pre + "labels", value: rule.labels, "class": "inp", autocomplete: "off" }), "labels")),
-      field(pre + "branches", "Targets one of these branches (comma separated)", bind(el("input", { id: pre + "branches", value: rule.branches, "class": "inp", autocomplete: "off" }), "branches")),
+      field(pre + "bot", "Is by a bot", pick(pre + "bot", "bot", yesNo))
+    ]);
+    var labels = field(pre + "labels", "Has one of these labels (comma separated)", bind(el("input", { id: pre + "labels", value: rule.labels, "class": "inp", autocomplete: "off" }), "labels"));
+    var branches = field(pre + "branches", "Targets one of these branches (comma separated)", bind(el("input", { id: pre + "branches", value: rule.branches, "class": "inp", autocomplete: "off" }), "branches"));
+    var sizes = el("div", { "class": "fields" }, [
       field(pre + "min", "Changes at least this many lines", bind(el("input", { id: pre + "min", value: rule.min, "class": "inp", inputmode: "numeric", autocomplete: "off" }), "min")),
       field(pre + "max", "Changes at most this many lines", bind(el("input", { id: pre + "max", value: rule.max, "class": "inp", inputmode: "numeric", autocomplete: "off" }), "max"))
     ]);
-    box.appendChild(el("div", { "class": "rule" }, [head, el("div", { "class": "fields one" }, [top, authors, flags])]));
+    box.appendChild(el("div", { "class": "rule" }, [head, top, authors, flags, labels, branches, sizes]));
   });
 }
 function renderSettings() {
@@ -911,7 +932,7 @@ function loadState(policy) {
     markCustom();
   });
 });
-document.getElementById("add-rule").addEventListener("click", function() {
+onClick("add-rule", function() {
   state.rules.push({ name: "", action: "skip", association: [], fork: "any", draft: "any", bot: "any", labels: "", branches: "", min: "", max: "" });
   renderRules(); markCustom();
   var last = document.getElementById("r" + (state.rules.length - 1) + "-name");
@@ -931,7 +952,7 @@ document.querySelectorAll('input[name="policy-choice"]').forEach(function(input)
     queuePreview();
   });
 });
-document.getElementById("save-policy").addEventListener("click", function() {
+onClick("save-policy", function() {
   var value = document.getElementById("policy-template").value;
   save(this, { reviewPolicy: value === "legacy" ? "legacy" : toPolicy() });
 });
@@ -1074,7 +1095,7 @@ function cronProblem(value) {
   }
   return "";
 }
-document.getElementById("save-auto").addEventListener("click", function() {
+onClick("save-auto", function() {
   var body = {
     reviewScope: document.getElementById("scope").value,
     useCodegraph: document.getElementById("codegraph").checked
@@ -1101,10 +1122,10 @@ function watchBody() {
     watchPushMode: selectedWatchMode()
   };
 }
-document.getElementById("save-watch").addEventListener("click", function() {
+onClick("save-watch", function() {
   save(this, watchBody());
 });
-document.getElementById("save-repo-tools").addEventListener("click", function() {
+onClick("save-repo-tools", function() {
   var text = function(id) { return document.getElementById(id).value.trim() || null; };
   save(this, {
     diagramRuntime: text("diagram-runtime"),
@@ -1122,14 +1143,14 @@ document.getElementById("save-repo-tools").addEventListener("click", function() 
     mcpAllowForks: document.getElementById("mcp-allow-forks").checked
   });
 });
-document.getElementById("save-repo-ai").addEventListener("click", function() {
+onClick("save-repo-ai", function() {
   save(this, {
     ai: document.getElementById("repo-ai-provider").value || null,
     highModel: document.getElementById("repo-high").value.trim() || null,
     lowModel: document.getElementById("repo-low").value.trim() || null
   });
 });
-document.getElementById("save-init").addEventListener("click", function() {
+onClick("save-init", function() {
   save(this, {
     maxPrMonths: initNumber("months"),
     maxCommits: initNumber("commits"),
@@ -1137,7 +1158,7 @@ document.getElementById("save-init").addEventListener("click", function() {
     maxComments: initNumber("comments")
   });
 });
-document.getElementById("save-cron").addEventListener("click", function() {
+onClick("save-cron", function() {
   var cron = scheduleValue();
   var problem = cronProblem(cron);
   if (problem) {
@@ -1146,7 +1167,7 @@ document.getElementById("save-cron").addEventListener("click", function() {
   }
   save(this, { remakeCron: cron });
 });
-document.getElementById("save-prompt").addEventListener("click", function() {
+onClick("save-prompt", function() {
   var max = promptMaxValue();
   if (!max.ok) {
     toast("Maximum characters must be a whole number, or blank for the default.");
@@ -1157,10 +1178,10 @@ document.getElementById("save-prompt").addEventListener("click", function() {
     reviewSystemPromptMaxChars: max.value
   });
 });
-document.getElementById("save-exclude").addEventListener("click", function() {
+onClick("save-exclude", function() {
   save(this, { reviewExclude: document.getElementById("review-exclude").value });
 });
-document.getElementById("save-changes").addEventListener("click", function() {
+onClick("save-changes", function() {
   var max = promptMaxValue();
   if (!max.ok) {
     toast("Maximum characters must be a whole number, or blank for the default.");
@@ -1204,13 +1225,13 @@ document.getElementById("save-changes").addEventListener("click", function() {
   }
   save(this, body);
 });
-document.getElementById("reset-defaults").addEventListener("click", function() {
+onClick("reset-defaults", function() {
   setSpeed("gh", S.ghDefault, false);
   setSpeed("ai", S.aiDefault, false);
   updateSpeedCli();
   renderSpeedWarnings();
 });
-document.getElementById("remove").addEventListener("click", function() {
+onClick("remove", function() {
   if (!confirm("Stop reviewing this repository?")) return;
   var btn = this;
   run(btn, btn.closest("[data-async]"), async function() {

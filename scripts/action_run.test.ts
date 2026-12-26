@@ -380,3 +380,248 @@ test("no input is pasted into a script, they all go through env", () => {
     }
   }
 });
+
+const serverless = {
+  MODE: "serverless",
+  API_URL: "https://api.github.com",
+  EVENT_NAME: "pull_request",
+  THIS_REPOSITORY: "o/r",
+  HEAD_REPOSITORY: "o/r",
+  MODEL_KEY: "sk-model-key",
+  LOW_MODEL_INPUT: "low/model",
+  HIGH_MODEL_INPUT: "high/model",
+  VERSION: "0.5.1",
+  ACTION_PATH: root,
+  CM_ACTION_DRY_RUN: "1",
+};
+
+test("serverless needs no server or remote token and runs a local review", () => {
+  const result = run({ ...serverless, HEAD_REF: "feature/x" });
+  if (result.code !== 0)
+    throw new Error(`exit ${result.code}\n${result.stderr}`);
+  const line = runLine(result);
+  if (
+    !line.endsWith(
+      "review --output=github --disable-codegraph --ai=openrouter --low-model=low/model --high-model=high/model --branch=feature/x",
+    )
+  ) {
+    throw new Error(line);
+  }
+  if (line.includes("sk-model-key")) throw new Error("the key is on argv");
+  if (!result.stdout.includes("::add-mask::sk-model-key")) {
+    throw new Error("the key is not masked");
+  }
+});
+
+test("serverless on a GitHub API other than github.com stops before anything is installed", () => {
+  const result = run({
+    ...serverless,
+    API_URL: "https://ghe.example.com/api/v3",
+    // Even a fork with no key: the address is checked first.
+    HEAD_REPOSITORY: "someone/r",
+    MODEL_KEY: "",
+  });
+  const want =
+    "Serverless CI works with github.com only. On GitHub Enterprise Server use CI with a server: https://docs.co-maintainer.com/docs/ci.html#ci-with-a-server";
+  if (result.code !== 2) throw new Error(`exit ${result.code}`);
+  if (result.stderr.trim() !== want) throw new Error(result.stderr);
+  if (/^(install|run node) /m.test(result.stdout)) {
+    throw new Error(`something was run:\n${result.stdout}`);
+  }
+});
+
+test("serverless skips a fork pull request green, with a summary line", () => {
+  for (const head of ["someone/r", ""]) {
+    const summary = join(tempDirSync(), "summary.md");
+    const result = run({
+      ...serverless,
+      HEAD_REPOSITORY: head,
+      MODEL_KEY: "",
+      GITHUB_STEP_SUMMARY: summary,
+    });
+    if (result.code !== 0) throw new Error(`exit ${result.code}`);
+    if (/^(install|run node) /m.test(result.stdout)) {
+      throw new Error(result.stdout);
+    }
+    const text = readFileSync(summary, "utf8");
+    if (!text.includes("no model key for a fork pull request")) {
+      throw new Error(text);
+    }
+  }
+});
+
+test("serverless refuses a push, a missing key or model, and an unknown mode", () => {
+  for (const [env, part] of [
+    [{ EVENT_NAME: "push" }, "pull requests only"],
+    [{ MODEL_KEY: "" }, "model-key is empty"],
+    [{ HIGH_MODEL_INPUT: "" }, "low-model and high-model are required"],
+    [{ MODEL_KEY: "a\nb" }, "MODEL-KEY must be a single line"],
+    [{ MODE: "serverles" }, "mode must be server or serverless"],
+  ] as const) {
+    const merged: Record<string, string> = { ...serverless };
+    Object.assign(merged, env);
+    const result = run(merged);
+    if (result.code !== 2 || !result.stderr.includes(part)) {
+      throw new Error(`${part}: exit ${result.code}\n${result.stderr}`);
+    }
+  }
+  const keyless = run({
+    ...serverless,
+    MODEL_KEY: "",
+    PROVIDER: "openai-compatible",
+  });
+  if (keyless.code !== 0) throw new Error(keyless.stderr);
+});
+
+test("serverless stops a review that runs past its limit, with no timeout command", () => {
+  const bin = tempDirSync();
+  const npm = join(bin, "npm");
+  // punctuation: code, a shell script the test writes
+  writeFileSync(
+    npm,
+    `#!/usr/bin/env bash
+dest=""
+prev=""
+for a in "$@"; do
+  if [ "$prev" = "--prefix" ]; then dest="$a"; fi
+  prev="$a"
+done
+mkdir -p "$dest/node_modules/co-maintainer/dist"
+echo 'setInterval(() => {}, 1000);' > "$dest/node_modules/co-maintainer/dist/main.js"
+`,
+  );
+  chmodSync(npm, 0o755);
+  // A `timeout` that fails, so the limit can not come from it.
+  const timeout = join(bin, "timeout");
+  writeFileSync(timeout, "#!/usr/bin/env bash\nexit 99\n");
+  chmodSync(timeout, 0o755);
+  // punctuation: code, the PATH separator on Windows is a semicolon
+  const sep = process.platform === "win32" ? ";" : ":";
+  const result = run(
+    {
+      ...serverless,
+      CM_ACTION_DRY_RUN: "",
+      VERSION: "0.5.1",
+      REVIEW_TIMEOUT_MINUTES: "1",
+      CM_ACTION_MINUTE_MS: "500",
+    },
+    { path: `${bin}${sep}${process.env.PATH ?? ""}` },
+  );
+  if (
+    result.code !== 3 ||
+    !result.stderr.includes("did not finish in 1 minutes")
+  ) {
+    throw new Error(`exit ${result.code}\n${result.stderr}`);
+  }
+});
+
+const serverlessInit = {
+  ...serverless,
+  COMMAND: "init",
+  EVENT_NAME: "workflow_dispatch",
+  HEAD_REPOSITORY: "",
+  GITHUB_TOKEN_INPUT: "ghs_token",
+};
+
+test("serverless init runs init with a token, and no base branch or head", () => {
+  const result = run({
+    ...serverlessInit,
+    TO_BRANCH: "main",
+    HEAD_REF: "feature/x",
+  });
+  if (result.code !== 0)
+    throw new Error(`exit ${result.code}\n${result.stderr}`);
+  const line = runLine(result);
+  if (
+    !line.endsWith(
+      "init o/r --auth=pat --ai=openrouter --low-model=low/model --high-model=high/model",
+    )
+  ) {
+    throw new Error(line);
+  }
+  if (!result.stdout.includes("::add-mask::ghs_token")) {
+    throw new Error("the token must be masked");
+  }
+});
+
+test("init is refused outside workflow_dispatch, server mode or a known command", () => {
+  const cases: [Record<string, string>, string][] = [
+    [
+      { ...serverlessInit, EVENT_NAME: "pull_request" },
+      "Run command: init on workflow_dispatch.",
+    ],
+    [{ ...serverlessInit, GITHUB_TOKEN_INPUT: "" }, "github-token is empty."],
+    [{ ...base, COMMAND: "init" }, "command: init needs mode: serverless."],
+    [
+      { ...serverless, COMMAND: "sync" },
+      "command must be review, prepare-fork or init.",
+    ],
+  ];
+  for (const [env, message] of cases) {
+    const result = run(env);
+    if (result.code !== 2 || result.stderr.trim() !== message) {
+      throw new Error(`exit ${result.code}: ${result.stderr}`);
+    }
+  }
+});
+
+test("prepare-fork runs on pull_request without a key and installs nothing", () => {
+  const event = join(tempDirSync(), "event.json");
+  // A pull request of the repository itself: nothing to prepare, so the
+  // real script reads the event and makes no request.
+  writeFileSync(
+    event,
+    JSON.stringify({
+      repository: { full_name: "o/r" },
+      pull_request: { number: 1, head: { repo: { full_name: "o/r" } } },
+    }),
+  );
+  const result = run({
+    ...serverless,
+    COMMAND: "prepare-fork",
+    HEAD_REPOSITORY: "someone/r",
+    MODEL_KEY: "",
+    LOW_MODEL_INPUT: "",
+    HIGH_MODEL_INPUT: "",
+    CM_ACTION_DRY_RUN: "",
+    GITHUB_EVENT_PATH: event,
+  });
+  if (result.code !== 0 || !result.stdout.includes("nothing to prepare")) {
+    throw new Error(`exit ${result.code}\n${result.stdout}${result.stderr}`);
+  }
+  for (const env of [{ EVENT_NAME: "workflow_run" }, { MODE: "server" }]) {
+    const refused = run({ ...serverless, COMMAND: "prepare-fork", ...env });
+    if (refused.code !== 2 || !refused.stderr.includes("prepare-fork needs")) {
+      throw new Error(`exit ${refused.code}\n${refused.stderr}`);
+    }
+  }
+});
+
+test("workflow_run reviews a fork's pull request and needs the key", () => {
+  // The event has no pull request, so the head repository is empty.
+  const stage2 = {
+    ...serverless,
+    EVENT_NAME: "workflow_run",
+    HEAD_REPOSITORY: "",
+  };
+  const result = run(stage2);
+  if (
+    result.code !== 0 ||
+    !runLine(result).includes("review --output=github")
+  ) {
+    throw new Error(`exit ${result.code}\n${result.stdout}${result.stderr}`);
+  }
+  const keyless = run({ ...stage2, MODEL_KEY: "" });
+  if (keyless.code !== 2) throw new Error(`exit ${keyless.code}`);
+});
+
+test("the manifest gives the token only to the fork stages and checks nothing out", () => {
+  if (manifest.includes("actions/checkout")) throw new Error("a checkout");
+  if (
+    !manifest.includes(
+      "FORK_TOKEN: ${{ (github.event_name == 'workflow_run' || inputs.command == 'prepare-fork') && github.token || '' }}",
+    )
+  ) {
+    throw new Error("the token reaches other runs");
+  }
+});

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>co-maintainer MCP · co-maintainer docs</title>
+<meta name="description" content="The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a review, one finding with its...">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/mcp.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="co-maintainer MCP · co-maintainer docs">
+<meta property="og:description" content="The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a review, one finding with its...">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/mcp.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="co-maintainer MCP · co-maintainer docs">
+<meta name="twitter:description" content="The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a review, one finding with its...">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"co-maintainer MCP","description":"The co-maintainer MCP gives a coding agent read access to what co-maintainer knows about a repository: the open findings of a review, one finding with its...","url":"https://docs.co-maintainer.com/docs/mcp.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/mcp.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
+</head>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html" aria-current="page">Docs</a>
+    <a href="enterprise.html">Enterprise Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="mcp.html" aria-current="page">co-maintainer MCP</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
+    </div>
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">co-maintainer MCP</h1>
+<p class="pg-lede">The co-maintainer MCP gives a coding agent read access to what co-maintainer
+knows about a repository: the open findings of a review, one finding with its
+fix suggestion, and the repository rules and review settings. It changes
+nothing.</p>
+</div>
+    <section class="pg-sec tight" aria-labelledby="where-it-reads-from"><h2 class="pg-h3" id="where-it-reads-from">Where it reads from</h2>
+<p class="pg-text"><code>co-maintainer mcp</code> is an MCP server over stdio. It picks its source once, when
+it starts:</p>
+<div class="pg-tbl"><table aria-label="Where it reads from"><thead><tr><th scope="col">Setup</th><th scope="col">Source</th></tr></thead><tbody>
+<tr><td data-k="Setup">A server is set up for <a class="pg-a" href="remote-review.html">remote review</a>: both a remote host and a remote token, from <code class="copy-val">co-maintainer set --remote-host=<wbr>... --remote-token=<wbr>...</code> or <code>CM_REMOTE_HOST</code> and <code>CM_REMOTE_TOKEN</code></td><td data-k="Source">The team&#39;s reviews on that <a class="pg-a" href="#server">server</a>, through its read endpoints</td></tr>
+<tr><td data-k="Setup">No server is set up</td><td data-k="Source">The reviews and guides on your computer</td></tr>
+<tr><td data-k="Setup"><code class="copy-val">co-maintainer mcp --local</code></td><td data-k="Source">The reviews and guides on your computer, even when a server is set up</td></tr>
+</tbody></table></div>
+<p class="pg-text">The tools, their arguments and the fields of their answers are the same for
+both sources. A server can send more fields, such as the review round or its
+own review settings, and the MCP leaves them out. The review settings are
+<code>reviewBlocking</code>, <code>reviewEvent</code> and the repository&#39;s <code>reviewSystemPrompt</code>
+(<code>null</code> when it has none). <code>get_finding</code> answers open findings only: a closed
+or unknown finding is an error on both sources.</p>
+<p class="pg-text">When the server refuses a read, for example because <strong>co-maintainer MCP access</strong>
+is off or the token has no <code>mcp:read</code>, the tool returns the server&#39;s message as
+an error. It never answers from your computer in its place. Run
+<code>co-maintainer mcp --local</code> to read your own reviews instead.</p>
+<p class="pg-text">The server keeps reviews of pull requests only, so on the server source a call
+with <code>branch</code> is refused. Use <code>--local</code> for reviews of local changes.</p></section>
+    <section class="pg-sec tight" aria-labelledby="local-reviews"><h2 class="pg-h3" id="local-reviews">Local reviews</h2>
+<p class="pg-text">From your computer, the MCP needs no server, no AI key and no GitHub access.</p>
+<p class="pg-text">Add it to your agent&#39;s MCP config:</p>
+<div class="dc-code"><pre><code>{
+  &quot;mcpServers&quot;: {
+    &quot;co-maintainer&quot;: {
+      &quot;command&quot;: &quot;co-maintainer&quot;,
+      &quot;args&quot;: [&quot;mcp&quot;]
+    }
+  }
+}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">In Claude Code, the same is <code class="copy-val">claude mcp add co-maintainer -- co-maintainer mcp</code>.
+Add <code>--local</code> to the arguments to keep it on your computer.</p>
+<h3 class="dc-h3" id="tools">Tools</h3>
+<div class="pg-tbl"><table aria-label="Local reviews"><thead><tr><th scope="col">Tool</th><th scope="col">Returns</th></tr></thead><tbody>
+<tr><td data-k="Tool"><code class="copy-val">list_findings(repo, pr)</code></td><td data-k="Returns">The open findings of the last <a class="pg-a" href="local-pr-review.html">review</a> of the pull request: id, severity, title, file and lines</td></tr>
+<tr><td data-k="Tool"><code class="copy-val">get_finding(repo, pr, id)</code></td><td data-k="Returns">One open finding: its text, location, fix suggestion (when it has one) and references</td></tr>
+<tr><td data-k="Tool"><code class="copy-val">get_repo_rules(repo)</code></td><td data-k="Returns">The repository rules from its guides, and the review settings</td></tr>
+</tbody></table></div>
+<p class="pg-text"><code>repo</code> is <code>owner/repo</code>. For a <a class="pg-a" href="local-review.html">review of local changes</a>, which
+has no pull request number, pass <code>branch</code> in place of <code>pr</code>. When two clones
+hold a branch with the same name, the one reviewed last answers.</p>
+<p class="pg-text">No tool starts a review, and none changes or closes a finding. Run
+<code>co-maintainer review</code> to get new findings. A repository, pull request or
+branch with no review on this computer is answered with an error that says so.</p></section>
+    <section class="pg-sec tight" aria-labelledby="server"><h2 class="pg-h3" id="server">Server</h2>
+<p class="pg-text">A server that runs <a class="pg-a" href="serve.html"><code>serve</code></a> answers these reads only when both of
+the following are true. Both are off until you turn them on.</p>
+<ol class="dc-list">
+<li>On the <a class="pg-a" href="dashboard.html">dashboard</a>, open <strong>Settings <svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span> Remote access</strong>, turn on
+<strong>co-maintainer MCP access</strong> and save.</li>
+<li>On the same page, create a remote token and check <strong>Grant <code>mcp:read</code></strong>.</li>
+</ol>
+<p class="pg-text">A token without <code>mcp:read</code> is refused with 403. That includes every token
+created before this permission existed and every new token you create without
+the box checked. To give an existing user the permission, create a new token.</p>
+<p class="pg-text">While <strong>co-maintainer MCP access</strong> is off, every read is refused with 403 and
+the message <q>co-maintainer MCP is turned off on this server.</q></p>
+<p class="pg-text">A token with <code>mcp:read</code> can read <strong>every active repository</strong> of the server, and
+it can still run <a class="pg-a" href="remote-review.html">remote reviews</a>. Delete one that leaks.</p></section>
+    <section class="pg-sec tight" aria-labelledby="read-endpoints"><h2 class="pg-h3" id="read-endpoints">Read endpoints</h2>
+<p class="pg-text">Send the token as <code>Authorization: Bearer cmr_…</code>.</p>
+<div class="pg-tbl"><table aria-label="Read endpoints"><thead><tr><th scope="col">Request</th><th scope="col">Returns</th></tr></thead><tbody>
+<tr><td data-k="Request"><code class="copy-val">GET /<wbr>api/<wbr>remote/<wbr>mcp/<wbr>findings?repo=<wbr>owner/<wbr>name&amp;pr=<wbr>N</code></td><td data-k="Returns">The open findings of the newest posted review of the pull request</td></tr>
+<tr><td data-k="Request"><code class="copy-val">GET /<wbr>api/<wbr>remote/<wbr>mcp/<wbr>findings/<wbr>ID?repo=<wbr>owner/<wbr>name</code></td><td data-k="Returns">One open finding: its text, location, fix suggestion and references. A closed finding is 404</td></tr>
+<tr><td data-k="Request"><code class="copy-val">GET /<wbr>api/<wbr>remote/<wbr>mcp/<wbr>rules?repo=<wbr>owner/<wbr>name</code></td><td data-k="Returns">The repository rules and its review settings, with its review system prompt</td></tr>
+</tbody></table></div>
+<p class="pg-text">Only findings of pull request reviews are served. Findings of a remote review
+of a local diff are not.</p></section>
+    </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#where-it-reads-from">Where it reads from</a></li><li><a href="#local-reviews">Local reviews</a></li><li><a href="#server">Server</a></li><li><a href="#read-endpoints">Read endpoints</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

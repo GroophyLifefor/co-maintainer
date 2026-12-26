@@ -62,6 +62,7 @@
         <li><a href="review.html">Review</a></li>
         <li><a href="local-review.html">Local review</a></li>
         <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="mcp.html">co-maintainer MCP</a></li>
         <li><a href="ci.html">CI</a></li>
         <li><a href="review-policy.html">Review policy</a></li>
         <li><a href="local-pr-review.html">PR review</a></li>
@@ -182,11 +183,13 @@ and review history. <strong>Forward-only migrations</strong> when upgrading co-m
 <li><code>INSTRUCTIONS.md</code> when the repository has agent instruction files, see
 <a class="pg-a" href="init.html#agent-instruction-files"><code>init</code></a></li>
 <li><code>RULES.json</code> when the guides or <code>INSTRUCTIONS.md</code> have a rule</li>
+<li><code>LEARNED_PRS.json</code>, the pull requests the build learned from, see
+<a class="pg-a" href="init.html#leaving-pull-requests-out"><code>init</code></a></li>
 </ul>
 <p class="pg-text">A review reads <code>INSTRUCTIONS.md</code> inside the cached guide block of its system
 prompt, as a <code>REPOSITORY INSTRUCTIONS</code> section after the codebase conventions.
-Without the file the system prompt is what it was before. <code>RULES.json</code> never
-enters a prompt.</p>
+Without the file the system prompt is what it was before. <code>RULES.json</code> and
+<code>LEARNED_PRS.json</code> never enter a prompt.</p>
 <p class="pg-text">Evidence for all repos shares one <code>cache.db</code> at the cache root (see above).</p>
 <p class="pg-text">Paths are always under the config/cache roots so the CLI can run from any
 working directory. <a class="pg-a" href="configuration.html#per-repo-memory">Configuration: Per-repo memory</a>.</p></section>
