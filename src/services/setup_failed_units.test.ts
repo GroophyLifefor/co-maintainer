@@ -44,16 +44,16 @@ const ghDir = makeTempDirSync({ prefix: "cm-failed-units-gh-" });
 const ghScript = `${ghDir}/gh.mjs`;
 writeFileSync(
   ghScript,
-  `const args = process.argv.slice(2);
+  `const args = process.argv.slice(2)
 const endpoint = args.slice(args[0] === "api" ? 1 : 0).find((a, i, all) =>
-  !a.startsWith("-") && all[i - 1] !== "-X" && all[i - 1] !== "--input") ?? "";
+  !a.startsWith("-") && all[i - 1] !== "-X" && all[i - 1] !== "--input") ?? ""
 const pull = (n) => ({
   number: n, title: "Change number " + n, state: "closed",
   merged_at: "2024-02-01T00:00:00Z", updated_at: "2024-02-01T00:00:00Z",
   created_at: "2024-01-20T00:00:00Z", additions: 10, deletions: 2,
   changed_files: 1, user: { login: "dev", type: "User" },
   base: { ref: "main" }, head: { ref: "feature-" + n },
-});
+})
 const routes = [
   [/^repos\\/[^/]+\\/[^/]+$/, () => ({ full_name: "${REPO}", default_branch: "main" })],
   [/\\/releases/, () => []],
@@ -73,16 +73,16 @@ const routes = [
   [/\\/contents\\//, () => ({ path: "package.json", encoding: "base64",
     content: Buffer.from('{"name":"fixture-repo"}').toString("base64") })],
   [/^rate_limit$/, () => ({ resources: { core: { limit: 5000, remaining: 4999, reset: 1893456000 } } })],
-];
+]
 for (const [match, body] of routes) {
-  const found = match.exec(endpoint);
+  const found = match.exec(endpoint)
   if (found) {
-    process.stdout.write(JSON.stringify(body(found)) + "\\n");
-    process.exit(0);
+    process.stdout.write(JSON.stringify(body(found)) + "\\n")
+    process.exit(0)
   }
 }
-process.stderr.write("gh: Not Found (HTTP 404)\\n");
-process.exit(1);
+process.stderr.write("gh: Not Found (HTTP 404)\\n")
+process.exit(1)
 `,
 );
 after(() => removeSync(ghDir, { recursive: true }));
