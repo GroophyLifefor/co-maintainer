@@ -84,6 +84,7 @@ import {
   type JsonReview,
   parsedFinding,
   reviewFromJson,
+  unreadableNote,
   reviewMarkdown,
 } from "./findings_json.ts";
 import type { ReviewAnswer } from "./answer.ts";
@@ -335,6 +336,7 @@ function scrubReview(
     return {
       ...finding,
       path: scrubPath(finding.path),
+      title: scrub(finding.title),
       symbol: scrub(finding.symbol),
       body,
       suggestion,
@@ -346,7 +348,7 @@ function scrubReview(
     id: scrub(verdict.id),
     ...(verdict.path ? { path: scrubPath(verdict.path) } : {}),
   }));
-  return { review: { findings, previous }, removed };
+  return { review: { ...review, findings, previous }, removed };
 }
 
 /** {@link withoutPrivateText} for a JSON answer. */
@@ -408,14 +410,24 @@ function finishedAnswer(
       body: renderDiagrams(finding.body, options),
     })),
     previous: kept.review.previous,
+    unreadable: kept.review.unreadable,
   };
+  const unread = review.unreadable
+    ? [
+        {
+          code: "unreadable_findings",
+          message: unreadableNote(review.unreadable),
+        },
+      ]
+    : [];
   return {
     text: `${severitySection()}\n${reviewMarkdown(review)}`,
     structured: {
       findings: review.findings.map(parsedFinding),
       verdicts: review.previous,
+      ...(review.unreadable ? { unreadable: review.unreadable } : {}),
     },
-    warnings: kept.warnings,
+    warnings: [...kept.warnings, ...unread],
     companionFindings: moved.findings,
   };
 }

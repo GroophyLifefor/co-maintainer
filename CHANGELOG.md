@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The remote handshake checks the token before it reads the body.** A missing or wrong token gets 401 without the body being read, and a handshake body over 16 KB gets 413 `payload_too_large`. The other remote endpoints keep their limits.
+
 - **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for it (a binary or a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either.
 - **The dashboard stylesheet no longer carries rules that style nothing.** Old rules that no page draws any more are deleted. Every page looks the same.
 - **The review prompt texts live in their own module.** The system prompt rules and guidance moved from `src/pr/reviewer.ts` to `src/pr/review_prompt.ts`. What is sent to the model is unchanged.
@@ -52,6 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **A codegraph call that times out stops everything it started.** Only the direct process was killed, so one it had started could keep the review waiting past the limit and keep running after it.
+- **An AI provider outage no longer removes a repository's review guides.** When AI extraction units still failed after their retries, `init` and `sync` could read the missing answers as nothing to learn, delete the review guides and exit 0. They now keep the guides, `RULES.json` and `SKILL.md` of the last run, print how many units failed and exit non-zero, and the dashboard's build and sync jobs end as failed. Any failed unit counts, also one whose answer never matches its shape.
+- **The health check fails when the database cannot be read.** `GET /api/health` answered 200 with `ok: true` even then, so the Docker health check stayed green. It now answers 503 with `ok: false` and the reason `database unavailable`.
+- **A finding without a line is no longer dropped from a review.** A finding that names a file and a title but no line is kept as a file-level finding: it is listed in the review summary and blocks like any other. When a finding has no file or no title, the review says how many could not be read, the App comments instead of approving and its check run ends as neutral.
 - **Review rules are learned only from people with write access.** `init` and `sync` send a comment, review comment or review to the model only when GitHub says its author is an owner, member or collaborator of the repository, and never the App's own. Before, anyone who could comment on a pull request could put a rule into the review guide. Both commands log how many comments were left out, and every cached pull request is read from GitHub once more. An existing guide is not rebuilt by itself. See [Whose comments are learned from](https://docs.co-maintainer.com/docs/init.html#whose-comments-are-learned-from).
 - **Text inside a finding can no longer drop other findings.** A finding body with a line such as `## Previous findings` used to cut the answer there: later findings, blocking ones included, were lost and the pull request could be approved. Findings and verdicts are now read from the fields of the model's JSON answer.
 - **The server answers while it recovers from a crash.** `serve` now listens first and then recovers the jobs a previous process left unfinished, so webhooks, the dashboard and the health endpoint no longer wait for it. A recovery that fails is logged and the server keeps running.
