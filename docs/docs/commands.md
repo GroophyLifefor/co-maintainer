@@ -486,6 +486,14 @@ co-maintainer config path [--all]
 |---|---|---|
 | `--all` |  | With `path`, also print the repos and cache directories. |
 
+## `co-maintainer mcp`
+
+Give a coding agent the findings and rules of your local reviews, read only.
+
+```
+co-maintainer mcp
+```
+
 ## `co-maintainer view`
 
 Print the guides co-maintainer generated for a repository.
