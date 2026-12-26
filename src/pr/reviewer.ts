@@ -92,6 +92,7 @@ import type {
   Json,
   Options,
 } from "../types.ts";
+import { getPull, type GitHubPull } from "../github/pull.ts";
 import { aiProviderName } from "../ai/provider.ts";
 
 type UsageSink = (response: AiResponse) => Promise<void>;
@@ -151,7 +152,7 @@ export type ReviewExtras = {
   tools?: ReviewToolSource;
   /** The pull request and its files, already read by the caller. The review
    * then makes neither request, so it judges what the caller stored. */
-  prefetched?: { pull: Json; files: Json[]; reviews?: Json[] };
+  prefetched?: { pull: GitHubPull; files: Json[]; reviews?: Json[] };
   /** The request's job name, `review_local` when left out. */
   job?: string;
   /** Pull request files to review although the compare of this round does
@@ -634,8 +635,7 @@ async function pullRequestReview(
   report(modelSummary(options));
   report(`loading PR context for ${options.repo}#${number}`);
   const [pr, allComments, allReviews, guides] = await allInOrder([
-    extras?.prefetched?.pull ??
-      client.request<Json>(`repos/${options.repo}/pulls/${number}`),
+    extras?.prefetched?.pull ?? getPull(client, options.repo, number),
     client.pages<Json>(`repos/${options.repo}/issues/${number}/comments`),
     extras?.prefetched?.reviews ??
       client.pages<Json>(`repos/${options.repo}/pulls/${number}/reviews`),
@@ -655,8 +655,7 @@ async function pullRequestReview(
     ? (((
         await client.request<Json>(
           `repos/${options.repo}/compare/${
-            snapshot.base ??
-            String((pr.base as Json | undefined)?.ref ?? "main")
+            snapshot.base ?? pr.base?.ref ?? "main"
           }...${snapshot.commit}`,
         )
       ).files as Json[]) ?? [])
@@ -697,10 +696,8 @@ async function pullRequestReview(
   // round's diff regularly carries a `merge main` that dwarfs the PR's own
   // change and that no human reviewer reads either, --review-upstream turns
   // this off and reviews everything, matching the pre-scope behavior.
-  const headSha =
-    snapshot?.commit ?? String((pr.head as Json | undefined)?.sha ?? "");
-  const baseRevision =
-    snapshot?.base ?? String((pr.base as Json | undefined)?.ref ?? "main");
+  const headSha = snapshot?.commit ?? pr.head?.sha ?? "";
+  const baseRevision = snapshot?.base ?? pr.base?.ref ?? "main";
   if (options.reviewUpstream) {
     report("scope skipped · --review-upstream");
   } else if (!headSha) {
@@ -874,8 +871,8 @@ ${FINDINGS_JSON_INSTRUCTIONS}
 PULL REQUEST:
 ${JSON.stringify({
   number,
-  title: String(pr.title ?? ""),
-  body: String(pr.body ?? ""),
+  title: pr.title ?? "",
+  body: pr.body ?? "",
   ...intentField(options.reviewIntent),
   state: pr.state,
   changedFiles: files.map((file) => String((file as Json).filename ?? "")),

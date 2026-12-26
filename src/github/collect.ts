@@ -10,6 +10,7 @@ import {
 } from "./pr_listing.ts";
 import { cacheGet, cacheSet, cacheValues } from "../store/cache_db.ts";
 import type { GitHubClient, Json, Options } from "../types.ts";
+import { getPull, type GitHubPull } from "./pull.ts";
 import type { PullRequest, Source, State } from "../knowledge/types.ts";
 import {
   agentInstructionsPattern,
@@ -609,19 +610,18 @@ async function pullRequests(
       cached.headSha === String((pr.head as Json | undefined)?.sha ?? "") &&
       Number.isFinite(cached.additions) &&
       Number.isFinite(cached.deletions);
-    let detail: Json | undefined = listedStatsAvailable
-      ? pr
-      : cachedStatsAvailable
-        ? {
-            additions: cached.additions,
-            deletions: cached.deletions,
-          }
-        : undefined;
+    let detail: Pick<GitHubPull, "additions" | "deletions"> | undefined =
+      listedStatsAvailable
+        ? { additions: listedAdditions, deletions: listedDeletions }
+        : cachedStatsAvailable
+          ? {
+              additions: cached.additions,
+              deletions: cached.deletions,
+            }
+          : undefined;
     if (!detail) {
       try {
-        detail = await client.request<Json>(
-          `repos/${options.repo}/pulls/${number}`,
-        );
+        detail = await getPull(client, options.repo, number);
       } catch (error) {
         log(
           "fetch",

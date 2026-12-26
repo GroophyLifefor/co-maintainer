@@ -5,7 +5,7 @@
  * list for a minute, so a second visit makes no GitHub call at all. */
 import { AppClient, findInstallationForRepo, listOpenPullsVia } from "./app.ts";
 import type { OpenPull } from "./app.ts";
-import type { Json } from "../types.ts";
+import { getPull } from "./pull.ts";
 
 /** How long an open pull request list is reused. */
 export const OPEN_PULLS_TTL_MS = 60_000;
@@ -112,10 +112,7 @@ export async function fetchPullTitle(
     );
     if (installationId !== undefined) {
       const client = new AppClient(appId, privateKeyPem, installationId);
-      const [owner, repo] = fullName.split("/");
-      const pull = await client.request<Json>(
-        `repos/${owner}/${repo}/pulls/${prNumber}`,
-      );
+      const pull = await getPull(client, fullName, prNumber);
       if (typeof pull.title === "string" && pull.title.trim()) {
         return pull.title;
       }

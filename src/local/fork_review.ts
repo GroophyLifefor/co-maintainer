@@ -42,6 +42,7 @@ import {
 } from "../services/setup.ts";
 import { aiFor } from "../services/review.ts";
 import type { AiProvider, GitHubClient, Json, Options } from "../types.ts";
+import { getPull, type GitHubPullRef } from "../github/pull.ts";
 import { writeTextFileAtomic } from "../util/atomic.ts";
 import { log, withCliLogsToStderr } from "../util/log.ts";
 import { breakMentions } from "../util/mentions.ts";
@@ -217,8 +218,12 @@ async function granted<T>(call: Promise<T>): Promise<T> {
 const MOVED =
   "The pull request has a newer commit, its own run reviews that one.";
 
-async function headOf(client: GitHubClient, endpoint: string): Promise<Json> {
-  return (await client.request<Json>(endpoint)).head as Json;
+async function headOf(
+  client: GitHubClient,
+  repo: string,
+  number: number,
+): Promise<GitHubPullRef> {
+  return (await getPull(client, repo, number)).head ?? {};
 }
 
 /** The check run on the pull request's head, and the one comment of the fork
@@ -239,7 +244,7 @@ async function post(
 ): Promise<boolean> {
   // A review takes minutes, and a newer run may have posted meanwhile.
   const moved = async (): Promise<boolean> => {
-    const head = await headOf(client, `repos/${repo}/pulls/${number}`);
+    const head = await headOf(client, repo, number);
     if (head.sha === headSha) return false;
     skip(MOVED);
     return true;
@@ -316,9 +321,9 @@ export async function reviewFork(
     throw rejected("the artifact names no pull request.");
   }
   const endpoint = `repos/${run.repo}/pulls/${pull.number}`;
-  const pr = await client.request<Json>(endpoint);
-  const head = pr.head as Json;
-  const headRepo = String((head.repo as Json | null)?.full_name ?? "");
+  const pr = await getPull(client, run.repo, pull.number);
+  const head = pr.head ?? {};
+  const headRepo = head.repo?.full_name ?? "";
   if (!run.headRepo || headRepo !== run.headRepo || headRepo === run.repo) {
     throw rejected(
       `the artifact names #${pull.number}, which is not the fork pull request this run started for.`,
@@ -340,7 +345,7 @@ export async function reviewFork(
     const artifact = await artifactJson(directory, FILES_FILE);
     const listed = await client.pages<Json>(`${endpoint}/files`);
     // The list is of the newest head, which may not be this run's any more.
-    if ((await headOf(client, endpoint)).sha !== run.headSha) {
+    if ((await headOf(client, run.repo, pull.number)).sha !== run.headSha) {
       skip(MOVED);
       return 0;
     }
@@ -365,7 +370,7 @@ export async function reviewFork(
     );
     const guides = await loadGuides(run.repo);
     const footer = hasGuides(guides) ? undefined : INIT_LINE;
-    const base = String((pr.base as Json).ref);
+    const base = String(pr.base?.ref);
     // The title and the description stay out: a serverless review reads the
     // diff, as it does for a pull request of the repository itself.
     const revision = githubPullRequestToRevision(artifact, {}, base);
