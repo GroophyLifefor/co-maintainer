@@ -115,8 +115,7 @@ on:
   pull_request:
 
 permissions:
-  # Write, to keep the findings in the co-maintainer-state branch.
-  contents: write
+  contents: read
 
 # A new push to the pull request replaces the run still going for the last.
 concurrency:
@@ -126,11 +125,6 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    # One job of the repository writes the state branch at a time. The others
-    # wait in line.
-    concurrency:
-      group: co-maintainer-state
-      queue: max
     steps:
       - uses: actions/checkout@v4
         with:
@@ -151,77 +145,102 @@ default, so pick the <a class="pg-a" href="providers.html">models</a> you want t
 <tr><td data-k="Input"><code>low-model</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">The model that summarizes large files</td></tr>
 <tr><td data-k="Input"><code>high-model</code></td><td data-k="Required">yes</td><td data-k="Default">none</td><td data-k="What it does">The model that reviews</td></tr>
 <tr><td data-k="Input"><code>base-url</code></td><td data-k="Required">no</td><td data-k="Default">empty</td><td data-k="What it does">The address of an <code class="copy-val">openai-compatible</code> server</td></tr>
+<tr><td data-k="Input"><code>command</code></td><td data-k="Required">no</td><td data-k="Default"><code>review</code></td><td data-k="What it does"><code>prepare-fork</code> saves a fork pull request&#39;s changes, see <a class="pg-a" href="#pull-requests-from-forks-serverless">forks</a></td></tr>
 </tbody></table></div>
 <p class="pg-text"><code>to-branch</code>, <code>version</code>, <code>node-version</code> and <code>review-timeout-minutes</code> work as in
 <a class="pg-a" href="#inputs">the inputs table</a>. The <code>remote-</code> inputs are not used.</p>
-<h3 class="dc-h3" id="teach-it-your-repository">Teach it your repository</h3>
-<p class="pg-text">Add a second workflow as <code class="copy-val">.github/<wbr>workflows/<wbr>co-maintainer-init.yml</code>, then run
-it from the <strong>Actions</strong> tab (<strong>co-maintainer init</strong>, <strong>Run workflow</strong>). Run it
-again when you want the rules rebuilt from newer pull requests.</p>
-<div class="dc-code"><pre><code>name: co-maintainer init
+<h3 class="dc-h3" id="pull-requests-from-forks-serverless">Pull requests from forks (serverless)</h3>
+<p class="pg-text">GitHub gives a workflow started by a fork&#39;s pull request no secrets, so the
+workflow above skips it. Two more workflows review forks, and your model key
+never meets the fork&#39;s code:</p>
+<ol class="dc-list">
+<li>The first runs on <code>pull_request</code> with no secrets. It saves the list of
+changed files and their diffs as a workflow artifact.</li>
+<li>The second runs on <code>workflow_run</code>, after the first, with your key. It checks
+out nothing and runs nothing of the fork. It posts the findings as one
+comment on the pull request and as annotations of a check run named
+<code>co-maintainer review</code>.</li>
+</ol>
+<p class="pg-text">Add both to the default branch, GitHub only starts a <code>workflow_run</code> workflow
+from there. <code class="copy-val">.github/<wbr>workflows/<wbr>co-maintainer-fork-prepare.yml</code>:</p>
+<div class="dc-code"><pre><code>name: co-maintainer fork prepare
 on:
-  workflow_dispatch:
+  pull_request:
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: read
-  issues: read
 
 jobs:
-  init:
+  prepare:
+    if: github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-    concurrency:
-      group: co-maintainer-state
-      queue: max
     steps:
-      - uses: actions/checkout@v4
       - uses: GroophyLifefor/co-maintainer@v0
         with:
           mode: serverless
-          command: init
+          command: prepare-fork</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text"><code class="copy-val">.github/<wbr>workflows/<wbr>co-maintainer-fork-review.yml</code>:</p>
+<div class="dc-code"><pre><code>name: co-maintainer fork review
+on:
+  workflow_run:
+    workflows: [co-maintainer fork prepare]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+  checks: write
+
+# A new push to the pull request replaces the review still going for the last.
+concurrency:
+  group: co-maintainer-fork-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: &gt;-
+      github.event.workflow_run.conclusion == &#39;success&#39; &amp;&amp;
+      github.event.workflow_run.event == &#39;pull_request&#39; &amp;&amp;
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
           model-key: ${{ secrets.OPENROUTER_API_KEY }}
           low-model: deepseek/deepseek-v4-flash-0731
           high-model: deepseek/deepseek-v4-flash-0731</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
-<p class="pg-text">This runs <a class="pg-a" href="init.html"><code>init</code></a> on the runner, with the workflow&#39;s own token (the
-<code>github-token</code> input) to read the repository. The time limit of the job is the
-only one: <code>review-timeout-minutes</code> does not apply.</p>
-<h3 class="dc-h3" id="the-state-branch">The state branch</h3>
-<p class="pg-text">What the review knows lives in the <code>co-maintainer-state</code> branch of your
-repository. The branch always has one commit: every write replaces it.</p>
-<div class="pg-tbl"><table aria-label="Serverless CI"><thead><tr><th scope="col">File</th><th scope="col">Written by</th><th scope="col">What it holds</th></tr></thead><tbody>
-<tr><td data-k="File"><code class="copy-val">PR_REVIEW_GUIDE.<wbr>md</code>, <code class="copy-val">PR_REVIEW_DETAILED_GUIDE.<wbr>md</code></td><td data-k="Written by"><code>init</code></td><td data-k="What it holds">The review guides. A repository with few review comments gets none</td></tr>
-<tr><td data-k="File"><code>RULES.json</code>, <code>INSTRUCTIONS.md</code></td><td data-k="Written by"><code>init</code></td><td data-k="What it holds">The rules, and the ones taken from files such as <code>AGENTS.md</code></td></tr>
-<tr><td data-k="File"><code class="copy-val">reviews/<wbr>pr-&lt;number&gt;.<wbr>json</code></td><td data-k="Written by">each review</td><td data-k="What it holds">The findings of the pull request and what became of them</td></tr>
-</tbody></table></div>
-<p class="pg-text">A review uses the guides in the branch, and the run log names the files it
-read. Without guides it runs on the diff alone, and the job summary ends with:</p>
+<p class="pg-text">Do not add a checkout or any step that runs files of the pull request to the
+second workflow: it holds your key and a token that can write.</p>
+<p class="pg-text">The fork can edit the first workflow, so the second one does not trust what it
+saved. It reviews the pull request only when its head is the commit the run
+started for and the saved diffs are the ones GitHub lists for it. Otherwise the
+run fails and says why. When a newer commit has arrived, the older run ends
+without a review.</p>
+<p class="pg-text">Every push to a fork&#39;s pull request is a review you pay for. <strong>Settings</strong>,
+<strong>Actions</strong>, <strong>General</strong> can hold fork workflows until you approve them. A
+review that reaches <code>review-timeout-minutes</code> fails its run and posts nothing on
+the pull request. Forks of a private repository are not reviewed.</p>
+<h3 class="dc-h3" id="what-the-review-knows">What the review knows</h3>
+<p class="pg-text">When the repository has a <code>co-maintainer-state</code> branch, the review uses the
+rules and guides in it, and the run log names the files it read. Without the
+branch the review runs on the diff alone, and the job summary ends with:</p>
 <div class="dc-code"><pre><code>Run the co-maintainer init workflow to teach the review this repository.</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
-<p class="pg-text">From the second review of a pull request on, the job summary says what became
-of each finding: <code>new</code>, <code>still open</code> (an earlier review had it too) or <code>closed</code>
-(no longer found). After <code>init</code> rebuilds the guides, the next review starts
-over and shows every finding as <code>new</code>.</p>
-<p class="pg-text">The stored findings hold their title, text and location. A finding that is still
-open also holds the lines of code it points at, and the text of any finding can
-quote code. The diff is stored only as a hash of each changed file, and the
-model&#39;s whole answer is not stored. Anyone who can read the repository can read
-the branch, so when a finding is about a secret in the code, treat the secret as
-copied there and replace it.</p>
-<p class="pg-text">The <code>co-maintainer-state</code> concurrency group keeps two runs from writing at the
-same time, and <code>queue: max</code> makes the others wait instead of being canceled. A
-write that still finds the branch moved is tried once more on the new commit.
-When the branch cannot be written, for example without <code>contents: write</code>, the
-review is shown as usual and the job summary says why the state was not saved.</p>
+<p class="pg-text">The branch is read from <code>origin</code> with the workflow&#39;s own token, so
+<code>contents: read</code> is enough. A fork review reads it through the GitHub API.</p>
 <h3 class="dc-h3" id="what-it-does-not-do">What it does not do</h3>
 <ul class="dc-list">
-<li><strong>Forks.</strong> A pull request from a fork is skipped: the step is green and the
-job summary says fork pull requests are not reviewed yet.</li>
+<li><strong>Forks in one workflow.</strong> The first workflow skips a fork&#39;s pull request:
+the step is green. Add the <a class="pg-a" href="#pull-requests-from-forks-serverless">two fork workflows</a>.</li>
 <li><strong>Pushes.</strong> Only pull requests are reviewed. On a <code>push</code> the step fails.</li>
 <li><strong>GitHub Enterprise Server.</strong> The step stops before any review and sends you
 to <a class="pg-a" href="#ci-with-a-server">CI with a server</a>.</li>
 <li><strong>Enterprise features.</strong> No roles, SSO or audit log, and no license key is
 read.</li>
-<li><strong>Dashboard.</strong> There is none: the job summary and the state branch are what
-is kept.</li>
+<li><strong>History.</strong> Each run starts fresh: nothing is kept between pushes, and there
+is no dashboard.</li>
 </ul>
 <p class="pg-text">The step is red when a finding blocks, and also red, with the cause, when the
 model answer cannot be read.</p></section>

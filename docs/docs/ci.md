@@ -24,8 +24,7 @@ on:
   pull_request:
 
 permissions:
-  # Write, to keep the findings in the co-maintainer-state branch.
-  contents: write
+  contents: read
 
 # A new push to the pull request replaces the run still going for the last.
 concurrency:
@@ -35,11 +34,6 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    # One job of the repository writes the state branch at a time. The others
-    # wait in line.
-    concurrency:
-      group: co-maintainer-state
-      queue: max
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,94 +58,121 @@ default, so pick the [models](providers.md) you want to pay for. Keep
 | `low-model` | yes | none | The model that summarizes large files |
 | `high-model` | yes | none | The model that reviews |
 | `base-url` | no | empty | The address of an `openai-compatible` server |
+| `command` | no | `review` | `prepare-fork` saves a fork pull request's changes, see [forks](#pull-requests-from-forks-serverless) |
 
 `to-branch`, `version`, `node-version` and `review-timeout-minutes` work as in
 [the inputs table](#inputs). The `remote-` inputs are not used.
 
-### Teach it your repository
+### Pull requests from forks (serverless)
 
-Add a second workflow as `.github/workflows/co-maintainer-init.yml`, then run
-it from the **Actions** tab (**co-maintainer init**, **Run workflow**). Run it
-again when you want the rules rebuilt from newer pull requests.
+GitHub gives a workflow started by a fork's pull request no secrets, so the
+workflow above skips it. Two more workflows review forks, and your model key
+never meets the fork's code:
+
+1. The first runs on `pull_request` with no secrets. It saves the list of
+   changed files and their diffs as a workflow artifact.
+2. The second runs on `workflow_run`, after the first, with your key. It checks
+   out nothing and runs nothing of the fork. It posts the findings as one
+   comment on the pull request and as annotations of a check run named
+   `co-maintainer review`.
+
+Add both to the default branch, GitHub only starts a `workflow_run` workflow
+from there. `.github/workflows/co-maintainer-fork-prepare.yml`:
 
 ```yaml
-name: co-maintainer init
+name: co-maintainer fork prepare
 on:
-  workflow_dispatch:
+  pull_request:
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: read
-  issues: read
 
 jobs:
-  init:
+  prepare:
+    if: github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-    concurrency:
-      group: co-maintainer-state
-      queue: max
     steps:
-      - uses: actions/checkout@v4
       - uses: GroophyLifefor/co-maintainer@v0
         with:
           mode: serverless
-          command: init
+          command: prepare-fork
+```
+
+`.github/workflows/co-maintainer-fork-review.yml`:
+
+```yaml
+name: co-maintainer fork review
+on:
+  workflow_run:
+    workflows: [co-maintainer fork prepare]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+  checks: write
+
+# A new push to the pull request replaces the review still going for the last.
+concurrency:
+  group: co-maintainer-fork-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: GroophyLifefor/co-maintainer@v0
+        with:
+          mode: serverless
           model-key: ${{ secrets.OPENROUTER_API_KEY }}
           low-model: deepseek/deepseek-v4-flash-0731
           high-model: deepseek/deepseek-v4-flash-0731
 ```
 
-This runs [`init`](init.md) on the runner, with the workflow's own token (the
-`github-token` input) to read the repository. The time limit of the job is the
-only one: `review-timeout-minutes` does not apply.
+Do not add a checkout or any step that runs files of the pull request to the
+second workflow: it holds your key and a token that can write.
 
-### The state branch
+The fork can edit the first workflow, so the second one does not trust what it
+saved. It reviews the pull request only when its head is the commit the run
+started for and the saved diffs are the ones GitHub lists for it. Otherwise the
+run fails and says why. When a newer commit has arrived, the older run ends
+without a review.
 
-What the review knows lives in the `co-maintainer-state` branch of your
-repository. The branch always has one commit: every write replaces it.
+Every push to a fork's pull request is a review you pay for. **Settings**,
+**Actions**, **General** can hold fork workflows until you approve them. A
+review that reaches `review-timeout-minutes` fails its run and posts nothing on
+the pull request. Forks of a private repository are not reviewed.
 
-| File | Written by | What it holds |
-| ---- | ---------- | ------------- |
-| `PR_REVIEW_GUIDE.md`, `PR_REVIEW_DETAILED_GUIDE.md` | `init` | The review guides. A repository with few review comments gets none |
-| `RULES.json`, `INSTRUCTIONS.md` | `init` | The rules, and the ones taken from files such as `AGENTS.md` |
-| `reviews/pr-<number>.json` | each review | The findings of the pull request and what became of them |
+### What the review knows
 
-A review uses the guides in the branch, and the run log names the files it
-read. Without guides it runs on the diff alone, and the job summary ends with:
+When the repository has a `co-maintainer-state` branch, the review uses the
+rules and guides in it, and the run log names the files it read. Without the
+branch the review runs on the diff alone, and the job summary ends with:
 
 ```text
 Run the co-maintainer init workflow to teach the review this repository.
 ```
 
-From the second review of a pull request on, the job summary says what became
-of each finding: `new`, `still open` (an earlier review had it too) or `closed`
-(no longer found). After `init` rebuilds the guides, the next review starts
-over and shows every finding as `new`.
-
-The stored findings hold their title, text and location. A finding that is still
-open also holds the lines of code it points at, and the text of any finding can
-quote code. The diff is stored only as a hash of each changed file, and the
-model's whole answer is not stored. Anyone who can read the repository can read
-the branch, so when a finding is about a secret in the code, treat the secret as
-copied there and replace it.
-
-The `co-maintainer-state` concurrency group keeps two runs from writing at the
-same time, and `queue: max` makes the others wait instead of being canceled. A
-write that still finds the branch moved is tried once more on the new commit.
-When the branch cannot be written, for example without `contents: write`, the
-review is shown as usual and the job summary says why the state was not saved.
+The branch is read from `origin` with the workflow's own token, so
+`contents: read` is enough. A fork review reads it through the GitHub API.
 
 ### What it does not do
 
-- **Forks.** A pull request from a fork is skipped: the step is green and the
-  job summary says fork pull requests are not reviewed yet.
+- **Forks in one workflow.** The first workflow skips a fork's pull request:
+  the step is green. Add the [two fork workflows](#pull-requests-from-forks-serverless).
 - **Pushes.** Only pull requests are reviewed. On a `push` the step fails.
 - **GitHub Enterprise Server.** The step stops before any review and sends you
   to [CI with a server](#ci-with-a-server).
 - **Enterprise features.** No roles, SSO or audit log, and no license key is
   read.
-- **Dashboard.** There is none: the job summary and the state branch are what
-  is kept.
+- **History.** Each run starts fresh: nothing is kept between pushes, and there
+  is no dashboard.
 
 The step is red when a finding blocks, and also red, with the cause, when the
 model answer cannot be read.

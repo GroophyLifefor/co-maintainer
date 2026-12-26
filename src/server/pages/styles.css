@@ -723,7 +723,6 @@ button,
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 12px 14px;
-  margin-bottom: 10px;
   background: var(--card);
 }
 
@@ -736,7 +735,6 @@ button,
   gap: 8px 12px;
   align-items: flex-end;
   flex-wrap: wrap;
-  margin-bottom: 12px;
 }
 
 .app .rule-head .field,
@@ -3078,6 +3076,14 @@ svg.ic {
   padding: 0;
   gap: 0;
 }
+/* A body below a heading leans on the heading's padding. One that is the
+   card's first part pads its own top, the same as below. The hidden loading
+   slot in front of it does not count as a part. While the card is busy the
+   slot is shown and the body only holds its place, so it takes no padding. */
+.ds .card > .card-body:not(.flush):first-child,
+.ds .card:not(.busy) > .sk-slot:first-child + .card-body:not(.flush) {
+  padding-top: var(--sp-4);
+}
 .ds .card-foot {
   display: flex;
   align-items: center;
@@ -3440,6 +3446,10 @@ svg.ic {
   .ds .card-body {
     padding: 0 var(--sp-3) var(--sp-3);
     gap: var(--sp-3);
+  }
+  .ds .card > .card-body:not(.flush):first-child,
+  .ds .card:not(.busy) > .sk-slot:first-child + .card-body:not(.flush) {
+    padding-top: var(--sp-3);
   }
   .ds .card-foot {
     padding: var(--sp-3);
@@ -4188,8 +4198,26 @@ svg.ic {
   font-weight: 500;
 }
 .ds .rule .fields {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-3) var(--sp-4);
+}
+.ds .rule .fields.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* Labels and branches take the whole card, past the older `.field` cap. */
+.ds .rule > .field,
+.ds .rule > .field .inp {
+  max-width: none;
+}
+/* The older `.app .checks label` rows (divider, padding) do not apply to the repository settings lists. */
+.ds .rule .checks label.check,
+.ds #p-requesters label.check,
+.ds #p-skippers label.check {
+  padding: 0;
+  border: 0;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
 }
 .ds .steps {
   display: flex;
@@ -4510,9 +4538,6 @@ svg.ic {
   .ds .grid-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ds .rule .fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 767px) {
   .ds .page {
@@ -4551,6 +4576,10 @@ svg.ic {
     padding: 0 var(--sp-3) var(--sp-3);
     gap: var(--sp-3);
   }
+  .ds .card > .card-body:not(.flush):first-child,
+  .ds .card:not(.busy) > .sk-slot:first-child + .card-body:not(.flush) {
+    padding-top: var(--sp-3);
+  }
   .ds .card-foot {
     padding: var(--sp-3);
     flex-wrap: wrap;
@@ -4572,6 +4601,7 @@ svg.ic {
   .ds .fields,
   .ds .fields.one,
   .ds .rule .fields,
+  .ds .rule .fields.three,
   .ds .split {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--sp-3);
@@ -4657,7 +4687,7 @@ svg.ic {
 }
 
 .ds .add-rule {
-  margin-top: var(--sp-3);
+  margin-block: var(--sp-3) var(--sp-4);
 }
 
 .ds .facts {

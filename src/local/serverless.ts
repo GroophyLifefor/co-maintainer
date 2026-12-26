@@ -46,7 +46,7 @@ const INIT_FILES = [
   RULES_FILE,
 ];
 
-const STATE_FILES = [
+export const STATE_FILES = [
   GUIDE_FILE,
   DETAILED_GUIDE_FILE,
   "CODEBASE.md",
