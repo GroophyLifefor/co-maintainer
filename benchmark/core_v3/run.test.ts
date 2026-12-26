@@ -411,3 +411,69 @@ test("an empty prompt path or an empty prompt file is a usage error", async () =
     await box.cleanup();
   }
 });
+
+test("a judge that is the review's model stops the run before any model call", async () => {
+  const box = await sandbox();
+  try {
+    // The sandbox config reviews with fake/model as both low and high model.
+    const run = await box.run(["--judge-model=fake/model"]);
+    must(run.code !== 0, `the run was not stopped: ${run.out}`);
+    must(
+      run.err.includes("The judge model fake/model") &&
+        run.err.includes("review's low and high model"),
+      `the message names the model and its roles: ${run.err}`,
+    );
+    must(box.server.requests.length === 0, "no model was called");
+    must(!(await box.exists(`${BASE}.json`)), "no result file was written");
+  } finally {
+    await box.cleanup();
+  }
+});
+
+test("--allow-same-judge runs it and marks the result and the summary", async () => {
+  const box = await sandbox();
+  try {
+    const run = await box.run([
+      "--judge-model=fake/model",
+      "--allow-same-judge",
+    ]);
+    must(run.code === 0, `run failed: ${run.err}${run.out}`);
+    const result = JSON.parse(await box.read(`${BASE}.json`));
+    must(result.judgeSameAsReviewer === true, "result is marked");
+    must(result.judgeModel === "fake/model", "judge model recorded");
+    must(
+      result.lowModel === "fake/model" && result.highModel === "fake/model",
+      "review models recorded",
+    );
+    const lines = run.out.split("\n");
+    const all = lines.findIndex((line) => line.startsWith("ALL "));
+    must(all > 0, `summary printed: ${run.out}`);
+    must(
+      lines[all - 1].startsWith("SAME-MODEL JUDGED: the judge fake/model"),
+      `the summary's first line says so: ${lines[all - 1]}`,
+    );
+  } finally {
+    await box.cleanup();
+  }
+});
+
+test("a separate judge records every model and is not marked", async () => {
+  const box = await sandbox();
+  try {
+    const run = await box.run(["--runs=2", "--label=models"]);
+    must(run.code === 0, `run failed: ${run.err}${run.out}`);
+    for (const file of [
+      `${BASE}-models-run1.json`,
+      `${BASE}-models-runs.json`,
+    ]) {
+      const result = JSON.parse(await box.read(file));
+      must(result.judgeModel === "openai/gpt-oss-120b", `${file}: judge`);
+      must(result.lowModel === "fake/model", `${file}: low model`);
+      must(result.highModel === "fake/model", `${file}: high model`);
+      must(result.judgeSameAsReviewer === false, `${file}: not marked`);
+    }
+    must(!run.out.includes("SAME-MODEL JUDGED"), "no same-judge line");
+  } finally {
+    await box.cleanup();
+  }
+});
