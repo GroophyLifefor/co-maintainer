@@ -12,6 +12,7 @@ import { withIsolatedHome } from "../testing/isolated_home.ts";
 import { locationEnv } from "../testing/locations.ts";
 import { McpClient } from "../tools/mcp_client.ts";
 import { writeTextFile } from "../testing/runtime.ts";
+import { MAX_ANSWER_BYTES } from "./server_reviews.ts";
 
 const MAIN = fileURLToPath(new URL("../../main.ts", import.meta.url));
 const REPO = "acme/widget";
@@ -31,6 +32,9 @@ type Fake = {
   url: string;
   requests: string[];
   refuse?: { status: number; message: string };
+  /** Bytes of JSON whitespace sent before the answer, and whether the
+   * Content-Length says so up front. */
+  pad?: { bytes: number; declared: boolean };
 };
 
 /** Answers the three read endpoints the way `serve` does, or refuses every
@@ -50,6 +54,29 @@ async function withFakeServer(
       return send(res, 401, {
         error: { code: "unauthorized", message: "invalid or missing token" },
       });
+    }
+    if (fake.pad) {
+      const { bytes, declared } = fake.pad;
+      const tail = JSON.stringify({ rules: [] });
+      res.writeHead(200, {
+        "content-type": "application/json",
+        ...(declared ? { "content-length": String(bytes + tail.length) } : {}),
+      });
+      const chunk = " ".repeat(1024 * 1024);
+      let left = bytes;
+      const pump = () => {
+        while (left > 0) {
+          const part = chunk.slice(0, Math.min(left, chunk.length));
+          left -= part.length;
+          if (!res.write(part)) {
+            res.once("drain", pump);
+            return;
+          }
+        }
+        res.end(tail);
+      };
+      res.on("error", () => {});
+      return pump();
     }
     if (fake.refuse) {
       return send(res, fake.refuse.status, {
@@ -280,6 +307,26 @@ test("a branch is refused on the server source, with the way to read it locally"
       assert.equal(result.isError, true);
       assert.match(result.text, /--local/);
       assert.deepEqual(fake.requests, []);
+    });
+  });
+});
+
+test("an answer larger than the cap is an MCP error and is not read, with or without a Content-Length", async () => {
+  await withFakeServer(async (fake) => {
+    await withMcp({ host: fake.url }, async (client) => {
+      for (const declared of [true, false]) {
+        fake.pad = { bytes: MAX_ANSWER_BYTES + 1, declared };
+        const result = await client.call(
+          "get_repo_rules",
+          { repo: REPO },
+          20_000,
+        );
+        assert.equal(result.isError, true, result.text);
+        assert.match(result.text, /larger than 8 MiB/);
+      }
+      fake.pad = { bytes: 1024, declared: false };
+      const small = await call(client, "get_repo_rules", { repo: REPO });
+      assert.deepEqual(small.rules, []);
     });
   });
 });

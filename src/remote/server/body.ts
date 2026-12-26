@@ -1,18 +1,17 @@
 /** Bounded request body read (bytes, streaming). */
 
 export type BoundedBytesResult =
-  | { ok: true; bytes: Uint8Array }
-  | { ok: false; reason: "too_large" };
+  { ok: true; bytes: Uint8Array } | { ok: false; reason: "too_large" };
 
 export type BoundedBodyResult =
-  | { ok: true; text: string }
-  | { ok: false; reason: "too_large" | "empty" };
+  { ok: true; text: string } | { ok: false; reason: "too_large" | "empty" };
 
 /** Reads the raw body, streaming, and refuses once more than `maxBytes` have
  * arrived, this holds with no Content-Length (chunked) too. The caller gets
- * the exact bytes, which the webhook HMAC needs. */
+ * the exact bytes, which the webhook HMAC needs. A `Response` reads the same
+ * way, so a client can bound what a server sends back. */
 export async function readBoundedBytes(
-  request: Request,
+  request: Pick<Request, "headers" | "body">,
   maxBytes: number,
 ): Promise<BoundedBytesResult> {
   const lengthHeader = request.headers.get("content-length");

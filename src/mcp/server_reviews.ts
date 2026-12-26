@@ -5,11 +5,17 @@
  * back to the reviews on this computer. */
 import { readConfig } from "../config.ts";
 import { baseUrl, remoteFromEnv } from "../remote/http.ts";
+import { readBoundedBytes } from "../remote/server/body.ts";
 import { stripControlChars } from "../util/sanitize.ts";
 import { TOOLS as LOCAL_TOOLS, ToolError } from "./local_reviews.ts";
 import type { Tool } from "./local_reviews.ts";
 
 type Args = Record<string, unknown>;
+
+/** The largest answer read from the server. A review's findings and a guide's
+ * rules are far below this, and a bigger body is read no further, so a wrong
+ * or hostile host cannot fill the memory of the editor's MCP process. */
+export const MAX_ANSWER_BYTES = 8 * 1024 * 1024;
 
 export type RemoteSource = { host: string; token: string };
 
@@ -74,7 +80,13 @@ async function read(
       `Could not reach the server at ${baseUrl(source.host)}: ${message}`,
     );
   }
-  const text = await response.text();
+  const bounded = await readBoundedBytes(response, MAX_ANSWER_BYTES);
+  if (!bounded.ok) {
+    throw new ToolError(
+      `The server at ${baseUrl(source.host)} sent an answer larger than ${MAX_ANSWER_BYTES / 1024 / 1024} MiB, so it was not read.`,
+    );
+  }
+  const text = new TextDecoder().decode(bounded.bytes);
   let body: unknown;
   try {
     body = JSON.parse(text);
