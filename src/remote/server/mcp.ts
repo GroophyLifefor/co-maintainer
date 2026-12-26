@@ -1,7 +1,7 @@
 /** The read endpoints of the co-maintainer MCP, under `/api/remote/mcp/`:
  *
  *   GET findings?repo=owner/name&pr=N    open findings of a pull request
- *   GET findings/:id?repo=owner/name     one finding with its fix suggestion
+ *   GET findings/:id?repo=owner/name     one open finding with its fix suggestion
  *   GET rules?repo=owner/name            repository rules and review settings
  *
  * The caller has already checked the bearer token. Two more things must hold:
@@ -68,6 +68,7 @@ function findingDetail(repo: RepoRow, id: string): Response {
   const review = finding && getReview(finding.review_id);
   if (
     !finding ||
+    finding.state === "closed" ||
     !review ||
     review.repo !== repo.full_name ||
     review.pr_number === null
@@ -78,6 +79,11 @@ function findingDetail(repo: RepoRow, id: string): Response {
     schemaVersion: REMOTE_SCHEMA_VERSION,
     repo: { fullName: repo.full_name },
     pr: review.pr_number,
+    review: {
+      headSha: review.head_sha,
+      round: review.round,
+      createdAt: review.created_at,
+    },
     finding: {
       ...summary(finding),
       body: finding.body_md,
@@ -108,6 +114,8 @@ async function rulesAndSettings(repo: RepoRow): Promise<Response> {
       reviewPolicy: policy,
       // True when the auto review, drafts and bots switches decide.
       simpleSwitches: legacy,
+      reviewSystemPrompt:
+        config.repos?.[repo.full_name]?.reviewSystemPrompt ?? null,
     },
   });
 }

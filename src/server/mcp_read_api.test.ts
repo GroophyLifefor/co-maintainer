@@ -246,6 +246,42 @@ test("access on: a token with mcp:read gets the data", async () => {
   });
 });
 
+test("access on: a closed finding is not served, the same as an unknown one", async () => {
+  await withServer(async (app) => {
+    const session = await signIn(app);
+    await setAccess(app, session, true);
+    const reader = await remoteToken(app, session, "reader", { mcpRead: true });
+    for (const id of ["closed-1", "nope"]) {
+      const response = await send(
+        app,
+        "GET",
+        `/api/remote/mcp/findings/${id}?repo=${REPO}`,
+        reader,
+      );
+      assert.equal(response.status, 404, id);
+      const text = JSON.stringify(await response.json());
+      assert.ok(!text.includes("Unused import left behind"), text);
+    }
+  });
+});
+
+test("access on: the rules answer carries the repository's review system prompt", async () => {
+  await withServer(async (app) => {
+    const session = await signIn(app);
+    await setAccess(app, session, true);
+    const reader = await remoteToken(app, session, "reader", { mcpRead: true });
+    const read = async () =>
+      (await (await send(app, "GET", ENDPOINTS[2]!, reader)).json()).settings;
+    assert.equal((await read()).reviewSystemPrompt, null);
+    await writeUserConfig({
+      auth: "gh",
+      ai: "none",
+      repos: { [REPO]: { reviewSystemPrompt: "Check the units." } },
+    });
+    assert.equal((await read()).reviewSystemPrompt, "Check the units.");
+  });
+});
+
 test("only a signed-in admin can change the setting", async () => {
   await withServer(async (app) => {
     const session = await signIn(app);
