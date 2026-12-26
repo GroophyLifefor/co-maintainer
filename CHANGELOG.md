@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Admins manage who can sign in.** With the `rbac` module, **Settings → Users** adds a GitHub account as a Member, makes or removes an admin, unlinks a GitHub account and removes a user, which ends their sessions at once. GitHub sign-in is open only to the listed accounts, and the last admin cannot be removed.
+- **Admins manage who can sign in.** With the `rbac` module, **Settings → Users** adds a GitHub account as a Member, makes or removes an admin, unlinks a GitHub account and removes a user, which ends their sessions at once. GitHub sign-in is open only to the listed accounts, and at least one admin who can sign in is always kept.
 - **A finding's flowchart is drawn on the dashboard.** A Mermaid block that is a simple `flowchart` or `graph` shows as a diagram that follows the light and dark theme. The server draws it, with no Mermaid library and no request to another site. A block that uses anything more, such as `subgraph` or `style`, is shown as its source, as before.
 - **The dashboard's design audits see filled pages.** The sample panel they run on now has data for every listed page, and a page that shows an empty state instead fails the run.
 - **Serverless CI learns your repository and remembers its findings.** A `workflow_dispatch` run with `command: init` writes the rules and review guides to the `co-maintainer-state` branch. Each review saves the findings of its pull request there, and the next one labels them new, still open or closed in the job summary. The review job now needs `contents: write`.

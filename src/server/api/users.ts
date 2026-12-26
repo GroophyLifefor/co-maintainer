@@ -7,6 +7,7 @@ import {
   findUser,
   removeUser,
   setAdmin,
+  type SignInMethods,
   type User,
 } from "../../../ee/rbac/users.ts";
 import { removeLink } from "../../../ee/rbac/github_link.ts";
@@ -19,6 +20,7 @@ import { USERNAME } from "../auth.ts";
 import { errorResponse } from "../errors.ts";
 
 export const LAST_ADMIN = "At least one admin is needed.";
+export const NO_SIGN_IN_ADMIN = "At least one admin who can sign in is needed.";
 const UNKNOWN_NAME = "No GitHub user with that name.";
 
 /** How a user is named in the audit log. The password sign-in is the user
@@ -26,7 +28,10 @@ const UNKNOWN_NAME = "No GitHub user with that name.";
 const nameOf = (user: User): string =>
   user.githubLogin ? `@${user.githubLogin}` : USERNAME;
 
-const lastAdmin = () => errorResponse(409, "last_admin", LAST_ADMIN);
+const held = (why: "last-admin" | "no-sign-in") =>
+  why === "last-admin"
+    ? errorResponse(409, "last_admin", LAST_ADMIN)
+    : errorResponse(409, "no_sign_in_admin", NO_SIGN_IN_ADMIN);
 const missing = () =>
   errorResponse(404, "not_found", "That user is not on this server.");
 const done = () => new Response(null, { status: 204 });
@@ -70,7 +75,11 @@ async function add(request: Request): Promise<Response> {
   return Response.json({ login: account.login }, { status: 201 });
 }
 
-async function changeAdmin(request: Request, user: User): Promise<Response> {
+async function changeAdmin(
+  request: Request,
+  user: User,
+  open: SignInMethods,
+): Promise<Response> {
   const parsed = await readBoundedJson(request, 4 * 1024);
   if (!parsed.ok) {
     return errorResponse(parsed.status, parsed.code, parsed.message);
@@ -79,9 +88,9 @@ async function changeAdmin(request: Request, user: User): Promise<Response> {
   if (typeof admin !== "boolean") {
     return errorResponse(400, "invalid", "admin must be true or false");
   }
-  const result = setAdmin(user.id, admin);
+  const result = setAdmin(user.id, admin, open);
   if (result === "missing") return missing();
-  if (result === "last-admin") return lastAdmin();
+  if (result === "last-admin" || result === "no-sign-in") return held(result);
   if (result === "changed") {
     audit(
       "user",
@@ -94,10 +103,10 @@ async function changeAdmin(request: Request, user: User): Promise<Response> {
   return done();
 }
 
-function remove(user: User): Response {
-  const result = removeUser(user.id);
+function remove(user: User, open: SignInMethods): Response {
+  const result = removeUser(user.id, open);
   if (result === "missing") return missing();
-  if (result === "last-admin") return lastAdmin();
+  if (result === "last-admin" || result === "no-sign-in") return held(result);
   deleteSessionsOf(user.githubLogin ?? USERNAME);
   audit("user", "Removed a user", { target: nameOf(user) });
   return done();
@@ -106,6 +115,7 @@ function remove(user: User): Response {
 export async function handleUsersRoute(
   request: Request,
   url: URL,
+  open: SignInMethods,
 ): Promise<Response | undefined> {
   if (url.pathname === "/api/users") {
     return request.method === "POST" ? await add(request) : undefined;
@@ -120,7 +130,7 @@ export async function handleUsersRoute(
     audit("user", "Unlinked a user's GitHub account", { target: nameOf(user) });
     return done();
   }
-  if (request.method === "PATCH") return await changeAdmin(request, user);
-  if (request.method === "DELETE") return remove(user);
+  if (request.method === "PATCH") return await changeAdmin(request, user, open);
+  if (request.method === "DELETE") return remove(user, open);
   return undefined;
 }

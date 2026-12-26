@@ -1,11 +1,18 @@
 /** Settings > Users: who can sign in to this server and who is an admin. */
-import type { ListedUser } from "../../../ee/rbac/users.ts";
+import {
+  adminHold,
+  type ListedUser,
+  type SignInMethods,
+} from "../../../ee/rbac/users.ts";
 import { escapeHtml, html, layout, text, when } from "./layout.ts";
 import { dsHead, dsNotice, dsPage, dsTable, dsCard } from "./ds.ts";
 import { icon } from "./ui.ts";
 import { fld } from "./settings_ui.ts";
 
-const LAST_ADMIN = "At least one admin is needed.";
+const HELD = {
+  "last-admin": "At least one admin is needed.",
+  "no-sign-in": "At least one admin who can sign in is needed.",
+};
 
 const SCRIPT = `
 var dialog = document.getElementById("user-add");
@@ -78,7 +85,11 @@ function roles(user: ListedUser): string {
   return held.join(" · ") || "Member";
 }
 
-function menu(user: ListedUser, name: string, lastAdmin: boolean): string {
+function menu(
+  user: ListedUser,
+  name: string,
+  hold: keyof typeof HELD | undefined,
+): string {
   const item = (
     action: string,
     label: string,
@@ -87,7 +98,7 @@ function menu(user: ListedUser, name: string, lastAdmin: boolean): string {
     `<button type="button" data-user-action="${action}" data-user="${user.id}"${
       opts.ask ? ` data-ask="${escapeHtml(opts.ask)}"` : ""
     }${opts.disabled ? " disabled" : ""}>${label}</button>`;
-  const blocked = user.isAdmin && lastAdmin;
+  const blocked = hold !== undefined;
   const id = `user-menu-${user.id}`;
   return `<button type="button" class="icon-btn" popovertarget="${id}" aria-label="Actions for ${escapeHtml(
     name,
@@ -102,11 +113,10 @@ function menu(user: ListedUser, name: string, lastAdmin: boolean): string {
       disabled: blocked,
       ask: `Remove ${name}? They are signed out and cannot sign in again.`,
     },
-  )}${blocked ? `<p class="hint">${LAST_ADMIN}</p>` : ""}</div>`;
+  )}${hold ? `<p class="hint">${HELD[hold]}</p>` : ""}</div>`;
 }
 
-function table(users: ListedUser[]): string {
-  const lastAdmin = users.filter((user) => user.isAdmin).length <= 1;
+function table(users: ListedUser[], open: SignInMethods): string {
   return dsTable({
     id: "users-table",
     columns: [
@@ -128,7 +138,7 @@ function table(users: ListedUser[]): string {
             : `<span class="muted">not linked</span>`,
           text(roles(user)),
           `<span class="muted">${when(user.lastSeenAt)}</span>`,
-          menu(user, name, lastAdmin),
+          menu(user, name, adminHold(users, user, open)),
         ],
       };
     }),
@@ -150,9 +160,10 @@ const ADD_DIALOG = `<dialog class="dlg ds" id="user-add" aria-labelledby="user-a
 export function renderUsers(
   username: string,
   users: ListedUser[] | undefined,
+  open: SignInMethods,
 ): Response {
   const content = users
-    ? `${dsCard({ id: "users", body: table(users), flush: true })}${
+    ? `${dsCard({ id: "users", body: table(users, open), flush: true })}${
         users.length <= 1
           ? `<p class="muted">Only you so far. Add a user.</p>`
           : ""

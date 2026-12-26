@@ -2,7 +2,7 @@
  * request. `serve` used to read them once at start, so a change saved in
  * Settings or with `set` did nothing until a restart and nothing said so.
  * The `serve` flags (`--disable-auth`, `--enable-auth`) still win. */
-import { readConfig } from "../config.ts";
+import { readConfig, type UserConfig } from "../config.ts";
 import type { AuthMethods } from "./auth.ts";
 
 /** What the `serve` flags force, per method. Unset means config decides. */
@@ -22,7 +22,11 @@ export type LiveAuthDeps = {
   authOverrides?: AuthOverrides;
 };
 
-export function liveAuth(deps: LiveAuthDeps): {
+/** `config` is the one on disk, or the one a save is about to write. */
+export function liveAuth(
+  deps: LiveAuthDeps,
+  config?: UserConfig,
+): {
   auth: AuthMethods;
   githubOAuth?: GithubOAuthConfig;
 } {
@@ -32,7 +36,7 @@ export function liveAuth(deps: LiveAuthDeps): {
       githubOAuth: deps.githubOAuth,
     };
   }
-  const config = readConfig();
+  config ??= readConfig();
   const overrides = deps.authOverrides;
   const githubOAuth =
     config.githubOAuthClientId &&

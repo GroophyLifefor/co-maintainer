@@ -328,7 +328,11 @@ export function createApp(deps: AppDeps): App {
           url.pathname.startsWith("/api/users") &&
           rbacOpen(deps.licenseKeys)
         ) {
-          const handled = await handleUsersRoute(request, url);
+          const handled = await handleUsersRoute(
+            request,
+            url,
+            liveAuth(deps).auth,
+          );
           if (handled) return handled;
         }
         if (url.pathname === "/api/search" && request.method === "GET") {
@@ -363,6 +367,7 @@ export function createApp(deps: AppDeps): App {
             deps,
             passwords,
             remoteAddr,
+            deps,
           );
         }
         if (url.pathname.startsWith("/api/activity")) {

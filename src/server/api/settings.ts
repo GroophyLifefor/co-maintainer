@@ -9,6 +9,10 @@ import {
   webhookUrlProblem,
 } from "../webhook_url.ts";
 import { errorResponse } from "../errors.ts";
+import { liveAuth, type LiveAuthDeps } from "../live_auth.ts";
+import { rbacOpen } from "../../services/github_account.ts";
+import { anAdminCanSignIn } from "../../../ee/rbac/users.ts";
+import type { PublicKeys } from "../../../ee/license/format.ts";
 import { verifyAiKey } from "../../ai/verify.ts";
 import { getEnv } from "../../util/runtime.ts";
 import {
@@ -97,6 +101,7 @@ export async function handleSettingsRoute(
   webhook: string | WebhookUrlSource,
   passwords: PasswordStore,
   ip: string,
+  signIn: LiveAuthDeps & { licenseKeys?: PublicKeys } = {},
 ): Promise<Response> {
   if (url.pathname === "/api/settings/password" && request.method === "POST") {
     return await changePassword(request, passwords, ip);
@@ -453,6 +458,19 @@ export async function handleSettingsRoute(
         422,
         "oauth_incomplete",
         "GitHub sign-in needs a client ID, client secret, and allowed username",
+      );
+    }
+    // With the rbac module only a listed admin manages the server, so a save
+    // must not close the last method one of them signs in with.
+    if (
+      rbacOpen(signIn.licenseKeys) &&
+      anAdminCanSignIn(liveAuth(signIn).auth) &&
+      !anAdminCanSignIn(liveAuth(signIn, merged).auth)
+    ) {
+      return errorResponse(
+        422,
+        "no_sign_in_admin",
+        "No admin could sign in after this change. Make an admin who uses the other sign-in method first.",
       );
     }
     const touchingGithub =

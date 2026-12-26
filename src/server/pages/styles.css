@@ -5864,4 +5864,5 @@ dialog.dlg::backdrop {
 .ds .menu .hint {
   padding: var(--sp-1) var(--sp-2);
   max-width: 220px;
+  white-space: normal;
 }

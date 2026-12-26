@@ -481,7 +481,7 @@ export async function handlePageRequest(
           error instanceof Error ? error.message : String(error),
         );
       }
-      return renderUsers(username, users);
+      return renderUsers(username, users, auth);
     }
     if (url.pathname === "/settings/account" && request.method === "GET") {
       const userId = linkingUser(username, deps.licenseKeys);

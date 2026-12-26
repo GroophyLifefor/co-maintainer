@@ -223,16 +223,52 @@ export function admitUser(account: { id: number; login: string }): boolean {
   return true;
 }
 
-export type AdminChange = "changed" | "unchanged" | "last-admin" | "missing";
+/** The sign-in methods the server accepts right now. */
+export type SignInMethods = { password: boolean; github: boolean };
 
-/** Whether the user is the only admin. */
-function isLastAdmin(user: User): boolean {
-  const row = rbacHost()
-    .db()
-    .prepare(`SELECT COUNT(*) AS n FROM users WHERE is_admin = 1`)
-    .get() as { n: number };
-  return user.isAdmin && Number(row.n) <= 1;
+type Admin = { id: number; githubLogin: string | null; isAdmin: boolean };
+
+const canSignIn = (user: Admin, open: SignInMethods): boolean =>
+  user.githubLogin === null ? open.password : open.github;
+
+/** Why `user` has to stay an admin, or undefined when they may go.
+ * `no-sign-in`: other admins exist, but none of them can sign in with an open
+ * method, so nobody could manage the server afterwards. */
+export function adminHold(
+  users: Admin[],
+  user: Admin,
+  open: SignInMethods,
+): "last-admin" | "no-sign-in" | undefined {
+  if (!user.isAdmin) return undefined;
+  const others = users.filter((other) => other.isAdmin && other.id !== user.id);
+  if (others.length === 0) return "last-admin";
+  if (!others.some((other) => canSignIn(other, open))) return "no-sign-in";
+  return undefined;
 }
+
+function admins(): Admin[] {
+  const rows = rbacHost()
+    .db()
+    .prepare(`SELECT id, github_login FROM users WHERE is_admin = 1`)
+    .all() as { id: number; github_login: string | null }[];
+  return rows.map((row) => ({
+    id: row.id,
+    githubLogin: row.github_login,
+    isAdmin: true,
+  }));
+}
+
+/** Whether at least one admin can sign in with these methods. */
+export function anAdminCanSignIn(open: SignInMethods): boolean {
+  return admins().some((admin) => canSignIn(admin, open));
+}
+
+export type AdminChange =
+  | "changed"
+  | "unchanged"
+  | "last-admin"
+  | "no-sign-in"
+  | "missing";
 
 /** One change of one user, in a transaction, so two requests cannot both
  * take away the last two admins. */
@@ -253,10 +289,15 @@ function changeUser(
   }
 }
 
-export function setAdmin(id: number, admin: boolean): AdminChange {
+export function setAdmin(
+  id: number,
+  admin: boolean,
+  open: SignInMethods,
+): AdminChange {
   return changeUser(id, (user) => {
     if (user.isAdmin === admin) return "unchanged";
-    if (!admin && isLastAdmin(user)) return "last-admin";
+    const hold = admin ? undefined : adminHold(admins(), user, open);
+    if (hold) return hold;
     rbacHost()
       .db()
       .prepare(`UPDATE users SET is_admin = ? WHERE id = ?`)
@@ -267,9 +308,10 @@ export function setAdmin(id: number, admin: boolean): AdminChange {
 
 /** Deletes the user with their team places and GitHub link. Their sessions
  * are the product's, which ends them. */
-export function removeUser(id: number): AdminChange {
+export function removeUser(id: number, open: SignInMethods): AdminChange {
   return changeUser(id, (user) => {
-    if (isLastAdmin(user)) return "last-admin";
+    const hold = adminHold(admins(), user, open);
+    if (hold) return hold;
     const db = rbacHost().db();
     db.prepare(
       `DELETE FROM team_sources WHERE kind = 'user' AND value = ?`,
