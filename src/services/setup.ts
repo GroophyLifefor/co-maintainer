@@ -20,6 +20,13 @@ import type { GuideEditInput, ReviewDocuments } from "../knowledge/guide.ts";
 import { guideFindingKeys } from "../knowledge/guide.ts";
 import type { RuleEntry } from "../knowledge/rules.ts";
 import {
+  formatLearnedPrs,
+  LEARNED_PRS_FILE,
+  learnedPrs,
+  parseLearnedPrs,
+  type LearnedPrs,
+} from "../knowledge/learned_prs.ts";
+import {
   assembleSkill,
   codebaseBody,
   extractSections,
@@ -151,7 +158,13 @@ export function clientFor(options: Options): GitHubClient {
 function optionsForState(
   options: Options,
 ): Omit<Options, "command" | "aiToken" | "githubPat"> {
-  const { command: _, aiToken: __, githubPat: ___, ...rest } = options;
+  const {
+    command: _,
+    aiToken: __,
+    githubPat: ___,
+    excludePrs: ____,
+    ...rest
+  } = options;
   return rest;
 }
 
@@ -539,6 +552,36 @@ export async function guideEditInput(
   };
 }
 
+/** Whether an earlier build's guides, rules or skill are on disk, and the
+ * list of pull requests it learned from, when it left a readable one. */
+async function priorLearnedPrs(
+  repo: string,
+): Promise<{ priorBuild: boolean; list: LearnedPrs | undefined }> {
+  const directory = `${reposDir()}/${repo}`;
+  const present = await Promise.all(
+    [
+      "PR_REVIEW_GUIDE.md",
+      "PR_REVIEW_DETAILED_GUIDE.md",
+      "RULES.json",
+      "SKILL.md",
+    ].map((name) =>
+      stat(`${directory}/${name}`).then(
+        () => true,
+        () => false,
+      ),
+    ),
+  );
+  let list: LearnedPrs | undefined;
+  try {
+    list = parseLearnedPrs(
+      await readTextFile(`${directory}/${LEARNED_PRS_FILE}`),
+    );
+  } catch {
+    list = undefined;
+  }
+  return { priorBuild: present.some(Boolean), list };
+}
+
 async function initOrRemake(
   options: Options,
   signal?: AbortSignal,
@@ -572,6 +615,9 @@ async function initOrRemake(
       previous.options.maxPullRequestChangeLines;
   }
   const checkpoint = previous ?? emptyState(options);
+  // Read before anything is written: what the earlier build learned from
+  // still reaches this one through its rules and kept guide.
+  const priorLearned = await priorLearnedPrs(options.repo);
   const client = appClient ?? clientFor(options);
   const lowAi = createAiProvider(options, options.lowModel ?? "");
   const highAi = createAiProvider(options, options.highModel ?? "");
@@ -802,6 +848,16 @@ async function initOrRemake(
       setDefaultBranch(options.repo, String(source.repo.default_branch ?? ""));
       // The dashboard repo page lists guide rules a newer rule went against.
       recordContradictions(options.repo, rulesResult.contradicted);
+      await writeTextFileAtomic(
+        `${reposDir()}/${options.repo}/${LEARNED_PRS_FILE}`,
+        formatLearnedPrs(
+          learnedPrs(
+            source.pullRequests.map((pr) => pr.number),
+            priorLearned.priorBuild,
+            priorLearned.list,
+          ),
+        ),
+      );
     });
     await writeState({
       version: 1,

@@ -574,6 +574,23 @@ async function savePr(repo: string, pr: PullRequest): Promise<void> {
   await cacheSet("pr", `${repo}:${pr.number}`, JSON.stringify(pr));
 }
 
+/** The listed pull requests without the `--exclude-pr` numbers. Applied after
+ * the listing is saved, so the cached listing stays whole and a later build
+ * without the option reads the same pull requests as before. */
+export function excludePullRequests(
+  listed: Json[],
+  excluded: number[] | undefined,
+): Json[] {
+  if (!excluded || excluded.length === 0) return listed;
+  const left = new Set(excluded);
+  const kept = listed.filter((pr) => !left.has(Number(pr.number)));
+  log(
+    "fetch",
+    `--exclude-pr · left out ${listed.length - kept.length} listed of ${left.size} named`,
+  );
+  return kept;
+}
+
 async function pullRequests(
   client: GitHubClient,
   options: Options,
@@ -581,7 +598,10 @@ async function pullRequests(
   phase?: FetchPhase,
 ): Promise<PullRequest[]> {
   if (phase) phase.text = "listing pull requests · page 0 · fetched 0";
-  const selected = await listPullRequestPages(client, options, phase);
+  const selected = excludePullRequests(
+    await listPullRequestPages(client, options, phase),
+    options.excludePrs,
+  );
   const prCache = await loadPrCache(options.repo, previous);
   const result: PullRequest[] = new Array(selected.length);
   let completed = 0;

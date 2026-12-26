@@ -116,11 +116,13 @@ Under `repos/<owner>/<repo>/` (the literal repository name, so `repos/acme/widge
 - `INSTRUCTIONS.md` when the repository has agent instruction files, see
   [`init`](init.md#agent-instruction-files)
 - `RULES.json` when the guides or `INSTRUCTIONS.md` have a rule
+- `LEARNED_PRS.json`, the pull requests the build learned from, see
+  [`init`](init.md#leaving-pull-requests-out)
 
 A review reads `INSTRUCTIONS.md` inside the cached guide block of its system
 prompt, as a `REPOSITORY INSTRUCTIONS` section after the codebase conventions.
-Without the file the system prompt is what it was before. `RULES.json` never
-enters a prompt.
+Without the file the system prompt is what it was before. `RULES.json` and
+`LEARNED_PRS.json` never enter a prompt.
 
 Evidence for all repos shares one `cache.db` at the cache root (see above).
 
