@@ -44,6 +44,13 @@ export function coverageMissing(coverage: Coverage): number {
   return coverage.dropped.length + coverage.withheld.length;
 }
 
+/** Says why a review with missing files does not approve. */
+export function notApprovedSentence(missing: number): string {
+  return missing === 1
+    ? "This pull request was not approved because 1 file was not reviewed."
+    : `This pull request was not approved because ${missing} files were not reviewed.`;
+}
+
 /** `58 full · 1 partial · 3 summarized · 0 dropped`, with the withheld count
  * only when there is one, since only a pull request review can have it. */
 export function coverageCounts(coverage: Coverage): string {
