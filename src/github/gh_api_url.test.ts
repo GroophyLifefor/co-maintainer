@@ -51,6 +51,7 @@ test("gh reads and writes go to the configured address", async () => {
     assert.deepEqual(await client.request("repos/acme/widgets"), [
       "api",
       `${ADDRESS}/repos/acme/widgets`,
+      "--include",
     ]);
     assert.deepEqual(await client.write("repos/acme/widgets/issues", {}), [
       "api",
@@ -59,6 +60,7 @@ test("gh reads and writes go to the configured address", async () => {
       `${ADDRESS}/repos/acme/widgets/issues`,
       "--input",
       "-",
+      "--include",
     ]);
   } finally {
     try {
