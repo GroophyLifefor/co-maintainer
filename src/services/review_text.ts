@@ -12,6 +12,8 @@ import {
 } from "../pr/suggestion.ts";
 import {
   coverageCounts,
+  coverageMissing,
+  notApprovedSentence,
   notReviewedLines,
   postedPathSpan,
   type Coverage,
@@ -24,6 +26,7 @@ import {
 } from "../review/references.ts";
 import type { FindingRow, JobRow } from "../store/rows.ts";
 import type { Json } from "../types.ts";
+import { unreadableNote } from "../pr/findings_json.ts";
 import { breakMentions } from "../util/mentions.ts";
 import { outsideCode, redact } from "../util/redact.ts";
 import { VERSION } from "../version.ts";
@@ -131,12 +134,17 @@ export function bodyWithUndiffed(
 }
 
 export interface ReviewMetadata {
+  /** Findings of a usable answer that had no path or title. */
+  unreadableFindings?: number;
   jobId: string;
   model: string;
   durationMs: number;
   /** What the model received, for the coverage line and the not-reviewed
    * list. */
   coverage?: Coverage;
+  /** Set when missing files keep this review from approving, so the body
+   * says why under the not-reviewed list. */
+  withholdsApproval?: boolean;
   /** Whether the next round sends the files this round dropped. */
   catchesUp?: boolean;
   /** What the review's tools did, for the Tools line. */
@@ -230,7 +238,12 @@ function notReviewedBlock(metadata: ReviewMetadata): string {
     metadata.catchesUp ?? false,
     postedPathSpan,
   );
-  return lines.length > 0 ? `\n\n${lines.join("\n")}` : "";
+  if (lines.length === 0) return "";
+  const why =
+    metadata.withholdsApproval && metadata.coverage
+      ? `\n\n${notApprovedSentence(coverageMissing(metadata.coverage))}`
+      : "";
+  return `\n\n${lines.join("\n")}${why}`;
 }
 
 /** A finding an earlier round reported that this round still finds, with the
@@ -248,7 +261,19 @@ function summaryLine(finding: ParsedFinding, since?: string): string {
   // The whole line at once: a backtick in the title can pair with one in the
   // summary.
   const line = breakMentions(`- ${title}${summary ? `: ${summary}` : ""}`);
-  return `${line}${first}`;
+  // A file-level finding has no inline comment, so its text is shown here.
+  const rest =
+    finding.path && finding.from <= 0
+      ? humanCopy(stripSuggestion(finding.excerpt))
+          .split(/\r?\n/)
+          .slice(1)
+          .join("\n")
+          .trim()
+      : "";
+  const under = rest
+    ? `\n\n${breakMentions(rest).replace(/^(?=.)/gm, "  ")}\n`
+    : "";
+  return `${line}${first}${under}`;
 }
 
 /** Short summary on the review itself, one line per open finding, split
@@ -261,12 +286,15 @@ export function reviewBody(
 ): string {
   const notReviewed = notReviewedBlock(metadata);
   const failed = metadata.unreadable ? UNREADABLE_ANSWER_SUMMARY : "";
+  const unread = metadata.unreadableFindings
+    ? `\n\n${unreadableNote(metadata.unreadableFindings)}`
+    : "";
   if (findings.length === 0 && stillOpen.length === 0) {
     if (failed) return `${failed}${notReviewed}${metadataBlock(metadata)}`;
     const none = notReviewed
       ? "No actionable findings in the files reviewed."
       : "No actionable findings.";
-    return `${none}${notReviewed}${metadataBlock(metadata)}`;
+    return `${none}${unread}${notReviewed}${metadataBlock(metadata)}`;
   }
   const lines: string[] = failed ? [failed, ""] : [];
   lines.push("Review summary");
@@ -280,7 +308,7 @@ export function reviewBody(
       lines.push(summaryLine(finding, since));
     }
   }
-  return lines.join("\n") + notReviewed + metadataBlock(metadata);
+  return lines.join("\n") + unread + notReviewed + metadataBlock(metadata);
 }
 
 /** The collapsed references block of a stored finding, or `""`. */

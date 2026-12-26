@@ -1,6 +1,11 @@
 /** Turns the model's answer of one review round into stored findings: what
  * the answer says about earlier findings, what it adds, and what it repeats. */
-import { parseFindings } from "../pr/findings.ts";
+import {
+  answerFindings,
+  answerUnreadable,
+  answerVerdicts,
+  logParsed,
+} from "../pr/answer.ts";
 import { matchRepeat } from "../pr/rounds.ts";
 import { rechecked } from "../cli/review_carry.ts";
 import {
@@ -8,7 +13,6 @@ import {
   type CarryItem,
   type CarryPrevious,
   classifyCarryItems,
-  parsePreviousVerdicts,
   resolveCarryOutcomes,
   withoutWithdrawn,
 } from "../review/carry_over.ts";
@@ -68,7 +72,7 @@ export function storeRoundFindings(input: {
     );
   }
   const { kept: parsed, dropped: repeatsOfWithdrawn } = withoutWithdrawn(
-    parseFindings(response.text),
+    answerFindings(response),
     listWithdrawnFindingsForPr(repo, prNumber).map((row) => ({
       path: row.path,
       lineFrom: row.line_from,
@@ -82,7 +86,8 @@ export function storeRoundFindings(input: {
       `dropped ${repeatsOfWithdrawn.length} finding(s) the bot withdrew earlier, their lines are unchanged`,
     );
   }
-  log("info", `parsed ${parsed.length} new finding(s) from the AI response`);
+  const unreadableFindings = answerUnreadable(response);
+  logParsed(log, parsed, unreadableFindings);
   let totalFindings = parsed.length;
   let openCount = 0;
   let closedCount = 0;
@@ -93,7 +98,7 @@ export function storeRoundFindings(input: {
         row.posted_comment_id,
       ]),
     );
-    const verdicts = parsePreviousVerdicts(response.text);
+    const verdicts = answerVerdicts(response);
     const resolved = resolveCarryOutcomes(
       carryItems,
       revision,
@@ -151,8 +156,8 @@ export function storeRoundFindings(input: {
         reviewId,
         severity: finding.severity ?? severityOf(finding.heading),
         path: finding.path,
-        lineFrom: finding.from,
-        lineTo: finding.to,
+        lineFrom: finding.from || undefined,
+        lineTo: finding.to || undefined,
         title: finding.heading || finding.path,
         bodyMd: redact(finding.excerpt),
         anchorText: anchorTextFromPatch(patch, finding.from, finding.to),
@@ -189,6 +194,7 @@ export function storeRoundFindings(input: {
     openCount,
     closedCount,
     unreadable,
+    unreadableFindings,
     guideBuiltAt,
     visiblePaths,
   };

@@ -45,6 +45,14 @@ export function hasDelivery(deliveryId: string): boolean {
   );
 }
 
+/** Returns how many rows were deleted. */
+export function deleteDeliveriesBefore(before: string): number {
+  const { changes } = getAppDb()
+    .prepare(`DELETE FROM deliveries WHERE received_at < ?`)
+    .run(before);
+  return Number(changes);
+}
+
 export function listSkipped(repo?: string): DeliveryRow[] {
   const where = repo
     ? `WHERE outcome != 'enqueued' AND repo = ?`

@@ -180,7 +180,7 @@ async function runReviewPr(
               },
             ),
           ),
-        (review) => reviewResultJson(review.text, options.reviewBlocking),
+        (review) => reviewResultJson(review, options.reviewBlocking),
       );
       const durationMs = Math.round(performance.now() - operationStarted);
       const usage = {
@@ -298,7 +298,7 @@ async function runReviewPr(
           cli.json
             ? reviewExitCodeFromResolved(resolved, options.reviewBlocking)
             : Math.max(
-                reviewExitCode(result.text, options.reviewBlocking),
+                reviewExitCode(result, options.reviewBlocking),
                 reviewExitCodeFromResolved(resolved, options.reviewBlocking),
               ),
           extensions,
