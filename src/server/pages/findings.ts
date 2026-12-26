@@ -95,7 +95,7 @@ function subjectLabel(row: FindingListRow): string {
 function findingAction(row: FindingListRow, source?: FindingSource): string {
   return source === "extension"
     ? ""
-    : findingActionButton(row.id, row.state, row.close_reason);
+    : findingActionButton(row.id, row.state, row.close_reason, row.repo);
 }
 
 /** The store filter for a query. `repo` comes from the page for the

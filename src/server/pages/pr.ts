@@ -1,3 +1,4 @@
+import { allows } from "../allows.ts";
 import {
   escapeHtml,
   html,
@@ -119,6 +120,7 @@ export function renderPr(
       finding.id,
       finding.state,
       finding.close_reason,
+      fullName,
     );
     return `<article class="finding" id="${text(findingAnchor(finding.id))}" tabindex="-1">
       <div class="finding-head"><span data-state>${stateBadge(
@@ -225,6 +227,7 @@ export function renderPr(
       title: `${heading} · co-maintainer`,
       username,
       active: "/",
+      // punctuation: code, a script the page runs in the browser
       body: `${dsPage(
         `${dsRepoHead({
           fullName,
@@ -232,7 +235,11 @@ export function renderPr(
           title: heading,
           deeper: [{ label: `#${n}` }],
           lead: `${plural(data.reviews.length, "review")} on record`,
-          actions: `<button type="button" class="btn" id="again">Review again</button>
+          actions: `${
+            allows("review.run", fullName)
+              ? `<button type="button" class="btn" id="again">Review again</button>`
+              : ""
+          }
         <a class="btn" href="https://github.com/${text(fullName)}/pull/${n}" target="_blank" rel="noopener noreferrer">${icon("external-link")}Open on GitHub</a>`,
         })}<div class="contents" data-async>${skSlot()}${failedNotice}${dsCard({
           title: "Findings",
@@ -248,7 +255,8 @@ export function renderPr(
         })}</div>`,
       )}
 <script>
-document.getElementById("again").addEventListener("click", function() {
+var again = document.getElementById("again");
+if (again) again.addEventListener("click", function() {
   postAndGo("/api/repos/" + ${JSON.stringify(
     fullName,
   )} + "/pulls/${n}/review", {}, "/activity", this);

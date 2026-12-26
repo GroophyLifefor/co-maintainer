@@ -4,7 +4,7 @@
  * it nothing here writes, and the single sign-in works as before. */
 import { requireModule } from "../license/gate.ts";
 import type { LicenseState } from "../license/state.ts";
-import type { RbacModel, TeamRepo, TeamSource } from "./can.ts";
+import type { RbacModel, RbacUser, TeamRepo, TeamSource } from "./can.ts";
 import { rbacHost } from "./host.ts";
 
 export const RBAC_MODULE = "rbac";
@@ -38,6 +38,29 @@ export async function listUsers(): Promise<User[]> {
     githubLogin: row.github_login,
     isAdmin: row.is_admin === 1,
   }));
+}
+
+/** The listed user a session belongs to. A GitHub sign-in carries the login,
+ * and the password sign-in, which has no GitHub account, is the user without one.
+ * Undefined for a session of nobody on the list. */
+export function signedInUser(
+  login: string,
+  password: boolean,
+): RbacUser | undefined {
+  const db = rbacHost().db();
+  const row = (db
+    .prepare(
+      `SELECT id, is_admin FROM users WHERE github_login = ? COLLATE NOCASE ORDER BY id LIMIT 1`,
+    )
+    .get(login) ??
+    (password
+      ? db
+          .prepare(
+            `SELECT id, is_admin FROM users WHERE github_login IS NULL ORDER BY id LIMIT 1`,
+          )
+          .get()
+      : undefined)) as { id: number; is_admin: number } | undefined;
+  return row ? { id: row.id, isAdmin: row.is_admin === 1 } : undefined;
 }
 
 /** The team rows `can()` reads. Sources of a kind this build does not know

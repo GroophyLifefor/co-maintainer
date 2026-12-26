@@ -1,3 +1,4 @@
+import { allows } from "../allows.ts";
 /** The Activity page: what runs now, every job and review that ran, and
  * what was skipped. A review is one row, the job that ran it and the result
  * it wrote together. */
@@ -184,7 +185,14 @@ function activityRow(
   const resolved = Boolean(row.job?.resolved_by ?? row.review?.resolved_by);
   const target = resolved ? undefined : retryTarget(job, review);
   const open = isOpenFailure(row);
-  const retry = target ? retryRequest(target) : undefined;
+  // Retry asks the permission of the request it sends, Dismiss the one of the
+  // failures list, which spans repositories.
+  const retry =
+    target &&
+    allows(target.kind === "sync" ? "repo.sync" : "review.run", target.repo)
+      ? retryRequest(target)
+      : undefined;
+  const dismiss = allows("review.run");
   // A review that failed on a model the setting no longer names also offers
   // the configured one, the same as its own page. The plain Retry keeps the
   // failed model, and its title says which.
@@ -208,7 +216,7 @@ function activityRow(
           newModel,
         )}</button>`
       : "",
-    open
+    open && dismiss
       ? `<button class="btn sm" type="button" data-post="/api/activity/dismiss" data-body="${escapeHtml(
           JSON.stringify({ keys: [row.key] }),
         )}" data-next="here">Dismiss</button>`
@@ -326,7 +334,10 @@ function skippedCard(
     // A pull request waiting for a request is one click from a review, and
     // the person on the dashboard is already allowed to ask.
     const action =
-      row.repo && row.pr_number && isWaitingForRequest(row.reason)
+      row.repo &&
+      row.pr_number &&
+      isWaitingForRequest(row.reason) &&
+      allows("review.run", row.repo)
         ? `<button class="btn sm" type="button" data-post="/api/repos/${text(row.repo)}/pulls/${row.pr_number}/review" aria-label="Review ${text(label)} now">Review now</button>`
         : "";
     const times = count > 1 ? dsBadge("", `${count} times`) : "";
@@ -394,7 +405,9 @@ function queuedSetupsCard(queued: JobRow[]): string {
           String(index + 1),
           `<span class="t"><a href="/activity/${text(job.id)}">${text(job.repo)}</a></span>`,
           `<span class="nowrap muted">${when(job.created_at)}</span>`,
-          `<div class="row-acts"><button class="btn sm" type="button" data-cancel="${text(job.id)}">Cancel</button></div>`,
+          allows("review.run", job.repo)
+            ? `<div class="row-acts"><button class="btn sm" type="button" data-cancel="${text(job.id)}">Cancel</button></div>`
+            : "",
         ],
       })),
     }),
@@ -565,7 +578,7 @@ export function renderActivity(
                 )}">Show dismissed and resolved (${feed.settled})</a>`
               : ""
         }${
-          !query.settled && feed.total > 0
+          !query.settled && feed.total > 0 && allows("review.run")
             ? `<button class="btn sm" type="button" data-post="/api/activity/dismiss" data-body="${escapeHtml(
                 JSON.stringify(
                   query.repo ? { all: true, repo: query.repo } : { all: true },
@@ -576,8 +589,9 @@ export function renderActivity(
             : ""
         }</div>`
       : "";
-  const bulk = feed.items.length
-    ? `<div class="bulk top" data-bulk role="group" aria-label="Actions on the selected rows">
+  const bulk =
+    feed.items.length && allows("review.run")
+      ? `<div class="bulk top" data-bulk role="group" aria-label="Actions on the selected rows">
         <span class="cnt" data-bulk-count role="status">None selected</span>
         <button class="btn sm" type="button" data-bulk-action="retry" disabled aria-label="Retry the selected rows" title="Each review retries with the model it failed with">Retry</button>${
           configured
@@ -587,7 +601,7 @@ export function renderActivity(
         }
         <button class="btn sm" type="button" data-bulk-action="dismiss" disabled aria-label="Dismiss the selected rows">Dismiss</button>
       </div>`
-    : "";
+      : "";
   return html(
     layout({
       title: "Activity · co-maintainer",

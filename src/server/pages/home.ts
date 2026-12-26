@@ -1,3 +1,4 @@
+import { allows } from "../allows.ts";
 import {
   escapeHtml,
   html,
@@ -176,6 +177,7 @@ export function renderHome(
         })}</div>`;
   // A repository back in the installation stays off until someone resumes
   // it, so the owner is told here, where the list no longer shows it.
+  const add = allows("repos.manage");
   const returnedCards = returned
     .map(
       (name) =>
@@ -183,7 +185,9 @@ export function renderHome(
           title: name,
           body: "This repository is back in the installation. Reviews stay off until you resume them.",
           icon: "refresh-cw",
-          actions: `<button class="btn" type="button" data-resume="${text(name)}">Resume reviews</button>`,
+          actions: allows("repos.manage")
+            ? `<button class="btn" type="button" data-resume="${text(name)}">Resume reviews</button>`
+            : undefined,
         })}</div>`,
     )
     .join("");
@@ -277,7 +281,9 @@ document.querySelectorAll("[data-resume]").forEach(function (button) {
             title: "No repositories",
             lead: "Add a repository to generate knowledge and review pull requests.",
             icon: "layout-grid",
-            actions: `<a class="btn pri sm" href="/repos/new">${icon("plus")}Add repository</a>`,
+            actions: add
+              ? `<a class="btn pri sm" href="/repos/new">${icon("plus")}Add repository</a>`
+              : undefined,
           }),
         })
       : rows.length === 0
@@ -306,7 +312,7 @@ document.querySelectorAll("[data-resume]").forEach(function (button) {
             rows.length === 0
               ? `<a class="btn" href="/setup">Get started</a>`
               : ""
-          }<a class="btn pri" href="/repos/new">${icon("plus")}Add repository</a>`,
+          }${add ? `<a class="btn pri" href="/repos/new">${icon("plus")}Add repository</a>` : ""}`,
         })}${setupCard}${returnedCards}${body}`,
       )}${returnedScript}`,
     }),
