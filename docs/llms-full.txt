@@ -7,7 +7,7 @@
 - Latest version: 0.7.64, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
-- Commands: `probe`, `estimate`, `add`, `init`, `sync`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
+- Commands: `probe`, `estimate`, `add`, `init`, `sync`, `import-state`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
 - AI providers: OpenRouter, OpenAI, Anthropic and OpenCode, on your own model key.
 - Git platform: GitHub only.
 - Runs as a CLI on your machine, in CI, or as a self-hosted GitHub App with `serve`. A hosted service runs `serve` at cloud.co-maintainer.com.
@@ -1154,8 +1154,15 @@ review: that file is `partial`.
 - **GitHub review** (the App). The summary gains `Not reviewed (N)` with one row
   per file, at most 20 and then `- and N more`. The metadata always has a
   `Coverage` line. A file name is shown as a code span with its control
-  characters removed, so it cannot add Markdown or a mention. Exit codes and the
-  verdict do not change.
+  characters removed, so it cannot add Markdown or a mention.
+- **No approval with missing files** (the App). With a dropped or withheld file
+  the pull request is not approved: a review that would approve is posted as a
+  comment and says why, and one that requests changes still does. The check run
+  ends neutral as `Review incomplete` and says how many files were not reviewed.
+  Closing the last blocking finding of such a review does not approve either.
+  GitHub sends no diff for a binary file, so a pull request that adds or changes
+  one is not approved. Partial and summarized files do not count as missing.
+  Exit codes do not change.
 - **`--output=github`.** The job summary gets the coverage line and the list.
   Dropped files give one `::warning` that points at the job summary. Withheld
   files give no annotation.
@@ -1717,7 +1724,9 @@ requested" from the App, which a comment-only review could not.
 
 A bot approval counts toward a repository's required approvals, so a pull
 request with open non-blocking comments can become mergeable on the App's
-approval alone.
+approval alone. It does not approve a review with a file the model did not
+receive, dropped or withheld, see [Large diffs](#large-diffs). A person has to
+approve that pull request.
 
 A pull request from a fork is the exception: its author also writes what the
 change says about itself, so the App reviews it and posts the findings as a
@@ -2302,6 +2311,9 @@ hint. Everything else about the two codes is on
   While the CLI runs the server's tool calls it keeps sending a sync with no
   results, at the poll interval and at least three times per timeout, so a slow
   tool batch is not taken for a client that went away.
+- Your machine has 5 minutes to answer each tool call the server asks for.
+  After that the review fails with a message naming the tool, and its slot is
+  free for the next review.
 - The server plans a large diff, and a file it dropped is sent again in your next
   `review --remote`. See [Large diffs](review.md#large-diffs).
 
@@ -2670,6 +2682,32 @@ the pull request. Forks of a private repository are not reviewed.
 
 The step is red when a finding blocks, and also red, with the cause, when the
 model answer cannot be read.
+
+### Move to a server
+
+This is the way from serverless CI to CI with a server, and so to
+[Enterprise](enterprise.md). What the review learned comes with you, so you do
+not run `init` again. On the server, run:
+
+```bash
+co-maintainer import-state owner/repo
+```
+
+It reads the `co-maintainer-state` branch through the GitHub API and writes the
+rules, the guides and the findings of each reviewed pull request into the
+server's store. The first server review of a pull request shows each finding
+the branch had open as `still open` when the file it points at has not changed,
+and judges it again when it has. Closed findings stay closed.
+
+- The server reads GitHub through its GitHub App when the App is installed on
+  the repository, and otherwise the way `init` does. `--auth` and
+  `--github-pat` choose it yourself.
+- The repository is added with automatic review off. Turn it on in the
+  dashboard when the server should review.
+- A pull request the server has already reviewed is left as it is, and so are
+  guides the server built after the branch's.
+- Without the branch the command stops with
+  `No co-maintainer-state branch in owner/repo.`
 
 ## CI with a server
 
@@ -4218,6 +4256,12 @@ Point the GitHub App webhook at:
 The dashboard **Settings** field, `--webhook-url=...`, `CM_WEBHOOK_URL`, or
 saved config override the default `http://localhost:<port>/github/webhook`.
 
+`serve` cleans its database once at start and then every 24 hours. It removes
+expired sessions, webhook delivery records older than 30 days and the log lines
+of jobs that finished more than 90 days ago. Jobs, reviews and findings are
+kept. Each run logs how many rows it removed. After 30 days with no delivery,
+the dashboard shows the webhook as not received until the next one arrives.
+
 When a secret is configured, `serve` checks `x-hub-signature-256`. Duplicate
 delivery IDs are ignored. A delivery that fails while it is processed is
 answered with status 500 and listed as `error` among the skipped deliveries.
@@ -4343,8 +4387,11 @@ opened `app.db`.
 Restart after upgrading. Do not reinstall while the old process is still
 running. Same steps are listed on [Dashboard: Updating](dashboard.md#updating).
 
+On a stop, `serve` waits at most 30 seconds for running jobs, logs how many are
+still running and exits.
+
 A review that was running when `serve` stopped is picked up on the next start,
-before the server listens. One still reading the pull request is reviewed again.
+after the server starts listening, so webhooks are answered meanwhile. One still reading the pull request is reviewed again.
 One GitHub already took is kept, with no second review. One GitHub never got is
 marked failed, its check run says the commit was not reviewed, and **Retry** on
 the dashboard runs it again.
@@ -4899,7 +4946,7 @@ The manifest requests exactly the permissions the code uses, not a superset.
 <!-- permissions:app:start -->
 | Permission | Access | Why |
 | ---------- | ------ | --- |
-| Contents | Read | Read files and PR_REVIEW_GUIDE.md, read the file tree, read commit history, compare two commits, read releases in the probe |
+| Contents | Read | Read files and PR_REVIEW_GUIDE.md, read the file tree, read the serverless state branch in import-state, read commit history, compare two commits, read releases in the probe |
 | Issues | Read and write | Read the conversation on a pull request, post a conversation comment, open an issue for a P0 or P1 commit watch finding, see whether a commit watch issue was closed, close a commit watch issue once its finding is fixed, create the co-maintainer and cm-P0 / cm-P1 labels, acknowledge a review request on the pull request, edit the failure note left on a pull request, acknowledge a review request in a comment |
 | Pull requests | Read and write | List pull requests, read a pull request, read the files a pull request changes, read earlier reviews, read review comment threads, post a review, reply in a review comment thread |
 | Checks | Read and write | Create the review check run, update the review check run |
@@ -5486,6 +5533,21 @@ co-maintainer sync owner/repo [options]
 | `--review-upstream` |  | No effect on sync. |
 | `--disable-codegraph` |  | No effect on sync. |
 | `--improve-matrix=N` |  | No effect on sync. |
+
+## `co-maintainer import-state`
+
+Copy what serverless CI learned, the co-maintainer-state branch, into this server.
+
+```
+co-maintainer import-state <owner/repo> [options]
+```
+
+### GitHub access
+
+| Flag | Default | Description |
+|---|---|---|
+| `--auth=gh\|pat` | gh | Use the gh CLI or a personal access token. |
+| `--github-pat=TOKEN` |  | The token when --auth=pat. |
 
 ## `co-maintainer review`
 
@@ -6797,7 +6859,7 @@ co-maintainer init owner/repo --auth=pat --env=./.env
 <!-- permissions:pat-fine:start -->
 | Repository permission | Access | Needed for |
 | --------------------- | ------ | ---------- |
-| Contents | Read | Read files and PR_REVIEW_GUIDE.md, read the file tree, read commit history, compare two commits, read releases in the probe |
+| Contents | Read | Read files and PR_REVIEW_GUIDE.md, read the file tree, read the serverless state branch in import-state, read commit history, compare two commits, read releases in the probe |
 | Issues | Read | Read the conversation on a pull request |
 | Pull requests | Read | List pull requests, read a pull request, read the files a pull request changes, read earlier reviews, read review comment threads |
 | Metadata | Read | Read the repository and its default branch, check the token can list repositories |

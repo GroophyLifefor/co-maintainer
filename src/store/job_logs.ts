@@ -29,3 +29,17 @@ export function listLogs(jobId: string, fromSeq = 0): JobLogRow[] {
     )
     .all(jobId, fromSeq);
 }
+
+/** Deletes the log lines of jobs that finished before `before`. The jobs stay.
+ * Returns how many lines were deleted. */
+export function deleteLogsOfJobsFinishedBefore(before: string): number {
+  const { changes } = getAppDb()
+    .prepare(
+      `DELETE FROM job_logs WHERE job_id IN (
+         SELECT id FROM jobs
+         WHERE status IN ('done', 'failed', 'canceled') AND finished_at < ?
+       )`,
+    )
+    .run(before);
+  return Number(changes);
+}

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for it (a binary or a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either.
 - **The dashboard stylesheet no longer carries rules that style nothing.** Old rules that no page draws any more are deleted. Every page looks the same.
 - **The review prompt texts live in their own module.** The system prompt rules and guidance moved from `src/pr/reviewer.ts` to `src/pr/review_prompt.ts`. What is sent to the model is unchanged.
 - **The text of a review is built in its own module.** Comment bodies, the review summary and the failure note moved from `src/services/review.ts` to `src/services/review_text.ts`. What gets posted is unchanged.
@@ -21,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The server deletes old data every day.** `serve` removes expired sessions, webhook delivery records older than 30 days and the log lines of jobs that finished more than 90 days ago, once at start and then every 24 hours, and logs how many rows it removed. Jobs, reviews and findings are kept.
+- **Move from serverless CI to a server without starting over.** `co-maintainer import-state owner/repo` reads the `co-maintainer-state` branch and writes its rules, review guides and finding state into the server's store. `init` is not run again, and the first server review of a pull request keeps what was still open and what was closed.
 - **A finding's flowchart is drawn on the dashboard.** A Mermaid block that is a simple `flowchart` or `graph` shows as a diagram that follows the light and dark theme. The server draws it, with no Mermaid library and no request to another site. A block that uses anything more, such as `subgraph` or `style`, is shown as its source, as before.
 - **The dashboard's design audits see filled pages.** The sample panel they run on now has data for every listed page, and a page that shows an empty state instead fails the run.
 - **Serverless CI learns your repository and remembers its findings.** A `workflow_dispatch` run with `command: init` writes the rules and review guides to the `co-maintainer-state` branch. Each review saves the findings of its pull request there, and the next one labels them new, still open or closed in the job summary. The review job now needs `contents: write`.
@@ -41,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The remote review server's refusals have tests of their own.** They cover the login lockout, syncing or canceling with another token, the own-key policy and the default-branch rule for a push, and the per-token limit on running reviews. The behaviour is unchanged.
 - **The commit watch smoke test no longer fails at random.** It waits for the CI step to send its push before it makes the next commit in the same clone.
 - **Help lists every flag a command accepts.** `probe`, `estimate`, `init`, `sync` and `review` now show the flags they took without listing them, under **Also accepted** or **Performance**, and each says what it does there, or that it has no effect. The same list decides which flags are accepted.
 - **The downgrade check also goes back to the previous release.** `npm run downgrade:check` runs from 0.4.13 and from the newest release below the current version. When the upgrade runs no `app.db` migration, it checks that no backup was taken and starts the old release on the upgraded data.
@@ -48,6 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Review rules are learned only from people with write access.** `init` and `sync` send a comment, review comment or review to the model only when GitHub says its author is an owner, member or collaborator of the repository, and never the App's own. Before, anyone who could comment on a pull request could put a rule into the review guide. Both commands log how many comments were left out, and every cached pull request is read from GitHub once more. An existing guide is not rebuilt by itself. See [Whose comments are learned from](https://docs.co-maintainer.com/docs/init.html#whose-comments-are-learned-from).
+- **Text inside a finding can no longer drop other findings.** A finding body with a line such as `## Previous findings` used to cut the answer there: later findings, blocking ones included, were lost and the pull request could be approved. Findings and verdicts are now read from the fields of the model's JSON answer.
+- **The server answers while it recovers from a crash.** `serve` now listens first and then recovers the jobs a previous process left unfinished, so webhooks, the dashboard and the health endpoint no longer wait for it. A recovery that fails is logged and the server keeps running.
+- **Shutting down does not wait for ever.** `serve` gives running jobs 30 seconds, logs how many are still running and exits. The next start recovers them.
+- **A remote review whose client stops answering a tool call no longer holds its slot.** Each tool call the server asks the client to run now has 5 minutes. After that the review fails with a message naming the tool, also for a review queued again after a server restart.
 - **GitHub sign-in works behind a proxy that handles HTTPS.** With `--trust-proxy`, signing in and linking a GitHub account now send GitHub the public `https` callback address instead of the server's internal `http` one.
 - **Every repository of a GitHub App installation is listed, not only the first 30.** A repository past the thirtieth could not be added, and the dashboard said the App could not access it. The list is now read page by page to the end, and a page that fails fails the whole read.
 - **Every field of a review policy rule can be read.** On a repository's settings page, a rule under **Edit the rules** squeezed its fields into a narrow column, so names, choices and labels were cut off. The fields now use the whole rule, and the tick boxes in a rule and in the two lists of people no longer draw lines under each choice.

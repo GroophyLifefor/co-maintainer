@@ -116,6 +116,9 @@ export type ReviewRow = {
   /** The pull request issue comment a failed review left, so a retry edits it
    * in place instead of posting a second note. */
   note_comment_id: string | null;
+  /** Files the model never received. Optional so a hand-built fixture need
+   * not name it. */
+  missing_files?: number | null;
   /** When someone dismissed this failure on the Activity page. Optional so a
    * hand-built fixture need not name it. */
   seen_at?: string | null;

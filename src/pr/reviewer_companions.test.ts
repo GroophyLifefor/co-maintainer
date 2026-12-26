@@ -440,6 +440,10 @@ test("a finding placed on a companion file leaves the review text and comes back
     ],
   });
   must(!outcome.text.includes("owner/docs:"), outcome.text);
+  must(
+    outcome.structured?.findings.map((row) => row.path).join() === "src/app.ts",
+    JSON.stringify(outcome.structured),
+  );
   must(outcome.text.includes("Location: `src/app.ts:2`"), "the own finding");
   const moved = outcome.companionFindings ?? [];
   must(moved.length === 1, `${moved.length} moved`);
@@ -487,6 +491,26 @@ test("a passage copied from a private companion is removed, a public one's is no
     shown.outcome.text.includes("called first by the extension client"),
     "a public companion is quoted as it is",
   );
+});
+
+test("a suggestion copied from a private companion is dropped, not cut", async () => {
+  const { outcome } = await localRequests(() => companions([docs(true)]), {
+    findings: [
+      {
+        ...COMPANION_FINDING,
+        path: "src/app.ts",
+        body: "The call is missing.",
+        suggestion:
+          "// nothing else has to be called first by the extension client code anymore",
+      },
+    ],
+  });
+  const stored = outcome.structured?.findings[0]?.excerpt ?? "";
+  for (const text of [outcome.text, stored]) {
+    must(!text.includes("called first by the extension client"), text);
+    must(!text.includes("```suggestion"), text);
+    must(text.includes("[private context removed]"), text);
+  }
 });
 
 test("a private companion's search result goes through the copied-passage check", async () => {

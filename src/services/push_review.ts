@@ -14,14 +14,14 @@
 import { dropByokKey, getByokKey } from "../remote/server/byok_keys.ts";
 import { setGitHubAuth } from "../pr/git_auth.ts";
 import { withResolvedReferences } from "../review/references.ts";
-import { parseFindings, type ParsedFinding } from "../pr/findings.ts";
+import { answerFindings, answerVerdicts } from "../pr/answer.ts";
+import type { ParsedFinding } from "../pr/findings.ts";
 import { githubFileToRevisionFile } from "../pr/github_revision.ts";
 import { reviewWorkspaceRevision } from "../pr/reviewer.ts";
 import { assertReadableAnswer } from "../review/failed_answer.ts";
 import { emptyToolUsage } from "../ai/tool_gate.ts";
 import {
   anchorTextFromPatch,
-  parsePreviousVerdicts,
   type PreviousVerdict,
   type ResolvedFinding,
 } from "../review/carry_over.ts";
@@ -978,13 +978,13 @@ async function runPushReview(
     // Before any issue is touched: a failed answer closes and opens nothing.
     if (response) assertReadableAnswer(response);
 
-    const text = response?.text ?? "";
+    const answer = response ?? { text: "" };
     const verdicts = new Map(
-      parsePreviousVerdicts(text).map((v) => [v.id, v] as const),
+      answerVerdicts(answer).map((v) => [v.id, v] as const),
     );
     const found = sortResolvedFindings(
       withResolvedReferences(
-        resolvedNew(parseFindings(text), revision),
+        resolvedNew(answerFindings(answer), revision),
         job.repo,
         response?.referenceContext,
       ),

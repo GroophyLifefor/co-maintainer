@@ -23,8 +23,10 @@ import {
   dsRepoHead,
   dsSeverity,
   dsTable,
+  dsTitleCell,
 } from "./ds.ts";
 import { getJob } from "../../store/jobs.ts";
+import { IMPORT_TRIGGER } from "../../services/import_state.ts";
 import { failureExplanation } from "./activity.ts";
 import {
   titleHtml,
@@ -191,11 +193,19 @@ export function renderPr(
             { label: "Cost", right: true },
           ],
           rows: data.reviews.map((review) => {
-            const href = `/activity/${review.job_id}`;
+            // An imported round ran in serverless CI, so it has no log here.
+            const href =
+              review.trigger === IMPORT_TRIGGER
+                ? undefined
+                : `/activity/${review.job_id}`;
             return {
               href,
               cells: [
-                `<span class="t"><a href="${escapeHtml(href)}">Round ${text(review.round)}</a><span class="sub">Open the log</span></span>`,
+                dsTitleCell(
+                  `Round ${text(review.round)}`,
+                  href,
+                  href ? "Open the log" : "No log",
+                ),
                 `<span class="nowrap">${when(review.created_at)}</span>`,
                 `<code>${text((review.head_sha ?? "").slice(0, 7))}</code>`,
                 text(

@@ -247,6 +247,32 @@ the pull request. Forks of a private repository are not reviewed.
 The step is red when a finding blocks, and also red, with the cause, when the
 model answer cannot be read.
 
+### Move to a server
+
+This is the way from serverless CI to CI with a server, and so to
+[Enterprise](enterprise.md). What the review learned comes with you, so you do
+not run `init` again. On the server, run:
+
+```bash
+co-maintainer import-state owner/repo
+```
+
+It reads the `co-maintainer-state` branch through the GitHub API and writes the
+rules, the guides and the findings of each reviewed pull request into the
+server's store. The first server review of a pull request shows each finding
+the branch had open as `still open` when the file it points at has not changed,
+and judges it again when it has. Closed findings stay closed.
+
+- The server reads GitHub through its GitHub App when the App is installed on
+  the repository, and otherwise the way `init` does. `--auth` and
+  `--github-pat` choose it yourself.
+- The repository is added with automatic review off. Turn it on in the
+  dashboard when the server should review.
+- A pull request the server has already reviewed is left as it is, and so are
+  guides the server built after the branch's.
+- Without the branch the command stops with
+  `No co-maintainer-state branch in owner/repo.`
+
 ## CI with a server
 
 CI with a server is the way for Enterprise (roles, SSO, audit log) and for
