@@ -457,7 +457,7 @@ export async function runLocalReview(
                 extras,
               ),
             ),
-          (result) => reviewResultJson(result.text, options.reviewBlocking),
+          (result) => reviewResultJson(result, options.reviewBlocking),
         ));
       } finally {
         // Stopping the heartbeat on the error path too, otherwise the interval

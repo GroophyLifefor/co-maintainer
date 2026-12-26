@@ -1,6 +1,6 @@
 /** Turns the model's answer of one review round into stored findings: what
  * the answer says about earlier findings, what it adds, and what it repeats. */
-import { parseFindings } from "../pr/findings.ts";
+import { answerFindings, answerVerdicts } from "../pr/answer.ts";
 import { matchRepeat } from "../pr/rounds.ts";
 import { rechecked } from "../cli/review_carry.ts";
 import {
@@ -8,7 +8,6 @@ import {
   type CarryItem,
   type CarryPrevious,
   classifyCarryItems,
-  parsePreviousVerdicts,
   resolveCarryOutcomes,
   withoutWithdrawn,
 } from "../review/carry_over.ts";
@@ -68,7 +67,7 @@ export function storeRoundFindings(input: {
     );
   }
   const { kept: parsed, dropped: repeatsOfWithdrawn } = withoutWithdrawn(
-    parseFindings(response.text),
+    answerFindings(response),
     listWithdrawnFindingsForPr(repo, prNumber).map((row) => ({
       path: row.path,
       lineFrom: row.line_from,
@@ -93,7 +92,7 @@ export function storeRoundFindings(input: {
         row.posted_comment_id,
       ]),
     );
-    const verdicts = parsePreviousVerdicts(response.text);
+    const verdicts = answerVerdicts(response);
     const resolved = resolveCarryOutcomes(
       carryItems,
       revision,

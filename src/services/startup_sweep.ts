@@ -14,8 +14,9 @@
  * - a row left drafting with an open check run: that check is completed as
  *   failed
  *
- * It runs once, before the server listens. A rate limit stops it, and no
- * error from one pull request reaches another or the startup. */
+ * It runs once, when the server starts, while webhooks are already answered.
+ * A rate limit stops it, and no error from one pull request reaches another
+ * or the server. */
 import { isRateLimited } from "../github/client.ts";
 import { readConfig, resolveRepoSettings } from "../config.ts";
 import { extensionsBlock } from "../extensions/report.ts";
@@ -61,6 +62,15 @@ function blocks(review: ReviewRow): boolean {
   );
 }
 
+/** `repo#number` of every pull request with a job waiting or running. */
+function busyPulls(): Set<string> {
+  return new Set(
+    [...listJobs({ status: "queued" }), ...listJobs({ status: "running" })]
+      .filter((job) => job.pr_number !== null)
+      .map((job) => `${job.repo}#${job.pr_number}`),
+  );
+}
+
 export async function sweepStuckReviews(
   log: (message: string) => void = () => {},
   now = Date.now(),
@@ -72,11 +82,7 @@ export async function sweepStuckReviews(
     stoppedByRateLimit: false,
   };
   const since = new Date(now - WINDOW_DAYS * 86_400_000).toISOString();
-  const busy = new Set(
-    [...listJobs({ status: "queued" }), ...listJobs({ status: "running" })]
-      .filter((job) => job.pr_number !== null)
-      .map((job) => `${job.repo}#${job.pr_number}`),
-  );
+  const busy = busyPulls();
   for (const newest of latestPrReviewsSince(since, MAX_PULLS)) {
     const prNumber = newest.pr_number!;
     if (busy.has(`${newest.repo}#${prNumber}`)) continue;
@@ -101,6 +107,8 @@ export async function sweepStuckReviews(
         if (pr.state !== "open" || !head) continue;
         if (head === posted.head_sha) continue;
         if (hasReviewForHead(newest.repo, prNumber, head)) continue;
+        // A webhook may have queued this pull request while GitHub answered.
+        if (busyPulls().has(`${newest.repo}#${prNumber}`)) continue;
         const config = readConfig();
         const outcome = dispatchGithubEvent(
           "pull_request",
