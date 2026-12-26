@@ -1,4 +1,4 @@
-import type { ToolHandler } from "../ai/mermaid_loop.ts";
+import { ToolDeadlineError, type ToolHandler } from "../ai/mermaid_loop.ts";
 import { readConfig } from "../config.ts";
 import { REMOTE_KNOWN_TOOL_NAMES } from "./schema.ts";
 
@@ -14,6 +14,9 @@ type PendingEntry = {
   /** A lower cap for this call's result than the server's own. */
   maxChars?: number;
 };
+
+/** How long the client has to answer one tool call. */
+const TOOL_CALL_DEADLINE_MS = 5 * 60_000;
 
 const pendingByJob = new Map<string, Map<string, PendingEntry>>();
 const queuedCallsByJob = new Map<string, PendingToolCall[]>();
@@ -45,7 +48,6 @@ export function applyToolResults(
   for (const row of results) {
     const entry = pending.get(row.callId);
     if (!entry) continue;
-    pending.delete(row.callId);
     if (row.error !== undefined) {
       entry.reject(new Error(row.error));
       continue;
@@ -62,7 +64,8 @@ export function applyToolResults(
 }
 
 /** Queues one call for the client and waits for its result. `maxChars`
- * lowers the cap on the result below the server's own. */
+ * lowers the cap on the result below the server's own. A call the client has
+ * not answered within the deadline rejects with a `ToolDeadlineError`. */
 export function queueToolCall(
   jobId: string,
   signal: AbortSignal,
@@ -90,15 +93,34 @@ export function queueToolCall(
       pending = new Map();
       pendingByJob.set(jobId, pending);
     }
-    pending.set(callId, {
-      resolve,
-      reject,
-      ...(maxChars === undefined ? {} : { maxChars }),
-    });
+    const settle = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+      pending.delete(callId);
+    };
     const onAbort = () => {
-      pending!.delete(callId);
+      settle();
       reject(new Error("aborted"));
     };
+    const timer = setTimeout(() => {
+      settle();
+      reject(
+        new ToolDeadlineError(
+          `The client did not answer the tool call ${name} within ${TOOL_CALL_DEADLINE_MS / 60_000} minutes.`,
+        ),
+      );
+    }, TOOL_CALL_DEADLINE_MS);
+    pending.set(callId, {
+      resolve: (output) => {
+        settle();
+        resolve(output);
+      },
+      reject: (error) => {
+        settle();
+        reject(error);
+      },
+      ...(maxChars === undefined ? {} : { maxChars }),
+    });
     signal.addEventListener("abort", onAbort, { once: true });
   });
 }
