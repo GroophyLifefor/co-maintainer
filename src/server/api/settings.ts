@@ -42,6 +42,10 @@ import {
   settingChanges,
   settingsSnapshot,
 } from "../../services/audit.ts";
+import { peekLicenseState } from "../../../ee/license/bind.ts";
+import type { PublicKeys } from "../../../ee/license/format.ts";
+import { activateRbac, admitAllowedLogin } from "../../../ee/rbac/users.ts";
+import { getAppDb } from "../../store/app_db.ts";
 
 /** Settings the dashboard may clear with an explicit `clear` entry. */
 const CLEARABLE = new Set([
@@ -97,6 +101,7 @@ export async function handleSettingsRoute(
   webhook: string | WebhookUrlSource,
   passwords: PasswordStore,
   ip: string,
+  licenseKeys?: PublicKeys,
 ): Promise<Response> {
   if (url.pathname === "/api/settings/password" && request.method === "POST") {
     return await changePassword(request, passwords, ip);
@@ -522,8 +527,37 @@ export async function handleSettingsRoute(
         patch.githubOAuthAllowedUser !== current.githubOAuthAllowedUser);
     if (credentialChanged)
       patch.credentialsChangedAt = new Date().toISOString();
+    // While roles are on, a newly allowed login is made an admin first, so a
+    // changed login never leaves the dashboard without one. Roles that are on
+    // with no user at all (an earlier activation failed) are set up again.
+    const state = peekLicenseState(getAppDb(), Date.now(), licenseKeys);
+    let undoAdmin: (() => void) | undefined;
+    if (patch.githubOAuthAllowedUser?.trim()) {
+      try {
+        undoAdmin = admitAllowedLogin(state, patch.githubOAuthAllowedUser);
+      } catch (error) {
+        return errorResponse(
+          500,
+          "admin_not_added",
+          `The allowed GitHub user was not changed. ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
     const before = settingsSnapshot();
-    await writeUserConfig(patch);
+    try {
+      await writeUserConfig(patch);
+    } catch (error) {
+      undoAdmin?.();
+      throw error;
+    }
+    if (!undoAdmin) {
+      await activateRbac(state).catch((error) =>
+        console.error(
+          "[settings] Could not open users and roles:",
+          error instanceof Error ? error.message : String(error),
+        ),
+      );
+    }
     const changes = settingChanges(before, settingsSnapshot());
     if (changes.length > 0) {
       audit("settings", "Changed settings", { changes });

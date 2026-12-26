@@ -101,20 +101,92 @@ export async function activateRbac(
   const db = host.db();
   db.exec("BEGIN IMMEDIATE");
   try {
-    const any = db.prepare(`SELECT 1 AS one FROM users LIMIT 1`).get();
-    if (!any) {
-      const insert = db.prepare(
-        `INSERT INTO users (github_id, github_login, is_admin, created_at) VALUES (NULL, ?, 1, ?)`,
-      );
-      const now = host.now();
-      insert.run(null, now);
-      const allowed = host.allowedUser()?.trim();
-      if (allowed) insert.run(allowed, now);
-    }
+    seedAdmins(host.allowedUser()?.trim());
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
     throw error;
   }
   return true;
+}
+
+/** On an empty users table, adds the password sign-in and `allowed` as
+ * admins and returns their ids. Runs inside the caller's transaction. */
+function seedAdmins(allowed: string | undefined): number[] {
+  const host = rbacHost();
+  const db = host.db();
+  if (db.prepare(`SELECT 1 AS one FROM users LIMIT 1`).get()) return [];
+  const insert = db.prepare(
+    `INSERT INTO users (github_id, github_login, is_admin, created_at) VALUES (NULL, ?, 1, ?) RETURNING id`,
+  );
+  const now = host.now();
+  const ids = [(insert.get(null, now) as { id: number }).id];
+  if (allowed) ids.push((insert.get(allowed, now) as { id: number }).id);
+  return ids;
+}
+
+/** Makes `login`, about to become the GitHub account allowed to sign in, an
+ * admin while the `rbac` module is open: a listed login keeps its row and
+ * becomes an admin, an unlisted one is added, and an empty users table gets
+ * the first activation's admins. Without the module nothing is written and
+ * undefined comes back. Otherwise the returned function takes the change
+ * back, for when the setting itself cannot be saved. A failed write throws
+ * and leaves the table as it was. */
+export function admitAllowedLogin(
+  state: LicenseState | undefined,
+  login: string,
+): (() => void) | undefined {
+  if (!requireModule(state, RBAC_MODULE)) return undefined;
+  const db = rbacHost().db();
+  const allowed = login.trim();
+  let added: number[] = [];
+  let promoted: number[] = [];
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    added = seedAdmins(allowed);
+    if (added.length === 0) {
+      const listed = db
+        .prepare(
+          `SELECT id, is_admin FROM users WHERE github_login = ? COLLATE NOCASE`,
+        )
+        .all(allowed) as { id: number; is_admin: number }[];
+      promoted = listed.filter((row) => row.is_admin !== 1).map((r) => r.id);
+      for (const id of promoted) {
+        db.prepare(`UPDATE users SET is_admin = 1 WHERE id = ?`).run(id);
+      }
+      if (listed.length === 0) {
+        added = [
+          (
+            db
+              .prepare(
+                `INSERT INTO users (github_id, github_login, is_admin, created_at) VALUES (NULL, ?, 1, ?) RETURNING id`,
+              )
+              .get(allowed, rbacHost().now()) as { id: number }
+          ).id,
+        ];
+      }
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw new Error(
+      `${allowed} could not be added as an admin: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
+  return () => {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      for (const id of promoted) {
+        db.prepare(`UPDATE users SET is_admin = 0 WHERE id = ?`).run(id);
+      }
+      for (const id of added) {
+        db.prepare(`DELETE FROM users WHERE id = ?`).run(id);
+      }
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  };
 }
