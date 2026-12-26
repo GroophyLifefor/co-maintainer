@@ -70,7 +70,8 @@ function unquote(value: string): string {
     : trimmed;
 }
 
-/** Reads one `A --> B --> C` statement into the chart. */
+/** Reads one `A --> B --> C` statement into the chart. A chain stops at the
+ * first node or edge over the limits, however long the line is. */
 function parseStatement(line: string, chart: Chart): boolean {
   let at = 0;
   let previous: string | undefined;
@@ -81,6 +82,7 @@ function parseStatement(line: string, chart: Chart): boolean {
     at = ID.lastIndex;
     let node = chart.nodes.get(id[1]);
     if (!node) {
+      if (chart.nodes.size === MAX_NODES) return false;
       node = { id: id[1], text: id[1], shape: "rect" };
       chart.nodes.set(id[1], node);
     }
@@ -96,6 +98,7 @@ function parseStatement(line: string, chart: Chart): boolean {
       break;
     }
     if (pending && previous !== undefined) {
+      if (chart.edges.length === MAX_EDGES) return false;
       chart.edges.push({ from: previous, to: node.id, ...pending });
     }
     if (at === line.length) return true;
@@ -130,9 +133,6 @@ function parse(source: string): Chart | undefined {
       continue;
     }
     if (!parseStatement(line, chart)) return undefined;
-    if (chart.nodes.size > MAX_NODES || chart.edges.length > MAX_EDGES) {
-      return undefined;
-    }
   }
   return chart?.nodes.size ? chart : undefined;
 }

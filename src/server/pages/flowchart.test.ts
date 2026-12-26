@@ -119,6 +119,9 @@ test("what cannot be drawn stays a code block", () => {
 test("sixty nodes are drawn, and only a mermaid block is", () => {
   const sixty = Array.from({ length: 60 }, (_, i) => `n${i}`).join(" --> ");
   assert.match(fence(`flowchart LR\n ${sixty}`), /<svg/);
+  const edges = (n: number) => `flowchart LR\n a${" --> a".repeat(n)}`;
+  assert.match(fence(edges(200)), /<svg/);
+  assert.match(fence(edges(201)), /<pre><code>/);
   assert.match(fence("flowchart LR\n a --> b", "text"), /<pre><code>/);
   assert.match(fence("flowchart LR\n a --> b", ""), /<pre><code>/);
 });
