@@ -259,3 +259,32 @@ test("an oversized guide stops the import before anything is written", async () 
     assert.equal(getRepo(REPO), undefined);
   });
 });
+
+test("pull files too large or too many together are not downloaded", async () => {
+  const cases = [
+    { count: 17, size: 4 * 1024 * 1024, message: /larger than 64 MiB/ },
+    { count: 5001, size: 1, message: /more than 5000 pull request files/ },
+  ];
+  for (const { count, size, message } of cases) {
+    await withStore(async () => {
+      const client: GitHubClient = {
+        ...github({}),
+        request<T>(endpoint: string): Promise<T> {
+          assert.doesNotMatch(endpoint, /\/git\/blobs\//);
+          if (!endpoint.includes("/git/trees/")) {
+            return Promise.resolve({} as T);
+          }
+          const tree = Array.from({ length: count }, (_, i) => ({
+            path: `reviews/pr-${i + 1}.json`,
+            type: "blob",
+            sha: String(i),
+            size,
+          }));
+          return Promise.resolve({ tree } as T);
+        },
+      };
+      await assert.rejects(importState(client, REPO), message);
+      assert.equal(getRepo(REPO), undefined);
+    });
+  }
+});

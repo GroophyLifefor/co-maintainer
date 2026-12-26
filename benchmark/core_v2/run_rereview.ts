@@ -5,6 +5,11 @@ import { average, scores } from "./metrics.ts";
 import { matchPairs, matchSpans } from "./match.ts";
 import type { ParsedFinding } from "../../src/pr/findings.ts";
 import { judgeMatches } from "./judge.ts";
+import {
+  ALLOW_SAME_JUDGE_FLAG,
+  checkJudge,
+  sameJudgeLine,
+} from "./judge_check.ts";
 import { cloneDirFor, comaintainerRunner, ocrRunner } from "./runners.ts";
 import {
   checkLearnedPrs,
@@ -88,8 +93,10 @@ if (runnerName !== "comaintainer" && runnerName !== "ocr") {
 }
 const ocrCloneRoot = flag(args, "ocr-clone") ?? "benchmark/core_v2/clones";
 const ocrBin = flag(args, "ocr-bin") ?? "ocr";
+const allowSameJudge = args.includes(ALLOW_SAME_JUDGE_FLAG);
 const reviewFlags = args.filter(
   (arg) =>
+    arg !== ALLOW_SAME_JUDGE_FLAG &&
     !arg.startsWith("--repo=") &&
     !arg.startsWith("--dataset=") &&
     !arg.startsWith("--review-concurrent=") &&
@@ -246,6 +253,21 @@ const baseByRepo = new Map(
     ),
   ),
 );
+
+// The judge must not be a model the review uses (judge_check.ts). ocr reviews
+// with its own provider setup, not with these models.
+const judge = checkJudge(
+  judgeModel,
+  runnerName === "comaintainer"
+    ? [...baseByRepo.values()].map((options) => ({
+        low: options.lowModel,
+        high: options.highModel,
+      }))
+    : [],
+  allowSameJudge,
+);
+const sameJudge = sameJudgeLine(judge);
+if (sameJudge) console.log(`[bench-rereview] ${sameJudge}`);
 
 await mapPool(jobs, reviewConcurrent, async (rows) => {
   const repo = repoOf(rows[0]);
@@ -450,6 +472,10 @@ const result = {
   repos,
   runner: runnerName,
   gold: "re-review benchmark: real human comments from a later review round, shown only the incremental diff since the prior round",
+  judgeModel: judge.judgeModel,
+  lowModel: judge.lowModel,
+  highModel: judge.highModel,
+  judgeSameAsReviewer: judge.judgeSameAsReviewer,
   prs: reports.length,
   f1,
   precision,
@@ -476,6 +502,8 @@ const result = {
   reports,
 };
 
+console.log("");
+if (sameJudge) console.log(sameJudge);
 for (const row of perRepo) {
   console.log(
     `  ${row.repo}  PRs=${row.prs}  F1=${row.f1.toFixed(3)}  P=${row.precision.toFixed(

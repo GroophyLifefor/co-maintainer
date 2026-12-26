@@ -53,6 +53,13 @@ export type ImportResult = {
  * refused before it is read. */
 const MAX_GUIDE_BYTES = 4 * 1024 * 1024;
 
+/** The pull states are all held before the first one is written, so they are
+ * bounded together too. */
+const MAX_PULL_FILES = 5000;
+const MAX_PULLS_BYTES = 64 * 1024 * 1024;
+
+const PULL_FILE = /^reviews\/pr-([1-9]\d*)\.json$/;
+
 type Blob = { path: string; sha: string; size: number };
 
 function unreadableBranch(detail: string): CliError {
@@ -219,6 +226,19 @@ export async function importState(
   const guides = new Map<string, string>();
   const pulls = new Map<number, PullState>();
   const unreadable: string[] = [];
+  // From the file list, so an oversized branch costs no downloads. A file over
+  // its own limit is never read and does not count.
+  const read = blobs.filter(
+    (blob) => PULL_FILE.test(blob.path) && blob.size <= MAX_PULL_STATE_BYTES,
+  );
+  if (read.length > MAX_PULL_FILES) {
+    throw unreadableBranch(
+      `it has more than ${MAX_PULL_FILES} pull request files.`,
+    );
+  }
+  if (read.reduce((sum, blob) => sum + blob.size, 0) > MAX_PULLS_BYTES) {
+    throw unreadableBranch("its pull request files are larger than 64 MiB.");
+  }
   for (const blob of blobs) {
     if (STATE_FILES.includes(blob.path)) {
       if (blob.size > MAX_GUIDE_BYTES) {
@@ -227,7 +247,7 @@ export async function importState(
       guides.set(blob.path, await blobText(client, repo, blob));
       continue;
     }
-    const number = /^reviews\/pr-([1-9]\d*)\.json$/.exec(blob.path)?.[1];
+    const number = PULL_FILE.exec(blob.path)?.[1];
     if (number === undefined) continue;
     const state =
       blob.size <= MAX_PULL_STATE_BYTES
