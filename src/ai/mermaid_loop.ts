@@ -27,6 +27,15 @@ export type ToolHandler = {
   private?: boolean;
 };
 
+/** A tool call nobody answered in time. Unlike any other tool failure it is
+ * not handed to the model as a result: it fails the whole call. */
+export class ToolDeadlineError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ToolDeadlineError";
+  }
+}
+
 async function runTool(
   call: AiToolCall,
   maxTools: number,
@@ -40,6 +49,7 @@ async function runTool(
     if (extra) return await extra.run(JSON.parse(call.function.arguments));
     throw new Error(`unsupported tool: ${call.function.name}`);
   } catch (error) {
+    if (error instanceof ToolDeadlineError) throw error;
     return `Tool error: ${error instanceof Error ? error.message : String(error)}`;
   }
 }
@@ -162,7 +172,9 @@ export async function completeWithMermaidTools(
         );
         return { call, raw, refused: refused !== undefined };
       }),
-    );
+    ).catch((error: unknown) => {
+      throw withPartial(error, sofar);
+    });
     // The gate counts in call order, so the budget is spent the same way
     // whichever tool finished first.
     const results = ran.map(({ call, raw, refused }) => ({

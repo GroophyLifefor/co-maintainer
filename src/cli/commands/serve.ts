@@ -33,6 +33,7 @@ import {
 } from "../../services/remake_cron.ts";
 import { startRemoteWatchdog } from "../../remote/server/sessions.ts";
 import { passwordProblem } from "../../util/password.ts";
+import { redact } from "../../util/redact.ts";
 import { deleteAllSessions } from "../../store/sessions.ts";
 import { serveHttp } from "../../server/http.ts";
 import { currentPlatform, getEnv, type Platform } from "../../util/runtime.ts";
@@ -252,30 +253,6 @@ export async function runServe(args: string[]): Promise<void> {
     );
   }
   registerJobHandlers();
-  const {
-    orphans: recovered,
-    replies: recoveredReplies,
-    sweep,
-  } = await recoverUnfinishedJobs((message) =>
-    console.log(`[serve] startup sweep: ${message}`),
-  );
-  if (sweep.queued + sweep.approved + sweep.closedChecks > 0) {
-    console.log(
-      `[serve] caught up while down: ${sweep.queued} review(s) queued, ${sweep.approved} approval(s), ${sweep.closedChecks} check run(s) closed`,
-    );
-  }
-  if (recovered > 0) {
-    console.log(
-      `[serve] recovered ${recovered} orphaned job(s) from a previous run`,
-    );
-  }
-  if (recoveredReplies > 0) {
-    console.log(
-      `[serve] requeued ${recoveredReplies} unfinished conversation repl${
-        recoveredReplies === 1 ? "y" : "ies"
-      }`,
-    );
-  }
 
   if (auth.github)
     console.log(
@@ -340,6 +317,10 @@ export async function runServe(args: string[]): Promise<void> {
         : `could not listen on port ${port}: ${(error as Error).message}`,
     );
   }
+  // Not awaited: a recovery that runs a review again or waits for a rate
+  // limit must not keep webhooks unanswered. It comes before the worker loop,
+  // so it never takes a job the loop has just claimed for one left behind.
+  void recoverAndReport();
   startRemoteWatchdog();
   startWorkerLoop();
   startRemakeScheduler();
@@ -384,6 +365,41 @@ export async function runServe(args: string[]): Promise<void> {
   }
 
   await server.finished;
+}
+
+/** Recovers what a previous process left unfinished and logs the result. It
+ * never stops `serve`: a failure is only logged. */
+async function recoverAndReport(): Promise<void> {
+  try {
+    const {
+      orphans: recovered,
+      replies: recoveredReplies,
+      sweep,
+    } = await recoverUnfinishedJobs((message) =>
+      console.log(`[serve] startup sweep: ${message}`),
+    );
+    if (sweep.queued + sweep.approved + sweep.closedChecks > 0) {
+      console.log(
+        `[serve] caught up while down: ${sweep.queued} review(s) queued, ${sweep.approved} approval(s), ${sweep.closedChecks} check run(s) closed`,
+      );
+    }
+    if (recovered > 0) {
+      console.log(
+        `[serve] recovered ${recovered} orphaned job(s) from a previous run`,
+      );
+    }
+    if (recoveredReplies > 0) {
+      console.log(
+        `[serve] requeued ${recoveredReplies} unfinished conversation repl${
+          recoveredReplies === 1 ? "y" : "ies"
+        }`,
+      );
+    }
+  } catch (error) {
+    console.log(
+      `[serve] recovery of unfinished jobs failed: ${redact(String(error))}`,
+    );
+  }
 }
 
 /** The daily license check. It never stops `serve`: a failure is only
