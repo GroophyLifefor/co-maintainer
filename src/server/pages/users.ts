@@ -75,8 +75,7 @@ function roles(user: ListedUser): string {
         ]
       : [];
   });
-  // punctuation: ui, the approved design separates the two roles this way
-  return held.join("; ") || "Member";
+  return held.join(" · ") || "Member";
 }
 
 function menu(user: ListedUser, name: string, lastAdmin: boolean): string {
