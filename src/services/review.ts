@@ -117,6 +117,7 @@ import {
   repeatsComment,
   type ReviewMetadata,
 } from "./review_text.ts";
+import { coverageMissing } from "../review/coverage.ts";
 import { requestedReviewBlocked } from "./webhook.ts";
 export { clientFor, resolveInstallationId };
 import type { AiProvider, GitHubClient, Json, Options } from "../types.ts";
@@ -253,6 +254,48 @@ export function appReviewEvent(
       isBlocking(mode, { severity: row.severity, text: row.title }),
   );
   return blocking ? "REQUEST_CHANGES" : "APPROVE";
+}
+
+function missingFiles(metadata: ReviewMetadata): number {
+  return metadata.coverage ? coverageMissing(metadata.coverage) : 0;
+}
+
+/** How the check run of a finished review ends. A review with files the model
+ * never received, or with a finding nobody could read (`unread` is the
+ * sentence that says so), is not a success, whatever else it found. */
+function checkOutcome(
+  openFindings: number,
+  missing: number,
+  unread?: string,
+): {
+  conclusion: "success" | "neutral";
+  title: string;
+  summary?: string;
+} {
+  if (missing > 0) {
+    const files = missing === 1 ? "1 file was" : `${missing} files were`;
+    const found =
+      openFindings === 0 && !unread
+        ? "No actionable findings in the files reviewed."
+        : `${openFindings} finding(s) reported.`;
+    return {
+      conclusion: "neutral",
+      title: "Review incomplete",
+      summary: [`${files} not reviewed.`, found, unread]
+        .filter(Boolean)
+        .join(" "),
+    };
+  }
+  if (unread) {
+    return {
+      conclusion: "neutral",
+      title: openFindings === 0 ? "Review completed" : "Review findings",
+      summary: `${openFindings} finding(s) reported. ${unread}`,
+    };
+  }
+  return openFindings === 0
+    ? { conclusion: "success", title: "Review completed" }
+    : { conclusion: "neutral", title: "Review findings" };
 }
 
 /** Whether this repository shows references in review comments. Off unless
@@ -642,12 +685,26 @@ async function publish(
         : undefined,
     }));
   const extensionSplit = splitExtensionFindings(extensions, files, humanCopy);
+  // A repository in comment mode never approves or blocks, whatever the
+  // findings or the extensions say: people decide the merge. A pull request
+  // from a fork is posted the same way unless the repository chose
+  // `auto-forks`.
+  const asComment =
+    Boolean(metadata.unreadable) ||
+    reviewPostsAsComment(readConfig(), job.repo, fork);
+  // Findings cannot speak for a file the model never received, so a review
+  // with one never approves.
+  const missing = missingFiles(metadata);
   const shown = metadataLinesFrom(
     resolveRepoSettings(readConfig(), job.repo).reviewMetadata.value,
   );
   const body = withReviewMarker(
     reviewBodyWithExtensions(
-      reviewBody(summaryFindings, { ...metadata, shown }, stillOpen),
+      reviewBody(
+        summaryFindings,
+        { ...metadata, shown, withholdsApproval: !asComment && missing > 0 },
+        stillOpen,
+      ),
       extensions,
       extensionSplit.listed,
       humanCopy,
@@ -676,30 +733,22 @@ async function publish(
   for (const row of repeats) {
     setFindingPosted(row.id, row.thread_comment_id ?? "");
   }
-  const event = reviewEventWithExtensions(
+  const found = reviewEventWithExtensions(
     appReviewEvent(stored, mode),
     extensions,
   );
-  const payload = {
-    commit_id: headSha,
-    body,
-    // A repository in comment mode never approves or blocks, whatever the
-    // findings or the extensions say: people decide the merge. A pull request
-    // from a fork is posted the same way unless the repository chose
-    // `auto-forks`.
-    event:
-      metadata.unreadable || reviewPostsAsComment(readConfig(), job.repo, fork)
-        ? ("COMMENT" as const)
-        : // A finding nobody could read may be a blocking one.
-          metadata.unreadableFindings && event === "APPROVE"
-          ? ("COMMENT" as const)
-          : event,
-    comments,
-  };
+  // A finding nobody could read may be a blocking one.
+  const withheld = missing > 0 || Boolean(metadata.unreadableFindings);
+  const event =
+    asComment || (found === "APPROVE" && withheld)
+      ? ("COMMENT" as const)
+      : found;
+  const payload = { commit_id: headSha, body, event, comments };
   // A failed review is posted and still counts as failed, so no later round
   // treats its commit as reviewed.
   const postedStatus = metadata.unreadable ? "failed" : "posted";
-  setReviewStatus(reviewId, "posting");
+  // Stored before the post, so a restart and a late approval know about it.
+  setReviewStatus(reviewId, "posting", { missing_files: missing });
   try {
     const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
     let posted: Json;
@@ -839,23 +888,20 @@ export async function reconcileReview(
     // The process died before it closed the check run. Left as it is, the
     // pull request waits on it forever.
     const open = findings.filter((finding) => finding.state !== "closed");
+    const outcome = checkOutcome(
+      open.length,
+      review.missing_files ?? 0,
+      UNREADABLE_NOTE.exec(String(match.body ?? ""))?.[0],
+    );
     await finishCheck(
       client,
       job,
       review.check_run_id ?? undefined,
-      unreadable
-        ? "failure"
-        : open.length === 0 && !UNREADABLE_NOTE.test(String(match.body ?? ""))
-          ? "success"
-          : "neutral",
-      unreadable
-        ? "Review failed."
-        : open.length === 0
-          ? "Review completed"
-          : "Review findings",
+      unreadable ? "failure" : outcome.conclusion,
+      unreadable ? "Review failed." : outcome.title,
       findings,
       log,
-      unreadable ? UNREADABLE_ANSWER_SUMMARY : undefined,
+      unreadable ? UNREADABLE_ANSWER_SUMMARY : outcome.summary,
     );
     return;
   }
@@ -1500,17 +1546,20 @@ async function runReviewJobCore(
   await resolveFailureNote(github, job, reviewId, log);
   const openFindings =
     totalFindings - closedCount + standingExtensionFindings(extensions);
+  const outcome = checkOutcome(
+    openFindings,
+    response.coverage ? coverageMissing(response.coverage) : 0,
+    unreadableFindings ? unreadableNote(unreadableFindings) : undefined,
+  );
   await finishCheck(
     github,
     job,
     checkRunId,
-    openFindings === 0 && !unreadableFindings ? "success" : "neutral",
-    openFindings === 0 ? "Review completed" : "Review findings",
+    outcome.conclusion,
+    outcome.title,
     listFindingsForReview(reviewId),
     log,
-    unreadableFindings
-      ? `${openFindings} finding(s) reported. ${unreadableNote(unreadableFindings)}`
-      : undefined,
+    outcome.summary,
   );
 }
 
@@ -1566,9 +1615,9 @@ export function roundArgs(
 
 /** After the bot withdrew a finding in a reply: when its latest review asked
  * for changes, the pull request is still on the commit that review read, no
- * blocking finding is left open and no extension asked for changes, it
- * approves that commit with a fixed text. No AI call. Otherwise nothing: the
- * next round decides (#144). Returns what it did, for the job log. */
+ * blocking finding is left open, no extension asked for changes and no file
+ * was left out of it, it approves that commit with a fixed text. No AI call.
+ * Otherwise nothing: the next round decides (#144). Returns what it did, for the job log. */
 /** A check run a review left open when its job ended without closing it,
  * completed as failed, the way a failed job completes it. Only an open run
  * is touched, so calling it twice writes once. */
@@ -1632,6 +1681,10 @@ export async function approveAfterWithdrawal(
   const findings = listFindingsForReview(review.id);
   if (appReviewEvent(findings, mode) !== "APPROVE") return "skipped";
   if (extensionsBlock(loadExtensionReport(review.id))) return "skipped";
+  if ((review.missing_files ?? 0) > 0) {
+    log("info", "not approved: the review did not receive every file");
+    return "skipped";
+  }
   const reviews = await client.pages<Json>(
     `repos/${repo}/pulls/${prNumber}/reviews`,
   );

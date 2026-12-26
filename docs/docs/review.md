@@ -206,8 +206,15 @@ review: that file is `partial`.
 - **GitHub review** (the App). The summary gains `Not reviewed (N)` with one row
   per file, at most 20 and then `- and N more`. The metadata always has a
   `Coverage` line. A file name is shown as a code span with its control
-  characters removed, so it cannot add Markdown or a mention. Exit codes and the
-  verdict do not change.
+  characters removed, so it cannot add Markdown or a mention.
+- **No approval with missing files** (the App). With a dropped or withheld file
+  the pull request is not approved: a review that would approve is posted as a
+  comment and says why, and one that requests changes still does. The check run
+  ends neutral as `Review incomplete` and says how many files were not reviewed.
+  Closing the last blocking finding of such a review does not approve either.
+  GitHub sends no diff for a binary file, so a pull request that adds or changes
+  one is not approved. Partial and summarized files do not count as missing.
+  Exit codes do not change.
 - **`--output=github`.** The job summary gets the coverage line and the list.
   Dropped files give one `::warning` that points at the job summary. Withheld
   files give no annotation.
@@ -776,7 +783,9 @@ review and the remote review report them the same way.
 
 A bot approval counts toward a repository's required approvals, so a pull
 request with open non-blocking comments can become mergeable on the App's
-approval alone.
+approval alone. It does not approve a review with a file the model did not
+receive, dropped or withheld, see [Large diffs](#large-diffs). A person has to
+approve that pull request.
 
 A pull request from a fork is the exception: its author also writes what the
 change says about itself, so the App reviews it and posts the findings as a

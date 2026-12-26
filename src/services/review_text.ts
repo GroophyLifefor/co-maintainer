@@ -12,6 +12,8 @@ import {
 } from "../pr/suggestion.ts";
 import {
   coverageCounts,
+  coverageMissing,
+  notApprovedSentence,
   notReviewedLines,
   postedPathSpan,
   type Coverage,
@@ -140,6 +142,9 @@ export interface ReviewMetadata {
   /** What the model received, for the coverage line and the not-reviewed
    * list. */
   coverage?: Coverage;
+  /** Set when missing files keep this review from approving, so the body
+   * says why under the not-reviewed list. */
+  withholdsApproval?: boolean;
   /** Whether the next round sends the files this round dropped. */
   catchesUp?: boolean;
   /** What the review's tools did, for the Tools line. */
@@ -233,7 +238,12 @@ function notReviewedBlock(metadata: ReviewMetadata): string {
     metadata.catchesUp ?? false,
     postedPathSpan,
   );
-  return lines.length > 0 ? `\n\n${lines.join("\n")}` : "";
+  if (lines.length === 0) return "";
+  const why =
+    metadata.withholdsApproval && metadata.coverage
+      ? `\n\n${notApprovedSentence(coverageMissing(metadata.coverage))}`
+      : "";
+  return `\n\n${lines.join("\n")}${why}`;
 }
 
 /** A finding an earlier round reported that this round still finds, with the
