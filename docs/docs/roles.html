@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-edition="enterprise" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roles · co-maintainer docs</title>
+<meta name="description" content="Who can do what on a self-hosted server with the Enterprise rbac module: the three roles, teams, and what a member sees.">
+<link rel="canonical" href="https://docs.co-maintainer.com/docs/roles.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="co-maintainer">
+<meta property="og:title" content="Roles · co-maintainer docs">
+<meta property="og:description" content="Who can do what on a self-hosted server with the Enterprise rbac module: the three roles, teams, and what a member sees.">
+<meta property="og:url" content="https://docs.co-maintainer.com/docs/roles.html">
+<meta property="og:image" content="https://co-maintainer.com/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Roles · co-maintainer docs">
+<meta name="twitter:description" content="Who can do what on a self-hosted server with the Enterprise rbac module: the three roles, teams, and what a member sees.">
+<meta name="twitter:image" content="https://co-maintainer.com/assets/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Roles","description":"Who can do what on a self-hosted server with the Enterprise rbac module: the three roles, teams, and what a member sees.","url":"https://docs.co-maintainer.com/docs/roles.html","mainEntityOfPage":"https://docs.co-maintainer.com/docs/roles.html","inLanguage":"en","image":"https://co-maintainer.com/assets/og.png","publisher":{"@type":"Organization","name":"co-maintainer","url":"https://co-maintainer.com"}}</script>
+<link rel="stylesheet" href="../assets/fonts.css">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/landing.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<link rel="stylesheet" href="../assets/docs.css">
+<link rel="icon" href="../assets/logo.png">
+</head>
+<body class="dc-app">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 100 100"><path d="M78 28 A37 37 0 1 0 78 72" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M35 50 a15 15 0 1 0 30 0 a15 15 0 1 0 -30 0 Z M48.5 46 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 Z"/><path fill="currentColor" d="M60 43 L90 50 L60 57 Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V4.3a1.8 1.8 0 0 0-1.8-1.8H4.3a1.8 1.8 0 0 0-1.8 1.8v4.4a1.8 1.8 0 0 0 1.8 1.8h1.2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+  <symbol id="l-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></g></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+</svg>
+<header class="nav" id="nav">
+<div class="w">
+  <a class="brand" href="https://co-maintainer.com/" aria-label="co-maintainer.com home page"><svg width="24" height="24" aria-hidden="true"><use href="#mark"/></svg><span class="nw">co-maintainer</span></a>
+  <button type="button" class="menu-btn" aria-label="Menu" aria-expanded="false">Menu</button>
+  <nav class="menu" aria-label="Docs">
+    <a href="getting-started.html">Docs</a>
+    <a href="enterprise.html" aria-current="page">Enterprise Docs</a>
+  </nav>
+  <div class="right">
+    <div class="nsearch"><button type="button" class="nsbox" id="cmdk-open" aria-haspopup="dialog" aria-controls="cmdk"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><span class="nsbox-t">Search</span><kbd>Ctrl K</kbd></button></div>
+  </div>
+</div>
+</header>
+<main class="w pg-main">
+<div class="dc">
+  <nav class="dc-side" id="dc-side" aria-label="Documentation">
+    <button type="button" class="dc-side-btn" aria-expanded="false" aria-controls="dc-side-list">Docs menu<svg width="16" height="16" aria-hidden="true"><use href="#l-chevron-down"/></svg></button>
+    <div class="dc-side-list" id="dc-side-list">
+      <div class="dc-grp"><p class="dc-side-h">Enterprise</p><ul>
+        <li><a href="enterprise.html">License and modules</a></li>
+        <li><a href="roles.html" aria-current="page">Roles</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
+        <li><a href="getting-started.html">Quickstart</a></li>
+        <li><a href="probe.html">Probe</a></li>
+        <li><a href="init.html">Init</a></li>
+        <li><a href="sync.html">Sync</a></li>
+        <li><a href="view.html">View guides</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Review</p><ul>
+        <li><a href="review.html">Review</a></li>
+        <li><a href="local-review.html">Local review</a></li>
+        <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="mcp.html">co-maintainer MCP</a></li>
+        <li><a href="ci.html">CI</a></li>
+        <li><a href="review-policy.html">Review policy</a></li>
+        <li><a href="local-pr-review.html">PR review</a></li>
+        <li><a href="commit-watch-review.html">Commit watch review</a></li>
+        <li><a href="extensions.html">Extensions</a></li>
+        <li><a href="companions.html">Companions</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Self-hosted</p><ul>
+        <li><a href="serve.html">Serve</a></li>
+        <li><a href="dashboard.html">Dashboard</a></li>
+        <li><a href="github-app.html">GitHub App</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Cloud</p><ul>
+        <li><a href="cloud.html">Cloud</a></li>
+      </ul></div>
+      <div class="dc-grp"><p class="dc-side-h">Reference</p><ul>
+        <li><a href="commands.html">Commands</a></li>
+        <li><a href="configuration.html">Configuration</a></li>
+        <li><a href="providers.html">AI providers</a></li>
+        <li><a href="authentication.html">Authentication</a></li>
+        <li><a href="caching.html">Caching</a></li>
+        <li><a href="codegraph.html">Codegraph</a></li>
+        <li><a href="cost.html">Cost</a></li>
+        <li><a href="load-test.html">Load test</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      </ul></div>
+    </div>
+  </nav>
+  <div class="dc-scroll" data-scroll>
+    <div class="pg-col">
+    <div class="pg-top"><h1 class="pg-h1">Roles</h1>
+<p class="pg-lede">Who can do what on a self-hosted server with the Enterprise <code>rbac</code> module: the three roles, teams, and what a member sees.</p>
+</div>
+    <section class="pg-sec tight"><p class="pg-text">Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins.</p></section>
+    <section class="pg-sec tight" aria-labelledby="the-three-roles"><h2 class="pg-h3" id="the-three-roles">The three roles</h2>
+<p class="pg-text">The roles are fixed. There is no custom role.</p>
+<ul class="dc-list">
+<li><strong>Admin</strong>: a user marked as admin. An admin can do everything, on every repository and team.</li>
+<li><strong>Member</strong>: every listed user, with or without a team. A member reads the repositories they can access.</li>
+<li><strong>Team lead</strong>: the lead of a team, on top of Member. The extra rights hold only for that team and its repositories.</li>
+</ul></section>
+    <section class="pg-sec tight" aria-labelledby="who-can-do-what"><h2 class="pg-h3" id="who-can-do-what">Who can do what</h2>
+<!-- roles:start -->
+<div class="pg-tbl"><table aria-label="Who can do what"><thead><tr><th scope="col">Job</th><th scope="col">Admin</th><th scope="col">Team lead</th><th scope="col">Member</th></tr></thead><tbody>
+<tr><td data-k="Job">Manage the AI models and the API key</td><td data-k="Admin">yes</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Manage the license</td><td data-k="Admin">yes</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Manage users</td><td data-k="Admin">yes</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Manage teams</td><td data-k="Admin">yes</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Change server settings and extensions</td><td data-k="Admin">yes</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Add, remove and resume repositories</td><td data-k="Admin">yes</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Read the audit log</td><td data-k="Admin">yes</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Manage remote access tokens</td><td data-k="Admin">yes</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Manage co-maintainer MCP access</td><td data-k="Admin">yes</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Add and remove team members</td><td data-k="Admin">all</td><td data-k="Team lead">own team</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">See a repository and its reviews</td><td data-k="Admin">all</td><td data-k="Team lead">accessible</td><td data-k="Member">accessible</td></tr>
+<tr><td data-k="Job">Change a repository&#39;s settings</td><td data-k="Admin">all</td><td data-k="Team lead">own team&#39;s repositories</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Sync a repository&#39;s review guides</td><td data-k="Admin">all</td><td data-k="Team lead">own team&#39;s repositories</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Clear a repository&#39;s knowledge</td><td data-k="Admin">all</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Start reviews and act on findings</td><td data-k="Admin">all</td><td data-k="Team lead">own team&#39;s repositories</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">Manage their own account</td><td data-k="Admin">yes</td><td data-k="Team lead">yes</td><td data-k="Member">yes</td></tr>
+</tbody></table></div>
+<!-- roles:end -->
+
+<p class="pg-text"><code>all</code> is every repository or team, <code>accessible</code> is the repositories the user can access, <code>own team</code> is a team the user leads, and <code>own team&#39;s repositories</code> is the repositories of those teams that the user can access.</p>
+<p class="pg-text">Reviews and Sync started by a team lead use the admin&#39;s model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.</p>
+<p class="pg-text">With the module, every signed in user has <strong>Settings <svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span> Roles</strong>, which shows the same table and changes nothing.</p></section>
+    <section class="pg-sec tight" aria-labelledby="teams-and-org-rows"><h2 class="pg-h3" id="teams-and-org-rows">Teams and org rows</h2>
+<p class="pg-text">A team has people and repositories. Each person in it is a member or a lead. A repository row names either one repository, <code>owner/name</code>, or an org, which covers every repository of that owner on the server.</p>
+<p class="pg-text">A team never hides a repository. It only decides which repositories its leads can change.</p></section>
+    <section class="pg-sec tight" aria-labelledby="what-a-member-sees"><h2 class="pg-h3" id="what-a-member-sees">What a member sees</h2>
+<p class="pg-text">GitHub decides it. A user sees a repository when their <a class="pg-a" href="enterprise.html#linked-github-account">linked GitHub account</a> can access it, whatever their teams are. A repository a user cannot see answers as if it did not exist.</p></section>
+    </div>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#the-three-roles">The three roles</a></li><li><a href="#who-can-do-what">Who can do what</a></li><li><a href="#teams-and-org-rows">Teams and org rows</a></li><li><a href="#what-a-member-sees">What a member sees</a></li></ul></nav>
+  </div>
+</div>
+</main>
+<div class="cmdk-scrim" id="cmdk-scrim" hidden></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <label class="cmdk-in"><svg width="16" height="16" aria-hidden="true"><use href="#l-search"/></svg><input type="text" id="cmdk-q" role="combobox" aria-expanded="true" aria-controls="cmdk-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Search docs" aria-label="Search the docs"><kbd>Esc</kbd></label>
+  <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Results"></div>
+</div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/mermaid-init.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

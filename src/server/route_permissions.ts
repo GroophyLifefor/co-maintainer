@@ -81,6 +81,8 @@ export const ROUTES: readonly RouteRule[] = [
   // A user's own GitHub link, for every listed user.
   { method: "GET", path: "/settings/account", permission: "self.account" },
   { method: "GET", path: "/auth/github/link", permission: "self.account" },
+  // Who can do what, read only.
+  { method: "GET", path: "/settings/roles", permission: "self.account" },
   {
     method: "DELETE",
     path: "/api/account/github",

@@ -132,7 +132,7 @@ async function deadLinks(
   return missing;
 }
 
-test("every page links Enterprise Docs, and only the Enterprise page is the Enterprise edition", async () => {
+test("every page links Enterprise Docs, and only the Enterprise pages are the Enterprise edition", async () => {
   const outDir = await buildInto();
   try {
     for (const page of await htmlFiles(join(outDir, "docs"))) {
@@ -142,7 +142,7 @@ test("every page links Enterprise Docs, and only the Enterprise page is the Ente
       if (!html.includes('<a href="enterprise.html"')) {
         throw new Error(`${name} has no Enterprise Docs link in the navbar`);
       }
-      const enterprise = name === "enterprise.html";
+      const enterprise = ["enterprise.html", "roles.html"].includes(name);
       if (html.includes('data-edition="enterprise"') !== enterprise) {
         throw new Error(`${name} has the wrong edition`);
       }
@@ -187,8 +187,8 @@ test("every page is written under docs/ with a description and canonical", async
       const html = await readTextFile(page);
       if (!html.includes('http-equiv="refresh"')) pages.push({ page, html });
     }
-    if (pages.length !== 29) {
-      throw new Error(`expected 29 doc pages, found ${pages.length}`);
+    if (pages.length !== 30) {
+      throw new Error(`expected 30 doc pages, found ${pages.length}`);
     }
     for (const { page, html } of pages) {
       if (!html.includes('name="description"')) {
@@ -698,6 +698,7 @@ test("llms.txt lists every page and llms-full.txt inlines them", async () => {
       "load-test",
       "troubleshooting",
       "enterprise",
+      "roles",
     ];
     for (const slug of slugs) {
       if (!llms.includes(`(${SITE_ORIGIN}/docs/${slug}.md)`)) {

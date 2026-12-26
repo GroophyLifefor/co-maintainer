@@ -296,6 +296,7 @@ Each section is its own page in the left menu:
 | Page | What you configure |
 | ---- | ------------------ |
 | Account | With the Enterprise `rbac` module, your [linked GitHub account](enterprise.md#linked-github-account) |
+| Roles | With the Enterprise `rbac` module, a read only table of [who can do what](roles.md) |
 | AI models | Provider (OpenRouter, OpenAI, Anthropic, OpenCode Zen or OpenCode Go, see [AI providers](providers.md)), token, high model (reviews and synthesis), low model (history extraction). No model is pre-filled |
 | GitHub | `gh` or PAT for init/sync and server-side Git reads, the GitHub App (**Create GitHub App**) and the webhook URL |
 | Review defaults | Limits for new repositories, the [review policy](review-policy.md) template they start with, and the blocking rule every repository uses unless it has its own |
