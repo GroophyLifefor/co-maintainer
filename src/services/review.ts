@@ -11,28 +11,20 @@ import {
   isAccessDenied,
   isRateLimited,
 } from "../github/client.ts";
-import { type ParsedFinding, parseFindings } from "../pr/findings.ts";
+import { type ParsedFinding } from "../pr/findings.ts";
 import { type Anchor } from "../pr/hunks.ts";
 import { stripSuggestion } from "../pr/suggestion.ts";
 import { githubPullRequestToRevision } from "../pr/github_revision.ts";
 import { visiblePathsToSave } from "../review/visible_paths.ts";
 import {
-  anchorTextFromPatch,
   buildCarryPromptSection,
-  type CarryItem,
   type CarryPrevious,
   classifyCarryItems,
   guideRebuiltSince,
   incrementalDiffPaths,
-  parsePreviousVerdicts,
-  resolveCarryOutcomes,
-  withoutWithdrawn,
 } from "../review/carry_over.ts";
 import { runReviewEngine } from "../review/engine.ts";
-import {
-  ANSWER_FAILURE_CAUSE,
-  UNREADABLE_ANSWER_SUMMARY,
-} from "../review/failed_answer.ts";
+import { UNREADABLE_ANSWER_SUMMARY } from "../review/failed_answer.ts";
 import { breakMentions } from "../util/mentions.ts";
 import {
   addResponseCost,
@@ -55,7 +47,6 @@ import {
   metadataLinesFrom,
   withReviewMarker,
 } from "../review/metadata.ts";
-import { matchRepeat } from "../pr/rounds.ts";
 import type { Snapshot } from "../pr/snapshot.ts";
 import {
   readConfig,
@@ -80,11 +71,8 @@ import {
   setReviewStatus,
 } from "../store/reviews.ts";
 import {
-  insertFinding,
   listCarryableFindingsForReview,
-  listFindingsForPr,
   listFindingsForReview,
-  listWithdrawnFindingsForPr,
   setFindingPosted,
 } from "../store/findings.ts";
 import {
@@ -114,7 +102,6 @@ import {
   SKIP_HINT,
   humanCopy,
   hasForbiddenCopy,
-  severityOf,
   failedNoteBody,
   splitInline,
   commentsWithoutDiff,
@@ -143,12 +130,13 @@ import {
   splitExtensionFindings,
   standingExtensionFindings,
 } from "../extensions/render_review.ts";
-import { parseStoredReferences, referencesJson } from "../review/references.ts";
+import { parseStoredReferences } from "../review/references.ts";
 import { addExtensionCost } from "../extensions/cost.ts";
 import {
   appReviewCompanions,
   companionsChangedSince,
 } from "./review_companions.ts";
+import { storeRoundFindings } from "./review_findings.ts";
 import { rechecked } from "../cli/review_carry.ts";
 import type { ReviewCompanions } from "../pr/companion_tools.ts";
 
@@ -1253,9 +1241,7 @@ async function runReviewJobCore(
   const baseLabel = `origin/${String((pr.base as Json | undefined)?.ref ?? "main")}`;
   const revision = githubPullRequestToRevision(publishFiles, pr, baseLabel);
   const guidesBefore = await loadGuides(job.repo);
-  let guideBuiltAt = guidesBefore.guideBuiltAt;
   const subjectRevision = getSubjectRevision(subject.id);
-  let carryItems: CarryItem[] = [];
   let carryPrevious: CarryPrevious | null = null;
   // Only an incremental round leaves out what the last round saw, so only
   // it sends the files the last round dropped.
@@ -1335,7 +1321,7 @@ async function runReviewJobCore(
       })),
       guideBuiltAt: subjectRevision.guide_built_at,
     };
-    carryItems = rechecked(
+    const carryItems = rechecked(
       classifyCarryItems(
         carryPrevious,
         revision,
@@ -1407,141 +1393,24 @@ async function runReviewJobCore(
     await stoppedReview(github, job, reviewId, checkRunId, log, costTally);
     return;
   }
-  const unreadable = response.failure !== undefined;
-  if (unreadable) {
-    log("warn", `review failed: ${ANSWER_FAILURE_CAUSE[response.failure!]}`);
-    // A failed answer judges none of the earlier findings.
-    carryPrevious = null;
-  }
-  guideBuiltAt = response.guideBuiltAt;
-  const visiblePaths = new Set(response.visiblePaths);
-  if (carryPrevious) {
-    carryItems = rechecked(
-      classifyCarryItems(carryPrevious, revision, visiblePaths, guideBuiltAt),
-      companionChanged,
-    );
-  }
-  const { kept: parsed, dropped: repeatsOfWithdrawn } = withoutWithdrawn(
-    parseFindings(response.text),
-    listWithdrawnFindingsForPr(job.repo, job.pr_number).map((row) => ({
-      path: row.path,
-      lineFrom: row.line_from,
-      anchorText: row.anchor_text,
-    })),
+  const {
+    totalFindings,
+    openCount,
+    closedCount,
+    unreadable,
+    guideBuiltAt,
+    visiblePaths,
+  } = storeRoundFindings({
+    repo: job.repo,
+    prNumber: job.pr_number,
+    reviewId,
+    response,
     revision,
-  );
-  if (repeatsOfWithdrawn.length > 0) {
-    log(
-      "info",
-      `dropped ${repeatsOfWithdrawn.length} finding(s) the bot withdrew earlier, their lines are unchanged`,
-    );
-  }
-  log("info", `parsed ${parsed.length} new finding(s) from the AI response`);
-  let totalFindings = parsed.length;
-  let openCount = 0;
-  let closedCount = 0;
-  if (carryPrevious) {
-    const postedById = new Map(
-      listCarryableFindingsForReview(subjectRevision!.review_id).map((row) => [
-        row.id,
-        row.posted_comment_id,
-      ]),
-    );
-    const verdicts = parsePreviousVerdicts(response.text);
-    const resolved = resolveCarryOutcomes(
-      carryItems,
-      revision,
-      visiblePaths,
-      verdicts,
-      parsed,
-    );
-    totalFindings = resolved.length;
-    for (const row of resolved) {
-      if (row.state === "open") openCount++;
-      if (row.state === "closed") closedCount++;
-      const patch =
-        revision.files.find((file) => file.path === row.path)?.patch ?? "";
-      insertFinding({
-        id: row.id,
-        reviewId,
-        severity: row.severity,
-        path: row.path ?? undefined,
-        lineFrom: row.lineFrom ?? undefined,
-        lineTo: row.lineTo ?? undefined,
-        title: row.title,
-        bodyMd: redact(row.bodyMd),
-        anchorText:
-          row.anchorText ??
-          (row.path && row.lineFrom
-            ? anchorTextFromPatch(
-                patch,
-                row.lineFrom,
-                row.lineTo ?? row.lineFrom,
-              )
-            : null),
-        state: row.state,
-        referencesJson: referencesJson(
-          row,
-          job.repo,
-          response.referenceContext,
-        ),
-        carriedFromFindingId: row.carriedFromId,
-        closeReason: row.closeReason ?? undefined,
-        firstSeenReviewId: row.firstSeenReviewId ?? undefined,
-        threadCommentId:
-          row.state === "open" && row.carriedFromId
-            ? (postedById.get(row.carriedFromId) ?? undefined)
-            : undefined,
-      });
-    }
-  } else {
-    const previous = listFindingsForPr(job.repo, job.pr_number).filter(
-      (row) => row.review_id !== reviewId,
-    );
-    for (const finding of parsed) {
-      const repeat = matchRepeat(finding, previous);
-      // The next round finds the line again by this text, as the carry-over
-      // branch above stores it for its own new findings.
-      const patch =
-        revision.files.find((file) => file.path === finding.path)?.patch ?? "";
-      insertFinding({
-        id: crypto.randomUUID(),
-        reviewId,
-        severity: finding.severity ?? severityOf(finding.heading),
-        path: finding.path,
-        lineFrom: finding.from,
-        lineTo: finding.to,
-        title: finding.heading || finding.path,
-        bodyMd: redact(finding.excerpt),
-        anchorText: anchorTextFromPatch(patch, finding.from, finding.to),
-        state: "new",
-        referencesJson: referencesJson(
-          { referenceIds: finding.references ?? [] },
-          job.repo,
-          response.referenceContext,
-        ),
-        firstSeenReviewId: repeat
-          ? (repeat.first_seen_review_id ?? repeat.review_id)
-          : undefined,
-        threadCommentId: repeat?.posted_comment_id ?? undefined,
-      });
-    }
-  }
-  // A finding the model placed on a companion file has no location: the
-  // summary lists it, labeled with the companion.
-  for (const row of response.companionFindings ?? []) {
-    insertFinding({
-      id: row.id,
-      reviewId,
-      severity: row.severity,
-      title: row.title,
-      bodyMd: redact(row.bodyMd),
-      anchorText: null,
-      state: "new",
-      referencesJson: referencesJson(row, job.repo, response.referenceContext),
-    });
-    totalFindings++;
-  }
+    carryPrevious,
+    subjectRevision,
+    companionChanged,
+    log,
+  });
   addExtensionCost(costTally, extensions);
   setReviewStatus(reviewId, "drafting", {
     findings_count: totalFindings,

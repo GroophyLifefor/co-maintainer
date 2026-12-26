@@ -12,7 +12,8 @@ import {
   tempDirSync,
   writeTextFile,
 } from "../testing/runtime.ts";
-import { MERMAID_GUIDANCE, reviewWorkspaceRevision } from "./reviewer.ts";
+import { MERMAID_GUIDANCE } from "./review_prompt.ts";
+import { reviewWorkspaceRevision } from "./reviewer.ts";
 
 const ANSWER = JSON.stringify({
   findings: [
