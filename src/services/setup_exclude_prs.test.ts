@@ -107,14 +107,8 @@ async function withSandbox(
     "XDG_CACHE_HOME",
   ] as const;
   const saved = Object.fromEntries(names.map((name) => [name, getEnv(name)]));
-  setEnv("CM_CONFIG_PATH", `${root}/config.json`);
-  setEnv("CM_APP_DB", `${root}/app.db`);
-  setEnv("CM_REPOS_DIR", `${root}/repos`);
-  setEnv("XDG_CACHE_HOME", `${root}/cache`);
-  await closeAppDb();
   const seen: Seen = { urls: [], prompts: [] };
   const previousFetch = globalThis.fetch;
-  globalThis.fetch = fakeFetch(repo, seen);
   const base = testOptions({
     repo,
     auth: "pat",
@@ -129,6 +123,12 @@ async function withSandbox(
     includeCommitHistory: false,
   });
   try {
+    setEnv("CM_CONFIG_PATH", `${root}/config.json`);
+    setEnv("CM_APP_DB", `${root}/app.db`);
+    setEnv("CM_REPOS_DIR", `${root}/repos`);
+    setEnv("XDG_CACHE_HOME", `${root}/cache`);
+    await closeAppDb();
+    globalThis.fetch = fakeFetch(repo, seen);
     await writeUserConfig({
       auth: "pat",
       githubPat: "test-token",
@@ -156,13 +156,19 @@ async function withSandbox(
       },
     });
   } finally {
+    // Each step runs even when an earlier one throws; the first error wins.
+    const errors: unknown[] = [];
     globalThis.fetch = previousFetch;
-    await closeAppDb();
+    await closeAppDb().catch((error) => errors.push(error));
     for (const name of names) {
       const value = saved[name];
       if (value === undefined) deleteEnv(name);
       else setEnv(name, value);
     }
+    await remove(root, { recursive: true }).catch((error) =>
+      errors.push(error),
+    );
+    if (errors.length > 0) throw errors[0];
   }
 }
 
