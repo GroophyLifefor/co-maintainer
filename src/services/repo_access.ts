@@ -204,11 +204,7 @@ export async function userAccess(
     return { repos: new Set(), linked: false, failed: false, sso: false };
   }
   let stored = readRepoAccess(userId);
-  if (
-    reading.has(userId) ||
-    !stored ||
-    ageOf(stored.checkedAt) >= HOUR_MS
-  ) {
+  if (reading.has(userId) || !stored || ageOf(stored.checkedAt) >= HOUR_MS) {
     await refreshRepoAccess(userId, client);
     stored = readRepoAccess(userId);
   }
