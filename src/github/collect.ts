@@ -2,7 +2,11 @@ import { log, startHeartbeat } from "../util/log.ts";
 import { interrupted } from "../util/interrupt.ts";
 import { graphqlOr } from "./graphql.ts";
 import { fileTexts } from "./graphql_files.ts";
-import { authorOf, learnablePullRequest } from "./comment_authors.ts";
+import {
+  authorOf,
+  cacheablePullRequest,
+  learnablePullRequest,
+} from "./comment_authors.ts";
 import {
   countPullRequests,
   DISCUSSION,
@@ -845,9 +849,12 @@ async function pullRequests(
       !discussionUnchanged ||
       !diffUnchanged ||
       (!decisionKnown && typeof current.changesRequested === "boolean");
-    // The cache keeps every entry with its author. Only what the source
-    // carries on to extraction is filtered.
-    if (shouldSave) await savePr(options.repo, current);
+    if (shouldSave) {
+      await savePr(
+        options.repo,
+        cacheablePullRequest(current, botLogin, options.maxComments),
+      );
+    }
     if (!dropped) {
       const learnable = learnablePullRequest(
         current,
