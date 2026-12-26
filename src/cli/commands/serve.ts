@@ -362,7 +362,7 @@ export async function runServe(args: string[]): Promise<void> {
       `[serve] received ${signal}, stopping new requests and closing app.db`,
     );
     stopRemakeScheduler();
-    stopGithubLinkRefresh();
+    await stopGithubLinkRefresh();
     licenseCheck.stop();
     await stopWorkerLoop();
     await server.shutdown();

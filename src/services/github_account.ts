@@ -79,8 +79,12 @@ export function unlinkGithub(userId: number): void {
 const REFRESH_EVERY_MS = 5 * 60 * 1000;
 
 /** Keeps every linked account's token alive while `serve` runs, so a link
- * does not lapse because its user has not opened the dashboard. */
-export function startGithubLinkRefresh(licenseKeys?: PublicKeys): () => void {
+ * does not lapse because its user has not opened the dashboard. The returned
+ * stop resolves once a refresh already under way has finished, so nothing
+ * writes to `app.db` after it is closed. */
+export function startGithubLinkRefresh(
+  licenseKeys?: PublicKeys,
+): () => Promise<void> {
   const run = async () => {
     try {
       const state = peekLicenseState(getAppDb(), Date.now(), licenseKeys);
@@ -94,8 +98,15 @@ export function startGithubLinkRefresh(licenseKeys?: PublicKeys): () => void {
       );
     }
   };
-  void run();
-  const timer = setInterval(run, REFRESH_EVERY_MS);
+  let running: Promise<void> | undefined;
+  const tick = () => {
+    running ??= run().finally(() => (running = undefined));
+  };
+  tick();
+  const timer = setInterval(tick, REFRESH_EVERY_MS);
   timer.unref();
-  return () => clearInterval(timer);
+  return async () => {
+    clearInterval(timer);
+    await running;
+  };
 }
