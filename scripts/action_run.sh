@@ -26,6 +26,9 @@
 # Serverless mode also reads:
 #   MODEL_KEY, PROVIDER, LOW_MODEL_INPUT, HIGH_MODEL_INPUT, BASE_URL  inputs
 #   API_URL          github.api_url
+#   COMMAND          command input, `review` (default) or `init`
+#   GITHUB_TOKEN_INPUT  github-token input, `init` reads the repository with it
+#   PR_NUMBER        github.event.pull_request.number, keys the finding state
 #   THIS_REPOSITORY  github.repository
 #   HEAD_REPOSITORY  the repository of the pull request's head
 #   FORK_TOKEN       the run's token, set only for the two stages of a fork
@@ -73,8 +76,8 @@ case "${MODE}" in
   *) fail 2 "mode must be server or serverless." ;;
 esac
 case "${COMMAND}" in
-  review | prepare-fork) ;;
-  *) fail 2 "command must be review or prepare-fork." ;;
+  review | prepare-fork | init) ;;
+  *) fail 2 "command must be review, prepare-fork or init." ;;
 esac
 if [ "${COMMAND}" = "prepare-fork" ]; then
   if [ -z "${SERVERLESS}" ] || [ "${EVENT_NAME}" != "pull_request" ]; then
@@ -88,15 +91,32 @@ if [ -n "${SERVERLESS}" ] && [ "${EVENT_NAME}" = "workflow_run" ]; then
   FORK_REVIEW=1
 fi
 
+GITHUB_TOKEN_INPUT="${GITHUB_TOKEN_INPUT:-}"
+PR_NUMBER="${PR_NUMBER:-}"
+INIT=""
+if [ "${COMMAND}" = "init" ]; then
+  [ -n "${SERVERLESS}" ] || fail 2 "command: init needs mode: serverless."
+  INIT=1
+fi
+
 if [ -n "${SERVERLESS}" ]; then
   # These checks come before anything is installed or sent to a model.
   if [ "${API_URL%/}" != "https://api.github.com" ]; then
     fail 2 "Serverless CI works with github.com only. On GitHub Enterprise Server use CI with a server: https://docs.co-maintainer.com/docs/ci.html#ci-with-a-server"
   fi
-  case "${EVENT_NAME}" in
-    pull_request | pull_request_target | workflow_run) ;;
-    *) fail 2 "Serverless CI reviews pull requests only. Run it on pull_request." ;;
-  esac
+  if [ -n "${INIT}" ]; then
+    if [ "${EVENT_NAME}" != "workflow_dispatch" ]; then
+      fail 2 "Run command: init on workflow_dispatch."
+    fi
+    if [ -z "${GITHUB_TOKEN_INPUT}" ]; then
+      fail 2 "github-token is empty."
+    fi
+  else
+    case "${EVENT_NAME}" in
+      pull_request | pull_request_target | workflow_run) ;;
+      *) fail 2 "Serverless CI reviews pull requests only. Run it on pull_request." ;;
+    esac
+  fi
   # Stage one of a fork review needs no key and installs nothing.
   if [ "${COMMAND}" = "prepare-fork" ]; then
     export GITHUB_TOKEN="${FORK_TOKEN:-}"
@@ -104,7 +124,7 @@ if [ -n "${SERVERLESS}" ]; then
       "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/co-maintainer-fork"
   fi
   # A head repository that is gone is a fork's.
-  if [ -z "${FORK_REVIEW}" ] && [ "${HEAD_REPOSITORY:-}" != "${THIS_REPOSITORY:-}" ]; then
+  if [ -z "${INIT}" ] && [ -z "${FORK_REVIEW}" ] && [ "${HEAD_REPOSITORY:-}" != "${THIS_REPOSITORY:-}" ]; then
     SKIP="This run has no model key for a fork pull request, so it was skipped. The two fork workflows review those: https://docs.co-maintainer.com/docs/ci.html#pull-requests-from-forks-serverless"
     echo "::notice title=co-maintainer::${SKIP}"
     if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -131,7 +151,7 @@ fi
 # rest into the log. A real token never has one.
 SECRETS=(REMOTE_TOKEN REMOTE_BYOK)
 if [ -n "${SERVERLESS}" ]; then
-  SECRETS=(MODEL_KEY)
+  SECRETS=(MODEL_KEY GITHUB_TOKEN_INPUT)
 fi
 for name in "${SECRETS[@]}"; do
   case "${!name}" in
@@ -174,6 +194,12 @@ elif [ -n "${REVIEW_TIMEOUT_MINUTES:-}" ]; then
   fi
 fi
 
+# A dispatched `init` has no base branch or pull request.
+if [ -n "${INIT}" ]; then
+  TO_BRANCH=""
+  HEAD_REF=""
+fi
+
 if [ -n "${TO_BRANCH}" ]; then
   if [[ "${TO_BRANCH}" == -* ]]; then
     fail 2 "to-branch \"${TO_BRANCH}\" is not a branch name."
@@ -192,6 +218,10 @@ ARGS=(review --remote --output=github)
 if [ -n "${SERVERLESS}" ]; then
   # A local review on the runner. The codegraph index is not built here.
   ARGS=(review --output=github --disable-codegraph "--ai=${PROVIDER}"
+    "--low-model=${LOW_MODEL_INPUT}" "--high-model=${HIGH_MODEL_INPUT}")
+fi
+if [ -n "${INIT}" ]; then
+  ARGS=(init "${THIS_REPOSITORY}" --auth=pat "--ai=${PROVIDER}"
     "--low-model=${LOW_MODEL_INPUT}" "--high-model=${HIGH_MODEL_INPUT}")
 fi
 if [ -n "${PUSH_MODE}" ]; then
@@ -265,6 +295,14 @@ fi
 if [ -n "${BASE_URL}" ]; then
   node "${CM_ENTRY}" set "--ai-base-url=${BASE_URL}" >/dev/null
 fi
+
+if [ -n "${INIT}" ]; then
+  # No time limit of its own: the job's `timeout-minutes` bounds it.
+  export GITHUB_TOKEN="${GITHUB_TOKEN_INPUT}"
+  node "${CM_ENTRY}" "${ARGS[@]}"
+  exit
+fi
+export CM_PR_NUMBER="${PR_NUMBER}"
 
 # The limit is kept by node, not by `timeout`, which a macOS runner lacks.
 LIMIT_MS=$((10#${REVIEW_TIMEOUT_MINUTES:-0} * ${CM_ACTION_MINUTE_MS:-60000}))

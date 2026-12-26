@@ -102,21 +102,23 @@ test("stopping the timer waits for the refresh under way", async () => {
     const due = { accessToken: "a1", expiresIn: 60, refreshToken: "r1" };
     saveLink(1, { id: 11, login: "due" }, due, key);
 
-    const asked = Promise.withResolvers<void>();
-    const answer = Promise.withResolvers<Response>();
+    let asked = () => {};
+    let answer = (_response: Response) => {};
+    const requested = new Promise<void>((done) => (asked = done));
+    const reply = new Promise<Response>((done) => (answer = done));
     globalThis.fetch = (() => {
-      asked.resolve();
-      return answer.promise;
+      asked();
+      return reply;
     }) as typeof fetch;
 
     const stop = startGithubLinkRefresh(signer.keys);
-    await asked.promise;
+    await requested;
     let stopped = false;
     const stopping = stop().then(() => (stopped = true));
     await new Promise((done) => setImmediate(done));
     assert.equal(stopped, false);
 
-    answer.resolve(Response.json({ error: "bad_refresh_token" }));
+    answer(Response.json({ error: "bad_refresh_token" }));
     await stopping;
     assert.equal((await currentLink(1, key, undefined)).state, "expired");
   } finally {
