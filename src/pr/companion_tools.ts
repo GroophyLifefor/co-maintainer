@@ -291,15 +291,17 @@ export function splitCompanionObjects(
       continue;
     }
     const lines =
-      finding.to === finding.from
-        ? `${finding.from}`
-        : `${finding.from}-${finding.to}`;
+      finding.from <= 0
+        ? ""
+        : finding.to === finding.from
+          ? `:${finding.from}`
+          : `:${finding.from}-${finding.to}`;
     moved.push(
       unlocatedFinding({
         severity: finding.severity,
         impact: finding.blocking ? "blocking" : "non-blocking",
         repo,
-        file: `${finding.path.slice(repo.length + 1)}:${lines}`,
+        file: `${finding.path.slice(repo.length + 1)}${lines}`,
         body: finding.body,
         references: finding.references,
       }),

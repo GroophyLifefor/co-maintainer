@@ -774,6 +774,13 @@ non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier "changes
 requested" from the App, which a comment-only review could not.
 
+A finding with a file but no line is about the file as a whole. It is listed
+with its text in the review summary, gets no inline comment, and blocks like any
+other finding. A finding with no file or no title cannot be read. The review says
+how many there were, the App does not approve it (it comments, or still requests
+changes when another finding blocks) and its check run ends as neutral. The push
+review and the remote review report them the same way.
+
 A bot approval counts toward a repository's required approvals, so a pull
 request with open non-blocking comments can become mergeable on the App's
 approval alone. It does not approve a review with a file the model did not
