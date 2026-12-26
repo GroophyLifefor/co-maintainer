@@ -83,18 +83,20 @@ export type PermitDeps = {
 };
 
 /** A user who is not an admin sees the repositories GitHub lists for their
- * linked account, and the public ones of this server. */
+ * linked account, and the public ones of this server. A deactivated one is
+ * seen only by a read, for its past reviews: nothing is run or changed on it. */
 async function githubView(
   userId: number,
   deps: PermitDeps,
+  reading: boolean,
 ): Promise<{ sees: Sees; access: UserAccess }> {
   const access = await userAccess(userId, deps.githubOAuth);
   const open = await deps.publicRepos(access.repos, deps.githubApp);
   const sees: Sees = (_user, repo) => {
     const name = repo.toLowerCase();
-    return (
-      (access.repos.has(name) || open.has(name)) && getRepo(repo) !== undefined
-    );
+    if (!access.repos.has(name) && !open.has(name)) return false;
+    const row = getRepo(repo);
+    return row !== undefined && (reading || row.active === 1);
   };
   return { sees, access };
 }
@@ -134,7 +136,7 @@ export async function authorize(
   // visibility of one is read once per request.
   const github =
     user && !user.isAdmin && !deps.sees
-      ? await githubView(user.id, deps)
+      ? await githubView(user.id, deps, request.method === "GET")
       : undefined;
   const sees = deps.sees ?? github?.sees ?? (() => false);
   const seen = new Map<string, boolean | Promise<boolean>>();
