@@ -12,7 +12,7 @@ import { readConfig, writeUserConfig } from "../config.ts";
 import { registerHandler } from "../services/jobs.ts";
 import { closeAppDb, getAppDb, openAppDb } from "../store/app_db.ts";
 import { insertJob, listJobs, setJobStatus } from "../store/jobs.ts";
-import { activateRepo, getRepo } from "../store/repos.ts";
+import { activateRepo, deactivateRepo, getRepo } from "../store/repos.ts";
 import { withIsolatedHome } from "../testing/isolated_home.ts";
 import { isolateTestFile } from "../testing/locations.ts";
 import { readInstallId } from "../../ee/license/bind.ts";
@@ -91,6 +91,8 @@ function addTeam(): void {
 async function withServer(
   modules: string[] | undefined,
   fn: (call: Call) => Promise<void>,
+  /** Leaves `sees` out, so the server answers it the way it does in use. */
+  github = false,
 ): Promise<void> {
   await withIsolatedHome(async () => {
     await openAppDb();
@@ -111,7 +113,9 @@ async function withServer(
       const deps = {
         password: PASSWORD,
         licenseKeys: signer.keys,
-        sees: (_user: unknown, repo: string) => VISIBLE.has(repo),
+        ...(github
+          ? {}
+          : { sees: (_user: unknown, repo: string) => VISIBLE.has(repo) }),
       };
       const app = createApp(deps);
       const login = await request(app, undefined, "POST", "/api/login", {
@@ -230,6 +234,26 @@ test("a Team lead saves rules and runs Sync on the team's repository", async () 
     const sync = await call("lead", "POST", `/api/repos/${TEAM}/remake`, {});
     assert.equal(sync.status, 200, sync.text);
   });
+});
+
+test("a Team lead cannot Sync a deactivated repository", async (t) => {
+  // A public repository: seen without a linked account.
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ full_name: TEAM, private: false, visibility: "public" }),
+  );
+  await withServer(
+    ["rbac"],
+    async (call) => {
+      const path = `/api/repos/${TEAM}/remake`;
+      assert.equal((await call("lead", "POST", path, {})).status, 200);
+      deactivateRepo(TEAM);
+      const before = written();
+      const answer = await call("lead", "POST", path, {});
+      assert.equal(answer.status, 404, answer.text);
+      assert.deepEqual(written(), before, "the refused Sync wrote something");
+    },
+    true,
+  );
 });
 
 test("a Team lead gets 403 on Clear and outside the team", async () => {

@@ -63,6 +63,7 @@ import type { Sees } from "../../ee/rbac/can.ts";
 import { authorize } from "./permit.ts";
 import { inPermitScope } from "./allows.ts";
 import { linkingUser, unlinkGithub } from "../services/github_account.ts";
+import { createPublicRepos } from "../services/repo_access.ts";
 
 /** `password` seeds an in-memory store. `serve` passes `passwordStore` so the
  * password lives in config.json instead. */
@@ -98,8 +99,8 @@ export type AppDeps = {
   licenseKeys?: PublicKeys;
   /** Tests only: where `ee/` and its manifest key come from. */
   eeManifest?: EeManifestSource;
-  /** With the `rbac` module, whether a user can see a repository. Defaults to
-   * the repositories on this server, until GitHub is asked. */
+  /** Tests only: with the `rbac` module, whether a user can see a repository.
+   * Defaults to what GitHub lets their linked account access. */
   sees?: Sees;
 };
 
@@ -216,6 +217,7 @@ export function createApp(deps: AppDeps): App {
       licenseView(peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys))
         .banner,
   );
+  const publicRepos = createPublicRepos();
   const app: App = {
     async fetch(
       request: Request,
@@ -255,7 +257,7 @@ export function createApp(deps: AppDeps): App {
         request,
         url,
         async () => (await requireSession(request))?.username,
-        deps,
+        { ...deps, githubApp, publicRepos },
       );
       if (refused) return refused;
 

@@ -1,4 +1,5 @@
 import { safeCopy } from "../../util/redact.ts";
+import { repoView } from "../../util/repo_scope.ts";
 import { relativeTime } from "../../util/time.ts";
 import { client } from "./client.ts";
 import { sprite } from "./icons.ts";
@@ -364,6 +365,26 @@ function licenseBannerHtml(): string {
   )}<div><p>${text(banner.text)} <a href="/settings/license">Open License</a></p></div></div>`;
 }
 
+/** What a user whose lists are narrowed by GitHub is told when they may be
+ * missing repositories. Retry loads the page again. */
+function accessNoticesHtml(): string {
+  const view = repoView();
+  const notice = (body: string) =>
+    `<div class="alert b-am" role="status">${ico("triangle-alert")}<div><p>${body}</p></div></div>`;
+  return [
+    view?.failed
+      ? notice(
+          `Could not check your access on GitHub. Retry. <a href="">Reload the page</a>`,
+        )
+      : "",
+    view?.sso
+      ? notice(
+          "Some organizations need you to sign in with SSO on GitHub first.",
+        )
+      : "",
+  ].join("");
+}
+
 function readNavCounts(): NavCounts | undefined {
   try {
     return navSource?.();
@@ -527,6 +548,7 @@ ${sprite}${BRAND_SPRITE}
   <div class="scrim" id="overlay"></div>
   <main class="main" id="main">
     ${licenseBannerHtml()}
+    ${accessNoticesHtml()}
     ${opts.body}
   </main>
 </div>
