@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
 - **The remote handshake checks the token before it reads the body.** A missing or wrong token gets 401 without the body being read, and a handshake body over 16 KB gets 413 `payload_too_large`. The other remote endpoints keep their limits.
 
 - **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for its changed lines (a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either. Binary files, empty files and permission-only changes have no line to read: the review lists them as `Binary files, not read (N)` and they do not stop the approval.

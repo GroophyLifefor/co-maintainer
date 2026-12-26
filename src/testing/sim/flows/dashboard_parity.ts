@@ -28,7 +28,7 @@ function json(body: unknown, method = "PUT"): RequestInit {
     method,
     headers: {
       "content-type": "application/json",
-      "x-requested-with": "fetch",
+      "x-requested-with": "co-maintainer",
     },
     body: JSON.stringify(body),
   };
@@ -409,7 +409,10 @@ export default defineFlow({
         const disabled =
           names().find((entry) => entry.name === "sim-check")?.disabled ===
           true;
-        await call("/api/extensions/sim-check", { method: "DELETE" });
+        await call("/api/extensions/sim-check", {
+          method: "DELETE",
+          headers: { "x-requested-with": "co-maintainer" },
+        });
         const removed = !names().some((entry) => entry.name === "sim-check");
         const badStatus = await call(
           "/api/extensions",

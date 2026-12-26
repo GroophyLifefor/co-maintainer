@@ -197,7 +197,7 @@ export default defineFlow({
             method: "POST",
             headers: {
               "content-type": "application/json",
-              "x-requested-with": "fetch",
+              "x-requested-with": "co-maintainer",
             },
             body: JSON.stringify({ keys: [`job:${first.id}`] }),
           }),
