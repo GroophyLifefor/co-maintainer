@@ -247,7 +247,14 @@ async function initWithFakeAi(
   prefixArgs: string[],
   env: Record<string, string | undefined>,
 ): Promise<RunResult> {
-  const fakeAi = await startFakeOpenRouter("success");
+  // An extraction call needs a JSON answer: a unit whose answer never parses
+  // fails `init`.
+  const fakeAi = await startFakeOpenRouter("success", {
+    chatContent: (prompt) =>
+      prompt.startsWith("Extract only repository-specific facts")
+        ? "[]"
+        : "## Findings\n\nNo actionable findings.\n",
+  });
   try {
     return await run(
       command,
