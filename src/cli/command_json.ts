@@ -132,6 +132,8 @@ export type SetupJsonInput = {
   /** Section keys this run rewrote. Empty when the guide was already current. */
   changed: string[];
   facts: number;
+  /** Extracted claims the identifier and path checks left out. */
+  droppedClaims: number;
   pullRequests: number;
   commits: number;
   /** `kept` when this run could not rebuild the guide and kept the last one. */
@@ -167,6 +169,7 @@ export function buildSetupJson(input: SetupJsonInput): string {
     skillPath: input.skillPath,
     changed: input.changed,
     facts: input.facts,
+    droppedClaims: input.droppedClaims,
     pullRequests: input.pullRequests,
     commits: input.commits,
     reviewGuide: input.reviewGuide,

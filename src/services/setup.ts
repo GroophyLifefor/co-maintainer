@@ -679,6 +679,7 @@ async function initOrRemake(
   let unchangedSections = new Set<string>();
   let instructions: InstructionsOutcome = { status: "failed" };
   let rulesResult: RulesWriteResult | undefined;
+  let droppedClaims = 0;
   try {
     stopIfAsked(signal, "the AI extraction");
     log("ai", "starting extract_unit jobs");
@@ -691,6 +692,7 @@ async function initOrRemake(
       throw new ExtractionFailedError(extracted.failed, extracted.units);
     }
     facts = extracted.facts;
+    droppedClaims = extracted.droppedClaims;
     log("ai", `extract_unit complete · ${facts.length} facts`);
     const hashes = await factSectionHashes(facts);
     const dirtySections = dirtySectionKeys(
@@ -923,6 +925,10 @@ async function initOrRemake(
   );
   log(
     "done",
+    `${facts.length} facts kept · ${droppedClaims} claims dropped for naming an identifier or path the repository lacks`,
+  );
+  log(
+    "done",
     `${facts.length} facts · ${source.pullRequests.length} pull requests · ${source.commits.length} commits`,
   );
   const summary = summaryFromMetrics(
@@ -938,6 +944,7 @@ async function initOrRemake(
         skillPath: path,
         changed: result.changed,
         facts: facts.length,
+        droppedClaims,
         pullRequests: source.pullRequests.length,
         commits: source.commits.length,
         reviewGuide: guideStatus.reviewGuide,
