@@ -108,7 +108,7 @@ import {
   failedNoteBody,
   splitInline,
   commentsWithoutDiff,
-  bodyWithUndiffed,
+  bodyWithMovedComments,
   reviewBody,
   referencesText,
   inlineCommentBody,
@@ -749,22 +749,29 @@ async function publish(
   const postedStatus = metadata.unreadable ? "failed" : "posted";
   // Stored before the post, so a restart and a late approval know about it.
   setReviewStatus(reviewId, "posting", { missing_files: missing });
+  // Set once GitHub answered 422 and the review is being posted again.
+  let reposting = false;
   try {
     const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
     let posted: Json;
     try {
       posted = await post(client, reviews, payload);
     } catch (error) {
-      const moved = commentsWithoutDiff(comments, files);
-      const refused = error instanceof GitHubHttpError && error.status === 422;
-      if (!refused || moved.length === 0) throw error;
+      if (!(error instanceof GitHubHttpError && error.status === 422)) {
+        throw error;
+      }
+      // A comment on a file without a patch is the likely cause. With none,
+      // GitHub does not say which one it could not place, so all of them move.
+      const undiffed = commentsWithoutDiff(comments, files);
+      const moved = undiffed.length > 0 ? undiffed : comments;
       log(
         "info",
-        `review rejected, posting again with ${moved.length} comment(s) on files without a diff in the body`,
+        `review rejected, posting again with ${moved.length} comment(s) in the body`,
       );
+      reposting = true;
       posted = await post(client, reviews, {
         ...payload,
-        body: bodyWithUndiffed(body, moved),
+        body: bodyWithMovedComments(body, moved, undiffed.length > 0),
         comments: comments.filter((comment) => !moved.includes(comment)),
       });
     }
@@ -795,21 +802,10 @@ async function publish(
     }
     log("info", `posted review ${posted.id}`);
   } catch (error) {
-    if (error instanceof GitHubHttpError && error.status === 422) {
-      log("info", "inline comments rejected, falling back to an issue comment");
-      const posted = await post(
-        client,
-        `repos/${job.repo}/issues/${job.pr_number}/comments`,
-        { body },
-      );
-      setReviewStatus(reviewId, postedStatus, {
-        posted_review_id: String(posted.id ?? ""),
-        findings_count: stored.length,
-        posted_fallback: 1,
-      });
-      return;
-    }
-    if (isAccessDenied(error) || isRateLimited(error)) {
+    if (reposting) {
+      // No issue comment stands in for a review: it would not block.
+      log("error", `the review was not posted: ${redact(String(error))}`);
+    } else if (isAccessDenied(error) || isRateLimited(error)) {
       // The AI result and its cost are already stored. Only the post failed,
       // so this is not an AI failure and nothing claims the review was posted.
       setReviewStatus(reviewId, "not_posted");
