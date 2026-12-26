@@ -3,6 +3,7 @@
  * is needed. */
 import { githubApiUrl } from "./api_url.ts";
 import { githubFetch } from "./client.ts";
+import type { RefreshResult, UserTokens } from "../../ee/rbac/github_link.ts";
 
 export function githubAuthorizeUrl(
   clientId: string,
@@ -16,12 +17,25 @@ export function githubAuthorizeUrl(
   return url.toString();
 }
 
-async function exchangeGithubCode(opts: {
+type TokenBody = {
+  access_token?: string;
+  expires_in?: number;
+  refresh_token?: string;
+  refresh_token_expires_in?: number;
+  error?: string;
+};
+
+export type GithubClientCredentials = {
   clientId: string;
   clientSecret: string;
-  code: string;
-  redirectUri: string;
-}): Promise<string | undefined> {
+};
+
+/** A request to GitHub's token endpoint, or `undefined` when it gave no
+ * readable answer. */
+async function tokenRequest(
+  client: GithubClientCredentials,
+  fields: Record<string, string>,
+): Promise<TokenBody | undefined> {
   const response = await githubFetch(
     "https://github.com/login/oauth/access_token",
     {
@@ -31,21 +45,49 @@ async function exchangeGithubCode(opts: {
         accept: "application/json",
       },
       body: JSON.stringify({
-        client_id: opts.clientId,
-        client_secret: opts.clientSecret,
-        code: opts.code,
-        redirect_uri: opts.redirectUri,
+        client_id: client.clientId,
+        client_secret: client.clientSecret,
+        ...fields,
       }),
     },
   );
   if (!response.ok) return undefined;
-  const body = (await response.json()) as { access_token?: string };
-  return body.access_token;
+  return (await response.json()) as TokenBody;
 }
 
-async function githubLoginFor(
+function userTokens(body: TokenBody | undefined): UserTokens | undefined {
+  if (!body?.access_token) return undefined;
+  return {
+    accessToken: body.access_token,
+    expiresIn: body.expires_in,
+    refreshToken: body.refresh_token,
+    refreshExpiresIn: body.refresh_token_expires_in,
+  };
+}
+
+/** Exchanges a refresh token for a new pair. Only GitHub refusing the token
+ * itself is `rejected`: a network error or a wrong client secret says nothing
+ * about the user's link. */
+export async function refreshUserTokens(
+  client: GithubClientCredentials,
+  refreshToken: string,
+): Promise<RefreshResult> {
+  try {
+    const body = await tokenRequest(client, {
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+    });
+    if (body?.error === "bad_refresh_token") return { kind: "rejected" };
+    const tokens = userTokens(body);
+    return tokens ? { kind: "ok", tokens } : { kind: "failed" };
+  } catch {
+    return { kind: "failed" };
+  }
+}
+
+async function githubUser(
   accessToken: string,
-): Promise<string | undefined> {
+): Promise<{ id?: number; login?: string } | undefined> {
   const response = await githubFetch(`${githubApiUrl()}/user`, {
     headers: {
       Accept: "application/vnd.github+json",
@@ -54,19 +96,24 @@ async function githubLoginFor(
     },
   });
   if (!response.ok) return undefined;
-  const body = (await response.json()) as { login?: string };
-  return body.login;
+  return (await response.json()) as { id?: number; login?: string };
 }
 
-/** Exchanges an authorization `code` for the GitHub login it belongs to,
- * or `undefined` if the exchange or the `/user` lookup fails. */
-export async function githubLoginFromCode(opts: {
-  clientId: string;
-  clientSecret: string;
-  code: string;
-  redirectUri: string;
-}): Promise<string | undefined> {
-  const accessToken = await exchangeGithubCode(opts);
-  if (!accessToken) return undefined;
-  return await githubLoginFor(accessToken);
+/** Exchanges an authorization `code` for the GitHub user it belongs to and
+ * their tokens, or `undefined` if the exchange or the `/user` lookup fails. */
+export async function githubUserFromCode(
+  opts: GithubClientCredentials & { code: string; redirectUri: string },
+): Promise<
+  { login: string; id: number | undefined; tokens: UserTokens } | undefined
+> {
+  const tokens = userTokens(
+    await tokenRequest(opts, {
+      code: opts.code,
+      redirect_uri: opts.redirectUri,
+    }),
+  );
+  if (!tokens) return undefined;
+  const user = await githubUser(tokens.accessToken);
+  if (!user?.login) return undefined;
+  return { login: user.login, id: user.id, tokens };
 }

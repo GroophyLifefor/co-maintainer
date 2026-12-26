@@ -9,6 +9,7 @@ import { githubApiUrl } from "../../github/api_url.ts";
 import { auditEeNote } from "../../services/ee_note.ts";
 import { startLicenseCheck } from "../../../ee/license/bind.ts";
 import { activateRbac } from "../../../ee/rbac/users.ts";
+import { startGithubLinkRefresh } from "../../services/github_account.ts";
 import {
   appDbPath,
   closeAppDb,
@@ -342,6 +343,7 @@ export async function runServe(args: string[]): Promise<void> {
   startWorkerLoop();
   startRemakeScheduler();
   const licenseCheck = startLicenseChecks();
+  const stopGithubLinkRefresh = startGithubLinkRefresh();
   console.log(`[serve] listening on http://localhost:${port}`);
   console.log(`[serve] dashboard at http://localhost:${port}/`);
   const steps = setupChecklist(webhookUrl);
@@ -360,6 +362,7 @@ export async function runServe(args: string[]): Promise<void> {
       `[serve] received ${signal}, stopping new requests and closing app.db`,
     );
     stopRemakeScheduler();
+    await stopGithubLinkRefresh();
     licenseCheck.stop();
     await stopWorkerLoop();
     await server.shutdown();

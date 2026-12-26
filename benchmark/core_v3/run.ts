@@ -12,6 +12,11 @@ import { readSuggestion, suggestionAnchor } from "../../src/pr/suggestion.ts";
 import type { Json } from "../../src/types.ts";
 import { judgeMatches } from "../core_v2/judge.ts";
 import {
+  ALLOW_SAME_JUDGE_FLAG,
+  checkJudge,
+  sameJudgeLine,
+} from "../core_v2/judge_check.ts";
+import {
   cloneDirFor,
   comaintainerRunner,
   ocrRunner,
@@ -159,8 +164,10 @@ const labelRaw = flag(args, "label");
 const label = labelRaw === undefined ? undefined : checkLabel(labelRaw);
 const systemPromptFile = flag(args, "system-prompt-file");
 const runs = intFlag(args, "runs", 1);
+const allowSameJudge = args.includes(ALLOW_SAME_JUDGE_FLAG);
 const reviewFlags = args.filter(
   (arg) =>
+    arg !== ALLOW_SAME_JUDGE_FLAG &&
     !arg.startsWith("--repo=") &&
     !arg.startsWith("--label=") &&
     !arg.startsWith("--system-prompt-file=") &&
@@ -339,6 +346,21 @@ const baseByRepo = new Map(
     }),
   ),
 );
+
+// The judge must not be a model the review uses (judge_check.ts). ocr reviews
+// with its own provider setup, not with these models.
+const judge = checkJudge(
+  judgeModel,
+  runnerName === "comaintainer"
+    ? [...baseByRepo.values()].map((options) => ({
+        low: options.lowModel,
+        high: options.highModel,
+      }))
+    : [],
+  allowSameJudge,
+);
+const sameJudge = sameJudgeLine(judge);
+if (sameJudge) console.log(`[bench-core-v3] ${sameJudge}`);
 
 // Whether the run asked for codegraph. The review can still reach
 // "unavailable", which the per-PR states and counts show.
@@ -679,6 +701,10 @@ async function runOnce(run: number) {
     systemPromptFile: systemPromptFile ?? null,
     run,
     runs,
+    judgeModel: judge.judgeModel,
+    lowModel: judge.lowModel,
+    highModel: judge.highModel,
+    judgeSameAsReviewer: judge.judgeSameAsReviewer,
     prs: reports.length,
     defectivePrs: defectiveReports.length,
     controlPrs: controlReports.length,
@@ -710,8 +736,10 @@ async function runOnce(run: number) {
     reports,
   };
 
+  console.log("");
+  if (sameJudge) console.log(sameJudge);
   console.log(
-    `\nALL ${reports.length} PRs (${defectiveReports.length} defective + ${controlReports.length} control)  F1=${f1.toFixed(
+    `ALL ${reports.length} PRs (${defectiveReports.length} defective + ${controlReports.length} control)  F1=${f1.toFixed(
       3,
     )}  P=${precision.toFixed(3)}  R=${recall.toFixed(
       3,
@@ -780,11 +808,27 @@ for (let run = 1; run <= runs; run++) {
 }
 if (runs > 1) {
   const summary = summarizeRuns(finished.map((item) => item.result));
-  console.log(`\n${formatSummary(summary, runs)}`);
+  console.log("");
+  if (sameJudge) console.log(sameJudge);
+  console.log(formatSummary(summary, runs));
   const out = `benchmark/core_v3/results/${summarySlug(finished[0].baseSlug, label)}.json`;
   await writeTextFile(
     out,
-    `${JSON.stringify({ label: label ?? null, systemPromptFile: systemPromptFile ?? null, runs, summary, perRun: finished.map((item) => item.result) }, null, 2)}\n`,
+    `${JSON.stringify(
+      {
+        label: label ?? null,
+        systemPromptFile: systemPromptFile ?? null,
+        runs,
+        judgeModel: judge.judgeModel,
+        lowModel: judge.lowModel,
+        highModel: judge.highModel,
+        judgeSameAsReviewer: judge.judgeSameAsReviewer,
+        summary,
+        perRun: finished.map((item) => item.result),
+      },
+      null,
+      2,
+    )}\n`,
   );
   console.log(`wrote ${out}`);
 }

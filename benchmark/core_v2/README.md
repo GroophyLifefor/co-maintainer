@@ -139,6 +139,21 @@ a match.
 npm run bench-rereview --review-concurrent=4 --high-model=... --judge-model=...
 ```
 
+The judge must not be one of the models the review uses: a model grading its
+own findings tends to prefer them, and the score comes out too high. Before the
+first review, and before any model call, the run compares `--judge-model` with
+the low and the high model it reviews with (from the flags or from config) and
+stops with a message naming the model and both of its roles when they are the
+same. `--runner=ocr` reviews with its own setup, so it has nothing to compare.
+
+| Option               | Meaning                                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--judge-model=ID`   | The model that decides whether a leftover finding and a leftover gold row are the same defect. Default `openai/gpt-oss-120b`.                                            |
+| `--allow-same-judge` | Lets a run whose judge is also the review's low or high model go on. The result file says `judgeSameAsReviewer: true` and the printed summary says so on its first line. |
+
+Every result file records `judgeModel`, `lowModel` and `highModel` (a list when
+repos differ, `null` for `--runner=ocr`) and `judgeSameAsReviewer`.
+
 ### Comparing against another tool
 
 `--runner=` selects what produces the findings. `comaintainer` (default) calls

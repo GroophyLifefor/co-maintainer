@@ -2312,11 +2312,35 @@ knows about a repository: the open findings of a review, one finding with its
 fix suggestion, and the repository rules and review settings. It changes
 nothing.
 
+## Where it reads from
+
+`co-maintainer mcp` is an MCP server over stdio. It picks its source once, when
+it starts:
+
+| Setup                                                                                                                                                                                                    | Source                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| A server is set up for [remote review](remote-review.md): both a remote host and a remote token, from `co-maintainer set --remote-host=... --remote-token=...` or `CM_REMOTE_HOST` and `CM_REMOTE_TOKEN` | The team's reviews on that [server](#server), through its read endpoints |
+| No server is set up                                                                                                                                                                                      | The reviews and guides on your computer                                  |
+| `co-maintainer mcp --local`                                                                                                                                                                              | The reviews and guides on your computer, even when a server is set up    |
+
+The tools, their arguments and the fields of their answers are the same for
+both sources. A server can send more fields, such as the review round or its
+own review settings, and the MCP leaves them out. The review settings are
+`reviewBlocking`, `reviewEvent` and the repository's `reviewSystemPrompt`
+(`null` when it has none). `get_finding` answers open findings only: a closed
+or unknown finding is an error on both sources.
+
+When the server refuses a read, for example because **co-maintainer MCP access**
+is off or the token has no `mcp:read`, the tool returns the server's message as
+an error. It never answers from your computer in its place. Run
+`co-maintainer mcp --local` to read your own reviews instead.
+
+The server keeps reviews of pull requests only, so on the server source a call
+with `branch` is refused. Use `--local` for reviews of local changes.
+
 ## Local reviews
 
-`co-maintainer mcp` is an MCP server over stdio. It answers from the reviews
-and guides on your computer, so it needs no server, no AI key and no GitHub
-access.
+From your computer, the MCP needs no server, no AI key and no GitHub access.
 
 Add it to your agent's MCP config:
 
@@ -2332,14 +2356,15 @@ Add it to your agent's MCP config:
 ```
 
 In Claude Code, the same is `claude mcp add co-maintainer -- co-maintainer mcp`.
+Add `--local` to the arguments to keep it on your computer.
 
 ### Tools
 
-| Tool | Returns |
-| ---- | ------- |
-| `list_findings(repo, pr)` | The open findings of the last [review](local-pr-review.md) of the pull request: id, severity, title, file and lines |
-| `get_finding(repo, pr, id)` | One finding: its text, location, fix suggestion (when it has one) and references |
-| `get_repo_rules(repo)` | The repository rules from its guides, and the review settings |
+| Tool                        | Returns                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `list_findings(repo, pr)`   | The open findings of the last [review](local-pr-review.md) of the pull request: id, severity, title, file and lines |
+| `get_finding(repo, pr, id)` | One open finding: its text, location, fix suggestion (when it has one) and references                               |
+| `get_repo_rules(repo)`      | The repository rules from its guides, and the review settings                                                       |
 
 `repo` is `owner/repo`. For a [review of local changes](local-review.md), which
 has no pull request number, pass `branch` in place of `pr`. When two clones
@@ -2372,11 +2397,11 @@ it can still run [remote reviews](remote-review.md). Delete one that leaks.
 
 Send the token as `Authorization: Bearer cmr_…`.
 
-| Request                                             | Returns                                                           |
-| --------------------------------------------------- | ----------------------------------------------------------------- |
-| `GET /api/remote/mcp/findings?repo=owner/name&pr=N` | The open findings of the newest posted review of the pull request |
-| `GET /api/remote/mcp/findings/ID?repo=owner/name`   | One finding: its text, location, fix suggestion and references    |
-| `GET /api/remote/mcp/rules?repo=owner/name`         | The repository rules and its review settings                      |
+| Request                                             | Returns                                                                                        |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET /api/remote/mcp/findings?repo=owner/name&pr=N` | The open findings of the newest posted review of the pull request                              |
+| `GET /api/remote/mcp/findings/ID?repo=owner/name`   | One open finding: its text, location, fix suggestion and references. A closed finding is `404` |
+| `GET /api/remote/mcp/rules?repo=owner/name`         | The repository rules and its review settings, with its review system prompt                    |
 
 Only findings of pull request reviews are served. Findings of a remote review
 of a local diff are not.
@@ -4626,6 +4651,7 @@ Each section is its own page in the left menu:
 
 | Page | What you configure |
 | ---- | ------------------ |
+| Account | With the Enterprise `rbac` module, your [linked GitHub account](enterprise.md#linked-github-account) |
 | AI models | Provider (OpenRouter, OpenAI, Anthropic, OpenCode Zen or OpenCode Go, see [AI providers](providers.md)), token, high model (reviews and synthesis), low model (history extraction). No model is pre-filled |
 | GitHub | `gh` or PAT for init/sync and server-side Git reads, the GitHub App (**Create GitHub App**) and the webhook URL |
 | Review defaults | Limits for new repositories, the [review policy](review-policy.md) template they start with, and the blocking rule every repository uses unless it has its own |
@@ -5603,11 +5629,18 @@ co-maintainer config path [--all]
 
 ## `co-maintainer mcp`
 
-Give a coding agent the findings and rules of your local reviews, read only.
+Give a coding agent the findings and rules of your reviews, read only, from your server or this computer.
 
 ```
 co-maintainer mcp
+co-maintainer mcp --local
 ```
+
+### Source
+
+| Flag | Default | Description |
+|---|---|---|
+| `--local` |  | Read the reviews on this computer, even when a server is set up for remote review. |
 
 ## `co-maintainer view`
 
@@ -7696,6 +7729,12 @@ Each load is written to the audit log as Loaded a license or Replaced the licens
 A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
 
 The audit log is the one module the server checks by name today. It is called `audit`.
+
+## Linked GitHub account
+
+With the `rbac` module, every signed in user has **Settings → Account** and can link one GitHub account there with **Link GitHub account**. **Change** links another one and **Unlink** removes it. Signing in with GitHub links that account without a second step. One GitHub account can be linked to one user only. The link follows the account's numeric id, so a renamed login stays linked. Lists are not narrowed by the linked account yet.
+
+Linking uses the GitHub App's user sign-in, so it needs the OAuth client ID and secret (see [`serve`: Sign in](serve.md#sign-in-to-the-dashboard)), even with GitHub sign-in turned off. The server keeps the access token and the refresh token encrypted in `app.db`, with a key in `token.key` beside it, and refreshes the access token before it expires. If GitHub refuses the refresh, because the access was revoked or the refresh token expired, the account counts as not linked and the page says to link again. Without `token.key`, for example after restoring `app.db` alone, every user links again.
 
 ## Changed Enterprise files
 
