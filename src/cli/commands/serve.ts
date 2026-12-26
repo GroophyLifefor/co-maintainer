@@ -31,6 +31,10 @@ import {
   startRemakeScheduler,
   stopRemakeScheduler,
 } from "../../services/remake_cron.ts";
+import {
+  startCleanupScheduler,
+  stopCleanupScheduler,
+} from "../../services/cleanup.ts";
 import { startRemoteWatchdog } from "../../remote/server/sessions.ts";
 import { passwordProblem } from "../../util/password.ts";
 import { redact } from "../../util/redact.ts";
@@ -324,6 +328,7 @@ export async function runServe(args: string[]): Promise<void> {
   startRemoteWatchdog();
   startWorkerLoop();
   startRemakeScheduler();
+  startCleanupScheduler();
   const licenseCheck = startLicenseChecks();
   const stopGithubLinkRefresh = startGithubLinkRefresh(
     undefined,
@@ -347,6 +352,7 @@ export async function runServe(args: string[]): Promise<void> {
       `[serve] received ${signal}, stopping new requests and closing app.db`,
     );
     stopRemakeScheduler();
+    stopCleanupScheduler();
     await stopGithubLinkRefresh();
     licenseCheck.stop();
     await stopWorkerLoop();

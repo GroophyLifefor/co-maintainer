@@ -2,7 +2,7 @@
  * after it. The same finding shape `review --json` prints, so an extension
  * reads one format whatever the review type. It holds what the AI answered
  * this round. Carry-over states are worked out after the extensions finish. */
-import { parseFindings } from "../pr/findings.ts";
+import { answerFindings, type ReviewAnswer } from "../pr/answer.ts";
 import {
   resolvedFromFirstReview,
   sortResolvedFindings,
@@ -12,11 +12,11 @@ import {
 import type { ReviewBlocking } from "../review/blocking.ts";
 
 export function reviewResultJson(
-  reviewText: string,
+  answer: ReviewAnswer,
   mode?: ReviewBlocking,
 ): unknown {
   const findings = sortResolvedFindings(
-    resolvedFromFirstReview(parseFindings(reviewText), new Map()),
+    resolvedFromFirstReview(answerFindings(answer), new Map()),
   );
   return {
     schemaVersion: 1,

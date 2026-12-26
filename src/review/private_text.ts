@@ -188,6 +188,13 @@ export function removePrivateText(
   return { text: out.join("\n"), removed };
 }
 
+/** How many copied passages `text`, checked as one piece, holds. For source
+ * lines such as a suggestion, where a cut passage would leave a broken patch. */
+export function copiedPassages(text: string, privateResults: string[]): number {
+  const runs = new Set(privateResults.flatMap((result) => [...runsOf(result)]));
+  return scrub(text, runs).removed;
+}
+
 /** `private_text_removed`, or nothing when no passage was removed. `from`
  * names where the passages came from. */
 export function privateTextWarning(
