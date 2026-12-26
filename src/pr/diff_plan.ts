@@ -73,9 +73,10 @@ function pureRename(status: string, changes: number): boolean {
 }
 
 /** A file from GitHub's pull request or compare API. GitHub leaves `patch`
- * out for a file it considers too large or binary and gives no reason, so an
- * empty patch is `withheld`. The one exception is a pure rename, which has
- * nothing to withhold. */
+ * out without giving a reason. A binary file, an empty file and a
+ * permission-only change come with no changed lines and have none to read, so
+ * all three are labeled `binary`. A pure rename has nothing to show either.
+ * Any other empty patch is a text diff GitHub did not send: `withheld`. */
 export function diffFileFromGithub(file: Json): DiffFile {
   const patch = String(file.patch ?? "");
   const status = String(file.status ?? "modified");
@@ -85,7 +86,9 @@ export function diffFileFromGithub(file: Json): DiffFile {
       ? undefined
       : pureRename(status, changes)
         ? "renamed"
-        : "withheld";
+        : changes === 0
+          ? "binary"
+          : "withheld";
   return {
     path: String(file.filename ?? ""),
     previousPath: file.previous_filename

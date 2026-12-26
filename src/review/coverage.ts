@@ -124,7 +124,7 @@ export function coverageWarnings(
   return warnings;
 }
 
-/** At most this many files are named in a not-reviewed list. */
+/** At most this many files are named in a list of files not read. */
 export const NOT_REVIEWED_LIST_LIMIT = 20;
 
 /** The `Not reviewed (N)` list for a GitHub review or a job summary, empty
@@ -146,11 +146,26 @@ export function notReviewedLines(
       (path) => `- ${formatPath(path)}: GitHub sent no diff`,
     ),
   ];
+  return [`Not reviewed (${rows.length})`, ...cappedRows(rows)];
+}
+
+/** The `Binary files, not read (N)` list of a GitHub review, empty when there
+ * is none. These files have no line to read, so they are not missing coverage. */
+export function binaryFileLines(
+  paths: string[],
+  formatPath: (path: string) => string,
+): string[] {
+  if (paths.length === 0) return [];
+  const rows = paths.map((path) => `- ${formatPath(path)}`);
+  return [`Binary files, not read (${paths.length})`, ...cappedRows(rows)];
+}
+
+function cappedRows(rows: string[]): string[] {
   const shown = rows.slice(0, NOT_REVIEWED_LIST_LIMIT);
   if (rows.length > shown.length) {
     shown.push(`- and ${rows.length - shown.length} more`);
   }
-  return [`Not reviewed (${rows.length})`, ...shown];
+  return shown;
 }
 
 /** A file path as an inline code span in a body co-maintainer posts to GitHub.
