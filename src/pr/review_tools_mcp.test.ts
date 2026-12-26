@@ -15,7 +15,7 @@ import {
 } from "../testing/runtime.ts";
 import type { McpServerConfig } from "../tools/mcp_config.ts";
 import type { McpSession } from "../tools/mcp_tools.ts";
-import type { Json } from "../types.ts";
+import type { GitHubPull } from "../github/pull.ts";
 import {
   mcpAllowedForPull,
   prepareReviewTools,
@@ -150,7 +150,7 @@ test("servers that started while the diff failed are stopped", async () => {
   assert.equal(fake.stopped(), 1);
 });
 
-const pull = (headRepo: string | null): Json => ({
+const pull = (headRepo: string | null): GitHubPull => ({
   head: { repo: headRepo === null ? null : { full_name: headRepo } },
   base: { repo: { full_name: REPO } },
 });
