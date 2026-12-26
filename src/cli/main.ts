@@ -11,6 +11,7 @@ import { runView } from "./commands/view.ts";
 import { runClear } from "./commands/clear.ts";
 import { runUninstall } from "./commands/uninstall.ts";
 import { runProbe } from "./commands/probe.ts";
+import { runMcp } from "./commands/mcp.ts";
 import { runEstimate } from "./commands/estimate.ts";
 import { runAdd } from "./commands/add.ts";
 import { runReviewFromCli } from "./commands/review.ts";
@@ -112,6 +113,10 @@ export async function run(args: string[]): Promise<void> {
   }
   if (args[0] === "login-link") {
     await runLoginLink(args.slice(1));
+    return;
+  }
+  if (args[0] === "mcp") {
+    await runMcp(args.slice(1));
     return;
   }
   if (args[0] === "review") {

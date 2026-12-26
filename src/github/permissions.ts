@@ -241,6 +241,14 @@ export const ENDPOINTS: readonly Endpoint[] = [
     identities: APP_ONLY,
     feature: "Update the review check run",
   },
+  // The serverless Action's fork review, with the workflow's own token, so it
+  // adds nothing to what a saved token or the App is asked for.
+  {
+    method: "GET",
+    pattern: "repos/{repo}/git/ref/heads/{branch}",
+    identities: [],
+    feature: "Find the state branch in a serverless fork review",
+  },
   // Calls that need no repository permission. `credentials.ts` and `gh.ts`
   // make the first two, `app.ts` the App ones, `oauth.ts` the dashboard sign-in.
   {

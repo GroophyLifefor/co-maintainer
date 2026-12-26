@@ -15,6 +15,10 @@ inputs:
     description: "`server` sends the diff to your co-maintainer server. `serverless` reviews the pull request on the runner with your model key and needs no server, for FOSS on github.com."
     required: false
     default: server
+  command:
+    description: "Serverless mode. `review`, or `prepare-fork`: on `pull_request`, save a fork pull request's changes for the fork review workflow, without the model key."
+    required: false
+    default: review
   remote-host:
     description: Server mode, required. URL of your co-maintainer server, for example https://review.example.com.
     required: false
@@ -74,12 +78,24 @@ runs:
     - uses: actions/setup-node@v4
       with:
         node-version: ${{ inputs.node-version }}
+    # Stage two of a fork review reads what stage one saved. It goes outside
+    # the workspace, and only as data.
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      if: inputs.mode == 'serverless' && github.event_name == 'workflow_run'
+      with:
+        name: co-maintainer-pull
+        path: ${{ runner.temp }}/co-maintainer-fork-in
+        run-id: ${{ github.event.workflow_run.id }}
+        github-token: ${{ github.token }}
     - name: Review
+      id: review
       shell: bash
       # Every input goes in by env. Pasting `${{ inputs.* }}` into the script
       # would let a value run as shell code.
       env:
         MODE: ${{ inputs.mode }}
+        COMMAND: ${{ inputs.command }}
+        FORK_TOKEN: ${{ (github.event_name == 'workflow_run' || inputs.command == 'prepare-fork') && github.token || '' }}
         MODEL_KEY: ${{ inputs.model-key }}
         PROVIDER: ${{ inputs.provider }}
         LOW_MODEL_INPUT: ${{ inputs.low-model }}
@@ -102,3 +118,10 @@ runs:
         TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
         REVIEW_TIMEOUT_MINUTES: ${{ inputs.review-timeout-minutes }}
       run: bash "$ACTION_PATH/scripts/action_run.sh"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      if: steps.review.outputs.prepared == 'true'
+      with:
+        name: co-maintainer-pull
+        path: ${{ runner.temp }}/co-maintainer-fork
+        if-no-files-found: ignore
+        retention-days: 1
