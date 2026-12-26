@@ -1,6 +1,8 @@
 import { dirname } from "node:path";
 import { Database } from "./sqlite.ts";
-import { cacheDbPath, configPath, getCacheDir } from "../config.ts";
+import { cacheDbPath, configPath, getCacheDir, readConfig } from "../config.ts";
+import { bindRbacHost } from "../../ee/rbac/host.ts";
+import { nowIso } from "../util/time.ts";
 import { VERSION } from "../version.ts";
 import { log } from "../util/log.ts";
 import { takeBackup, type BackupPaths } from "./backup.ts";
@@ -194,6 +196,14 @@ export function getAppDb(): Database {
   if (!db) throw new Error("app.db is not open. Call openAppDb() first");
   return db;
 }
+
+// The rbac module under ee/ cannot import the product, so the product hands it
+// the database, the allowed GitHub account and the clock here.
+bindRbacHost({
+  db: getAppDb,
+  allowedUser: () => readConfig().githubOAuthAllowedUser,
+  now: nowIso,
+});
 
 export async function closeAppDb(): Promise<void> {
   db?.close();
