@@ -192,6 +192,7 @@ co-maintainer init owner/repo [options]
 | `--pr-state=open,closed,merged` |  | Which pull request states to read. |
 | `--only-request-changed-pr` |  | Read only the pull requests with at least one CHANGES_REQUESTED review. Saved for the repository. |
 | `--no-only-request-changed-pr` |  | Read every pull request again, turning a saved --only-request-changed-pr off. |
+| `--exclude-pr=N,N,...` |  | Pull request numbers to leave out: their discussion, diff and reviews never reach the guides or the rules. For this run only, not saved. Every build writes the numbers it learned from to LEARNED_PRS.json beside the guide. |
 
 ### AI
 

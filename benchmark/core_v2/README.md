@@ -97,6 +97,31 @@ outcome, not an error, and no row is ever invented to hit a target count.
   would leak straight into the "existing review comments" context the model is
   shown, making the benchmark trivial.
 
+The review guide is the other way in. `init` builds `PR_REVIEW_GUIDE.md` and
+`RULES.json` from the repo's PR history, and a gold PR's own review comments are
+part of that history: a guide learned from them already holds the answers, and
+the score is too high. So the guide a run reviews with must not have learned
+from any PR with a gold row for that repo:
+
+- The init the runner asks for leaves them out with `--exclude-pr`, every gold
+  PR of the repo in the dataset (not only the rows a `--repo` run selects):
+  `npm run init <repo> --max-pr-months=6 --exclude-pr=<gold PRs> --log-time --env=.env`.
+  Their discussion, reviews and diff are never read into the build.
+- Every build writes the PR numbers it learned from beside the guide, in
+  `LEARNED_PRS.json`. A build on top of an earlier one carries the earlier
+  one's numbers too (its rules reach the new guide), and is marked not
+  `complete` when that earlier build left no list.
+- Before the first review, and before any model call, `run_rereview.ts` reads
+  that file for every repo in the selection (`leakage.ts`). A missing file, one
+  that is not complete, or one that names a gold PR of the repo stops the run
+  with a message naming the repo, the gold PRs (and which ones the guide learned
+  from) and the commands to build the guide again: `node main.ts clear <repo>`,
+  then the init above.
+- The results file records `leakageCheck: { passed: true, repos: [...] }` with
+  each repo's gold PRs and how many PRs its guide learned from, and the printed
+  summary ends with `leakage check: passed`. The `ocr` runner reads no guide:
+  its results say `passed: null` with the reason.
+
 ### Matching predictions to gold
 
 A model finding and a gold row can describe the same defect while pointing at
@@ -137,9 +162,10 @@ Results are written per dataset rather than per repo, and the summary prints one
 line per repo plus a pooled total. A single-repo dataset whose rows have no
 `repo` still works, as long as `--repo` is given.
 
-**Preparation is not timed**, for either tool. `npm run init` for
-co-maintainer, and for OCR the provider/model setup (`ocr config`) plus a clone
-holding both of the round's commits:
+**Preparation is not timed**, for either tool. `npm run init` with the gold PRs
+left out for co-maintainer (see "Running it: how leakage is avoided"), and for
+OCR the provider/model setup (`ocr config`) plus a clone holding both of the
+round's commits:
 
 ```sh
 git clone https://github.com/owner/repo benchmark/core_v2/clones/owner+repo
@@ -147,8 +173,8 @@ git -C benchmark/core_v2/clones/owner+repo fetch origin <round_base_commit> <rou
 ```
 
 Both runners check every repo in the dataset before the first review, so a
-missing init or a missing clone fails in a second with the exact command to fix
-it rather than partway through a paid run.
+missing init, a guide that learned from a gold PR or a missing clone fails in a
+second with the exact command to fix it rather than partway through a paid run.
 
 The runner refuses to review a commit the clone does not have, rather than
 silently reviewing a different diff, squashed or rebased PRs need the dangling
