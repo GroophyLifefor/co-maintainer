@@ -68,6 +68,8 @@ const REVIEWS = 100;
 const THREADS = 50;
 const THREAD_COMMENTS = 30;
 
+const AUTHOR = "author { login __typename } authorAssociation";
+
 export const LISTING_QUERY = `query($owner: String!, $name: String!, $states: [PullRequestState!], $after: String) {
   repository(owner: $owner, name: $name) {
     pullRequests(states: $states, orderBy: { field: UPDATED_AT, direction: DESC }, first: ${LISTING_PAGE}, after: $after) {
@@ -75,9 +77,9 @@ export const LISTING_QUERY = `query($owner: String!, $name: String!, $states: [P
       nodes {
         number title body state mergedAt updatedAt headRefOid additions deletions
         labels(first: 50) { nodes { name } }
-        comments(first: ${COMMENTS}) { totalCount nodes { body url createdAt } }
-        reviews(first: ${REVIEWS}) { totalCount nodes { body state url } }
-        reviewThreads(first: ${THREADS}) { totalCount nodes { comments(first: ${THREAD_COMMENTS}) { totalCount nodes { body path line originalLine url createdAt } } } }
+        comments(first: ${COMMENTS}) { totalCount nodes { body url createdAt ${AUTHOR} } }
+        reviews(first: ${REVIEWS}) { totalCount nodes { body state url ${AUTHOR} } }
+        reviewThreads(first: ${THREADS}) { totalCount nodes { comments(first: ${THREAD_COMMENTS}) { totalCount nodes { body path line originalLine url createdAt ${AUTHOR} } } } }
       }
     }
   }
@@ -97,6 +99,19 @@ export type ListedDiscussion = {
 export const DISCUSSION = "__discussion";
 
 type Connection = { totalCount?: number; nodes?: Json[] };
+
+/** A node's author as REST names it. GraphQL leaves `[bot]` off a bot's
+ * login. */
+function restAuthor(node: Json): Json {
+  const author = (node.author ?? {}) as Json;
+  const login = String(author.login ?? "");
+  return {
+    user: {
+      login: author.__typename === "Bot" ? `${login}[bot]` : login,
+    },
+    author_association: String(node.authorAssociation ?? ""),
+  };
+}
 
 /** The nodes, or undefined when the connection had more than it sent. */
 function complete(connection: unknown): Json[] | undefined {
@@ -126,6 +141,7 @@ function reviewComments(threads: unknown): Json[] | undefined {
       line: comment.line ?? null,
       original_line: comment.originalLine ?? null,
       html_url: String(comment.url ?? ""),
+      ...restAuthor(comment),
     }));
 }
 
@@ -143,6 +159,7 @@ export function listedShape(node: Json): Json {
           comments: comments.map((comment) => ({
             body: String(comment.body ?? ""),
             html_url: String(comment.url ?? ""),
+            ...restAuthor(comment),
           })),
         }
       : {}),
@@ -152,6 +169,7 @@ export function listedShape(node: Json): Json {
             body: String(review.body ?? ""),
             state: String(review.state ?? ""),
             html_url: String(review.url ?? ""),
+            ...restAuthor(review),
           })),
         }
       : {}),

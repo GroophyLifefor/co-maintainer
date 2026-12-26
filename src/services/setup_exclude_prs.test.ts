@@ -73,6 +73,8 @@ function fakeFetch(repo: string, seen: Seen): typeof fetch {
               body: `review comment from pull request ${number}`,
               path: "src/app.ts",
               line: 1,
+              user: { login: "team-member" },
+              author_association: "MEMBER",
               html_url: `https://github.com/${repo}/pull/${number}#c`,
             },
           ];
