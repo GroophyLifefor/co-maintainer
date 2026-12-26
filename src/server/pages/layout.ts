@@ -211,14 +211,9 @@ export function when(iso: string | null | undefined): string {
   )}</time>`;
 }
 
-export function skSlot(
-  kind: "table" | "block" = "block",
-  /** What the loading takes, said above the placeholder rows. */
-  says?: string,
-): string {
+export function skSlot(kind: "table" | "block" = "block"): string {
   if (kind === "table") {
-    const note = says ? `<p class="muted" role="status">${text(says)}</p>` : "";
-    return `<div class="sk-slot" hidden>${note}<div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div>`;
+    return `<div class="sk-slot" hidden><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div>`;
   }
   return `<div class="sk-slot" hidden><div class="sk"></div><div class="sk"></div></div>`;
 }

@@ -136,6 +136,24 @@ export function renderLoginLink(error?: string, status = 200): Response {
   );
 }
 
+/** What a browser gets while the user's repository list is read from GitHub:
+ * the page asks for itself again, which answers once the list is read, and
+ * then reloads. Without JavaScript it reloads after two seconds. */
+export function renderAccessCheck(): Response {
+  return html(
+    layoutFocus({
+      title: "Repositories · co-maintainer",
+      body: `<div class="card"><div><h1>Repositories</h1>
+    <p class="muted" role="status">Checking your GitHub access...</p></div>
+    <div aria-hidden="true"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div></div>
+  <noscript><meta http-equiv="refresh" content="2"></noscript>
+  <script>fetch(location.href).finally(function () { location.reload(); });</script>`,
+    }),
+    200,
+    { "cache-control": "no-store" },
+  );
+}
+
 /** The Repositories list of a user who is not an admin: the repositories
  * GitHub lets them see, with their role on each. */
 export function renderMemberHome(
@@ -193,7 +211,7 @@ export function renderMemberHome(
             }),
           })}`
         : `${search}<section class="card" data-async>
-    ${skSlot("table", "Checking your GitHub access...")}
+    ${skSlot("table")}
     <div class="card-body flush">${table}</div>
     <div class="card-foot"><span>Showing ${rows.length} of ${plural(filter.total, "repository", "repositories")}</span></div>
   </section>`;

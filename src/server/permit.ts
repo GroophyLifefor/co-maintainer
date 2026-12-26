@@ -32,7 +32,14 @@ import type { PublicKeys } from "../../ee/license/format.ts";
 import { getAppDb } from "../store/app_db.ts";
 import { getRepo, listActiveRepos, listAllRepoRows } from "../store/repos.ts";
 import { setRepoView } from "../util/repo_scope.ts";
-import { userAccess, type UserAccess } from "../services/repo_access.ts";
+import {
+  refreshRepoAccess,
+  repoAccessPending,
+  userAccess,
+  type UserAccess,
+} from "../services/repo_access.ts";
+import { githubClient } from "../services/github_account.ts";
+import { renderAccessCheck } from "./pages/home.ts";
 import type { GithubClientCredentials } from "../github/oauth.ts";
 import { errorResponse } from "./errors.ts";
 import { USERNAME } from "./auth.ts";
@@ -101,6 +108,16 @@ async function githubView(
   return { sees, access };
 }
 
+/** Whether a browser is opening the page, not a script asking for it. A
+ * browser sends the first header over HTTPS and localhost, the second over
+ * plain HTTP too. */
+function isNavigation(request: Request): boolean {
+  return (
+    request.headers.get("sec-fetch-mode") === "navigate" ||
+    request.headers.get("upgrade-insecure-requests") === "1"
+  );
+}
+
 /** The refusal of a request, or undefined to let its handler run. `session`
  * reads the signed in user's login. Without one the handlers answer (sign-in
  * page or 401). */
@@ -132,6 +149,20 @@ export async function authorize(
     page ? forbidden(login, REFUSAL) : errorResponse(403, "forbidden", REFUSAL);
 
   const user = signedInUser(login, login === USERNAME);
+  // The Repositories list of a browser does not stay blank while GitHub is
+  // asked: it says so first.
+  if (
+    user &&
+    !user.isAdmin &&
+    !deps.sees &&
+    url.pathname === "/" &&
+    request.method === "GET" &&
+    isNavigation(request) &&
+    (await repoAccessPending(user.id, deps.githubOAuth))
+  ) {
+    void refreshRepoAccess(user.id, githubClient(deps.githubOAuth));
+    return renderAccessCheck();
+  }
   // A page asks about every repository, each with several permissions: the
   // visibility of one is read once per request.
   const github =

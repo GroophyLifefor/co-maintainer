@@ -156,7 +156,7 @@ export async function refreshRepoAccess(
       const link = await githubLinkOf(userId, client);
       if (link.state !== "linked") return;
       const token = accessTokenOf(userId, await tokenKey());
-      if (!token) return;
+      if (!token) throw new Error("the stored token cannot be read");
       const { repos, sso } = await fetchUserRepos(token);
       saveRepoAccess(userId, link.githubId, repos, sso);
     })()
@@ -177,8 +177,23 @@ function ageOf(iso: string): number {
   return Date.now() - Date.parse(iso);
 }
 
+/** Whether the next `userAccess` has to wait for GitHub: a read is under way,
+ * or the stored list is an hour old and the last read did not just fail. */
+export async function repoAccessPending(
+  userId: number,
+  given?: GithubClientCredentials,
+): Promise<boolean> {
+  const link = await githubLinkOf(userId, githubClient(given));
+  if (link.state !== "linked") return false;
+  if (reading.has(userId)) return true;
+  const stored = readRepoAccess(userId);
+  if (stored && ageOf(stored.checkedAt) < HOUR_MS) return false;
+  const failed = failuresOf(getAppDb()).get(userId);
+  return failed === undefined || Date.now() - failed >= RETRY_MS;
+}
+
 /** The user's list as a request may use it, read again first when it is an
- * hour old. */
+ * hour old, and after a read under way. */
 export async function userAccess(
   userId: number,
   given?: GithubClientCredentials,
@@ -189,7 +204,11 @@ export async function userAccess(
     return { repos: new Set(), linked: false, failed: false, sso: false };
   }
   let stored = readRepoAccess(userId);
-  if (!stored || ageOf(stored.checkedAt) >= HOUR_MS) {
+  if (
+    reading.has(userId) ||
+    !stored ||
+    ageOf(stored.checkedAt) >= HOUR_MS
+  ) {
     await refreshRepoAccess(userId, client);
     stored = readRepoAccess(userId);
   }

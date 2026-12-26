@@ -1159,7 +1159,8 @@ async function handleGithubCallback(
   const userId = linkingUser(login, deps.licenseKeys);
   if (userId !== undefined && user.id !== undefined) {
     await linkGithub(userId, { id: user.id, login }, user.tokens);
-    await refreshRepoAccess(userId);
+    // Not waited for: the first page says it is checking, and waits there.
+    void refreshRepoAccess(userId);
   }
   audit("sign-in", "Signed in with GitHub", { actor: login });
   return new Response(null, {
