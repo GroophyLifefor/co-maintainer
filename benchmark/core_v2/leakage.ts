@@ -29,7 +29,7 @@ export function goldPrsByRepo<T extends { pr: number }>(
 /** The init the benchmark asks for: the same window as before, without the
  * gold pull requests. */
 export function initCommand(repo: string, gold: number[]): string {
-  return `npm run init ${repo} --max-pr-months=6 --exclude-pr=${gold.join(",")} --log-time --env=.env`;
+  return `npm run init -- ${repo} --max-pr-months=6 --exclude-pr=${gold.join(",")} --log-time --env=.env`;
 }
 
 export type LeakageResult = {

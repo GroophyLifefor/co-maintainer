@@ -105,7 +105,7 @@ from any PR with a gold row for that repo:
 
 - The init the runner asks for leaves them out with `--exclude-pr`, every gold
   PR of the repo in the dataset (not only the rows a `--repo` run selects):
-  `npm run init <repo> --max-pr-months=6 --exclude-pr=<gold PRs> --log-time --env=.env`.
+  `npm run init -- <repo> --max-pr-months=6 --exclude-pr=<gold PRs> --log-time --env=.env`.
   Their discussion, reviews and diff are never read into the build.
 - Every build writes the PR numbers it learned from beside the guide, in
   `LEARNED_PRS.json`. A build on top of an earlier one carries the earlier

@@ -23,7 +23,7 @@ test("gold PRs are grouped per repo, sorted and once each", () => {
 test("the init command leaves every gold PR out", () => {
   assert.equal(
     initCommand("acme/widgets", [12, 40]),
-    "npm run init acme/widgets --max-pr-months=6 --exclude-pr=12,40 --log-time --env=.env",
+    "npm run init -- acme/widgets --max-pr-months=6 --exclude-pr=12,40 --log-time --env=.env",
   );
 });
 
