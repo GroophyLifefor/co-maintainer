@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Clearing a repository's knowledge is written to the audit log.** Clear knowledge on the dashboard and `co-maintainer clear` add one Repositories row: Cleared the repository knowledge for one repository, or Cleared the knowledge of N repositories for all, with ", cache included" when the cache went too. The dashboard row names the signed-in user, the command line's row says `cli` and is written only when the server's database exists. A refused or failed clear writes nothing.
 
+### Fixed
+
+- **A codegraph call that times out stops everything it started.** Only the direct process was killed, so one it had started could keep the review waiting past the limit and keep running after it.
+
 ## [0.7.64] - 2026-12-25
 
 ### Changed
