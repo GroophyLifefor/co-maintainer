@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.64, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.65, released 2026-12-27. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `estimate`, `add`, `init`, `sync`, `import-state`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -1172,7 +1172,8 @@ The **Review** setting of a repository has three values: the whole pull
 request every time (`whole-pr`), only what changed since the last review
 (`incremental`) and **Smart** (`smart`), set on the repository's settings page
 or with `co-maintainer set --repo owner/name --review-scope smart`. With Smart
-each round decides for itself. It reads the whole pull request when:
+each round decides for itself. It reads the whole pull request without asking
+anyone when:
 
 - it is the first review,
 - a blocking finding was open after the last review,
@@ -1183,21 +1184,38 @@ each round decides for itself. It reads the whole pull request when:
 - at least half of the pull request's changed lines are new since the last
   review.
 
-Otherwise it reads only what changed, and behaves like an incremental round.
-Every review of a Smart repository says which of the two it did and why.
+In every other case the repository's low model (the high model when none is
+set) looks at the changes since the last review, the list of the pull
+request's files and the findings still open. It answers whether the changes
+stay where they are, like a typo or a comment, or can affect what was already
+read, like a changed permission check or a changed shared function. If it
+cannot answer, because the call fails or the answer cannot be understood, the
+round reads the whole pull request. A round whose changes touch no file of the
+pull request reads only what changed and asks no model. The model call is
+counted in the review's cost.
 
-The rule comes from 590 later review rounds on co-maintainer's own pull
-requests, each of which read the whole pull request. In 28% of them the round
-reported a finding outside the lines changed since the round before, which a
-changes-only round would be unlikely to see. A blocking one turned up in 2% of
-rounds: 6.2% when the last review had asked for changes and 1.4% when it had
-approved. A small push was no safer than a large one, so the size of the push
-only counts when reading everything costs little more.
+Every review of a Smart repository says which of the two it did and why. A
+round that reads only what changed behaves like an incremental round.
 
-Smart still misses some of what reading the whole pull request every time
-finds. In the same rounds a rule of "last review asked for changes, or half the
-lines are new" read the whole pull request in 19% of rounds, and those held 5
-of the 12 rounds with such a blocking finding.
+#### What it was measured against
+
+The methods were compared on 590 later review rounds of co-maintainer's own
+pull requests, each of which had read the whole pull request. A blocking
+finding outside the lines changed since the round before, which a changes-only
+round would be unlikely to see, turned up in 12 of them. That is a small
+number of cases from a single repository, so read it as a direction and not as
+a rate.
+
+| Method | Rounds read whole | Of the 12 blocking rounds | Lines read, against changes only |
+| --- | --- | --- | --- |
+| Always the whole pull request | 100% | 12 | 17.9x |
+| Fixed rule: open blocking finding or half new | 19% | 5 | 5.2x |
+| Open blocking finding or 20 or more files | 27% | 9 | 9.0x |
+| Open blocking finding, then a small model (two runs) | 39% to 41% | 9 to 10 | 7.9x to 8.2x |
+
+The last row is how Smart works, measured with Claude Haiku as the small
+model. Its two runs agreed on 86% of the rounds. Another model can decide
+differently. A call took about 3,700 input and 300 output tokens.
 
 ### Where the result says it
 
