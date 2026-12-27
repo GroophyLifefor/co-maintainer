@@ -207,7 +207,7 @@ export function renderRepoSettings(
     const checked = current === choice.value;
     const sub =
       choice.value === "on-request-only"
-        ? `Label <code>co-maintainer:review</code> or comment <code>/co-maintainer review</code>`
+        ? `Add the <code>co-maintainer:review</code> label or comment <code>/co-maintainer review</code>`
         : text(choice.sub);
     return `<label class="choice"><input type="radio" name="policy-choice" value="${choice.value}"${checked ? " checked" : ""}><b>${text(choice.label)}</b><span>${sub}</span></label>`;
   }).join("");
