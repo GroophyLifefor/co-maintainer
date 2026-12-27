@@ -23,12 +23,15 @@ const SECRET = "cleanup-webhook-secret";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
+// Steps of an hour, so fewer yields per day. Timers due inside a step still
+// fire in order at their own time, so a day still runs serve's every-second
+// timers a day's worth. That is why `pass` waits longer than other steps.
 const CLOCK = `
 import { mock } from "node:test";
 mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: Date.now() });
 process.on("message", async ({ ms }) => {
-  for (let left = ms; left > 0; left -= 60_000) {
-    mock.timers.tick(Math.min(left, 60_000));
+  for (let left = ms; left > 0; left -= ${HOUR}) {
+    mock.timers.tick(Math.min(left, ${HOUR}));
     await new Promise((done) => setImmediate(done));
   }
   process.send({ ticked: ms });
@@ -43,7 +46,11 @@ type Server = {
   output: () => string;
   /** Lines of output that name all three cleaned tables. */
   reports: () => string[];
-  waitFor: (what: string, done: () => boolean) => Promise<void>;
+  waitFor: (
+    what: string,
+    done: () => boolean,
+    seconds?: number,
+  ) => Promise<void>;
   /** Moves the server's clock forward. */
   pass: (ms: number) => Promise<void>;
   start: () => void;
@@ -98,11 +105,11 @@ async function withServe(work: (serve: Server) => Promise<void>) {
   let exited = false;
   let out = "";
 
-  const waitFor = async (what: string, done: () => boolean) => {
-    const deadline = performance.now() + 30_000;
+  const waitFor = async (what: string, done: () => boolean, seconds = 30) => {
+    const deadline = performance.now() + seconds * 1000;
     while (!done()) {
       if (exited || performance.now() > deadline) {
-        const why = exited ? "serve exited" : "30s passed";
+        const why = exited ? "serve exited" : `${seconds}s passed`;
         throw new Error(`${why} without ${what}\noutput:\n${out}`);
       }
       await new Promise((next) => setTimeout(next, 50));
@@ -149,7 +156,8 @@ async function withServe(work: (serve: Server) => Promise<void>) {
         let ticked = false;
         child!.once("message", () => (ticked = true));
         child!.send({ ms });
-        await waitFor("the clock moving", () => ticked);
+        // A day of clock is the slowest step on a slow runner.
+        await waitFor("the clock moving", () => ticked, 120);
       },
     });
   } finally {
