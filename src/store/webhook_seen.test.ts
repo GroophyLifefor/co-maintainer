@@ -29,20 +29,28 @@ const WEBHOOK_URL = "https://example.com/github/webhook";
 async function withEnv(fn: (dir: string) => Promise<void>): Promise<void> {
   const keys = ["CM_APP_DB", "CM_CONFIG_PATH", "CM_REPOS_DIR"];
   const original = keys.map((key) => getEnv(key));
-  const dir = tempDirSync();
-  setEnv("CM_APP_DB", `${dir}/app.db`);
-  setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
-  setEnv("CM_REPOS_DIR", `${dir}/repos`);
+  let dir: string | undefined;
   try {
+    dir = tempDirSync();
+    setEnv("CM_APP_DB", `${dir}/app.db`);
+    setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
+    setEnv("CM_REPOS_DIR", `${dir}/repos`);
     await fn(dir);
   } finally {
-    await closeAppDb();
+    // Each cleanup runs even when an earlier one fails.
+    await closeAppDb().catch(() => {});
     keys.forEach((key, i) => {
-      const value = original[i];
-      if (value === undefined) deleteEnv(key);
-      else setEnv(key, value);
+      try {
+        const value = original[i];
+        if (value === undefined) deleteEnv(key);
+        else setEnv(key, value);
+      } catch {
+        // keep restoring the other keys
+      }
     });
-    await removePath(dir, { recursive: true }).catch(() => {});
+    if (dir !== undefined) {
+      await removePath(dir, { recursive: true }).catch(() => {});
+    }
   }
 }
 
