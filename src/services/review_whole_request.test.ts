@@ -684,6 +684,138 @@ test("smart: changes GitHub cannot give are read with the whole pull request", a
   });
 });
 
+/** What the small model was asked in this round. */
+function question(round: Round): string {
+  return (
+    round.ai.requests.find((request) => request.job === "smart-scope")
+      ?.prompt ?? ""
+  );
+}
+
+/** Round 1 reads C, D and E, then a push answers `compare` and leaves the
+ * pull request with `files`. */
+async function smartPush(
+  files: Json[],
+  compare: Compare,
+  judge?: string | Error,
+): Promise<Round> {
+  await review("job-1", new FakeGithub("head1", [C, D, E]), CLEAN, {
+    trigger: "opened",
+    ...roundArgs(REPO, undefined),
+  });
+  return await review(
+    "job-2",
+    new FakeGithub("head2", files, { "head1...head2": compare }),
+    CLEAN,
+    { trigger: "synchronize" },
+    judge,
+  );
+}
+
+test("smart: a file the push takes out of the pull request is put to the model", async () => {
+  const reverted = file("src/e.ts", "markerReverted()");
+  const small = { ...file("src/d.ts", "markerSmall()"), changes: 1 };
+  // E leaves the pull request: alone, beside a change to D, and by a push
+  // whose comparison does not list it at all.
+  for (const [files, compare] of [
+    [[C, D], [reverted]],
+    [
+      [C, small],
+      [reverted, small],
+    ],
+    [[C, D], []],
+  ] as [Json[], Json[]][]) {
+    await withRepo("smart", async () => {
+      const second = await smartPush(
+        files,
+        compare,
+        JSON.stringify({ read: "whole", reason: "a file was taken out" }),
+      );
+      assert.match(
+        question(second),
+        /src\/e\.ts \([^)]*\), no longer in this pull request/,
+      );
+      assert.equal(getReviewByJobId("job-2")!.scope, "whole-pr");
+      assert.match(second.ai.sent(), /markerCharlie/);
+      assert.doesNotMatch(second.github.body(), /no file of this pull request/);
+    });
+  }
+});
+
+test("smart: a file a merge of the base branch brought is not put to the model", async () => {
+  await withRepo("smart", async () => {
+    const second = await smartPush(
+      [C, D, E],
+      [file("src/base.ts", "markerBase()")],
+    );
+    assert.ok(!asked(second));
+    assert.ok(
+      second.github
+        .body()
+        .includes(
+          `${SMART_NEW}, because no file of this pull request changed since then.`,
+        ),
+      second.github.body(),
+    );
+  });
+});
+
+test("smart: a push that changed only excluded files says so", async () => {
+  await withRepo("smart", async () => {
+    await writeTextFile(
+      getEnv("CM_CONFIG_PATH")!,
+      JSON.stringify({
+        coMaintainerMcpAccess: true,
+        repos: { [REPO]: { reviewExcludeGlobs: ["src/e.ts"] } },
+      }),
+    );
+    const second = await smartPush([C, D, E2], [E2]);
+    assert.ok(!asked(second));
+    assert.ok(
+      second.github
+        .body()
+        .includes(
+          `${SMART_NEW}, because only files the repository's exclude setting leaves out changed since then.`,
+        ),
+      second.github.body(),
+    );
+  });
+});
+
+test("smart: a review run again after a restart keeps its scope and says why", async () => {
+  await withRepo("smart", async () => {
+    await review("job-1", new FakeGithub("head1", [C, D, E]), CLEAN, {
+      trigger: "opened",
+    });
+    const github = () =>
+      new FakeGithub("head2", [C, D, E2], { "head1...head2": [E2] });
+    // The first run stops after the review row is written.
+    const stopped = github();
+    stopped.createCheckRun = () => Promise.reject(new Error("restart"));
+    stopped.updateCheckRun = () => Promise.reject(new Error("restart"));
+    const broken: AiProvider = {
+      complete: () => Promise.reject(new Error("restart")),
+    };
+    const args = { trigger: "synchronize" };
+    insertJob({ id: "job-2", type: "review", repo: REPO, prNumber: 1, args });
+    claimJob("job-2");
+    await assert.rejects(
+      runReviewJob(getJob("job-2")!, () => {}, stopped, broken),
+    );
+    const ai = new RecordingAi(CLEAN);
+    const again = github();
+    await runReviewJob(getJob("job-2")!, () => {}, again, ai);
+    assert.equal(getReviewByJobId("job-2")!.scope, "incremental");
+    assert.doesNotMatch(ai.sent(), /markerCharlie/);
+    assert.ok(
+      again
+        .body()
+        .includes(`${SMART_NEW}, because the new changes only fix a typo.`),
+      again.body(),
+    );
+  });
+});
+
 test("an incremental or whole-pr repository says nothing about smart scope", async () => {
   for (const scope of ["incremental", "whole-pr"] as const) {
     await withRepo(scope, async () => {

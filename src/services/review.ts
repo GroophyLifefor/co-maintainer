@@ -137,6 +137,7 @@ import { requestedReviewBlocked } from "./webhook.ts";
 import { askJudge } from "../review/smart_judge.ts";
 import {
   mostlyNew,
+  pullChanges,
   smartScopeNote,
   wholeReasonBefore,
   type WholeReason,
@@ -1217,6 +1218,17 @@ async function runReviewJobCore(
       args.scope = "whole-pr";
       delete args.sinceCommit;
     }
+  } else if (
+    args.round === undefined &&
+    !args.full &&
+    getRepo(job.repo)?.review_scope === "smart"
+  ) {
+    // A job run again after a restart decides as its first run did. Its own
+    // review has not posted, so the last posted one is the round before.
+    Object.assign(
+      args,
+      roundArgs(job.repo, latestPostedReview(job.repo, job.pr_number)),
+    );
   }
   // A `smart` repository decides for each round. It starts as incremental
   // and widens below, once the reasons for a whole read are known.
@@ -1417,13 +1429,16 @@ async function runReviewJobCore(
         };
       } else {
         const pull = readableFiles(job.repo, publishFiles, options);
-        const names = new Set(pull.map((file) => String(file.filename)));
-        // A merge of the base branch brings files that are not this pull
-        // request's.
-        const changes = files.filter((file) =>
-          names.has(String(file.filename)),
-        );
-        if (mostlyNew(changes, pull)) {
+        const now = githubPullRequestToRevision(publishFiles, pr, "");
+        const touched = pullChanges({
+          compared: files,
+          before: subjectRevision
+            ? restorePatches(parseRevisionFiles(subjectRevision), now)
+            : [],
+          now: now.files,
+        });
+        const changes = readableFiles(job.repo, touched, options);
+        if (mostlyNew(files, pull)) {
           wholeReason = "large";
         } else if (changes.length > 0) {
           const small = {
@@ -1454,6 +1469,9 @@ async function runReviewJobCore(
           } else {
             changesReason = answer.verdict.reason;
           }
+        } else if (touched.length > 0) {
+          changesReason =
+            "only files the repository's exclude setting leaves out changed since then";
         }
       }
       if (wholeReason) {
@@ -1496,7 +1514,8 @@ async function runReviewJobCore(
     return;
   }
 
-  if (!existing) {
+  // A run again keeps the row, and a `smart` round may decide anew.
+  if (!existing || smart) {
     setReviewScope(reviewId, scope, reviewBase);
   }
 

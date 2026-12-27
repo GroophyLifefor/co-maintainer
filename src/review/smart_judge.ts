@@ -8,7 +8,8 @@ import { breakMentions } from "../util/mentions.ts";
 export type JudgeInput = {
   title: string;
   body: string;
-  /** The files of the comparison since the last review, with their patches. */
+  /** What changed in the pull request since the last review, with patches.
+   * `left` marks a file that is no longer in the pull request. */
   changes: Json[];
   /** The files of the whole pull request. */
   pull: Json[];
@@ -37,6 +38,8 @@ Answer "whole" when the new changes do one of these. They change a signature, a 
 
 Answer "changes" when their effect stays where they are, for example typos, wording, comments, documentation, formatting, tests, generated files, or a small fix inside one function that keeps what its callers get.
 
+A file marked as no longer in this pull request was taken back out by the new push, so code that was already reviewed may still use what it had.
+
 Think about what the author of the pull request would expect to be read again.
 
 ${UNTRUSTED_DATA_NOTE}
@@ -50,7 +53,8 @@ function line(file: Json): string {
   const name =
     path.length > PATH_LIMIT ? `...${path.slice(-PATH_LIMIT)}` : path;
   const status = String(file.status ?? "modified").slice(0, 20);
-  return `${name} (${status}, ${Number(file.changes) || 0} changed lines)`;
+  const left = file.left ? ", no longer in this pull request" : "";
+  return `${name} (${status}, ${Number(file.changes) || 0} changed lines)${left}`;
 }
 
 /** The files that fit the list's two limits, and a count of the rest. */

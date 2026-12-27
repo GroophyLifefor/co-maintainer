@@ -1190,9 +1190,11 @@ request's files and the findings still open. It answers whether the changes
 stay where they are, like a typo or a comment, or can affect what was already
 read, like a changed permission check or a changed shared function. If it
 cannot answer, because the call fails or the answer cannot be understood, the
-round reads the whole pull request. A round whose changes touch no file of the
-pull request reads only what changed and asks no model. The model call is
-counted in the review's cost.
+round reads the whole pull request. A file the push takes out of the pull
+request, by removing or reverting it, is one of the changes the model sees.
+A round whose changes touch no file of the pull request, or only files the
+exclude setting leaves out, reads only what changed and asks no model. The
+model call is counted in the review's cost.
 
 Every review of a Smart repository says which of the two it did and why. A
 round that reads only what changed behaves like an incremental round.

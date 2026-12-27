@@ -2,8 +2,11 @@
  * the sentence that says which it read and why. The certain cases are decided
  * here, the rest by a small model (`smart_judge.ts`). `docs/md/review.md`
  * ("Smart scope") writes both down. */
+import type { Json } from "../types.ts";
 import type { CoverageGap, DifferenceReason } from "./coverage_gaps.ts";
 import { differenceReasonText } from "./coverage_gaps.ts";
+import { normalizePath, revisionFilesEquivalent } from "./revision.ts";
+import type { RevisionFile } from "./revision.ts";
 
 /** Why a round reads the whole pull request. */
 export type WholeReason =
@@ -35,6 +38,53 @@ export function wholeReasonBefore(input: {
   if (input.companionChanged) return "companion";
   if (input.gaps.some((gap) => gap.kind !== "file")) return "unread";
   return undefined;
+}
+
+/** What a push changed in this pull request since the last review: the
+ * comparison's files without those a merge of the base branch brought, and
+ * the files that differ from what the last round stored but that the
+ * comparison does not list, as after a force push. A file that is no longer
+ * in the pull request is marked `left`. */
+export function pullChanges(input: {
+  compared: Json[];
+  /** The pull request's files as the last round stored them. */
+  before: RevisionFile[];
+  /** The pull request's files now. */
+  now: RevisionFile[];
+}): Json[] {
+  const byPath = (files: RevisionFile[]) =>
+    new Map(files.map((file) => [normalizePath(file.path), file]));
+  const before = byPath(input.before);
+  const now = byPath(input.now);
+  const listed = new Set<string>();
+  const changes: Json[] = [];
+  for (const file of input.compared) {
+    const paths = [file.filename, file.previous_filename]
+      .filter((path) => typeof path === "string")
+      .map((path) => normalizePath(path as string));
+    for (const path of paths) listed.add(path);
+    if (!paths.some((path) => before.has(path) || now.has(path))) continue;
+    changes.push(now.has(paths[0]!) ? file : { ...file, left: true });
+  }
+  // With nothing stored there is nothing to hold the comparison against.
+  if (before.size === 0) return changes;
+  const stored = (file: RevisionFile) => ({
+    filename: file.path,
+    status: file.status,
+    changes: file.additions + file.deletions,
+  });
+  for (const [path, file] of before) {
+    if (!now.has(path) && !listed.has(path)) {
+      changes.push({ ...stored(file), left: true });
+    }
+  }
+  for (const [path, file] of now) {
+    const earlier = before.get(path);
+    if (listed.has(path)) continue;
+    if (earlier && revisionFilesEquivalent(earlier, file)) continue;
+    changes.push({ ...stored(file), patch: file.patch });
+  }
+  return changes;
 }
 
 type Counted = { filename?: unknown; changes?: unknown };
