@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.65] - 2026-12-27
+
+### Added
+
+- **A newly allowed GitHub account becomes an admin while roles are on.** With the `rbac` module, changing the allowed GitHub account in Settings or with `set --github-oauth-allowed-user=` adds the new account as an admin in the same step, or makes a listed account an admin. Before, the new account was refused on every page and nobody could reach the dashboard once password sign-in was off. If the account cannot be added, the setting stays as it was and the call returns an error. A server whose roles are on with an empty user list sets up its first admins again on the next change.
+
 ## [0.7.64] - 2026-12-25
 
 ### Changed
@@ -26,7 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **A newly allowed GitHub account becomes an admin while roles are on.** With the `rbac` module, changing the allowed GitHub account in Settings or with `set --github-oauth-allowed-user=` adds the new account as an admin in the same step, or makes a listed account an admin. Before, the new account was refused on every page and nobody could reach the dashboard once password sign-in was off. If the account cannot be added, the setting stays as it was and the call returns an error. A server whose roles are on with an empty user list sets up its first admins again on the next change.
 - **Review the whole pull request with one button.** On a repository with incremental scope, the dashboard's pull request page has a **Review the whole pull request** button next to **Review again**. It starts one review of the whole pull request at the current head, which clears what earlier rounds left out. The repository keeps its scope and the next push is reviewed incrementally again. When something is not covered, the page names each reason above the findings with the same words as the review, and a review that does not approve for that reason links to the page. **Retry** on a failed review of the whole pull request reviews the whole pull request again. On a pull request from a fork the page uses the fork review's words, which do not promise an approval. With `whole-pr` scope the button is not shown. See [Pull request page](https://docs.co-maintainer.com/docs/dashboard#pull-request-page).
 - **The server deletes old data every day.** `serve` removes expired sessions, webhook delivery records older than 30 days and the log lines of jobs that finished more than 90 days ago, once at start and then every 24 hours, and logs how many rows it removed. Jobs, reviews and findings are kept.
 - **Move from serverless CI to a server without starting over.** `co-maintainer import-state owner/repo` reads the `co-maintainer-state` branch and writes its rules, review guides and finding state into the server's store. `init` is not run again, and the first server review of a pull request keeps what was still open and what was closed.
