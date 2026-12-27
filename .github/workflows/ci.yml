@@ -76,8 +76,8 @@ jobs:
       - name: Package smoke
         run: npm run pack:smoke
       # init in a simulated GitHub, in one process, with the fake AI. Linux
-      # runs it in `smoke`; Windows only on a pull request labeled
-      # `e2e:windows`.
+      # runs it in `smoke`. Windows runs it here, only on a pull request
+      # labeled `e2e:windows`.
       - name: e2e simulate
         if: runner.os == 'Windows' && contains(github.event.pull_request.labels.*.name, 'e2e:windows')
         run: npm run e2e:simulate
@@ -85,7 +85,7 @@ jobs:
   # The Linux smokes in their own job, at the same time as `check`. A release
   # train merges one pull request per CI run, so the longest job sets how many
   # pull requests an hour go in. After the tests in `check` they made that job
-  # 16 minutes long; side by side, each job takes about 10.
+  # 16 minutes long. Side by side, each job takes about 10.
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
