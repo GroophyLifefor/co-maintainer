@@ -3,6 +3,7 @@ import { canList, repoScopeSql } from "../util/repo_scope.ts";
 import { resolveEarlierFailures } from "./failures.ts";
 import { nowIso } from "../util/time.ts";
 import type { ReviewRow } from "./rows.ts";
+import { prCoverageGaps } from "./subjects.ts";
 
 export function insertRemoteReview(row: {
   id: string;
@@ -235,6 +236,30 @@ export function latestPostedReview(
      ORDER BY round DESC, created_at DESC LIMIT 1`,
     )
     .get(repo, prNumber);
+}
+
+/** The newest posted review whose findings stand. A round that could not
+ * read the changes since the last one reviewed nothing and stores no
+ * findings, so the findings still open are the ones of the round before it.
+ * Such a round is on the pull request's record as a `difference` gap with
+ * its round and head until a whole-pr round, which is newer, clears it. */
+export function latestFindingsReview(
+  repo: string,
+  prNumber: number,
+): ReviewRow | undefined {
+  const unread = new Set(
+    prCoverageGaps(repo, prNumber)
+      .filter((gap) => gap.kind === "difference")
+      .map((gap) => `${gap.round}:${gap.head}`),
+  );
+  const posted = getAppDb()
+    .prepare<ReviewRow>(
+      `SELECT * FROM reviews
+     WHERE repo = ? AND pr_number = ? AND status = 'posted'
+     ORDER BY round DESC, created_at DESC`,
+    )
+    .all(repo, prNumber);
+  return posted.find((row) => !unread.has(`${row.round}:${row.head_sha}`));
 }
 
 /** The startup sweep's candidates: per App pull request reviewed since

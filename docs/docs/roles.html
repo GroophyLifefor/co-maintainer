@@ -100,7 +100,7 @@
     <div class="pg-top"><h1 class="pg-h1">Roles</h1>
 <p class="pg-lede">Who can do what on a self-hosted server with the Enterprise <code>rbac</code> module: the three roles, teams, and what a member sees.</p>
 </div>
-    <section class="pg-sec tight"><p class="pg-text">Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins.</p></section>
+    <section class="pg-sec tight"><p class="pg-text">Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins. When you later change the allowed GitHub account, in Settings or with <code class="copy-val">co-maintainer set --github-oauth-allowed-user=<wbr></code>, the new account becomes an admin too, so the dashboard always keeps one. The old account stays on the list. If the new account cannot be added, the setting is not changed and you get an error.</p></section>
     <section class="pg-sec tight" aria-labelledby="the-three-roles"><h2 class="pg-h3" id="the-three-roles">The three roles</h2>
 <p class="pg-text">The roles are fixed. There is no custom role.</p>
 <ul class="dc-list">
@@ -131,7 +131,7 @@
 <!-- roles:end -->
 
 <p class="pg-text"><code>all</code> is every repository or team, <code>accessible</code> is the repositories the user can access, <code>own team</code> is a team the user leads, and <code>own team&#39;s repositories</code> is the repositories of those teams that the user can access.</p>
-<p class="pg-text">Reviews and Sync started by a team lead use the admin&#39;s model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.</p>
+<p class="pg-text">A team lead adds a <a class="pg-a" href="companions.html#companion-pull-requests">companion</a> only from the repositories added to this server that they can access. Ones an admin already listed stay. Reviews and Sync started by a team lead use the admin&#39;s model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.</p>
 <p class="pg-text">With the module, every signed in user has <strong>Settings <svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span> Roles</strong>, which shows the same table and changes nothing.</p></section>
     <section class="pg-sec tight" aria-labelledby="teams-and-org-rows"><h2 class="pg-h3" id="teams-and-org-rows">Teams and org rows</h2>
 <p class="pg-text">A team has people and repositories. Each person in it is a member or a lead. A repository row names either one repository, <code>owner/name</code>, or an org, which covers every repository of that owner on the server.</p>
