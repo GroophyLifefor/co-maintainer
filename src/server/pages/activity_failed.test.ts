@@ -224,3 +224,50 @@ test("the bulk retry with defaultModel queues reviews without a pinned model", a
     assert.equal(JSON.parse(queued.args).model, undefined);
   });
 });
+
+test("a failed review of the whole pull request is retried over the whole pull request", async () => {
+  await withDashboard(
+    async (get) => {
+      activateRepo(REPO, 1);
+      insertJob({
+        id: "job-full",
+        type: "review",
+        repo: REPO,
+        prNumber: 7,
+        args: { trigger: "manual", full: true, model: "vendor/model-a" },
+      });
+      setJobStatus("job-full", "failed", { error: "Error: boom" });
+      const url = `/api/repos/${REPO}/pulls/7/review`;
+      const same =
+        "{&quot;model&quot;:&quot;vendor/model-a&quot;,&quot;scope&quot;:&quot;whole-pr&quot;}";
+      const scope = "{&quot;scope&quot;:&quot;whole-pr&quot;}";
+      const list = recent((await get("/activity?status=failed")).html);
+      assert.ok(
+        list.includes(
+          `data-post="${url}" data-body="${same}" data-next="here"`,
+        ),
+        list,
+      );
+      assert.ok(
+        list.includes(
+          `data-post="${url}" data-body="${scope}" data-next="here">Retry with vendor/model-b</button>`,
+        ),
+        list,
+      );
+      const page = (await get("/activity/job-full")).html;
+      assert.ok(
+        page.includes(
+          `data-post="${url}" data-body="${same}">Retry with the same model</button>`,
+        ),
+        page,
+      );
+      assert.ok(
+        page.includes(
+          `data-post="${url}" data-body="${scope}">Retry with vendor/model-b</button>`,
+        ),
+        page,
+      );
+    },
+    { highModel: "vendor/model-b" },
+  );
+});

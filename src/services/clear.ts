@@ -27,6 +27,7 @@ import {
   worktreesDir,
 } from "../config.ts";
 import { withKnowledgeLock } from "../review/guides.ts";
+import { audit } from "./audit.ts";
 import { credentialsDir } from "../ai/oauth/sign-in-with-chatgpt.ts";
 import {
   appDbLockPath,
@@ -319,6 +320,31 @@ export async function clearRepos(
     : false;
   const settings = await removeAllRepoConfig();
   return { repos: results, settings, cacheFile, clones, worktrees };
+}
+
+/** Records a finished clear in the audit log: one row for a repository
+ * (`repo`) or for every repository (a count). Called only after the delete
+ * succeeded. The CLI passes `cli` as the actor and writes only when the app
+ * database already exists. The dashboard's row names the signed-in user. */
+export async function auditClear(
+  cleared: { repo: string } | { count: number },
+  options: ClearOptions & { actor?: string } = {},
+): Promise<void> {
+  const cache = options.includeCache ? ", cache included" : "";
+  await withAppDbIfPresent(() => {
+    if ("repo" in cleared) {
+      audit("repo", `Cleared the repository knowledge${cache}`, {
+        target: cleared.repo,
+        actor: options.actor,
+      });
+    } else {
+      audit(
+        "repo",
+        `Cleared the knowledge of ${cleared.count} repositories${cache}`,
+        { actor: options.actor },
+      );
+    }
+  });
 }
 
 /** Forgets every repository on this machine, from a fresh snapshot. */
