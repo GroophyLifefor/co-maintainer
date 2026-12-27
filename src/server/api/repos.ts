@@ -9,12 +9,14 @@ import {
 } from "../../review/diagram.ts";
 import { parseCompanionsSetting } from "../../pr/companion_prs.ts";
 import { errorResponse } from "../errors.ts";
+import { viewer } from "../allows.ts";
 import { canonicalRepoName } from "../../util/repo_name.ts";
 import { AppClient, findInstallationForRepo } from "../../github/app.ts";
 import {
   activateRepo,
   clearRepoKnowledge,
   deactivateRepo,
+  findRepoByFullName,
   resumeRepo,
   getRepo,
   listVisibleRepos,
@@ -60,6 +62,43 @@ import { audit, repoSnapshot, settingChanges } from "../../services/audit.ts";
 
 const REPO =
   /^\/api\/repos\/([^/]+)\/([^/]+)(?:\/(remake|resume|knowledge|pulls)(?:\/(\d+)(?:\/(review))?)?)?$/;
+
+/** The refusal of a `companions` value naming a repository the signed in user
+ * cannot read, since a review reads every companion with the App. Only new
+ * names are asked: ones already stored (set by an admin) stay, and removing
+ * is always allowed. A badly formed value is left to the 422 below. GitHub
+ * names are not case sensitive, so a name is asked in the spelling this
+ * server stores. A repository that is missing, or not added to this server,
+ * is answered like a hidden one, so the answer does not tell which private
+ * repositories exist. */
+async function hiddenCompanion(
+  fullName: string,
+  raw: unknown,
+): Promise<Response | undefined> {
+  const sees = viewer();
+  if (!sees || typeof raw !== "string") return undefined;
+  let names: string[] | undefined;
+  try {
+    names = parseCompanionsSetting(raw, fullName);
+  } catch {
+    return undefined;
+  }
+  const stored = new Set(
+    (readConfig().repos?.[fullName]?.companions ?? []).map((name) =>
+      name.toLowerCase(),
+    ),
+  );
+  for (const name of names ?? []) {
+    if (stored.has(name.toLowerCase())) continue;
+    if (await sees(findRepoByFullName(name)?.full_name ?? name)) continue;
+    return errorResponse(
+      403,
+      "companion_not_visible",
+      `You cannot add ${name} as a companion: it must be a repository added to this server that you can access.`,
+    );
+  }
+  return undefined;
+}
 
 export async function handleReposRoute(
   request: Request,
@@ -280,6 +319,9 @@ export async function handleReposRoute(
       } catch {
         return errorResponse(400, "bad_request", "expected a JSON body");
       }
+      // Before anything is written: a refused companion saves nothing.
+      const hidden = await hiddenCompanion(fullName, body.companions);
+      if (hidden) return hidden;
       const cronPatch: RepoConfig = {};
       if ("remakeCron" in body) {
         const raw = body.remakeCron;
