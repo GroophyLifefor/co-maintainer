@@ -45,17 +45,22 @@ function strArray(args: Args, key: string): string[] {
 }
 
 /** Whether git tracks anything under `dir` in `worktree`, so the folder came
- * with the repository. A worktree git cannot read counts as untracked. */
-async function tracked(worktree: string, dir: string): Promise<boolean> {
+ * with the repository. `undefined` when git cannot answer: the caller then
+ * cannot trust the folder either. */
+async function tracked(
+  worktree: string,
+  dir: string,
+): Promise<boolean | undefined> {
   try {
     const result = await runCommand(
       "git",
       ["ls-files", "-z", "--", dir],
       worktree,
     );
-    return result.code === 0 && result.stdout !== "";
+    if (result.code !== 0) return undefined;
+    return result.stdout !== "";
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -70,13 +75,18 @@ export async function ensureCodegraphIndex(
   // The server index is the product's own. A .codegraph the repository
   // commits is the pull request author's, so it is never synced: it is
   // removed and a new index is built. The local CLI folder is the user's.
-  if (
-    indexDir !== LOCAL_CODEGRAPH_DIR &&
-    (await pathExists(indexPath)) &&
-    (await tracked(worktree, indexDir))
-  ) {
-    log("codegraph", "the repository commits .codegraph, building a new index");
-    await remove(indexPath, { recursive: true });
+  // When git cannot say whether the folder is tracked, it is not trusted.
+  if (indexDir !== LOCAL_CODEGRAPH_DIR && (await pathExists(indexPath))) {
+    const committed = await tracked(worktree, indexDir);
+    if (committed !== false) {
+      log(
+        "codegraph",
+        committed
+          ? "the repository commits .codegraph, building a new index"
+          : "cannot read whether the repository commits .codegraph, building a new index",
+      );
+      await remove(indexPath, { recursive: true });
+    }
   }
   const fresh = !(await pathExists(indexPath));
   const initCmd =
