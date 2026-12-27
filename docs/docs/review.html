@@ -296,8 +296,10 @@ request, by removing or reverting it, is one of the changes the model sees.
 A round whose changes touch no file of the pull request, or only files the
 exclude setting leaves out, reads only what changed and asks no model. The
 model call is counted in the review&#39;s cost.</p>
-<p class="pg-text">Every review of a Smart repository says which of the two it did and why. A
-round that reads only what changed behaves like an incremental round.</p>
+<p class="pg-text">Every review of a Smart repository says which of the two it did and why,
+including one started with <strong>Review the whole pull request</strong>, which says that
+it was asked for. A round that reads only what changed behaves like an
+incremental round.</p>
 <h4 class="dc-h4">What it was measured against</h4>
 <p class="pg-text">The methods were compared on 590 later review rounds of co-maintainer&#39;s own
 pull requests, each of which had read the whole pull request. A blocking

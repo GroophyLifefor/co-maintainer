@@ -782,6 +782,56 @@ test("smart: a push that changed only excluded files says so", async () => {
   });
 });
 
+const SMART_ASKED = `${SMART_WHOLE} a review of the whole pull request was asked for.`;
+
+test("smart: a whole review that was asked for says so", async () => {
+  await withRepo("smart", async () => {
+    await review("job-1", new FakeGithub("head1", [C, D]));
+    const full = await review(
+      "job-2",
+      new FakeGithub("head1", [C, D]),
+      CLEAN,
+      FULL,
+    );
+    assert.equal(getReviewByJobId("job-2")!.scope, "whole-pr");
+    assert.ok(!asked(full));
+    assert.ok(full.github.body().includes(SMART_ASKED), full.github.body());
+  });
+});
+
+test("smart: an asked whole review run again after a restart still says so", async () => {
+  await withRepo("smart", async () => {
+    await review("job-1", new FakeGithub("head1", [C, D]));
+    // The first run stops after the review row is written.
+    const stopped = new FakeGithub("head1", [C, D]);
+    stopped.createCheckRun = () => Promise.reject(new Error("restart"));
+    stopped.updateCheckRun = () => Promise.reject(new Error("restart"));
+    const broken: AiProvider = {
+      complete: () => Promise.reject(new Error("restart")),
+    };
+    insertJob({
+      id: "job-2",
+      type: "review",
+      repo: REPO,
+      prNumber: 1,
+      args: FULL,
+    });
+    claimJob("job-2");
+    await assert.rejects(
+      runReviewJob(getJob("job-2")!, () => {}, stopped, broken),
+    );
+    const again = new FakeGithub("head1", [C, D]);
+    await runReviewJob(
+      getJob("job-2")!,
+      () => {},
+      again,
+      new RecordingAi(CLEAN),
+    );
+    assert.equal(getReviewByJobId("job-2")!.scope, "whole-pr");
+    assert.ok(again.body().includes(SMART_ASKED), again.body());
+  });
+});
+
 test("smart: a review run again after a restart keeps its scope and says why", async () => {
   await withRepo("smart", async () => {
     await review("job-1", new FakeGithub("head1", [C, D, E]), CLEAN, {
@@ -821,6 +871,13 @@ test("an incremental or whole-pr repository says nothing about smart scope", asy
     await withRepo(scope, async () => {
       const first = await review("job-1", new FakeGithub("head1", [C]));
       assert.doesNotMatch(first.github.body(), /Smart scope/);
+      const full = await review(
+        "job-2",
+        new FakeGithub("head1", [C]),
+        CLEAN,
+        FULL,
+      );
+      assert.doesNotMatch(full.github.body(), /Smart scope/);
     });
   }
 });

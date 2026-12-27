@@ -1206,8 +1206,10 @@ A round whose changes touch no file of the pull request, or only files the
 exclude setting leaves out, reads only what changed and asks no model. The
 model call is counted in the review's cost.
 
-Every review of a Smart repository says which of the two it did and why. A
-round that reads only what changed behaves like an incremental round.
+Every review of a Smart repository says which of the two it did and why,
+including one started with **Review the whole pull request**, which says that
+it was asked for. A round that reads only what changed behaves like an
+incremental round.
 
 #### What it was measured against
 

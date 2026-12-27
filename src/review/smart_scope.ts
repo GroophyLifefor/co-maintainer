@@ -10,6 +10,7 @@ import type { RevisionFile } from "./revision.ts";
 
 /** Why a round reads the whole pull request. */
 export type WholeReason =
+  | "asked"
   | "first"
   | "blocked"
   | "guide"
@@ -110,6 +111,8 @@ function wholeText(reason: WholeReason): string {
     return `the changes since ${reason.since.slice(0, 7)} could not be read, because ${differenceReasonText(reason.difference)}`;
   }
   switch (reason) {
+    case "asked":
+      return "a review of the whole pull request was asked for";
     case "first":
       return "this is its first review";
     case "blocked":

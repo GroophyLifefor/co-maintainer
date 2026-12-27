@@ -1527,9 +1527,18 @@ async function runReviewJobCore(
       log,
     );
   }
-  const scopeNote = smart
-    ? smartScopeNote(wholeReason, args.sinceCommit, changesReason)
-    : undefined;
+  // A whole review that was asked for decides nothing, and a `smart`
+  // repository still says what it read and why.
+  const askedWhole =
+    args.full === true && getRepo(job.repo)?.review_scope === "smart";
+  const scopeNote =
+    smart || askedWhole
+      ? smartScopeNote(
+          askedWhole ? "asked" : wholeReason,
+          args.sinceCommit,
+          changesReason,
+        )
+      : undefined;
   if (scopeNote) log("info", scopeNote);
   log("info", `reviewing ${job.repo}#${job.pr_number}`);
   const baseLabel = `origin/${pr.base?.ref ?? "main"}`;
