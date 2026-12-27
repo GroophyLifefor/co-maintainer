@@ -274,8 +274,7 @@ export function usageExportRows(
     tokens_out: Number(row.tokens_out),
     cost: row.cost_usd,
     cost_status: (row.cost_usd === null ? "unknown" : "known") as
-      | "known"
-      | "unknown",
+      "known" | "unknown",
     billed_to: "server" as const,
     findings_count: 0,
     status: "done",
