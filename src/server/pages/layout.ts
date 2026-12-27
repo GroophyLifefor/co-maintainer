@@ -9,6 +9,7 @@ import { SETTINGS_INDEX } from "./settings_index.ts";
 import { allowsPage } from "../allows.ts";
 import { dsHead, dsPage } from "./ds.ts";
 import { flowchartSvg } from "./flowchart.ts";
+import { scriptJson } from "./script_json.ts";
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? "").replace(
@@ -410,9 +411,7 @@ const WHATS_NEW_DIALOG = `<dialog class="dlg ds" id="wn" aria-labelledby="wn-tit
 function settingsSearch(): string {
   const entries = SETTINGS_INDEX.filter((entry) => allowsPage(entry.href));
   if (entries.length === 0) return "";
-  return `<div class="set-search"><input class="inp" type="search" data-settings-search placeholder="Search settings" aria-label="Search settings" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="set-results"><div class="set-results" id="set-results" role="listbox" aria-label="Settings" hidden></div><script type="application/json" id="settings-index">${JSON.stringify(
-    entries,
-  ).replace(/</g, "\\u003c")}</script></div>`;
+  return `<div class="set-search"><input class="inp" type="search" data-settings-search placeholder="Search settings" aria-label="Search settings" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="set-results"><div class="set-results" id="set-results" role="listbox" aria-label="Settings" hidden></div><script type="application/json" id="settings-index">${scriptJson(entries)}</script></div>`;
 }
 
 function navHtml(active: string | undefined): string {
