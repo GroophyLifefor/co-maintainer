@@ -55,8 +55,9 @@ export type RoundCoverage = {
   /** Paths the model saw in this round. */
   read: Iterable<string>;
   /** Paths of the pull request a review is asked to read: excluded and
-   * binary files are not among them. */
-  reviewable: Iterable<string>;
+   * binary files are not among them. Absent when the round could not list
+   * the pull request's files: earlier file gaps then stay as they are. */
+  reviewable?: Iterable<string>;
   /** Paths this round's model never received. */
   unread: string[];
   unreadableFindings: number;
@@ -74,13 +75,13 @@ export function nextCoverageGaps(
 ): CoverageGap[] {
   const origin = { round: round.round, head: round.head };
   const read = new Set(round.read);
-  const reviewable = new Set(round.reviewable);
+  const reviewable = round.reviewable ? new Set(round.reviewable) : undefined;
   const incremental = round.scope === "incremental";
   const kept = incremental
     ? previous.filter(
         (gap) =>
           gap.kind !== "file" ||
-          (!read.has(gap.path) && reviewable.has(gap.path)),
+          (!read.has(gap.path) && (!reviewable || reviewable.has(gap.path))),
       )
     : [];
   const onRecord = new Set(
@@ -88,7 +89,7 @@ export function nextCoverageGaps(
   );
   const added: CoverageGap[] = [];
   for (const path of round.unread) {
-    if (onRecord.has(path) || !reviewable.has(path)) continue;
+    if (onRecord.has(path) || (reviewable && !reviewable.has(path))) continue;
     onRecord.add(path);
     added.push({ kind: "file", path, ...origin });
   }
@@ -112,6 +113,7 @@ export function nextCoverageGaps(
 }
 
 const LISTED_PATHS = 10;
+const LISTED_ROUNDS = 10;
 
 function where(gap: Origin): string {
   return `Round ${gap.round}${gap.head ? ` (${gap.head.slice(0, 7)})` : ""}`;
@@ -129,7 +131,10 @@ export function coverageGapLines(gaps: CoverageGap[]): string[] {
     entry.paths.push(gap.path);
     files.set(key, entry);
   }
-  for (const { origin, paths } of files.values()) {
+  // Files are told one line per round for the first rounds; the rest are
+  // counted on one line, so the block stays short however many pushes came.
+  const fileRounds = [...files.values()];
+  for (const { origin, paths } of fileRounds.slice(0, LISTED_ROUNDS)) {
     const shown = paths.slice(0, LISTED_PATHS).map(postedPathSpan).join(", ");
     const more =
       paths.length > LISTED_PATHS
@@ -138,6 +143,16 @@ export function coverageGapLines(gaps: CoverageGap[]): string[] {
     const count =
       paths.length === 1 ? "1 file was" : `${paths.length} files were`;
     lines.push(`- ${where(origin)}: ${count} not reviewed: ${shown}${more}.`);
+  }
+  const laterFiles = fileRounds.slice(LISTED_ROUNDS);
+  if (laterFiles.length > 0) {
+    const count = laterFiles.reduce((sum, { paths }) => sum + paths.length, 0);
+    const rounds =
+      laterFiles.length === 1
+        ? "1 later round"
+        : `${laterFiles.length} later rounds`;
+    const files = count === 1 ? "1 more file was" : `${count} more files were`;
+    lines.push(`- In ${rounds}, ${files} not reviewed.`);
   }
   // The same reason from several rounds is one line that names its rounds,
   // so a long-lived pull request does not repeat a sentence for every push.
@@ -219,8 +234,6 @@ export function coverageGapLines(gaps: CoverageGap[]): string[] {
   }
   return lines;
 }
-
-const LISTED_ROUNDS = 10;
 
 /** The block a review shows under its findings: why it does not approve,
  * with one line for each reason. Empty when nothing is on the record. */

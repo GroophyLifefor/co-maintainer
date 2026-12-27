@@ -1727,8 +1727,8 @@ async function publishUnreadDifference(
     scope: "incremental",
     round,
     head: headSha,
+    // No file list was read this round, so earlier unread files stay.
     read: [],
-    reviewable: [],
     unread: [],
     unreadableFindings: 0,
     guideRebuilt: false,

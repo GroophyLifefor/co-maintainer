@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { coverageGapLines, type CoverageGap } from "./coverage_gaps.ts";
+import {
+  coverageGapLines,
+  nextCoverageGaps,
+  type CoverageGap,
+} from "./coverage_gaps.ts";
 
 test("one reason from one round is one line with its round", () => {
   const lines = coverageGapLines([
@@ -41,4 +45,39 @@ test("different reasons for an unreadable difference stay apart", () => {
     { kind: "difference", since: "s2", reason: "cap", round: 3, head: "h3" },
   ]);
   assert.equal(lines.length, 2, lines.join("\n"));
+});
+
+test("unread files from many rounds are listed for the first rounds and counted after", () => {
+  const gaps: CoverageGap[] = [];
+  for (let round = 1; round <= 30; round++) {
+    gaps.push({ kind: "file", path: `f${round}.ts`, round, head: `h${round}` });
+  }
+  const lines = coverageGapLines(gaps);
+  assert.equal(lines.length, 11, lines.join("\n"));
+  assert.ok(lines[9].startsWith("- Round 10 (h10)"), lines[9]);
+  assert.equal(
+    lines[10],
+    "- In 20 later rounds, 20 more files were not reviewed.",
+  );
+});
+
+test("a round without a file list keeps the files earlier rounds left unread", () => {
+  const previous: CoverageGap[] = [
+    { kind: "file", path: "a.ts", round: 1, head: "h1" },
+  ];
+  const next = nextCoverageGaps(previous, {
+    scope: "incremental",
+    round: 2,
+    head: "h2",
+    read: [],
+    unread: [],
+    unreadableFindings: 0,
+    guideRebuilt: false,
+    companionChanged: false,
+    difference: { since: "h1", reason: "gone" },
+  });
+  assert.deepEqual(
+    next.map((gap) => gap.kind),
+    ["file", "difference"],
+  );
 });
