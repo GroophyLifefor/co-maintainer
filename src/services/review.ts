@@ -15,7 +15,10 @@ import {
 import { type ParsedFinding } from "../pr/findings.ts";
 import { type Anchor } from "../pr/hunks.ts";
 import { stripSuggestion } from "../pr/suggestion.ts";
-import { githubPullRequestToRevision } from "../pr/github_revision.ts";
+import {
+  COMPARE_FILE_CAP,
+  githubPullRequestToRevision,
+} from "../pr/github_revision.ts";
 import { restorePatches } from "../local/serverless.ts";
 import { IMPORT_TRIGGER } from "./import_state.ts";
 import { visiblePathsToSave } from "../review/visible_paths.ts";
@@ -1063,9 +1066,6 @@ const EXPLICIT_REQUESTS = new Set([
   "request-comment",
   "manual",
 ]);
-
-/** The most files GitHub's compare endpoint lists. */
-const COMPARE_FILE_CAP = 300;
 
 async function runReviewJobCore(
   job: JobRow,

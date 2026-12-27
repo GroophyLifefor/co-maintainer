@@ -7,6 +7,10 @@ import {
   type RevisionFileStatus,
 } from "../review/revision.ts";
 
+/** The most files GitHub's compare endpoint lists. It does not say that it
+ * left some out, so an answer this long may be a cut one. */
+export const COMPARE_FILE_CAP = 300;
+
 function githubStatus(raw: string): RevisionFileStatus {
   if (raw === "added") return "added";
   if (raw === "removed") return "removed";
