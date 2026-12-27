@@ -45,8 +45,10 @@ function strArray(args: Args, key: string): string[] {
 }
 
 /** Whether git tracks anything under `dir` in `worktree`, so the folder came
- * with the repository. `undefined` when git cannot answer: the caller then
- * cannot trust the folder either. */
+ * with the repository. The match ignores letter case: on a case-insensitive
+ * disk (macOS, Windows) a committed `.CodeGraph` is the same folder as
+ * `.codegraph`. `undefined` when git cannot answer: the caller then cannot
+ * trust the folder either. */
 async function tracked(
   worktree: string,
   dir: string,
@@ -54,7 +56,7 @@ async function tracked(
   try {
     const result = await runCommand(
       "git",
-      ["ls-files", "-z", "--", dir],
+      ["--icase-pathspecs", "ls-files", "-z", "--", dir],
       worktree,
     );
     if (result.code !== 0) return undefined;
