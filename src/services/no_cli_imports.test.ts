@@ -15,9 +15,11 @@ const cliDir = join(srcDir, "cli");
 // Whitespace and comments may sit between a keyword and its specifier.
 const GAP = String.raw`(?:\s|/\*[\s\S]*?\*/|//[^\n]*(?:\n|$))*`;
 
-// from "x", import "x", export ... from "x", import("x"), require("x")
+// from "x", import "x", export ... from "x", import("x"), require("x"), with
+// any of the three quotes. A template literal counts by its text: a path that
+// starts in src/cli, such as `../cli/${name}.ts`, still resolves there.
 const SPECIFIER = new RegExp(
-  String.raw`(?:\bfrom${GAP}|\bimport${GAP}(?:\(${GAP})?|\brequire${GAP}\(${GAP})(["'])([^"'\n]+)\1`,
+  String.raw`(?:\bfrom${GAP}|\bimport${GAP}(?:\(${GAP})?|\brequire${GAP}\(${GAP})(["'\x60])([^"'\x60\n]+)\1`,
   "g",
 );
 
@@ -67,6 +69,8 @@ test("cliImports finds static, re-export and dynamic imports of src/cli", () => 
     'import { a } from "../cli/a.ts"',
     'export { b } from "../cli/sub/b.ts"',
     'const c = await import("../cli/c.ts")',
+    "const g = await import(`../cli/g.ts`)",
+    "const h = require(`../cli/${name}.ts`)",
     'import "../cli"',
     'import { d } from "../review/d.ts"',
     'import { e } from "./e.ts"',
@@ -76,6 +80,8 @@ test("cliImports finds static, re-export and dynamic imports of src/cli", () => 
     "../cli/a.ts",
     "../cli/sub/b.ts",
     "../cli/c.ts",
+    "../cli/g.ts",
+    "../cli/${name}.ts",
     "../cli",
   ]);
 });
