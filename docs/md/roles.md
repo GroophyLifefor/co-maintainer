@@ -37,7 +37,7 @@ The roles are fixed. There is no custom role.
 
 `all` is every repository or team, `accessible` is the repositories the user can access, `own team` is a team the user leads, and `own team's repositories` is the repositories of those teams that the user can access.
 
-A team lead adds a [companion](companions.md#companion-pull-requests) only from the repositories they can access. Ones an admin already listed stay. Reviews and Sync started by a team lead use the admin's model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.
+A team lead adds a [companion](companions.md#companion-pull-requests) only from the repositories added to this server that they can access. Ones an admin already listed stay. Reviews and Sync started by a team lead use the admin's model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.
 
 With the module, every signed in user has **Settings → Roles**, which shows the same table and changes nothing.
 

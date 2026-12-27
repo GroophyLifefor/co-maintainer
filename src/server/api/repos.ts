@@ -16,6 +16,7 @@ import {
   activateRepo,
   clearRepoKnowledge,
   deactivateRepo,
+  findRepoByFullName,
   resumeRepo,
   getRepo,
   listVisibleRepos,
@@ -65,9 +66,11 @@ const REPO =
 /** The refusal of a `companions` value naming a repository the signed in user
  * cannot read, since a review reads every companion with the App. Only new
  * names are asked: ones already stored (set by an admin) stay, and removing
- * is always allowed. A badly formed value is left to the 422 below. A missing
- * repository is answered like a hidden one, so the answer does not tell which
- * private repositories exist. */
+ * is always allowed. A badly formed value is left to the 422 below. GitHub
+ * names are not case sensitive, so a name is asked in the spelling this
+ * server stores. A repository that is missing, or not added to this server,
+ * is answered like a hidden one, so the answer does not tell which private
+ * repositories exist. */
 async function hiddenCompanion(
   fullName: string,
   raw: unknown,
@@ -87,11 +90,11 @@ async function hiddenCompanion(
   );
   for (const name of names ?? []) {
     if (stored.has(name.toLowerCase())) continue;
-    if (await sees(name)) continue;
+    if (await sees(findRepoByFullName(name)?.full_name ?? name)) continue;
     return errorResponse(
       403,
       "companion_not_visible",
-      `You cannot add ${name} as a companion: you do not have access to it.`,
+      `You cannot add ${name} as a companion: it must be a repository added to this server that you can access.`,
     );
   }
   return undefined;
