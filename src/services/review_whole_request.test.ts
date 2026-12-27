@@ -57,39 +57,54 @@ async function withRepo(
     "CM_WEBHOOK_URL",
   ];
   const originals = names.map((name) => getEnv(name));
-  const dir = tempDirSync();
-  setEnv("CM_APP_DB", `${dir}/app.db`);
-  setEnv("CM_REPOS_DIR", `${dir}/repos`);
-  setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
-  if (webhookUrl) setEnv("CM_WEBHOOK_URL", webhookUrl);
-  else deleteEnv("CM_WEBHOOK_URL");
-  const offline = offlineEnv(dir);
-  await mkdirPath(`${dir}/repos/${REPO}`, { recursive: true });
-  await writeTextFile(
-    `${dir}/config.json`,
-    JSON.stringify({ coMaintainerMcpAccess: true }),
-  );
-  await writeTextFile(
-    `${dir}/repos/${REPO}/PR_REVIEW_GUIDE.md`,
-    "# guide\nKeep helpers honest.\n",
-  );
+  // Each cleanup step runs even when setup or an earlier step failed.
+  const errors: unknown[] = [];
+  const cleanups: Array<() => unknown> = [
+    () =>
+      names.forEach((name, index) => {
+        const value = originals[index];
+        if (value === undefined) deleteEnv(name);
+        else setEnv(name, value);
+      }),
+  ];
   try {
+    const dir = tempDirSync();
+    cleanups.unshift(() => removePath(dir, { recursive: true }));
+    setEnv("CM_APP_DB", `${dir}/app.db`);
+    setEnv("CM_REPOS_DIR", `${dir}/repos`);
+    setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
+    if (webhookUrl) setEnv("CM_WEBHOOK_URL", webhookUrl);
+    else deleteEnv("CM_WEBHOOK_URL");
+    const offline = offlineEnv(dir);
+    cleanups.unshift(() => offline.restore());
+    await mkdirPath(`${dir}/repos/${REPO}`, { recursive: true });
+    await writeTextFile(
+      `${dir}/config.json`,
+      JSON.stringify({ coMaintainerMcpAccess: true }),
+    );
+    await writeTextFile(
+      `${dir}/repos/${REPO}/PR_REVIEW_GUIDE.md`,
+      "# guide\nKeep helpers honest.\n",
+    );
+    cleanups.unshift(() => closeAppDb());
     await openAppDb();
     activateRepo(REPO, 7);
     updateRepoSettings(REPO, { review_scope: scope });
     markKnowledgeBuilt(REPO, "base1");
     await fn();
     assert.deepEqual(offline.fetched, [], "the test used the network");
-  } finally {
-    await closeAppDb();
-    offline.restore();
-    await removePath(dir, { recursive: true });
-    names.forEach((name, index) => {
-      const value = originals[index];
-      if (value === undefined) deleteEnv(name);
-      else setEnv(name, value);
-    });
+  } catch (error) {
+    errors.push(error);
   }
+  for (const cleanup of cleanups) {
+    try {
+      await cleanup();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  // The test's own failure comes first, and a cleanup failure is reported too.
+  if (errors.length > 0) throw errors[0];
 }
 
 /** A file whose patch carries `marker`, so a model request shows whether the
