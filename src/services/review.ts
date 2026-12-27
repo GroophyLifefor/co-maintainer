@@ -68,6 +68,7 @@ import {
   getReview,
   getReviewByJobId,
   insertReview,
+  latestFindingsReview,
   latestPostedReview,
   setReviewHead,
   setReviewScope,
@@ -1723,6 +1724,27 @@ async function publishUnreadDifference(
   },
 ): Promise<void> {
   const { reviewId, headSha, since, round, log } = input;
+  // This round stores no findings. The ones an earlier round left open are
+  // still open, and still block, so the review and the check name them.
+  const standing = latestFindingsReview(job.repo, job.pr_number!);
+  const openRows = standing
+    ? listFindingsForReview(standing.id).filter((row) => row.state !== "closed")
+    : [];
+  const stillOpen = openRows.map((row) => ({
+    finding: rowFinding(row),
+    since:
+      (row.first_seen_review_id
+        ? getReview(row.first_seen_review_id)?.head_sha
+        : standing?.head_sha) ?? undefined,
+  }));
+  const settings = resolveRepoSettings(readConfig(), job.repo);
+  const stillBlocks =
+    standing !== undefined &&
+    (appReviewEvent(
+      openRows,
+      reviewBlockingFrom(settings.reviewBlocking.value),
+    ) === "REQUEST_CHANGES" ||
+      extensionsBlock(loadExtensionReport(standing.id)));
   const gaps = nextCoverageGaps(getCoverageGaps(input.subjectId), {
     scope: "incremental",
     round,
@@ -1739,21 +1761,26 @@ async function publishUnreadDifference(
   const earlier = gaps.filter((gap) => gap.round !== round);
   const comment = reviewPostsAsComment(readConfig(), job.repo, false);
   const said = `The changes since ${since.slice(0, 7)} could not be read, because ${differenceReasonText(input.reason)}. This round reviewed nothing and does not approve. A review of the whole pull request reads them.`;
-  const shown = metadataLinesFrom(
-    resolveRepoSettings(readConfig(), job.repo).reviewMetadata.value,
+  const open =
+    openRows.length === 0
+      ? ""
+      : `${openRows.length === 1 ? "1 finding" : `${openRows.length} findings`} from earlier rounds ${openRows.length === 1 ? "is" : "are"} still open${stillBlocks && !comment ? " and the request for changes stands" : ""}.`;
+  const shown = metadataLinesFrom(settings.reviewMetadata.value);
+  const listed = reviewBody(
+    [],
+    {
+      jobId: job.id,
+      model: "none",
+      durationMs: Date.now() - input.startedAt,
+      shown,
+      gaps: coverageGapBlock(earlier, !comment),
+    },
+    stillOpen,
   );
   const body = withReviewMarker(
-    reviewBody(
-      [],
-      {
-        jobId: job.id,
-        model: "none",
-        durationMs: Date.now() - input.startedAt,
-        shown,
-        gaps: coverageGapBlock(earlier, !comment),
-      },
-      [],
-    ).replace(/^No actionable findings\./, said),
+    stillOpen.length === 0
+      ? listed.replace(/^No actionable findings\./, said)
+      : `${said} ${open}\n\n${listed}`,
     job.id,
     shown,
   );
@@ -1775,9 +1802,9 @@ async function publishUnreadDifference(
     input.checkRunId,
     "neutral",
     "Review incomplete",
-    [],
+    openRows,
     log,
-    `${said} ${coverageGapSummary(gaps)}`,
+    [said, open, coverageGapSummary(gaps)].filter(Boolean).join(" "),
   );
 }
 

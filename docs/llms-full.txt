@@ -1151,7 +1151,9 @@ Closing the last blocking finding does not approve either.
 
 When GitHub cannot give the changes, the round reviews nothing: it posts a
 comment that says the changes since the last review could not be read, and
-does not approve.
+does not approve. Findings an earlier round left open stay open: the comment
+and the check run list them, a blocking one keeps the earlier request for
+changes in place, and the MCP `list_findings` tool still returns them.
 
 A round with `whole-pr` scope reads everything again, so only what that round
 itself could not read stays on the list. Files the exclude setting leaves out

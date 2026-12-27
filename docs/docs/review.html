@@ -256,7 +256,9 @@ reads what these rounds left out&quot;. A blocking finding still requests change
 Closing the last blocking finding does not approve either.</p>
 <p class="pg-text">When GitHub cannot give the changes, the round reviews nothing: it posts a
 comment that says the changes since the last review could not be read, and
-does not approve.</p>
+does not approve. Findings an earlier round left open stay open: the comment
+and the check run list them, a blocking one keeps the earlier request for
+changes in place, and the MCP <code>list_findings</code> tool still returns them.</p>
 <p class="pg-text">A round with <code>whole-pr</code> scope reads everything again, so only what that round
 itself could not read stays on the list. Files the exclude setting leaves out
 and binary files are never on it.</p>
