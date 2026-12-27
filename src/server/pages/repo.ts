@@ -160,7 +160,9 @@ export function renderRepo(
       v:
         data.repo.review_scope === "incremental"
           ? "Only what changed since the last review"
-          : "The whole pull request every time",
+          : data.repo.review_scope === "smart"
+            ? "Smart: decided for each review"
+            : "The whole pull request every time",
     },
     { k: "Blocking", v: blocking },
     { k: "Webhook", v: webhookRow },

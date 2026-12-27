@@ -543,7 +543,8 @@ export async function handleReposRoute(
       }
       if (
         body.reviewScope === "whole-pr" ||
-        body.reviewScope === "incremental"
+        body.reviewScope === "incremental" ||
+        body.reviewScope === "smart"
       ) {
         patch.review_scope = body.reviewScope;
       }

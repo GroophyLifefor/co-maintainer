@@ -134,6 +134,12 @@ import {
 } from "../review/coverage_gaps.ts";
 import { applyExclude, excludeGlobsFor } from "../pr/exclude.ts";
 import { requestedReviewBlocked } from "./webhook.ts";
+import {
+  mostlyNew,
+  smartScopeNote,
+  wholeReasonBefore,
+  type WholeReason,
+} from "../review/smart_scope.ts";
 export { clientFor, resolveInstallationId };
 import type { AiProvider, GitHubClient, Json, Options } from "../types.ts";
 import type { FindingRow, JobRow, ReviewRow } from "../store/rows.ts";
@@ -1205,7 +1211,11 @@ async function runReviewJobCore(
       delete args.sinceCommit;
     }
   }
-  let scope = args.scope === "incremental" ? "incremental" : "whole-pr";
+  // A `smart` repository decides for each round. It starts as incremental
+  // and widens below, once the reasons for a whole read are known.
+  const smart = args.scope === "smart";
+  let scope =
+    args.scope === "incremental" || smart ? "incremental" : "whole-pr";
   if (scope === "incremental" && !args.sinceCommit) {
     scope = "whole-pr";
   }
@@ -1297,6 +1307,20 @@ async function runReviewJobCore(
   const imported =
     subjectRevision !== undefined &&
     getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
+  let wholeReason: WholeReason | undefined;
+  if (smart) {
+    wholeReason = wholeReasonBefore({
+      sinceCommit: args.sinceCommit,
+      guideRebuilt: guideRebuilt && !imported,
+      companionChanged,
+      gaps: getCoverageGaps(subject.id),
+      blocked: standingFindings(job.repo, job.pr_number).blocks,
+    });
+    if (wholeReason) {
+      scope = "whole-pr";
+      reviewBase = mergeBase;
+    }
+  }
   const guideGap = scope === "incremental" && guideRebuilt && !imported;
   if (guideGap) {
     log(
@@ -1364,11 +1388,35 @@ async function runReviewJobCore(
         `repos/${job.repo}/pulls/${job.pr_number}/files`,
       );
     }
-    publishFiles = snapshot
-      ? await github.pages<Json>(
-          `repos/${job.repo}/pulls/${job.pr_number}/files`,
-        )
-      : files;
+    // A smart round whose changes cannot be read goes on to read the whole
+    // pull request, so it needs the file list too.
+    publishFiles =
+      snapshot || (smart && unreadDifference)
+        ? await github.pages<Json>(
+            `repos/${job.repo}/pulls/${job.pr_number}/files`,
+          )
+        : files;
+    // What the comparison shows can widen a smart round too: the changes
+    // cannot be read, or they are most of the pull request anyway.
+    if (smart && scope === "incremental" && args.sinceCommit) {
+      if (unreadDifference) {
+        wholeReason = {
+          difference: unreadDifference,
+          since: args.sinceCommit,
+        };
+      } else if (
+        mostlyNew(files, readableFiles(job.repo, publishFiles, options))
+      ) {
+        wholeReason = "large";
+      }
+      if (wholeReason) {
+        scope = "whole-pr";
+        reviewBase = mergeBase;
+        files = publishFiles;
+        snapshot = undefined;
+        unreadDifference = undefined;
+      }
+    }
   } catch (error) {
     if (isAccessDenied(error)) {
       await denyAccess(github, job, reviewId, log, checkRunId);
@@ -1417,6 +1465,10 @@ async function runReviewJobCore(
       log,
     );
   }
+  const scopeNote = smart
+    ? smartScopeNote(wholeReason, args.sinceCommit)
+    : undefined;
+  if (scopeNote) log("info", scopeNote);
   log("info", `reviewing ${job.repo}#${job.pr_number}`);
   const baseLabel = `origin/${pr.base?.ref ?? "main"}`;
   const revision = githubPullRequestToRevision(publishFiles, pr, baseLabel);
@@ -1660,6 +1712,7 @@ async function runReviewJobCore(
       noTextChanges: response.noTextChanges,
       ...(unreadable ? { unreadable } : {}),
       ...(unreadableFindings ? { unreadableFindings } : {}),
+      ...(scopeNote ? { scopeNote } : {}),
     },
     options.reviewBlocking,
     extensions,
@@ -1702,6 +1755,44 @@ async function runReviewJobCore(
   );
 }
 
+/** The pull request's files without the ones the exclude setting leaves
+ * out. */
+function readableFiles(repo: string, files: Json[], options: Options): Json[] {
+  const settings = readConfig().repos?.[repo];
+  return applyExclude(
+    files,
+    settings?.reviewExclude,
+    () => {},
+    excludeGlobsFor(settings?.reviewExcludeGlobs, options.reviewExcludeGlobs),
+  ).kept;
+}
+
+/** The findings the last review with findings left open, and whether they
+ * still block the pull request. */
+function standingFindings(
+  repo: string,
+  prNumber: number,
+): {
+  standing: ReviewRow | undefined;
+  openRows: FindingRow[];
+  blocks: boolean;
+} {
+  const standing = latestFindingsReview(repo, prNumber);
+  const openRows = standing
+    ? listFindingsForReview(standing.id).filter((row) => row.state !== "closed")
+    : [];
+  const blocks =
+    standing !== undefined &&
+    (appReviewEvent(
+      openRows,
+      reviewBlockingFrom(
+        resolveRepoSettings(readConfig(), repo).reviewBlocking.value,
+      ),
+    ) === "REQUEST_CHANGES" ||
+      extensionsBlock(loadExtensionReport(standing.id)));
+  return { standing, openRows, blocks };
+}
+
 /** The paths of the pull request a review is asked to read: not the files
  * the exclude setting leaves out, nor binary files. */
 function reviewablePaths(
@@ -1710,15 +1801,8 @@ function reviewablePaths(
   options: Options,
   response: { binaryFiles?: string[] },
 ): string[] {
-  const settings = readConfig().repos?.[repo];
-  const { kept } = applyExclude(
-    files,
-    settings?.reviewExclude,
-    () => {},
-    excludeGlobsFor(settings?.reviewExcludeGlobs, options.reviewExcludeGlobs),
-  );
   const binary = new Set(response.binaryFiles ?? []);
-  return kept
+  return readableFiles(repo, files, options)
     .map((file) => String(file.filename ?? ""))
     .filter((path) => path && !binary.has(path));
 }
@@ -1734,7 +1818,7 @@ function coveragePageLink(
   if (!withheld || prNumber === null) return undefined;
   const url = dashboardPrUrl(repo, prNumber);
   if (!url) return undefined;
-  return { url, button: getRepo(repo)?.review_scope === "incremental" };
+  return { url, button: getRepo(repo)?.review_scope !== "whole-pr" };
 }
 
 /** An incremental round whose changes GitHub could not give: the commit is
@@ -1763,10 +1847,11 @@ async function publishUnreadDifference(
   const { reviewId, headSha, since, round, log } = input;
   // This round stores no findings. The ones an earlier round left open are
   // still open, and still block, so the review and the check name them.
-  const standing = latestFindingsReview(job.repo, job.pr_number!);
-  const openRows = standing
-    ? listFindingsForReview(standing.id).filter((row) => row.state !== "closed")
-    : [];
+  const {
+    standing,
+    openRows,
+    blocks: stillBlocks,
+  } = standingFindings(job.repo, job.pr_number!);
   const stillOpen = openRows.map((row) => ({
     finding: rowFinding(row),
     since:
@@ -1775,13 +1860,6 @@ async function publishUnreadDifference(
         : standing?.head_sha) ?? undefined,
   }));
   const settings = resolveRepoSettings(readConfig(), job.repo);
-  const stillBlocks =
-    standing !== undefined &&
-    (appReviewEvent(
-      openRows,
-      reviewBlockingFrom(settings.reviewBlocking.value),
-    ) === "REQUEST_CHANGES" ||
-      extensionsBlock(loadExtensionReport(standing.id)));
   const gaps = nextCoverageGaps(getCoverageGaps(input.subjectId), {
     scope: "incremental",
     round,
@@ -1890,11 +1968,15 @@ export function roundArgs(
   repo: string,
   last: { head_sha: string | null; round: number } | undefined,
 ): { scope: string; sinceCommit?: string; round: number } {
-  const incremental =
-    getRepo(repo)?.review_scope === "incremental" && Boolean(last?.head_sha);
+  const setting = getRepo(repo)?.review_scope;
+  const since =
+    setting === "incremental" || setting === "smart"
+      ? (last?.head_sha ?? undefined)
+      : undefined;
   return {
-    scope: incremental ? "incremental" : "whole-pr",
-    sinceCommit: incremental ? last!.head_sha! : undefined,
+    // `smart` is decided by the round itself, the first one included.
+    scope: setting === "smart" ? "smart" : since ? "incremental" : "whole-pr",
+    sinceCommit: since,
     round: last ? last.round + 1 : 1,
   };
 }

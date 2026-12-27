@@ -268,6 +268,35 @@ the whole pull request at the current head, and the next push is reviewed
 incrementally again. A review that does not approve for one of these reasons
 links to that page when the webhook URL is one GitHub can reach, since the
 dashboard is served at the same address.</p>
+<h3 class="dc-h3" id="smart-scope">Smart scope</h3>
+<p class="pg-text">The <strong>Review</strong> setting of a repository has three values: the whole pull
+request every time (<code>whole-pr</code>), only what changed since the last review
+(<code>incremental</code>) and <strong>Smart</strong> (<code>smart</code>), set on the repository&#39;s settings page
+or with <code class="copy-val">co-maintainer set --repo owner/<wbr>name --review-scope smart</code>. With Smart
+each round decides for itself. It reads the whole pull request when:</p>
+<ul class="dc-list">
+<li>it is the first review,</li>
+<li>a blocking finding was open after the last review,</li>
+<li>the review guide was rebuilt, or a companion pull request changed, since the
+last review,</li>
+<li>an earlier round left findings or changes unread,</li>
+<li>GitHub cannot give the changes since the last review,</li>
+<li>at least half of the pull request&#39;s changed lines are new since the last
+review.</li>
+</ul>
+<p class="pg-text">Otherwise it reads only what changed, and behaves like an incremental round.
+Every review of a Smart repository says which of the two it did and why.</p>
+<p class="pg-text">The rule comes from 590 later review rounds on co-maintainer&#39;s own pull
+requests, each of which read the whole pull request. In 28% of them the round
+reported a finding outside the lines changed since the round before, which a
+changes-only round would be unlikely to see. A blocking one turned up in 2% of
+rounds: 6.2% when the last review had asked for changes and 1.4% when it had
+approved. A small push was no safer than a large one, so the size of the push
+only counts when reading everything costs little more.</p>
+<p class="pg-text">Smart still misses some of what reading the whole pull request every time
+finds. In the same rounds a rule of &quot;last review asked for changes, or half the
+lines are new&quot; read the whole pull request in 19% of rounds, and those held 5
+of the 12 rounds with such a blocking finding.</p>
 <h3 class="dc-h3" id="where-the-result-says-it">Where the result says it</h3>
 <p class="pg-text"><code>--json</code> has <code>revision.truncated</code>, true when any file is not <code>full</code>, and
 <code>revision.coverage</code> in every mode:</p>

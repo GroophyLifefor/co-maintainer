@@ -17,7 +17,7 @@ import { getReviewByJobId } from "../store/reviews.ts";
 import { prCoverageGaps } from "../store/subjects.ts";
 import { GitHubHttpError } from "../github/client.ts";
 import { enqueue } from "./jobs.ts";
-import { enqueueManualReview, runReviewJob } from "./review.ts";
+import { enqueueManualReview, roundArgs, runReviewJob } from "./review.ts";
 import { retryRows, retryTarget } from "./activity_actions.ts";
 import { prDetail } from "./dashboard.ts";
 import type {
@@ -48,7 +48,7 @@ const PAGE = "https://reviews.example.com/repos/acme/widgets/pulls/1";
 const REPO = "acme/widgets";
 
 async function withRepo(
-  scope: "incremental" | "whole-pr",
+  scope: "incremental" | "whole-pr" | "smart",
   fn: () => Promise<void>,
   webhookUrl: string | undefined = SERVER,
 ): Promise<void> {
@@ -122,9 +122,25 @@ function file(filename: string, marker: string): Json {
   };
 }
 
+const BLOCKING = JSON.stringify({
+  findings: [
+    {
+      severity: "P0",
+      blocking: true,
+      path: "src/c.ts",
+      lineFrom: 4,
+      lineTo: 4,
+      title: "Charlie drops the retry",
+      body: "The retry is gone.",
+    },
+  ],
+});
+
 const C = file("src/c.ts", "markerCharlie()");
 const D = file("src/d.ts", "markerDelta()");
 const E = file("src/e.ts", "markerEcho()");
+/** `src/e.ts` as a later push left it. */
+const E2 = file("src/e.ts", "markerFoxtrot()");
 
 /** What one comparison of two commits answers: its files, or an error. */
 type Compare = Json[] | Error;
@@ -511,4 +527,103 @@ test("on a pull request from the repository itself the page says it is not appro
     assert.match(page, /^This pull request is not approved until/);
     assert.ok(third.github.body().includes(page), third.github.body());
   });
+});
+
+const SMART_WHOLE =
+  "Smart scope: this round read the whole pull request, because";
+const SMART_NEW = "Smart scope: this round read only what changed since head1";
+
+/** A second round of a `smart` repository after a first one that answered
+ * `first`, on a push whose comparison answers `compare`. */
+async function smartSecondRound(
+  first: string,
+  compare: Compare,
+): Promise<Round> {
+  await review("job-1", new FakeGithub("head1", [C, D, E]), first, {
+    trigger: "opened",
+    ...roundArgs(REPO, undefined),
+  });
+  return await review(
+    "job-2",
+    new FakeGithub("head2", [C, D, E2], { "head1...head2": compare }),
+    CLEAN,
+    { trigger: "synchronize" },
+  );
+}
+
+test("smart: the first review reads the whole pull request and says so", async () => {
+  await withRepo("smart", async () => {
+    const first = await review("job-1", new FakeGithub("head1", [C, D]));
+    assert.match(first.ai.sent(), /markerCharlie/);
+    assert.match(first.ai.sent(), /markerDelta/);
+    assert.equal(getReviewByJobId("job-1")!.scope, "whole-pr");
+    assert.ok(
+      first.github.body().includes(`${SMART_WHOLE} this is its first review.`),
+      first.github.body(),
+    );
+  });
+});
+
+test("smart: a small push with nothing open reads only what changed", async () => {
+  await withRepo("smart", async () => {
+    const second = await smartSecondRound(CLEAN, [E2]);
+    assert.equal(getReviewByJobId("job-2")!.scope, "incremental");
+    assert.match(second.ai.sent(), /markerFoxtrot/);
+    assert.doesNotMatch(second.ai.sent(), /markerCharlie/);
+    assert.ok(second.github.body().includes(SMART_NEW), second.github.body());
+  });
+});
+
+test("smart: the round after an open blocking finding reads the whole pull request", async () => {
+  await withRepo("smart", async () => {
+    const second = await smartSecondRound(BLOCKING, [E2]);
+    assert.equal(getReviewByJobId("job-2")!.scope, "whole-pr");
+    assert.match(second.ai.sent(), /markerDelta/);
+    assert.ok(
+      second.github
+        .body()
+        .includes(`${SMART_WHOLE} a blocking finding was open`),
+      second.github.body(),
+    );
+  });
+});
+
+test("smart: a push that is at least half of the pull request reads all of it", async () => {
+  await withRepo("smart", async () => {
+    const second = await smartSecondRound(CLEAN, [D, E2]);
+    assert.equal(getReviewByJobId("job-2")!.scope, "whole-pr");
+    assert.match(second.ai.sent(), /markerCharlie/);
+    assert.ok(
+      second.github.body().includes(`${SMART_WHOLE} at least half`),
+      second.github.body(),
+    );
+  });
+});
+
+test("smart: changes GitHub cannot give are read with the whole pull request", async () => {
+  await withRepo("smart", async () => {
+    const second = await smartSecondRound(
+      CLEAN,
+      new GitHubHttpError(404, "Not Found"),
+    );
+    assert.equal(getReviewByJobId("job-2")!.scope, "whole-pr");
+    assert.match(second.ai.sent(), /markerCharlie/);
+    assert.equal(second.github.event(), "APPROVE");
+    assert.deepEqual(prCoverageGaps(REPO, 1), []);
+    assert.ok(
+      second.github
+        .body()
+        .includes(`${SMART_WHOLE} the changes since head1 could not be read`),
+      second.github.body(),
+    );
+  });
+});
+
+test("an incremental or whole-pr repository says nothing about smart scope", async () => {
+  for (const scope of ["incremental", "whole-pr"] as const) {
+    await withRepo(scope, async () => {
+      const first = await review("job-1", new FakeGithub("head1", [C]));
+      assert.doesNotMatch(first.github.body(), /Smart scope/);
+    });
+  }
 });

@@ -210,6 +210,39 @@ incrementally again. A review that does not approve for one of these reasons
 links to that page when the webhook URL is one GitHub can reach, since the
 dashboard is served at the same address.
 
+### Smart scope
+
+The **Review** setting of a repository has three values: the whole pull
+request every time (`whole-pr`), only what changed since the last review
+(`incremental`) and **Smart** (`smart`), set on the repository's settings page
+or with `co-maintainer set --repo owner/name --review-scope smart`. With Smart
+each round decides for itself. It reads the whole pull request when:
+
+- it is the first review,
+- a blocking finding was open after the last review,
+- the review guide was rebuilt, or a companion pull request changed, since the
+  last review,
+- an earlier round left findings or changes unread,
+- GitHub cannot give the changes since the last review,
+- at least half of the pull request's changed lines are new since the last
+  review.
+
+Otherwise it reads only what changed, and behaves like an incremental round.
+Every review of a Smart repository says which of the two it did and why.
+
+The rule comes from 590 later review rounds on co-maintainer's own pull
+requests, each of which read the whole pull request. In 28% of them the round
+reported a finding outside the lines changed since the round before, which a
+changes-only round would be unlikely to see. A blocking one turned up in 2% of
+rounds: 6.2% when the last review had asked for changes and 1.4% when it had
+approved. A small push was no safer than a large one, so the size of the push
+only counts when reading everything costs little more.
+
+Smart still misses some of what reading the whole pull request every time
+finds. In the same rounds a rule of "last review asked for changes, or half the
+lines are new" read the whole pull request in 19% of rounds, and those held 5
+of the 12 rounds with such a blocking finding.
+
 ### Where the result says it
 
 `--json` has `revision.truncated`, true when any file is not `full`, and
