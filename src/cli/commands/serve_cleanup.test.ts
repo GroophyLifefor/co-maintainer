@@ -23,12 +23,29 @@ const SECRET = "cleanup-webhook-secret";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-// Steps of an hour, so fewer yields per day. Timers due inside a step still
-// fire in order at their own time, so a day still runs serve's every-second
-// timers a day's worth. That is why `pass` waits longer than other steps.
+// The clock moves in steps of an hour, so a day takes 24 yields. Intervals
+// shorter than a minute (the job worker polls every second) stay on the real
+// clock: on the fake one a day would fire them 86,400 times, which took over
+// 30 s on Windows. Longer intervals (the daily cleanup), setTimeout and Date
+// stay fake.
 const CLOCK = `
 import { mock } from "node:test";
+const realSetInterval = globalThis.setInterval;
+const realClearInterval = globalThis.clearInterval;
 mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: Date.now() });
+const fakeSetInterval = globalThis.setInterval;
+const fakeClearInterval = globalThis.clearInterval;
+const real = new WeakSet();
+globalThis.setInterval = (fn, ms, ...args) => {
+  if ((Number(ms) || 0) >= 60_000) return fakeSetInterval(fn, ms, ...args);
+  const timer = realSetInterval(fn, ms, ...args);
+  real.add(timer);
+  return timer;
+};
+globalThis.clearInterval = (timer) =>
+  timer && typeof timer === "object" && real.has(timer)
+    ? realClearInterval(timer)
+    : fakeClearInterval(timer);
 process.on("message", async ({ ms }) => {
   for (let left = ms; left > 0; left -= ${HOUR}) {
     mock.timers.tick(Math.min(left, ${HOUR}));
