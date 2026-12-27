@@ -197,6 +197,20 @@ says how many are open and closed, and every finding carries its state badge.
 posted links its GitHub review thread. **References (N)** counts the references it
 lists. Each row of the **Reviews** table opens that round's job log.
 
+**Review again** starts the next round with the repository's scope. On a
+repository with incremental scope a second button, **Review the whole pull
+request**, starts one review of the whole pull request at the current head.
+The repository keeps its scope, so the next push is reviewed incrementally
+again. A whole review clears what earlier rounds left out, see [What an
+incremental App round does not
+cover](review.md#what-an-incremental-app-round-does-not-cover). With
+`whole-pr` scope the second button is not shown, because **Review again**
+already reads everything.
+
+When something on the pull request is not covered, a **Not covered** card
+above the findings names each reason with the same words as the review on
+GitHub.
+
 ## Activity
 
 Activity shows one row per review: the pull request, the result, the cost, the
