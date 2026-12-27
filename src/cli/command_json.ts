@@ -132,6 +132,8 @@ export type SetupJsonInput = {
   /** Section keys this run rewrote. Empty when the guide was already current. */
   changed: string[];
   facts: number;
+  /** Extracted claims the identifier and path checks left out. */
+  droppedClaims: number;
   pullRequests: number;
   commits: number;
   /** Part of the file list could not be read after GitHub truncated it. */
@@ -169,6 +171,7 @@ export function buildSetupJson(input: SetupJsonInput): string {
     skillPath: input.skillPath,
     changed: input.changed,
     facts: input.facts,
+    droppedClaims: input.droppedClaims,
     pullRequests: input.pullRequests,
     commits: input.commits,
     ...(input.partial ? { partial: true } : {}),
