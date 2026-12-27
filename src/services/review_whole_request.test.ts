@@ -12,12 +12,14 @@ import {
   markKnowledgeBuilt,
   updateRepoSettings,
 } from "../store/repos.ts";
-import { claimJob, getJob, insertJob } from "../store/jobs.ts";
+import { claimJob, getJob, insertJob, setJobStatus } from "../store/jobs.ts";
 import { getReviewByJobId } from "../store/reviews.ts";
 import { prCoverageGaps } from "../store/subjects.ts";
 import { GitHubHttpError } from "../github/client.ts";
 import { enqueue } from "./jobs.ts";
 import { enqueueManualReview, runReviewJob } from "./review.ts";
+import { retryRows, retryTarget } from "./activity_actions.ts";
+import { prDetail } from "./dashboard.ts";
 import type {
   AiProvider,
   AiRequest,
@@ -133,6 +135,8 @@ class FakeGithub implements GitHubClient {
   head: string;
   files: Json[];
   compares: Record<string, Compare>;
+  /** The repository the pull request's head is in. */
+  headRepo = REPO;
 
   constructor(
     head: string,
@@ -144,6 +148,12 @@ class FakeGithub implements GitHubClient {
     this.compares = compares;
   }
 
+  /** The pull request comes from a fork. */
+  fromFork(): this {
+    this.headRepo = "someone/widgets";
+    return this;
+  }
+
   request<T>(endpoint: string): Promise<T> {
     if (endpoint === `repos/${REPO}/pulls/1`) {
       return Promise.resolve({
@@ -151,7 +161,7 @@ class FakeGithub implements GitHubClient {
         title: "Change",
         body: "",
         state: "open",
-        head: { sha: this.head, repo: { full_name: REPO } },
+        head: { sha: this.head, repo: { full_name: this.headRepo } },
         base: { sha: "base1", ref: "main" },
       } as T);
     }
@@ -406,5 +416,99 @@ test("a push that replaces a queued full review keeps it a full review", async (
     const args = JSON.parse(getJob(push.id)!.args);
     assert.equal(args.full, true);
     assert.equal(args.trigger, "synchronize");
+  });
+});
+
+test("a failed full review is retried as a full review", async () => {
+  await withRepo("incremental", async () => {
+    const asked = enqueueManualReview(REPO, 1, { full: true, model: "m1" });
+    setJobStatus(asked.id, "failed", { error: "boom" });
+    const failed = getJob(asked.id)!;
+    assert.deepEqual(retryTarget(failed, undefined), {
+      kind: "review",
+      repo: REPO,
+      pr: 1,
+      model: "m1",
+      full: true,
+    });
+    for (const defaultModel of [false, true]) {
+      const { jobIds } = retryRows([`job:${asked.id}`], { defaultModel });
+      assert.equal(jobIds.length, 1);
+      const args = JSON.parse(getJob(jobIds[0]!)!.args);
+      assert.equal(args.full, true, JSON.stringify(args));
+      assert.equal(args.model, defaultModel ? undefined : "m1");
+    }
+  });
+});
+
+test("a failed review that was not full is retried as before", async () => {
+  await withRepo("incremental", async () => {
+    const asked = enqueueManualReview(REPO, 1, { model: "m1" });
+    setJobStatus(asked.id, "failed", { error: "boom" });
+    const { jobIds } = retryRows([`job:${asked.id}`]);
+    const args = JSON.parse(getJob(jobIds[0]!)!.args);
+    assert.equal(args.full, undefined);
+    assert.equal(args.model, "m1");
+  });
+});
+
+test("two failed rows of one pull request start one full review when either was full", async () => {
+  await withRepo("incremental", async () => {
+    insertJob({
+      id: "plain",
+      type: "review",
+      repo: REPO,
+      prNumber: 1,
+      args: { trigger: "manual" },
+    });
+    setJobStatus("plain", "failed", { error: "boom" });
+    insertJob({
+      id: "whole",
+      type: "review",
+      repo: REPO,
+      prNumber: 1,
+      args: { trigger: "manual", full: true },
+    });
+    setJobStatus("whole", "failed", { error: "boom" });
+    const { jobIds, skipped } = retryRows(["job:plain", "job:whole"]);
+    assert.equal(jobIds.length, 1);
+    assert.equal(skipped, 1);
+    assert.equal(JSON.parse(getJob(jobIds[0]!)!.args).full, true);
+  });
+});
+
+test("on a pull request from a fork the page words what is not covered as its review does", async () => {
+  await withRepo("incremental", async () => {
+    await review("job-1", new FakeGithub("head1", [C]).fromFork());
+    const second = await review(
+      "job-2",
+      new FakeGithub("head2", [C, D], {
+        "head1...head2": new GitHubHttpError(404, "Not Found"),
+      }).fromFork(),
+    );
+    // A fork's review is a comment by default, and does not promise an
+    // approval after a full review.
+    assert.equal(second.github.event(), "COMMENT");
+    assert.doesNotMatch(second.github.body(), /is not approved until/);
+    const third = await review(
+      "job-3",
+      new FakeGithub("head3", [C, D, E], { "head2...head3": [E] }).fromFork(),
+    );
+    const page = prDetail(REPO, 1).coverage;
+    assert.match(page, /^These rounds left parts of the pull request unread:/);
+    assert.ok(third.github.body().includes(page), third.github.body());
+  });
+});
+
+test("on a pull request from the repository itself the page says it is not approved", async () => {
+  await withRepo("incremental", async () => {
+    await withGap();
+    const third = await review(
+      "job-3",
+      new FakeGithub("head3", [C, D, E], { "head2...head3": [E] }),
+    );
+    const page = prDetail(REPO, 1).coverage;
+    assert.match(page, /^This pull request is not approved until/);
+    assert.ok(third.github.body().includes(page), third.github.body());
   });
 });

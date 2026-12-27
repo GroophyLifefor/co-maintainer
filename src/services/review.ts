@@ -1129,7 +1129,13 @@ async function runReviewJobCore(
   const pr = await getPull(github, job.repo, job.pr_number);
   // The dashboard shows the title and filters by author without asking
   // GitHub again.
-  rememberPullTitle(job.repo, job.pr_number, pr.title, pr.user?.login);
+  rememberPullTitle(
+    job.repo,
+    job.pr_number,
+    pr.title,
+    pr.user?.login,
+    isForkPull(pr, job.repo),
+  );
   if (args.trigger === "request-comment" && !existing) {
     const blocked = requestedReviewBlocked(job.repo, pr);
     if (blocked) {
@@ -1380,6 +1386,7 @@ async function runReviewJobCore(
         since: args.sinceCommit,
         round: args.round ?? 1,
         reason: unreadDifference,
+        fork: isForkPull(pr, job.repo),
         checkRunId,
         startedAt,
         log,
@@ -1745,6 +1752,9 @@ async function publishUnreadDifference(
     since: string;
     round: number;
     reason: DifferenceReason;
+    /** The pull request's head is in a fork, which by default is posted as
+     * a comment, the same as a review that read its changes. */
+    fork: boolean;
     checkRunId: string | undefined;
     startedAt: number;
     log: LogFn;
@@ -1786,7 +1796,7 @@ async function publishUnreadDifference(
   });
   setCoverageGaps(input.subjectId, gaps);
   const earlier = gaps.filter((gap) => gap.round !== round);
-  const comment = reviewPostsAsComment(readConfig(), job.repo, false);
+  const comment = reviewPostsAsComment(readConfig(), job.repo, input.fork);
   const said = `The changes since ${since.slice(0, 7)} could not be read, because ${differenceReasonText(input.reason)}. This round reviewed nothing and does not approve. A review of the whole pull request reads them.`;
   const open =
     openRows.length === 0

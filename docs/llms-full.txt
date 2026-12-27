@@ -4742,7 +4742,9 @@ Each failed row shows its reason with **Retry** and **Dismiss**. **Dismiss**
 marks the failure as seen and keeps it in the history. **Dismiss all** does it
 for every failure the list shows. A later successful review of the same pull
 request resolves its earlier failures by itself. The failed list leaves out
-dismissed and resolved failures and links to them in one click.
+dismissed and resolved failures and links to them in one click. **Retry** on a
+failed review of the whole pull request, here and on its job page, starts
+another review of the whole pull request.
 
 ### Bulk select
 

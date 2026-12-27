@@ -47,6 +47,7 @@ import {
   type FindingFilter,
 } from "../store/finding_list.ts";
 import { loadExtensionReport } from "../store/extensions.ts";
+import { isPullFromFork } from "../store/pull_titles.ts";
 import { listPushReviewsForRepo, listWatchIssues } from "../store/watch.ts";
 import { pushVia } from "./watch_status.ts";
 import type { DeliveryRow, JobRow, RepoRow } from "../store/rows.ts";
@@ -273,8 +274,7 @@ export function usageExportRows(
     tokens_out: Number(row.tokens_out),
     cost: row.cost_usd,
     cost_status: (row.cost_usd === null ? "unknown" : "known") as
-      | "known"
-      | "unknown",
+      "known" | "unknown",
     billed_to: "server" as const,
     findings_count: 0,
     status: "done",
@@ -398,10 +398,15 @@ export function prDetail(fullName: string, prNumber: number) {
     /** The repository reviews only what changed since the last review. */
     incremental: repo.review_scope === "incremental",
     /** What no round has covered yet, told with the review's own words. A
-     * repository in comment mode never approves, so its words say so. */
+     * repository in comment mode never approves, nor by default does a pull
+     * request from a fork, so their words say so. */
     coverage: coverageGapBlock(
       prCoverageGaps(fullName, prNumber),
-      !reviewPostsAsComment(readConfig(), fullName, false),
+      !reviewPostsAsComment(
+        readConfig(),
+        fullName,
+        isPullFromFork(fullName, prNumber),
+      ),
     ).trim(),
     reviews: reviews.map((review) => ({
       ...review,
