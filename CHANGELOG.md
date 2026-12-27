@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Clearing a repository's knowledge is written to the audit log.** Clear knowledge on the dashboard and `co-maintainer clear` add one Repositories row: Cleared the repository knowledge for one repository, or Cleared the knowledge of N repositories for all, with ", cache included" when the cache went too. The dashboard row names the signed-in user, the command line's row says `cli` and is written only when the server's database exists. A refused or failed clear writes nothing.
 - **A review GitHub refuses stays a review.** When GitHub answers 422 to a review, it is posted again with the same event on the same commit, so a request for changes still blocks. Comments on files without a diff move into the review body, or all inline comments when every file has one, and the body says how many. If GitHub refuses that too, the review is marked failed. No issue comment is posted in place of a review any more.
+- **Four safety checks have tests that fail without them.** They cover the sign-in return path staying on the dashboard, write access being refused when GitHub's permission call fails, secrets being masked in an inline comment, and no late approval after the pull request has new commits. Behavior is unchanged.
 
 ### Fixed
 
@@ -29,7 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Four safety checks have tests that fail without them.** They cover the sign-in return path staying on the dashboard, write access being refused when GitHub's permission call fails, secrets being masked in an inline comment, and no late approval after the pull request has new commits. Behavior is unchanged.
 - **A review says how to leave out a file GitHub sends no diff for.** The `Not reviewed` list shows the added and removed lines of each such file and links to the new docs section [Files without a diff](https://docs.co-maintainer.com/docs/review#files-without-a-diff). The file still stops the approval unless you exclude it.
 
 - **The remote handshake checks the token before it reads the body.** A missing or wrong token gets 401 without the body being read, and a handshake body over 16 KB gets 413 `payload_too_large`. The other remote endpoints keep their limits.
