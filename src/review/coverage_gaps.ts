@@ -155,7 +155,7 @@ export function coverageGapLines(gaps: CoverageGap[]): string[] {
         const count = gap.count === 1 ? "1 finding" : `${gap.count} findings`;
         add("unreadable", "Findings could not be read", {
           origin,
-          detail: count,
+          detail: `with ${count}`,
           single: `${count} could not be read`,
         });
         break;
@@ -209,11 +209,11 @@ export function coverageGapLines(gaps: CoverageGap[]): string[] {
     }
     const shown = told
       .slice(0, LISTED_ROUNDS)
-      .map(({ origin, detail }) => (detail ? `${origin}, ${detail}` : origin))
-      .join("; ");
+      .map(({ origin, detail }) => (detail ? `${origin} ${detail}` : origin))
+      .join(", ");
     const later =
       told.length > LISTED_ROUNDS
-        ? `; and ${told.length - LISTED_ROUNDS} later rounds`
+        ? `, and ${told.length - LISTED_ROUNDS} later rounds`
         : "";
     lines.push(`- ${text}: ${shown}${later}.`);
   }
