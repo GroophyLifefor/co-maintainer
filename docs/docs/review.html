@@ -234,9 +234,34 @@ next one.</p>
 <tr><td data-k="Mode">App review, whole-pr scope</td><td data-k="A dropped file in a later run">Not covered, for the same reason</td></tr>
 </tbody></table></div>
 <p class="pg-text">The warning in each result says which case it is.</p>
-<p class="pg-text">In an App review with incremental scope, a review guide rebuilt since the last
-round makes the next round review the whole pull request (<code>whole-pr</code>), except
-after an imported round.</p>
+<h3 class="dc-h3" id="what-an-incremental-app-round-does-not-cover">What an incremental App round does not cover</h3>
+<p class="pg-text">An App review with incremental scope (only what changed since the last review)
+never widens a round to the whole pull request by itself. The first review of
+a pull request reads the whole pull request. After that, what no round has
+covered is kept on the pull request:</p>
+<ul class="dc-list">
+<li>files the model never received (<code>dropped</code> or <code>withheld</code>), until a round
+reads them,</li>
+<li>findings in the model&#39;s answer that could not be read,</li>
+<li>a review guide rebuilt since the files before were read (not after an
+imported round),</li>
+<li>a companion pull request that changed,</li>
+<li>changes GitHub could not give: the earlier commit is gone, access to the
+comparison was refused, or the comparison lists 300 files, GitHub&#39;s limit.</li>
+</ul>
+<p class="pg-text">While anything is on that list, each incremental round reviews only what
+changed, does not approve and ends its check run neutral as <code>Review incomplete</code>. Its review names each reason with the round it comes from, under
+&quot;This pull request is not approved until a review of the whole pull request
+reads what these rounds left out&quot;. A blocking finding still requests changes.
+Closing the last blocking finding does not approve either.</p>
+<p class="pg-text">When GitHub cannot give the changes, the round reviews nothing: it posts a
+comment that says the changes since the last review could not be read, and
+does not approve. Findings an earlier round left open stay open: the comment
+and the check run list them, a blocking one keeps the earlier request for
+changes in place, and the MCP <code>list_findings</code> tool still returns them.</p>
+<p class="pg-text">A round with <code>whole-pr</code> scope reads everything again, so only what that round
+itself could not read stays on the list. Files the exclude setting leaves out
+and binary files are never on it.</p>
 <h3 class="dc-h3" id="where-the-result-says-it">Where the result says it</h3>
 <p class="pg-text"><code>--json</code> has <code>revision.truncated</code>, true when any file is not <code>full</code>, and
 <code>revision.coverage</code> in every mode:</p>

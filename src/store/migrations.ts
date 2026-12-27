@@ -603,4 +603,11 @@ export const migrations: string[][] = [
   // approve, also when a blocking finding is closed later. NULL on a row
   // written before this.
   [`ALTER TABLE reviews ADD COLUMN missing_files INTEGER`],
+  // 35: what no round of a pull request has covered yet (files the model
+  // never read, findings that could not be read, a guide rebuilt or a
+  // companion changed since the last full read, changes that could not be
+  // compared). While it holds anything, an incremental round does not
+  // approve. A whole-pr round that reads everything empties it. NULL reads
+  // as empty.
+  [`ALTER TABLE subjects ADD COLUMN coverage_gaps_json TEXT`],
 ];

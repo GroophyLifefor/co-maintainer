@@ -195,10 +195,14 @@ When a companion changes, carried findings are checked again, even if the
 reviewed repository did not change. Every file is sent again, and each carried
 finding in an unchanged file gets the hint "file unchanged since the last
 review, but a companion repository changed". Adding or leaving out a companion
-counts as a change too. In App review a round where a companion changed
-reviews the whole pull request, even when the repository's review scope is
-incremental. Only a push or a review request starts an App round, so a change
-in the companion pull request alone waits for the next one.
+counts as a change too. In App review with whole-pr scope a round where a
+companion changed reviews the whole pull request. With incremental scope the
+round still reviews only what changed: the companion change is kept on the
+pull request and the round does not approve until a review of the whole pull
+request, see [What an incremental App round does not
+cover](review.md#what-an-incremental-app-round-does-not-cover). Only a push or
+a review request starts an App round, so a change in the companion pull
+request alone waits for the next one.
 
 Remote review does not keep companions in its carry-over yet. A remote round
 where only a companion changed reviews only what changed in the reviewed
