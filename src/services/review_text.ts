@@ -120,18 +120,27 @@ export function commentsWithoutDiff<T extends { path: string }>(
   return comments.filter((comment) => bare.has(comment.path));
 }
 
-/** The review body with those comments written out under their own heading. */
-export function bodyWithUndiffed(
+/** The body of a review posted again after GitHub refused it: the comments it
+ * could not place, written out under their own heading, and how many. */
+export function bodyWithMovedComments(
   body: string,
   comments: { path: string; line: number; body: string }[],
+  withoutDiff: boolean,
 ): string {
+  const count = comments.length;
+  if (count === 0) return body;
   const entries = comments.map(
     (comment) =>
       `${postedPathSpan(comment.path)} line ${comment.line}\n\n${closeFences(comment.body)}`,
   );
-  return [body, "#### Comments on files without a diff", ...entries].join(
-    "\n\n",
-  );
+  return [
+    body,
+    withoutDiff
+      ? "#### Comments on files without a diff"
+      : "#### Comments GitHub could not place",
+    `GitHub refused the review, so ${count} ${count === 1 ? "comment was" : "comments were"} moved here.`,
+    ...entries,
+  ].join("\n\n");
 }
 
 export interface ReviewMetadata {
@@ -169,6 +178,23 @@ export interface ReviewMetadata {
   /** The lines the repository's `reviewMetadata` shows. Left out shows every
    * line. */
   shown?: ReadonlySet<MetadataLine>;
+  /** What earlier rounds left out and why this round does not approve
+   * (`coverageGapBlock`), `""` or left out when nothing is on the record. */
+  gaps?: string;
+  /** The pull request's page on the dashboard, linked when the review does
+   * not approve because something is not covered. `button` when the page
+   * offers one review of the whole pull request: the repository reviews only
+   * what changed. */
+  pageLink?: { url: string; button: boolean };
+}
+
+/** The line that sends a reader to the pull request's page, where the
+ * reasons are listed and, with incremental scope, one review of the whole
+ * pull request can start. */
+export function pageLinkLine(link: { url: string; button: boolean }): string {
+  return link.button
+    ? `\n\nThe reasons, and a button that starts one review of the whole pull request, are on [this pull request's page](${link.url}).`
+    : `\n\nThe reasons are on [this pull request's page](${link.url}).`;
 }
 
 /** `- Tools: 11 calls · MCP: tracker`, or nothing when no tool ran and no
@@ -320,7 +346,9 @@ export function reviewBody(
   stillOpen: StillOpenFinding[] = [],
 ): string {
   const notReviewed = notReviewedBlock(metadata);
-  const notRead = `${notReviewed}${binaryBlock(metadata)}`;
+  const notRead = `${notReviewed}${binaryBlock(metadata)}${metadata.gaps ?? ""}${
+    metadata.pageLink ? pageLinkLine(metadata.pageLink) : ""
+  }`;
   const failed = metadata.unreadable ? UNREADABLE_ANSWER_SUMMARY : "";
   const unread = metadata.unreadableFindings
     ? `\n\n${unreadableNote(metadata.unreadableFindings)}`

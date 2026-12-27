@@ -23,12 +23,32 @@ const SECRET = "cleanup-webhook-secret";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
+// The clock moves in steps of an hour, so a day takes 24 yields. Intervals
+// shorter than a minute (the job worker polls every second) stay on the real
+// clock: on the fake one a day would fire them 86,400 times, which took over
+// 30 s on Windows. Longer intervals (the daily cleanup), setTimeout and Date
+// stay fake.
 const CLOCK = `
 import { mock } from "node:test";
+const realSetInterval = globalThis.setInterval;
+const realClearInterval = globalThis.clearInterval;
 mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: Date.now() });
+const fakeSetInterval = globalThis.setInterval;
+const fakeClearInterval = globalThis.clearInterval;
+const real = new WeakSet();
+globalThis.setInterval = (fn, ms, ...args) => {
+  if ((Number(ms) || 0) >= 60_000) return fakeSetInterval(fn, ms, ...args);
+  const timer = realSetInterval(fn, ms, ...args);
+  real.add(timer);
+  return timer;
+};
+globalThis.clearInterval = (timer) =>
+  timer && typeof timer === "object" && real.has(timer)
+    ? realClearInterval(timer)
+    : fakeClearInterval(timer);
 process.on("message", async ({ ms }) => {
-  for (let left = ms; left > 0; left -= 60_000) {
-    mock.timers.tick(Math.min(left, 60_000));
+  for (let left = ms; left > 0; left -= ${HOUR}) {
+    mock.timers.tick(Math.min(left, ${HOUR}));
     await new Promise((done) => setImmediate(done));
   }
   process.send({ ticked: ms });
@@ -43,7 +63,11 @@ type Server = {
   output: () => string;
   /** Lines of output that name all three cleaned tables. */
   reports: () => string[];
-  waitFor: (what: string, done: () => boolean) => Promise<void>;
+  waitFor: (
+    what: string,
+    done: () => boolean,
+    seconds?: number,
+  ) => Promise<void>;
   /** Moves the server's clock forward. */
   pass: (ms: number) => Promise<void>;
   start: () => void;
@@ -98,11 +122,11 @@ async function withServe(work: (serve: Server) => Promise<void>) {
   let exited = false;
   let out = "";
 
-  const waitFor = async (what: string, done: () => boolean) => {
-    const deadline = performance.now() + 30_000;
+  const waitFor = async (what: string, done: () => boolean, seconds = 30) => {
+    const deadline = performance.now() + seconds * 1000;
     while (!done()) {
       if (exited || performance.now() > deadline) {
-        const why = exited ? "serve exited" : "30s passed";
+        const why = exited ? "serve exited" : `${seconds}s passed`;
         throw new Error(`${why} without ${what}\noutput:\n${out}`);
       }
       await new Promise((next) => setTimeout(next, 50));
@@ -149,7 +173,8 @@ async function withServe(work: (serve: Server) => Promise<void>) {
         let ticked = false;
         child!.once("message", () => (ticked = true));
         child!.send({ ms });
-        await waitFor("the clock moving", () => ticked);
+        // A day of clock is the slowest step on a slow runner.
+        await waitFor("the clock moving", () => ticked, 120);
       },
     });
   } finally {
