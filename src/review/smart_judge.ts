@@ -25,6 +25,9 @@ export type Verdict = {
 const PATCH_LIMIT = 8_000;
 const PATCHES_LIMIT = 40_000;
 const FILE_LIST_LIMIT = 200;
+const FILE_LIST_CHARS = 12_000;
+const PATH_LIMIT = 200;
+const TITLE_LIMIT = 300;
 const FINDINGS_LIMIT = 3_000;
 const REASON_LIMIT = 200;
 
@@ -40,17 +43,30 @@ ${UNTRUSTED_DATA_NOTE}
 
 Answer with one JSON object and nothing else: {"read": "whole" or "changes", "reason": "..."}. The reason is one short clause in plain English that completes the sentence "The review read this much because", names what the new changes do, and has no ending period.`;
 
+/** Every string from outside is cut, so the prompt has a ceiling whatever the
+ * pull request holds. A long path keeps its end, where the file's name is. */
 function line(file: Json): string {
-  return `${String(file.filename)} (${String(file.status ?? "modified")}, ${Number(file.changes) || 0} changed lines)`;
+  const path = String(file.filename);
+  const name =
+    path.length > PATH_LIMIT ? `...${path.slice(-PATH_LIMIT)}` : path;
+  const status = String(file.status ?? "modified").slice(0, 20);
+  return `${name} (${status}, ${Number(file.changes) || 0} changed lines)`;
 }
 
-/** The first `FILE_LIST_LIMIT` files, rendered, and a count of the rest. */
-function capped(files: Json[], render: (file: Json) => string): string[] {
-  const shown = files.slice(0, FILE_LIST_LIMIT).map(render);
-  if (files.length > shown.length) {
-    shown.push(`and ${files.length - shown.length} more files`);
+/** The files that fit the list's two limits, and a count of the rest. */
+function capped(files: Json[]): { shown: Json[]; rest: string[] } {
+  let chars = 0;
+  let count = 0;
+  for (const file of files.slice(0, FILE_LIST_LIMIT)) {
+    chars += line(file).length + 1;
+    if (chars > FILE_LIST_CHARS) break;
+    count += 1;
   }
-  return shown;
+  const left = files.length - count;
+  return {
+    shown: files.slice(0, count),
+    rest: left ? [`and ${left} more files`] : [],
+  };
 }
 
 function findingsText(findings: string[]): string {
@@ -64,22 +80,24 @@ function findingsText(findings: string[]): string {
 
 export function judgeRequest(input: JudgeInput): AiRequest {
   let budget = PATCHES_LIMIT;
-  const patches = capped(input.changes, (file) => {
+  const changes = capped(input.changes);
+  const patches = changes.shown.map((file) => {
     const patch = String(file.patch ?? "");
     const shown = patch.slice(0, Math.max(0, Math.min(PATCH_LIMIT, budget)));
     budget -= shown.length;
     const cut = shown.length < patch.length || !patch ? "\n[not shown]" : "";
     return `### ${line(file)}\n${shown}${cut}`;
   });
+  const pull = capped(input.pull);
   return {
     job: "smart-scope",
     system: SYSTEM,
     prompt: [
-      `Pull request: ${input.title}`,
+      `Pull request: ${input.title.slice(0, TITLE_LIMIT)}`,
       input.body.slice(0, 2_000),
-      `## Files of the whole pull request\n${capped(input.pull, line).join("\n")}`,
+      `## Files of the whole pull request\n${[...pull.shown.map(line), ...pull.rest].join("\n")}`,
       `## Findings of the last review that are still open\n${findingsText(input.openFindings)}`,
-      `## Changes since the last review\n${patches.join("\n\n")}`,
+      `## Changes since the last review\n${[...patches, ...changes.rest].join("\n\n")}`,
     ].join("\n\n"),
     maxTokens: 2_000,
   };

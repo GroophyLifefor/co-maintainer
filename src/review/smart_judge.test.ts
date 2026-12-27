@@ -55,3 +55,23 @@ test("many files and findings do not grow the question without end", () => {
   assert.equal(request.prompt.match(/and 4800 more files/g)?.length, 2);
   assert.doesNotMatch(request.prompt, /finding 4999/);
 });
+
+test("no string from outside can push the question past its ceiling", () => {
+  const long = "x".repeat(100_000);
+  const files = Array.from({ length: 300 }, (_, index) => ({
+    filename: `${long}/${index}.ts`,
+    status: long,
+    changes: 1,
+    patch: long,
+  }));
+  const request = judgeRequest({
+    title: long,
+    body: long,
+    changes: files,
+    pull: files,
+    openFindings: [long, long],
+  });
+  assert.ok(request.prompt.length < 75_000, String(request.prompt.length));
+  assert.match(request.prompt, /\/0\.ts \(/);
+  assert.match(request.prompt, /and \d+ more files/);
+});
