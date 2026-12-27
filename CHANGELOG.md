@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.65] - 2026-12-27
+
+### Added
+
+- **A newly allowed GitHub account becomes an admin while roles are on.** With the `rbac` module, changing the allowed GitHub account in Settings or with `set --github-oauth-allowed-user=` adds the new account as an admin in the same step, or makes a listed account an admin. Before, the new account was refused on every page and nobody could reach the dashboard once password sign-in was off. If the account cannot be added, the setting stays as it was and the call returns an error. A server whose roles are on with an empty user list sets up its first admins again on the next change.
+
 ## [0.7.64] - 2026-12-25
 
 ### Changed
