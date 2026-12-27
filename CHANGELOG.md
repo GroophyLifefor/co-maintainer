@@ -20,10 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Docker images are built from pinned inputs.** The base image is named by digest, and codegraph and `pg` are installed from lockfiles without running install scripts.
 
 - **Clearing a repository's knowledge is written to the audit log.** Clear knowledge on the dashboard and `co-maintainer clear` add one Repositories row: Cleared the repository knowledge for one repository, or Cleared the knowledge of N repositories for all, with ", cache included" when the cache went too. The dashboard row names the signed-in user, the command line's row says `cli` and is written only when the server's database exists. A refused or failed clear writes nothing.
+- **A review GitHub refuses stays a review.** When GitHub answers 422 to a review, it is posted again with the same event on the same commit, so a request for changes still blocks. Comments on files without a diff move into the review body, or all inline comments when every file has one, and the body says how many. If GitHub refuses that too, the review is marked failed. No issue comment is posted in place of a review any more.
 
 ### Fixed
 
 - **A codegraph call that times out stops everything it started.** Only the direct process was killed, so one it had started could keep the review waiting past the limit and keep running after it.
+- **A large repository is no longer learned from part of its files without a word.** When GitHub cuts the file list off, `init` and `sync` read the rest one directory at a time. When part of it cannot be read, the run says the result is partial, and `--json` has `partial: true`.
 
 ## [0.7.64] - 2026-12-25
 
