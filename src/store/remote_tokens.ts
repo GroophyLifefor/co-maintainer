@@ -6,13 +6,14 @@ export function insertRemoteToken(
   id: string,
   name: string,
   tokenHash: string,
+  mcpRead = false,
 ): void {
   getAppDb()
     .prepare(
-      `INSERT INTO remote_tokens (id, name, token_hash, active, created_at)
-     VALUES (?, ?, ?, 1, ?)`,
+      `INSERT INTO remote_tokens (id, name, token_hash, active, created_at, mcp_read)
+     VALUES (?, ?, ?, 1, ?, ?)`,
     )
-    .run(id, name, tokenHash, nowIso());
+    .run(id, name, tokenHash, nowIso(), mcpRead ? 1 : 0);
 }
 
 export function findRemoteTokenByHash(

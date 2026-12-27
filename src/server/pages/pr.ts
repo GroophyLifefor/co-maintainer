@@ -1,3 +1,4 @@
+import { allows } from "../allows.ts";
 import {
   escapeHtml,
   html,
@@ -22,11 +23,13 @@ import {
   dsRepoHead,
   dsSeverity,
   dsTable,
+  dsTitleCell,
 } from "./ds.ts";
 import { getJob } from "../../store/jobs.ts";
+import { IMPORT_TRIGGER } from "../../services/import_state.ts";
 import { failureExplanation } from "./activity.ts";
 import {
-  displayTitle,
+  titleHtml,
   findingAnchor,
   FINDING_ACTIONS_SCRIPT,
   findingActionButton,
@@ -95,6 +98,20 @@ function resultCell(review: Review, anchor: string | undefined): string {
     : text(label);
 }
 
+/** What no round has covered yet, above the findings, with the words the
+ * review on GitHub uses: its first sentence, then one line for each reason.
+ * Nothing when everything was covered. */
+function coverageCard(coverage: string): string {
+  if (!coverage) return "";
+  const [head = "", ...rest] = coverage.split("\n\n");
+  return dsCard({
+    title: "Not covered",
+    lead: head,
+    id: "coverage",
+    body: `<div class="body">${markdown(rest.join("\n\n"))}</div>`,
+  });
+}
+
 export function renderPr(
   username: string,
   fullName: string,
@@ -119,13 +136,14 @@ export function renderPr(
       finding.id,
       finding.state,
       finding.close_reason,
+      fullName,
     );
     return `<article class="finding" id="${text(findingAnchor(finding.id))}" tabindex="-1">
       <div class="finding-head"><span data-state>${stateBadge(
         finding.state,
         finding.close_reason,
-      )}</span>${dsSeverity(finding.severity, severityName(finding.severity))}<b>${text(
-        displayTitle(finding.title),
+      )}</span>${dsSeverity(finding.severity, severityName(finding.severity))}<b>${titleHtml(
+        finding.title,
       )}</b>${
         finding.first_seen_review_id
           ? `<span class="hint">Seen in an earlier round</span>`
@@ -189,11 +207,19 @@ export function renderPr(
             { label: "Cost", right: true },
           ],
           rows: data.reviews.map((review) => {
-            const href = `/activity/${review.job_id}`;
+            // An imported round ran in serverless CI, so it has no log here.
+            const href =
+              review.trigger === IMPORT_TRIGGER
+                ? undefined
+                : `/activity/${review.job_id}`;
             return {
               href,
               cells: [
-                `<span class="t"><a href="${escapeHtml(href)}">Round ${text(review.round)}</a><span class="sub">Open the log</span></span>`,
+                dsTitleCell(
+                  `Round ${text(review.round)}`,
+                  href,
+                  href ? "Open the log" : "No log",
+                ),
                 `<span class="nowrap">${when(review.created_at)}</span>`,
                 `<code>${text((review.head_sha ?? "").slice(0, 7))}</code>`,
                 text(
@@ -225,6 +251,7 @@ export function renderPr(
       title: `${heading} · co-maintainer`,
       username,
       active: "/",
+      // punctuation: code, a script the page runs in the browser
       body: `${dsPage(
         `${dsRepoHead({
           fullName,
@@ -232,9 +259,20 @@ export function renderPr(
           title: heading,
           deeper: [{ label: `#${n}` }],
           lead: `${plural(data.reviews.length, "review")} on record`,
-          actions: `<button type="button" class="btn" id="again">Review again</button>
+          actions: `${
+            allows("review.run", fullName)
+              ? `<button type="button" class="btn" id="again">Review again</button>${
+                  // With whole-pr scope Review again already reads it all.
+                  data.incremental
+                    ? `<button type="button" class="btn" id="again-whole">Review the whole pull request</button>`
+                    : ""
+                }`
+              : ""
+          }
         <a class="btn" href="https://github.com/${text(fullName)}/pull/${n}" target="_blank" rel="noopener noreferrer">${icon("external-link")}Open on GitHub</a>`,
-        })}<div class="contents" data-async>${skSlot()}${failedNotice}${dsCard({
+        })}<div class="contents" data-async>${skSlot()}${failedNotice}${coverageCard(
+          data.coverage,
+        )}${dsCard({
           title: "Findings",
           lead: `${openCount} open, ${closedCount} closed`,
           id: "findings",
@@ -248,10 +286,17 @@ export function renderPr(
         })}</div>`,
       )}
 <script>
-document.getElementById("again").addEventListener("click", function() {
+var again = document.getElementById("again");
+if (again) again.addEventListener("click", function() {
   postAndGo("/api/repos/" + ${JSON.stringify(
     fullName,
   )} + "/pulls/${n}/review", {}, "/activity", this);
+});
+var whole = document.getElementById("again-whole");
+if (whole) whole.addEventListener("click", function() {
+  postAndGo("/api/repos/" + ${JSON.stringify(
+    fullName,
+  )} + "/pulls/${n}/review", { scope: "whole-pr" }, "/activity", this);
 });
 ${FINDING_ACTIONS_SCRIPT}
 // A link to a round or a finding opens the round it sits in.

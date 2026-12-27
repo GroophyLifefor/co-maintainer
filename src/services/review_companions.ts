@@ -4,7 +4,8 @@
  * read gets a `companion_unreachable` warning while the review goes on. A
  * repository without the setting reads nothing and reviews as it always
  * did. */
-import type { GitHubClient, Json } from "../types.ts";
+import type { GitHubClient } from "../types.ts";
+import type { GitHubPull } from "../github/pull.ts";
 import { readConfig } from "../config.ts";
 import {
   type CompanionRecord,
@@ -40,7 +41,7 @@ const NONE: AppCompanions = { read: [], records: [], metadata: "" };
 
 export async function appReviewCompanions(input: {
   repo: string;
-  pr: Json;
+  pr: GitHubPull;
   github: GitHubClient;
   clientFor: CompanionClientFor;
   log: LogFn;

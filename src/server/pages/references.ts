@@ -80,7 +80,9 @@ export function referencesHtml(stored: string | null | undefined): string {
   )}</summary><ul class="list">${references
     .map(
       (reference) =>
-        `<li><span class="grow">${referenceItem(reference)}</span></li>`,
+        // The inner span keeps the links and the text between them in one line
+        // of text: `.grow` is a grid and would give each of them its own row.
+        `<li><span class="grow"><span>${referenceItem(reference)}</span></span></li>`,
     )
     .join("")}</ul></details>`;
 }

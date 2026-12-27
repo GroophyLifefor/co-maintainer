@@ -23,6 +23,7 @@ import { readProbeCommits } from "./probe_commits.ts";
 import { readProbePulls } from "./probe_pulls.ts";
 import { FILE_BATCH } from "../github/graphql_files.ts";
 import type { GitHubClient, Json } from "../types.ts";
+import { getPull, type GitHubPull } from "../github/pull.ts";
 import { mapWithLimit } from "../util/map_limit.ts";
 
 export type ProbePlan = {
@@ -231,11 +232,9 @@ export async function probePlan(
     const details = await mapWithLimit(
       samplePulls,
       opts.ghConcurrent,
-      async (pull): Promise<Json | undefined> => {
+      async (pull): Promise<GitHubPull | undefined> => {
         try {
-          return await client.request<Json>(
-            `repos/${repo}/pulls/${Number(pull.number)}`,
-          );
+          return await getPull(client, repo, Number(pull.number));
         } catch {
           // A missing detail should not invalidate the rest of the probe.
           return undefined;
@@ -245,7 +244,9 @@ export async function probePlan(
         }
       },
     );
-    detailSamples.push(...details.filter((detail): detail is Json => !!detail));
+    detailSamples.push(
+      ...details.filter((detail): detail is GitHubPull => !!detail),
+    );
   });
 
   const branch = String(meta.default_branch ?? "main");

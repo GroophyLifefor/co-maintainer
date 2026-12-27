@@ -116,6 +116,9 @@ export type ReviewRow = {
   /** The pull request issue comment a failed review left, so a retry edits it
    * in place instead of posting a second note. */
   note_comment_id: string | null;
+  /** Files the model never received. Optional so a hand-built fixture need
+   * not name it. */
+  missing_files?: number | null;
   /** When someone dismissed this failure on the Activity page. Optional so a
    * hand-built fixture need not name it. */
   seen_at?: string | null;
@@ -156,6 +159,9 @@ export type SubjectRow = {
    * reviews off. */
   reviews_off_at?: string | null;
   reviews_off_by?: string | null;
+  /** What no round has covered yet, as JSON (`src/review/coverage_gaps.ts`).
+   * NULL reads as empty. */
+  coverage_gaps_json?: string | null;
 };
 
 export type SubjectRevisionRow = {
@@ -229,6 +235,8 @@ export type RemoteTokenRow = {
   active: number;
   created_at: string;
   last_used_at: string | null;
+  /** 1 when the token has `mcp:read`. */
+  mcp_read: number;
 };
 
 export type RemoteReviewInputRow = {

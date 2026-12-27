@@ -87,7 +87,7 @@ co-maintainer init owner/repo --auth=pat --env=./.env
 <!-- permissions:pat-fine:start -->
 | Repository permission | Access | Needed for |
 | --------------------- | ------ | ---------- |
-| Contents | Read | Read files and PR_REVIEW_GUIDE.md, read the file tree, read commit history, compare two commits, read releases in the probe |
+| Contents | Read | Read files and PR_REVIEW_GUIDE.md, read the file tree, read the serverless state branch in import-state, read commit history, compare two commits, read releases in the probe |
 | Issues | Read | Read the conversation on a pull request |
 | Pull requests | Read | List pull requests, read a pull request, read the files a pull request changes, read earlier reviews, read review comment threads |
 | Metadata | Read | Read the repository and its default branch, check the token can list repositories |

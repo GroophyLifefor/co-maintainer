@@ -111,6 +111,20 @@ test("no match returns no groups and inactive repos never show", async () => {
   });
 });
 
+test("a repository the user cannot open gives no result", async () => {
+  await withEnv(async () => {
+    const allowed = (href: string) => !href.startsWith("/repos/other/tools");
+    for (const query of ["", "tools", "#12"]) {
+      const text = JSON.stringify(searchAll(query, allowed));
+      if (text.includes("other/tools")) throw new Error(`${query}: ${text}`);
+    }
+    const pulls = labels(searchAll("", allowed), "Pull requests");
+    if (pulls.join("|") !== "acme/widgets #7 -> /repos/acme/widgets/pulls/7") {
+      throw new Error(pulls.join("|"));
+    }
+  });
+});
+
 test("an empty query lists pages, actions and repositories", async () => {
   await withEnv(async () => {
     const result = searchAll("");

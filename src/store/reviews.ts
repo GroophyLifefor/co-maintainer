@@ -1,7 +1,9 @@
 import { getAppDb } from "./app_db.ts";
+import { canList, repoScopeSql } from "../util/repo_scope.ts";
 import { resolveEarlierFailures } from "./failures.ts";
 import { nowIso } from "../util/time.ts";
 import type { ReviewRow } from "./rows.ts";
+import { prCoverageGaps } from "./subjects.ts";
 
 export function insertRemoteReview(row: {
   id: string;
@@ -101,6 +103,7 @@ export function setReviewStatus(
       | "subject_id"
       | "guide_built_at"
       | "note_comment_id"
+      | "missing_files"
     >
   > = {},
 ): void {
@@ -122,7 +125,8 @@ export function setReviewStatus(
        posted_fallback = COALESCE(?, posted_fallback),
        subject_id = COALESCE(?, subject_id),
        guide_built_at = COALESCE(?, guide_built_at),
-       note_comment_id = COALESCE(?, note_comment_id)
+       note_comment_id = COALESCE(?, note_comment_id),
+       missing_files = COALESCE(?, missing_files)
      WHERE id = ?`,
     )
     .run(
@@ -149,6 +153,7 @@ export function setReviewStatus(
       patch.subject_id ?? null,
       patch.guide_built_at ?? null,
       patch.note_comment_id ?? null,
+      patch.missing_files ?? null,
       id,
     );
   // A posted review resolves the earlier failures of its pull request.
@@ -231,6 +236,30 @@ export function latestPostedReview(
      ORDER BY round DESC, created_at DESC LIMIT 1`,
     )
     .get(repo, prNumber);
+}
+
+/** The newest posted review whose findings stand. A round that could not
+ * read the changes since the last one reviewed nothing and stores no
+ * findings, so the findings still open are the ones of the round before it.
+ * Such a round is on the pull request's record as a `difference` gap with
+ * its round and head until a whole-pr round, which is newer, clears it. */
+export function latestFindingsReview(
+  repo: string,
+  prNumber: number,
+): ReviewRow | undefined {
+  const unread = new Set(
+    prCoverageGaps(repo, prNumber)
+      .filter((gap) => gap.kind === "difference")
+      .map((gap) => `${gap.round}:${gap.head}`),
+  );
+  const posted = getAppDb()
+    .prepare<ReviewRow>(
+      `SELECT * FROM reviews
+     WHERE repo = ? AND pr_number = ? AND status = 'posted'
+     ORDER BY round DESC, created_at DESC`,
+    )
+    .all(repo, prNumber);
+  return posted.find((row) => !unread.has(`${row.round}:${row.head_sha}`));
 }
 
 /** The startup sweep's candidates: per App pull request reviewed since
@@ -360,6 +389,11 @@ function scopeWhere(scope: UsageScope): {
 } {
   const clauses: string[] = [];
   const params: string[] = [];
+  const visible = repoScopeSql("reviews.repo");
+  if (visible.clause) {
+    clauses.push(visible.clause);
+    params.push(...visible.params);
+  }
   if (scope.repo) {
     clauses.push("reviews.repo = ?");
     params.push(scope.repo);
@@ -724,21 +758,24 @@ export function usageChoices(sinceIso: string): {
   authors: string[];
 } {
   const db = getAppDb();
+  const visible = repoScopeSql("r.repo");
   return {
     repos: db
       .prepare<{ repo: string }>(
         `SELECT DISTINCT repo FROM reviews WHERE created_at >= ? ORDER BY repo`,
       )
       .all(sinceIso)
-      .map((row) => row.repo),
+      .map((row) => row.repo)
+      .filter(canList),
     authors: db
       .prepare<{ author: string }>(
         `SELECT DISTINCT p.author AS author FROM reviews r
          INNER JOIN pull_titles p ON p.repo = r.repo AND p.pr_number = r.pr_number
          WHERE r.created_at >= ? AND p.author IS NOT NULL
+           AND ${visible.clause ?? "1"}
          ORDER BY p.author COLLATE NOCASE`,
       )
-      .all(sinceIso)
+      .all(sinceIso, ...visible.params)
       .map((row) => row.author),
   };
 }

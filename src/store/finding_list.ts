@@ -3,6 +3,7 @@
  * round. Only its newest copy is listed, so its state is the one it has now
  * and a finding open for three rounds is one row, not three. */
 import { getAppDb } from "./app_db.ts";
+import { canList, repoScopeSql } from "../util/repo_scope.ts";
 import type { FindingRow } from "./rows.ts";
 
 export type FindingFilter = {
@@ -92,6 +93,11 @@ function whereOf(filter: FindingFilter): {
       : "NOT EXISTS (SELECT 1 FROM findings c WHERE c.carried_from_finding_id = f.id)",
   ];
   const params: (string | number)[] = [];
+  const visible = repoScopeSql("r.repo");
+  if (visible.clause) {
+    where.push(visible.clause);
+    params.push(...visible.params);
+  }
   if (filter.source && filter.source !== "extension") {
     const kinds = KINDS[filter.source];
     where.push(`r.kind IN (${kinds.map(() => "?").join(", ")})`);
@@ -206,7 +212,8 @@ export function repositoriesWithFindings(): string[] {
      ORDER BY r.repo`,
     )
     .all()
-    .map((row) => row.repo);
+    .map((row) => row.repo)
+    .filter(canList);
 }
 
 /** The listed findings per repository, counted the way the list counts, so

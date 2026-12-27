@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readDir, readTextFile } from "../util/runtime.ts";
-import { humanCopy } from "../services/review.ts";
+import { humanCopy } from "../services/review_text.ts";
 import {
   REVIEW_COPY_RULE,
   SEVERITY_LEGEND,
@@ -22,7 +22,7 @@ import {
   MERMAID_GUIDANCE,
   NO_DIAGRAM_RULES,
   reviewSystemPrompt,
-} from "./reviewer.ts";
+} from "./review_prompt.ts";
 import { formatHumanReview } from "../cli/review_result.ts";
 
 const srcRoot = dirname(dirname(fileURLToPath(import.meta.url)));

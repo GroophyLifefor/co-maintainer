@@ -436,13 +436,21 @@ function synthesisFacts(facts: Fact[], key: string): Fact[] {
 
 export type SynthesisResult = Record<string, string>;
 
+export type Extraction = {
+  facts: Fact[];
+  /** Extraction units of this run, cached answers included. */
+  units: number;
+  /** Units the batch dropped after their retries. Their facts are missing. */
+  failed: number;
+};
+
 export async function extractAiFacts(
   provider: AiProvider,
   repo: string,
   source: Source,
   options: Options,
   usage?: UsageSink,
-): Promise<Fact[]> {
+): Promise<Extraction> {
   const requests: AiRequest[] = [];
   const evidence: string[] = [];
   const scopes: Fact["scope"][] = [];
@@ -511,9 +519,13 @@ ${files}`,
   );
   const responses = await queue.run(requests, usage);
   const facts: Fact[] = [];
+  let failed = 0;
   for (let index = 0; index < responses.length; index++) {
     const response = responses[index];
-    if (!response) continue;
+    if (!response) {
+      failed++;
+      continue;
+    }
     facts.push(
       ...factsFromResponse(
         response.text,
@@ -555,7 +567,7 @@ ${files}`,
       log("ai", `extract units ${index + 1}/${responses.length}`);
     }
   }
-  return facts;
+  return { facts, units: requests.length, failed };
 }
 
 function mergeFacts(base: Fact[], extra: Fact[]): Fact[] {
@@ -587,11 +599,15 @@ export async function enrichFacts(
   source: Source,
   options: Options,
   usage?: UsageSink,
-): Promise<Fact[]> {
-  return mergeFacts(
-    base,
-    await extractAiFacts(provider, repo, source, options, usage),
+): Promise<Extraction> {
+  const extracted = await extractAiFacts(
+    provider,
+    repo,
+    source,
+    options,
+    usage,
   );
+  return { ...extracted, facts: mergeFacts(base, extracted.facts) };
 }
 
 export const SECTION_SYSTEM = `You synthesize contribution guidance for an unfamiliar open-source repository.

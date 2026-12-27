@@ -44,6 +44,13 @@ export function coverageMissing(coverage: Coverage): number {
   return coverage.dropped.length + coverage.withheld.length;
 }
 
+/** Says why a review with missing files does not approve. */
+export function notApprovedSentence(missing: number): string {
+  return missing === 1
+    ? "This pull request was not approved because 1 file was not reviewed."
+    : `This pull request was not approved because ${missing} files were not reviewed.`;
+}
+
 /** `58 full · 1 partial · 3 summarized · 0 dropped`, with the withheld count
  * only when there is one, since only a pull request review can have it. */
 export function coverageCounts(coverage: Coverage): string {
@@ -117,17 +124,18 @@ export function coverageWarnings(
   return warnings;
 }
 
-/** At most this many files are named in a not-reviewed list. */
+/** At most this many files are named in a list of files not read. */
 export const NOT_REVIEWED_LIST_LIMIT = 20;
 
 /** The `Not reviewed (N)` list for a GitHub review or a job summary, empty
  * when every file reached the model. `catchesUp` is the same promise as in
  * `coverageWarnings`. `formatPath` lets each caller escape a path for where
- * it lands. */
+ * it lands. `withheldNote` adds text after the path of a withheld file. */
 export function notReviewedLines(
   coverage: Coverage | undefined,
   catchesUp: boolean,
   formatPath: (path: string) => string = (path) => path,
+  withheldNote: (path: string) => string = () => "",
 ): string[] {
   if (!coverage || coverageMissing(coverage) === 0) return [];
   const why = catchesUp
@@ -136,14 +144,30 @@ export function notReviewedLines(
   const rows = [
     ...coverage.dropped.map((path) => `- ${formatPath(path)}: ${why}`),
     ...coverage.withheld.map(
-      (path) => `- ${formatPath(path)}: GitHub sent no diff`,
+      (path) =>
+        `- ${formatPath(path)}${withheldNote(path)}: GitHub sent no diff`,
     ),
   ];
+  return [`Not reviewed (${rows.length})`, ...cappedRows(rows)];
+}
+
+/** The `Binary files, not read (N)` list of a GitHub review, empty when there
+ * is none. These files have no line to read, so they are not missing coverage. */
+export function binaryFileLines(
+  paths: string[],
+  formatPath: (path: string) => string,
+): string[] {
+  if (paths.length === 0) return [];
+  const rows = paths.map((path) => `- ${formatPath(path)}`);
+  return [`Binary files, not read (${paths.length})`, ...cappedRows(rows)];
+}
+
+function cappedRows(rows: string[]): string[] {
   const shown = rows.slice(0, NOT_REVIEWED_LIST_LIMIT);
   if (rows.length > shown.length) {
     shown.push(`- and ${rows.length - shown.length} more`);
   }
-  return [`Not reviewed (${rows.length})`, ...shown];
+  return shown;
 }
 
 /** A file path as an inline code span in a body co-maintainer posts to GitHub.

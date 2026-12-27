@@ -13,7 +13,8 @@
     "mod.ts",
     "src/**/*.ts",
     "ee/license/**/*.ts",
-    "ee/postgres/**/*.ts"
+    "ee/postgres/**/*.ts",
+    "ee/rbac/**/*.ts"
   ],
   "exclude": [
     "node_modules",

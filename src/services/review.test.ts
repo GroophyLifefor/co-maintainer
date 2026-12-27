@@ -15,12 +15,8 @@ import {
 } from "../store/findings.ts";
 import { GitHubHttpError } from "../github/client.ts";
 import { FAKE_REVIEW_JSON, FakeAiProvider } from "../ai/fake.ts";
-import {
-  humanCopy,
-  reconcileReview,
-  reviewBody,
-  runReviewJob,
-} from "./review.ts";
+import { reconcileReview, runReviewJob } from "./review.ts";
+import { humanCopy, reviewBody } from "./review_text.ts";
 import type { AiRequest, AiResponse, GitHubClient, Json } from "../types.ts";
 import type { JobRow } from "../store/rows.ts";
 import {
@@ -732,7 +728,7 @@ test("incremental scope reviews the compare diff", async () => {
   });
 });
 
-test("a denied incremental compare falls back to a whole-pr review", async () => {
+test("a denied incremental compare reviews nothing and does not widen to the whole pull request", async () => {
   await withEnv(async () => {
     const job = seed();
     job.args = JSON.stringify({
@@ -745,8 +741,18 @@ test("a denied incremental compare falls back to a whole-pr review", async () =>
     github.compareError = new GitHubHttpError(403, "no compare");
     await runReviewJob(job, () => {}, github, new FakeAiProvider());
     const review = getReviewByJobId("job-rev");
-    if (review?.scope !== "whole-pr" || review.status !== "posted") {
+    if (review?.scope !== "incremental" || review.status !== "posted") {
       throw new Error(JSON.stringify(review));
+    }
+    const posted = github.writes.filter((write) =>
+      write.endpoint.endsWith("/pulls/1/reviews"),
+    );
+    if (
+      posted.length !== 1 ||
+      (posted[0]!.body as Json).event !== "COMMENT" ||
+      !/could not be read/.test(String((posted[0]!.body as Json).body))
+    ) {
+      throw new Error(JSON.stringify(github.writes));
     }
   });
 });

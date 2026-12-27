@@ -84,6 +84,7 @@ starts keep it.
 | `--disable-auth=password` | Turn off password sign-in for this run |
 | `--enable-auth=github` | Turn on GitHub OAuth sign-in for this run |
 | `--trust-proxy` | Trust `x-forwarded-for` and `x-forwarded-proto` from a reverse proxy in front (also `CM_TRUST_PROXY=1`, see [Behind a reverse proxy](#behind-a-reverse-proxy)) |
+| `CM_LOG_FORMAT=json` | Write log lines as JSON objects with `time`, `phase` and `message`, one per line, instead of `[phase] message` text |
 | `--inject-500` | Every mutating `/api/*` call returns 500 (failure UI testing, also `CM_INJECT_500=1`) |
 | `CM_REMOTE_BYOK_POLICY` | Whether a remote review may bring its own AI key: `off` (the default), `allow` or `require`, see [your own key](remote-review.md#your-own-ai-key) |
 | `CM_REMOTE_CLIENT_TOOLS_POLICY` | Whether a remote review offers the model the tools a client declares, such as its own Review tools MCP servers: `off` (the default) or `on`, see [client tools](remote-review.md#your-own-review-tools-mcp-servers-as-client-tools) |
@@ -189,6 +190,12 @@ Point the GitHub App webhook at:
 
 The dashboard **Settings** field, `--webhook-url=...`, `CM_WEBHOOK_URL`, or
 saved config override the default `http://localhost:<port>/github/webhook`.
+
+`serve` cleans its database once at start and then every 24 hours. It removes
+expired sessions, webhook delivery records older than 30 days and the log lines
+of jobs that finished more than 90 days ago. Jobs, reviews and findings are
+kept. Each run logs how many rows it removed. After 30 days with no delivery,
+the dashboard shows the webhook as not received until the next one arrives.
 
 When a secret is configured, `serve` checks `x-hub-signature-256`. Duplicate
 delivery IDs are ignored. A delivery that fails while it is processed is
@@ -315,8 +322,11 @@ opened `app.db`.
 Restart after upgrading. Do not reinstall while the old process is still
 running. Same steps are listed on [Dashboard: Updating](dashboard.md#updating).
 
+On a stop, `serve` waits at most 30 seconds for running jobs, logs how many are
+still running and exits.
+
 A review that was running when `serve` stopped is picked up on the next start,
-before the server listens. One still reading the pull request is reviewed again.
+after the server starts listening, so webhooks are answered meanwhile. One still reading the pull request is reviewed again.
 One GitHub already took is kept, with no second review. One GitHub never got is
 marked failed, its check run says the commit was not reviewed, and **Retry** on
 the dashboard runs it again.

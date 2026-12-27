@@ -20,7 +20,7 @@ import {
   dsTitleCell,
 } from "./ds.ts";
 import {
-  displayTitle,
+  titleHtml,
   FINDING_ACTIONS_SCRIPT,
   findingActionButton,
   findingAnchor,
@@ -95,7 +95,7 @@ function subjectLabel(row: FindingListRow): string {
 function findingAction(row: FindingListRow, source?: FindingSource): string {
   return source === "extension"
     ? ""
-    : findingActionButton(row.id, row.state, row.close_reason);
+    : findingActionButton(row.id, row.state, row.close_reason, row.repo);
 }
 
 /** The store filter for a query. `repo` comes from the page for the
@@ -361,11 +361,7 @@ export function renderFindings(
                 dsSeverity(row.severity, severityName(row.severity)),
                 blockingLabel(row, config),
                 stateCell(row),
-                dsTitleCell(
-                  text(displayTitle(row.title)),
-                  target,
-                  where || undefined,
-                ),
+                dsTitleCell(titleHtml(row.title), target, where || undefined),
                 dsTitleCell(
                   text((repo ? "" : `${row.repo} `) + subjectLabel(row)),
                   prHref(row),

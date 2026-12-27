@@ -1,4 +1,5 @@
 import type { Json } from "../types.ts";
+import type { GitHubPull } from "../github/pull.ts";
 import {
   normalizePath,
   type Revision,
@@ -36,13 +37,13 @@ export function githubFileToRevisionFile(file: Json): RevisionFile {
 
 export function githubPullRequestToRevision(
   files: Json[],
-  pr: Json,
+  pr: GitHubPull,
   baseLabel: string,
 ): Revision {
   return {
     files: files.map((file) => githubFileToRevisionFile(file as Json)),
-    title: String(pr.title ?? ""),
-    description: String(pr.body ?? ""),
+    title: pr.title ?? "",
+    description: pr.body ?? "",
     baseLabel,
     producer: "github",
   };

@@ -17,6 +17,7 @@ import { CliError, EXIT_USAGE } from "../error.ts";
 import { renderCommandHelp, unknownOptionMessage } from "./registry.ts";
 import { readDir, readTextFile, stat } from "../../util/runtime.ts";
 import { parseRules, RULES_FILE } from "../../knowledge/rules.ts";
+import { LEARNED_PRS_FILE } from "../../knowledge/learned_prs.ts";
 import { renderSources } from "./view_sources.ts";
 import {
   baseUrl,
@@ -314,8 +315,11 @@ export async function runView(args: string[]): Promise<void> {
     printSources(repo, all, args.includes("--json"));
     return;
   }
-  // `RULES.json` is the data behind `--sources`, not a guide to read.
-  const guides = all.filter((guide) => guide.file !== RULES_FILE);
+  // `RULES.json` is the data behind `--sources` and `LEARNED_PRS.json` the
+  // list of pull requests a build read: data, not guides to read.
+  const guides = all.filter(
+    (guide) => guide.file !== RULES_FILE && guide.file !== LEARNED_PRS_FILE,
+  );
   if (guides.length === 0) {
     throw new CliError(
       "no_guides",

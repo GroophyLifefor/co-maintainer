@@ -1,3 +1,4 @@
+import { allows } from "../allows.ts";
 import {
   capped,
   escapeHtml,
@@ -33,6 +34,7 @@ export function renderKnowledge(
   viewId?: string,
 ): Response {
   const name = data.repo.full_name;
+  const sync = allows("repo.sync", name);
   const viewing = data.docs.find((doc) => doc.id === viewId);
   const drift = data.drift;
   const notice = data.repo.knowledge_built_at
@@ -48,13 +50,17 @@ export function renderKnowledge(
             )}</b>. Checked ${when(drift.as_of)}.`
           : undefined,
         icon: "book-open",
-        actions: `<button type="button" class="btn" id="update">${icon("refresh-cw")}Sync knowledge</button>`,
+        actions: sync
+          ? `<button type="button" class="btn" id="update">${icon("refresh-cw")}Sync knowledge</button>`
+          : undefined,
       })
     : dsNotice("warn", {
         title: "Knowledge has not been built yet",
         body: "Use Sync to build it.",
         icon: "book-open",
-        actions: `<button type="button" class="btn pri" id="update">${icon("refresh-cw")}Sync knowledge</button>`,
+        actions: sync
+          ? `<button type="button" class="btn pri" id="update">${icon("refresh-cw")}Sync knowledge</button>`
+          : undefined,
       });
   const viewer = viewing
     ? dsCard({
@@ -96,11 +102,21 @@ export function renderKnowledge(
             ],
           })),
         });
+  const clearCard = allows("repo.clear", name)
+    ? `<div data-async>${skSlot()}${dsCard({
+        title: "Clear",
+        lead: "Delete the guides and the saved settings for this repository. The next Sync builds them from scratch.",
+        danger: true,
+        body: `<div class="field"><label class="check"><input type="checkbox" id="clear-cache"><span class="txt"><b>Also delete the cached evidence</b><span>Pull request listings, costs, clones and worktrees. Without it the next build still reuses the files and pull requests it already paid for.</span></span></label></div>
+        <div class="actions start"><button type="button" class="btn danger" id="clear">Clear knowledge</button></div>`,
+      })}</div>`
+    : "";
   return html(
     layout({
       title: `Knowledge · ${name}`,
       username,
       active: "/",
+      // punctuation: code, a script the page runs in the browser
       body: `${dsPage(
         `${dsRepoHead({
           fullName: name,
@@ -111,19 +127,16 @@ export function renderKnowledge(
           lead: "What co-maintainer learned about this repository, and checks every pull request against. They are rebuilt by Sync.",
           body: table,
           flush: data.docs.length > 0,
-        })}${viewer}<div data-async>${skSlot()}${dsCard({
-          title: "Clear",
-          lead: "Delete the guides and the saved settings for this repository. The next Sync builds them from scratch.",
-          danger: true,
-          body: `<div class="field"><label class="check"><input type="checkbox" id="clear-cache"><span class="txt"><b>Also delete the cached evidence</b><span>Pull request listings, costs, clones and worktrees. Without it the next build still reuses the files and pull requests it already paid for.</span></span></label></div>
-        <div class="actions start"><button type="button" class="btn danger" id="clear">Clear knowledge</button></div>`,
-        })}</div>`,
+        })}${viewer}${clearCard}`,
       )}
 <script>
-document.getElementById("update").addEventListener("click", function() {
+// A control the role may not use is not on the page.
+var update = document.getElementById("update");
+if (update) update.addEventListener("click", function() {
   postAndGo("/api/repos/" + ${JSON.stringify(name)} + "/remake", {}, "/activity", this);
 });
-document.getElementById("clear").addEventListener("click", function() {
+var clear = document.getElementById("clear");
+if (clear) clear.addEventListener("click", function() {
   if (!confirm("Delete the guides and saved settings for this repository?")) return;
   var includeCache = document.getElementById("clear-cache").checked;
   var btn = this;

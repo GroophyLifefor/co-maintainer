@@ -69,6 +69,9 @@ export type Options = {
   prState?: ("open" | "closed" | "merged")[];
   maxCommits?: number;
   maxPrMonths?: number;
+  /** `--exclude-pr` on `init`: pull request numbers left out of the build, so
+   * none of their discussion reaches the guides or the rules. Not saved. */
+  excludePrs?: number[];
   maxPullRequestChangeLines?: number;
   maxComments?: number;
   /** `--agent-instructions`: a JavaScript regex matched against every path on

@@ -68,6 +68,12 @@ A module registers only while the license state lists it. With no license, a fil
 
 The audit log is the one module the server checks by name today. It is called `audit`.
 
+## Linked GitHub account
+
+With the `rbac` module, every signed in user has **Settings → Account** and can link one GitHub account there with **Link GitHub account**. **Change** links another one and **Unlink** removes it. Signing in with GitHub links that account without a second step. One GitHub account can be linked to one user only. The link follows the account's numeric id, so a renamed login stays linked. Lists are not narrowed by the linked account yet.
+
+Linking uses the GitHub App's user sign-in, so it needs the OAuth client ID and secret (see [`serve`: Sign in](serve.md#sign-in-to-the-dashboard)), even with GitHub sign-in turned off. The server keeps the access token and the refresh token encrypted in `app.db`, with a key in `token.key` beside it, and refreshes the access token before it expires. If GitHub refuses the refresh, because the access was revoked or the refresh token expired, the account counts as not linked and the page says to link again. Without `token.key`, for example after restoring `app.db` alone, every user links again.
+
 ## Changed Enterprise files
 
 Each release carries a list of the SHA-256 of every file under `ee/`, in a file called `ee.manifest`. The list is signed with its own key, made in the build, not the license key. With a license loaded, the server compares the files on disk with the list. The License page and the audit log then name the files that changed, are missing or were added. Test files and the simulate helpers are not compared.

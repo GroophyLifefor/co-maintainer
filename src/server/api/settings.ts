@@ -134,6 +134,7 @@ export async function handleSettingsRoute(
         config.maxConcurrentRemoteReviewsPerToken ?? null,
       remoteToolOutputMaxChars: config.remoteToolOutputMaxChars ?? null,
       reviewPolicy: config.reviewPolicy ?? null,
+      coMaintainerMcpAccess: config.coMaintainerMcpAccess === true,
     });
   }
 
@@ -255,6 +256,16 @@ export async function handleSettingsRoute(
         );
       }
       patch.remoteByokPolicy = policy;
+    }
+    if ("coMaintainerMcpAccess" in body) {
+      if (typeof body.coMaintainerMcpAccess !== "boolean") {
+        return errorResponse(
+          422,
+          "invalid_setting",
+          "coMaintainerMcpAccess must be true or false",
+        );
+      }
+      patch.coMaintainerMcpAccess = body.coMaintainerMcpAccess;
     }
     // The server default the setup wizard saves. A repository's own rule
     // still wins.

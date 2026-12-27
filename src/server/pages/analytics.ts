@@ -1,3 +1,4 @@
+import { allows } from "../allows.ts";
 import { listActivity } from "../../store/activity.ts";
 import { openFailureWindow } from "../../services/open_failures.ts";
 import { getRepo } from "../../store/repos.ts";
@@ -420,9 +421,13 @@ export function renderAnalytics(
             attrs: `data-worth-id="${text(job.id)}"`,
             title: `<b>${text(job.repo)}</b>: ${text(job.type)} failed`,
             sub: job.error ? text(job.error) : undefined,
-            end: `<a class="btn sm" href="/activity/${text(job.id)}">See why</a><button type="button" class="btn sm" data-dismiss-worth="${text(
-              job.key,
-            )}">Dismiss</button>`,
+            end: `<a class="btn sm" href="/activity/${text(job.id)}">See why</a>${
+              allows("review.run")
+                ? `<button type="button" class="btn sm" data-dismiss-worth="${text(
+                    job.key,
+                  )}">Dismiss</button>`
+                : ""
+            }`,
           })),
         );
   const lead = [

@@ -279,3 +279,30 @@ test("a title missing from the store is fetched once, then read from the store",
     clearOpenPullsCache();
   }
 });
+
+test("a reference is one line of text and a title shows its inline code", async () => {
+  await withDashboard(async (page) => {
+    seed();
+    insertFinding({
+      id: "f9",
+      reviewId: "r2",
+      severity: "P2",
+      path: "src/env.ts",
+      lineFrom: 1,
+      title: "[P2] `MAX_RETRY_COUNT` is read before <env> loads",
+      bodyMd: "Order.",
+    });
+    const shown =
+      '<code class="copy-val">MAX_RETRY_COUNT</code> is read before &lt;env&gt; loads';
+    for (const path of [`/repos/${REPO}/pulls/136`, "/findings?state=all"]) {
+      const { html } = await page(path);
+      assert.ok(html.includes(shown), path);
+    }
+    const { html } = await page(`/repos/${REPO}/pulls/136`);
+    // One child of the grid, holding the links and the text between them.
+    assert.match(
+      html,
+      /<li><span class="grow"><span>Rules-3 · <a [^>]*>#1<\/a>, <a [^>]*>#2<\/a>, <a [^>]*>#3<\/a>, <a [^>]*>#4<\/a><\/span><\/span><\/li>/,
+    );
+  });
+});

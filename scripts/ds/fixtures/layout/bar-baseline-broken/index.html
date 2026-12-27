@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Layout fixture</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 14px/20px sans-serif; color: #111; background: #fff; }
+      .card { border: 1px solid #ccc; max-width: 640px; }
+      .bars { display: grid; grid-template-columns: repeat(4, 24px); align-items: end; gap: 4px; height: 160px; }
+      .bars i { display: block; background: #06c; align-self: stretch; }
+    </style>
+  </head>
+  <body>
+    <div class="bars"><i style="height: 80%"></i><i style="height: 40%"></i><i style="height: 60%"></i><i style="height: 20%"></i></div>
+  </body>
+</html>

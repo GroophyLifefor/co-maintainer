@@ -1,4 +1,9 @@
-import { cacheDelete, cacheGet, cacheSet } from "../store/cache_db.ts";
+import {
+  cacheDelete,
+  cacheGet,
+  cacheRowsReadOnly,
+  cacheSet,
+} from "../store/cache_db.ts";
 import type { RevisionFile } from "../review/revision.ts";
 import type { StoredFinding } from "../review/carry_over.ts";
 import type { CompanionRecord } from "../review/companions.ts";
@@ -108,4 +113,30 @@ export async function clearPrCarry(
   prNumber: number,
 ): Promise<void> {
   await clearLocalCarry(repo, PR_PART, String(prNumber));
+}
+
+export type StoredReview = {
+  /** The pull request number, for a pull request review. */
+  prNumber?: number;
+  /** The branch, for a working tree review. */
+  branch?: string;
+  updatedAt: string;
+  snapshot: () => LocalCarrySnapshot;
+};
+
+/** Every review of `repo` kept on this computer, newest first. Read only. A
+ * snapshot is parsed when asked for, so one broken row fails only itself. */
+export async function listStoredReviews(repo: string): Promise<StoredReview[]> {
+  const rows = await cacheRowsReadOnly(NS, `${repo}\0`);
+  return rows.flatMap((row) => {
+    const [, middle, last] = row.key.split("\0");
+    if (middle === undefined || last === undefined) return [];
+    return [
+      {
+        ...(middle === PR_PART ? { prNumber: Number(last) } : { branch: last }),
+        updatedAt: row.updatedAt,
+        snapshot: () => JSON.parse(row.value) as LocalCarrySnapshot,
+      },
+    ];
+  });
 }

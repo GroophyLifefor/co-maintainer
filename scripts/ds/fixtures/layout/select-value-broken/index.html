@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Layout fixture</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 14px/20px sans-serif; color: #111; background: #fff; }
+      .card { border: 1px solid #ccc; max-width: 640px; }
+      .card { padding: 16px; max-width: 330px; }
+      .fields { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      label { display: grid; min-width: 0; }
+      select { width: 100%; min-width: 0; padding: 4px 8px; font: inherit; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="fields one">
+        <div class="fields">
+          <label>Opened from a fork <select><option>Either</option></select></label>
+          <label>Is a draft <select><option>Either</option></select></label>
+          <label>Is by a bot <select><option>Either</option></select></label>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

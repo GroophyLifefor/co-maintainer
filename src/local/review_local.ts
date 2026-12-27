@@ -27,6 +27,7 @@ import { hasGuides, notInitializedError } from "../review/not_initialized.ts";
 import { guideRebuiltSince } from "../review/carry_over.ts";
 import {
   finishCarryRun,
+  type PreviousRun,
   startCarryRun,
   storedFindings,
 } from "../cli/review_carry.ts";
@@ -52,7 +53,11 @@ import {
   withCliLogsToStderr,
 } from "../util/log.ts";
 import { printRunSummary, summaryFromMetrics } from "../util/run_summary.ts";
-import { emitGithubOutput } from "../cli/review_github.ts";
+import {
+  appendStepSummary,
+  emitGithubFailure,
+  emitGithubOutput,
+} from "../cli/review_github.ts";
 import { setCliInteractive } from "../cli/args.ts";
 import { prepareLocalCodegraph } from "./codegraph_prepare.ts";
 import { canPrompt } from "../tools/codegraph.ts";
@@ -67,6 +72,19 @@ import {
 } from "./git_ops.ts";
 import { EXIT_RUNTIME, exitWith } from "../errors.ts";
 import {
+  INIT_LINE,
+  isServerless,
+  loadPullState,
+  loadStateBranch,
+  nextPullState,
+  previousFromState,
+  type PullState,
+  pullStatePath,
+  serverlessPullNumber,
+  STATE_BRANCH,
+  writeStateBranch,
+} from "./serverless.ts";
+import {
   armInterrupt,
   disarmInterrupt,
   interrupted,
@@ -78,6 +96,7 @@ import {
 } from "./git_revision.ts";
 import {
   clearLocalCarry,
+  type LocalCarrySnapshot,
   localSubjectId,
   saveLocalCarry,
   tryLoadLocalCarry,
@@ -214,8 +233,21 @@ export async function runLocalReview(
           )
         : [];
 
+      const serverless = isServerless();
+      if (serverless) {
+        const names = await loadStateBranch(root, "origin", repo);
+        log(
+          "serverless",
+          names.length
+            ? `using the rules from the ${STATE_BRANCH} branch: ${names.join(", ")}`
+            : `no ${STATE_BRANCH} branch with review guides`,
+        );
+      }
+
       const guides = await loadGuides(repo);
-      if (!hasGuides(guides)) {
+      // Said at the end of the job summary when the review had no guides.
+      const footer = serverless && !hasGuides(guides) ? INIT_LINE : undefined;
+      if (!serverless && !hasGuides(guides)) {
         // A `ReviewCliError`, so `fail()` below prints it the way local review
         // always has, without the `[error] ` prefix the top level adds.
         const missing = notInitializedError(repo);
@@ -286,6 +318,13 @@ export async function runLocalReview(
         } else {
           console.log("No changes to review.");
         }
+        if (serverless) {
+          appendStepSummary(
+            ["## co-maintainer review", "", "No changes to review."]
+              .concat(footer ? ["", footer] : [])
+              .join("\n"),
+          );
+        }
         // `exitWith` only sets the code. Without the return the review went
         // on with an empty diff, called the model and printed a second report.
         exitWith(0);
@@ -302,7 +341,17 @@ export async function runLocalReview(
             "Could not read the local carry-over cache. Continuing without prior findings.",
         });
       }
-      let previous = carryLoad.data;
+      let previous:
+        | (PreviousRun & { companions?: LocalCarrySnapshot["companions"] })
+        | null = serverless ? null : carryLoad.data;
+      // A runner keeps nothing, so serverless reads the last round of this
+      // pull request from the state branch and never from a local cache.
+      const pullNumber = serverless ? serverlessPullNumber() : null;
+      let pullState: PullState | null = null;
+      if (pullNumber !== null && !cli.fresh) {
+        pullState = await loadPullState(root, "origin", pullNumber);
+        if (pullState) previous = previousFromState(pullState, revision);
+      }
       // A guide rebuilt after the last review judged its findings under rules
       // that no longer exist. Rather than let those stale findings mask new
       // ones, start fresh automatically, the same effect as
@@ -355,13 +404,15 @@ export async function runLocalReview(
         kind: "tree",
         root,
         codegraph: codegraphPrep.tools,
-        mcp: true,
+        mcp: !serverless,
       };
+      if (serverless) extras.allowNoGuides = true;
       const stopHeartbeat = startHeartbeat("reviewing local changes");
       const started = performance.now();
       const aiMetrics = emptyAiMetrics();
       recordFailure = async (reason) => {
-        if (aiMetrics.calls === 0) return;
+        // A runner has no dashboard to record on.
+        if (serverless || aiMetrics.calls === 0) return;
         const durationMs = Math.round(performance.now() - started);
         await recordCliReview({
           kind: "local",
@@ -406,7 +457,7 @@ export async function runLocalReview(
                 extras,
               ),
             ),
-          (result) => reviewResultJson(result.text, options.reviewBlocking),
+          (result) => reviewResultJson(result, options.reviewBlocking),
         ));
       } finally {
         // Stopping the heartbeat on the error path too, otherwise the interval
@@ -466,6 +517,33 @@ export async function runLocalReview(
         });
       }
 
+      if (pullNumber !== null) {
+        const state = nextPullState({
+          headSha: sha,
+          guideBuiltAt: response.guideBuiltAt,
+          files: revision.files,
+          visiblePaths,
+          resolved: carried,
+        });
+        try {
+          await writeStateBranch(
+            root,
+            "origin",
+            {
+              [pullStatePath(pullNumber)]:
+                `${JSON.stringify(state, null, 2)}\n`,
+            },
+            `State of pull request #${pullNumber}`,
+          );
+        } catch (error) {
+          // The review is done and paid for: it is shown, with the reason.
+          warnings.push({
+            code: "state_branch_unwritten",
+            message: `The finding state was not saved, so the next review cannot label findings. The job needs "contents: write". ${error instanceof Error ? error.message : String(error)}`,
+          });
+        }
+      }
+
       if (interrupted()) return;
       const header = `co-maintainer review · ${repo} · ${branch} → ${base.label}`;
       const durationMs = Math.round(performance.now() - started);
@@ -519,6 +597,8 @@ export async function runLocalReview(
             readConfig().repos?.[options.repo]?.reviewReferences === true,
           warnings,
           codegraphState,
+          footer,
+          labelStates: serverless,
           ...(companions.length
             ? { companions: companionsJson(companions) }
             : {}),
@@ -547,19 +627,20 @@ export async function runLocalReview(
       }
       // On the dashboard too, before the process exits.
       recordFailure = undefined;
-      await recordCliReview({
-        kind: "local",
-        repo,
-        branch,
-        headSha: sha,
-        model: options.highModel ?? "unknown",
-        tokensIn: aiMetrics.tokensIn,
-        tokensOut: aiMetrics.tokensOut,
-        tally: aiMetrics,
-        findings: allResolved.length,
-        startedAt: new Date(Date.now() - durationMs).toISOString(),
-        durationMs,
-      });
+      if (!serverless)
+        await recordCliReview({
+          kind: "local",
+          repo,
+          branch,
+          headSha: sha,
+          model: options.highModel ?? "unknown",
+          tokensIn: aiMetrics.tokensIn,
+          tokensOut: aiMetrics.tokensOut,
+          tally: aiMetrics,
+          findings: allResolved.length,
+          startedAt: new Date(Date.now() - durationMs).toISOString(),
+          durationMs,
+        });
       exitWith(
         exitCodeWithExtensions(
           reviewExitCodeFromResolved(allResolved, options.reviewBlocking),
@@ -576,6 +657,12 @@ export async function runLocalReview(
       await recordFailure?.(
         error instanceof Error ? error.message : String(error),
       );
+      // The step goes red, and says why where the findings would be.
+      if (isServerless()) {
+        emitGithubFailure(
+          error instanceof Error ? error.message : String(error),
+        );
+      }
       if (error instanceof ReviewCliError) {
         fail(error, json);
         return;

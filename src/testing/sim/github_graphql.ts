@@ -3,7 +3,7 @@
  * a listing agree. A query it does not know gets GitHub's error answer, and
  * the product takes its REST path. */
 import type { Json } from "../../types.ts";
-import type { SimGithub, SimPull } from "./github.ts";
+import type { SimGithub, SimPull, SimUser } from "./github.ts";
 
 type Answer = { data?: Json; errors?: { message: string }[] };
 
@@ -75,6 +75,17 @@ function searches(github: SimGithub, query: string): Answer | undefined {
   return found ? { data } : undefined;
 }
 
+function authored(entry: { user: SimUser; association: string }): Json {
+  return {
+    author: {
+      // GraphQL leaves `[bot]` off a bot's login.
+      login: entry.user.login.replace(/\[bot\]$/, ""),
+      __typename: entry.user.type === "Bot" ? "Bot" : "User",
+    },
+    authorAssociation: entry.association,
+  };
+}
+
 function connection(nodes: Json[]): Json {
   return { totalCount: nodes.length, nodes };
 }
@@ -106,6 +117,7 @@ function listedNode(github: SimGithub, pull: SimPull): Json {
               originalLine: json.original_line,
               url: json.html_url,
               createdAt: comment.createdAt,
+              ...authored(comment),
             };
           }),
       ),
@@ -135,6 +147,7 @@ function listedNode(github: SimGithub, pull: SimPull): Json {
         body: comment.body,
         url: github.commentJson(comment).html_url,
         createdAt: comment.createdAt,
+        ...authored(comment),
       })),
     ),
     reviews: connection(
@@ -142,6 +155,7 @@ function listedNode(github: SimGithub, pull: SimPull): Json {
         body: review.body,
         state: review.state,
         url: `https://github.com/${review.repo}/pull/${review.number}#pullrequestreview-${review.id}`,
+        ...authored(review),
       })),
     ),
     reviewThreads: connection(threads),

@@ -2,6 +2,7 @@
  * and the review row it wrote, joined. Every other job is one row on its
  * own. A review row whose job row is gone still shows, as its own row. */
 import { getAppDb } from "./app_db.ts";
+import { repoScopeSql } from "../util/repo_scope.ts";
 import type { JobRow, ReviewRow } from "./rows.ts";
 
 /** The state a row is filtered and shown by. A queued job counts as
@@ -86,6 +87,11 @@ function whereOf(filter: ActivityStoreFilter): {
 } {
   const clauses: string[] = [];
   const params: (string | number)[] = [];
+  const visible = repoScopeSql("a.repo");
+  if (visible.clause) {
+    clauses.push(visible.clause);
+    params.push(...visible.params);
+  }
   if (filter.state) {
     clauses.push("a.state = ?");
     params.push(filter.state);

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { emptyToolUsage } from "../ai/tool_gate.ts";
-import { toolsMetadataLine } from "./review.ts";
+import { toolsMetadataLine } from "./review_text.ts";
 
 test("the Tools line counts calls and names MCP servers only", () => {
   const usage = { ...emptyToolUsage(), calls: 11 };

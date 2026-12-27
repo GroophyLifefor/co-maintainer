@@ -62,6 +62,7 @@
         <li><a href="review.html">Review</a></li>
         <li><a href="local-review.html">Local review</a></li>
         <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="mcp.html">co-maintainer MCP</a></li>
         <li><a href="ci.html">CI</a></li>
         <li><a href="review-policy.html">Review policy</a></li>
         <li><a href="local-pr-review.html">PR review</a></li>
@@ -127,7 +128,7 @@ repositories the App can already see.</p></section>
 <p class="pg-text">The manifest requests exactly the permissions the code uses, not a superset.</p>
 <!-- permissions:app:start -->
 <div class="pg-tbl"><table aria-label="Permissions"><thead><tr><th scope="col">Permission</th><th scope="col">Access</th><th scope="col">Why</th></tr></thead><tbody>
-<tr><td data-k="Permission">Contents</td><td data-k="Access">Read</td><td data-k="Why">Read files and PR_REVIEW_GUIDE.md, read the file tree, read commit history, compare two commits, read releases in the probe</td></tr>
+<tr><td data-k="Permission">Contents</td><td data-k="Access">Read</td><td data-k="Why">Read files and PR_REVIEW_GUIDE.md, read the file tree, read the serverless state branch in import-state, read commit history, compare two commits, read releases in the probe</td></tr>
 <tr><td data-k="Permission">Issues</td><td data-k="Access">Read and write</td><td data-k="Why">Read the conversation on a pull request, post a conversation comment, open an issue for a P0 or P1 commit watch finding, see whether a commit watch issue was closed, close a commit watch issue once its finding is fixed, create the co-maintainer and cm-P0 / cm-P1 labels, acknowledge a review request on the pull request, edit the failure note left on a pull request, acknowledge a review request in a comment</td></tr>
 <tr><td data-k="Permission">Pull requests</td><td data-k="Access">Read and write</td><td data-k="Why">List pull requests, read a pull request, read the files a pull request changes, read earlier reviews, read review comment threads, post a review, reply in a review comment thread</td></tr>
 <tr><td data-k="Permission">Checks</td><td data-k="Access">Read and write</td><td data-k="Why">Create the review check run, update the review check run</td></tr>

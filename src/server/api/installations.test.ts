@@ -107,7 +107,9 @@ test("GET /api/installations marks repos already active in app.db", async () => 
           expires_at: new Date(Date.now() + 3600_000).toISOString(),
         });
       }
-      if (url === "https://api.github.com/installation/repositories") {
+      if (
+        url.split("?")[0] === "https://api.github.com/installation/repositories"
+      ) {
         return jsonResponse({
           repositories: [
             { full_name: "acme/widgets", private: true },

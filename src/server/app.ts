@@ -32,6 +32,7 @@ import { listJobs } from "../store/jobs.ts";
 import { handleJobsRoute } from "./api/jobs.ts";
 import { handleReposRoute } from "./api/repos.ts";
 import { searchAll } from "../services/search.ts";
+import { allowsPage } from "./allows.ts";
 import { navCounts } from "../services/nav_counts.ts";
 import {
   setLicenseBannerSource,
@@ -56,6 +57,11 @@ import { handleRemoteRoute } from "../remote/server/routes.ts";
 import { handleWebhookRequest } from "./webhook/index.ts";
 import { handlePageRequest } from "./pages/router.ts";
 import { audit, inAuditScope, setAuditActor } from "../services/audit.ts";
+import type { Sees } from "../../ee/rbac/can.ts";
+import { authorize } from "./permit.ts";
+import { inPermitScope } from "./allows.ts";
+import { linkingUser, unlinkGithub } from "../services/github_account.ts";
+import { createPublicRepos } from "../services/repo_access.ts";
 
 /** `password` seeds an in-memory store. `serve` passes `passwordStore` so the
  * password lives in config.json instead. */
@@ -91,6 +97,11 @@ export type AppDeps = {
   licenseKeys?: PublicKeys;
   /** Tests only: where `ee/` and its manifest key come from. */
   eeManifest?: EeManifestSource;
+  /** Tests only: with the `rbac` module, whether a user can see a repository.
+   * Defaults to what GitHub lets their linked account access. */
+  sees?: Sees;
+  /** Tests only: stands in for the read of `app.db` behind `/api/health`. */
+  healthRead?: () => Promise<unknown>;
 };
 
 export type App = {
@@ -158,23 +169,49 @@ async function handleLogout(request: Request): Promise<Response> {
   return new Response(null, { status: 204 });
 }
 
-function health(): Response {
-  let queue = { queued: 0, running: 0 };
-  let db = "ok";
+const HEALTH_LIMIT_MS = 2_000;
+
+/** One row from `app.db`. The call is synchronous, so no timer can cut it
+ * short: the wait for a lock is what gets the limit. */
+async function readAppDb(): Promise<void> {
+  const db = getAppDb();
+  const previous = db.prepare<{ timeout: number }>("PRAGMA busy_timeout").get();
+  db.exec(`PRAGMA busy_timeout = ${HEALTH_LIMIT_MS}`);
   try {
-    queue = {
+    db.prepare("SELECT 1 FROM jobs LIMIT 1").get();
+  } finally {
+    db.exec(`PRAGMA busy_timeout = ${previous?.timeout ?? 0}`);
+  }
+}
+
+/** 503 when the database cannot be read, so the Docker health check, which
+ * looks only at the status, fails. The driver's error text stays out of the
+ * body: the route needs no sign-in. */
+async function health(read: () => Promise<unknown>): Promise<Response> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      read(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("health read timed out")),
+          HEALTH_LIMIT_MS,
+        );
+      }),
+    ]);
+    const queue = {
       queued: listJobs({ status: "queued" }).length,
       running: listJobs({ status: "running" }).length,
     };
+    return Response.json({ ok: true, version: VERSION, queue, db: "ok" });
   } catch {
-    db = "unavailable";
+    return Response.json(
+      { ok: false, reason: "database unavailable" },
+      { status: 503 },
+    );
+  } finally {
+    clearTimeout(timer);
   }
-  return Response.json({
-    ok: true,
-    version: VERSION,
-    queue,
-    db,
-  });
 }
 
 /** Read per request so credentials saved from the dashboard take effect
@@ -206,6 +243,7 @@ export function createApp(deps: AppDeps): App {
       licenseView(peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys))
         .banner,
   );
+  const publicRepos = createPublicRepos();
   const app: App = {
     async fetch(
       request: Request,
@@ -232,12 +270,22 @@ export function createApp(deps: AppDeps): App {
       }
 
       if (url.pathname === "/api/health" && request.method === "GET") {
-        return health();
+        return await health(deps.healthRead ?? readAppDb);
       }
 
       if (url.pathname === "/github/webhook" && request.method === "POST") {
         return await handleWebhookRequest(request, webhookSecret);
       }
+
+      // With the rbac module, the route's permission is asked here, before
+      // any handler runs (`./permit.ts`).
+      const refused = await authorize(
+        request,
+        url,
+        async () => (await requireSession(request))?.username,
+        { ...deps, githubApp, publicRepos },
+      );
+      if (refused) return refused;
 
       const page = await handlePageRequest(
         request,
@@ -293,8 +341,21 @@ export function createApp(deps: AppDeps): App {
             ...setupStatus(),
           });
         }
+        if (
+          url.pathname === "/api/account/github" &&
+          request.method === "DELETE"
+        ) {
+          const userId = linkingUser(session.username, deps.licenseKeys);
+          if (userId !== undefined) {
+            unlinkGithub(userId);
+            audit("sign-in", "Unlinked the GitHub account");
+            return new Response(null, { status: 204 });
+          }
+        }
         if (url.pathname === "/api/search" && request.method === "GET") {
-          return Response.json(searchAll(url.searchParams.get("q") ?? ""));
+          return Response.json(
+            searchAll(url.searchParams.get("q") ?? "", allowsPage),
+          );
         }
         if (url.pathname.startsWith("/api/jobs")) {
           return handleJobsRoute(request, url);
@@ -364,7 +425,9 @@ export function createApp(deps: AppDeps): App {
   return {
     fetch: async (request, socketAddress) =>
       withSecurityHeaders(
-        await inAuditScope(() => app.fetch(request, socketAddress)),
+        await inAuditScope(() =>
+          inPermitScope(() => app.fetch(request, socketAddress)),
+        ),
       ),
   };
 }

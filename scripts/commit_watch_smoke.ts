@@ -1008,7 +1008,8 @@ async function main(): Promise<void> {
         (await patchRepo(REPO, { watchPushMode: "cancel-and-merge" })) === 200,
         "setting the mode failed",
       );
-      setDelay(2500);
+      // Long enough that c is still running when d is sent, after the CI step.
+      setDelay(8000);
       const c = push({ "c.txt": "1\n" }, "c");
       await webhook("push", pushPayload(REPO, c.before, c.after));
       const waiting = ci(c.before, c.after);
@@ -1016,7 +1017,21 @@ async function main(): Promise<void> {
         "push c to start",
         async () => (await pushReview(c.after))?.status === "running",
       );
+      // The CI step reads git in the same clone that d is committed in, and a
+      // read that overlaps the commit sees an empty diff. The server records
+      // "ci" only after those reads are over.
+      await waitFor("the CI step to send push c", async () => {
+        const rows = await db<{ sources: string }>(
+          `SELECT sources FROM push_events WHERE after_sha = ?`,
+          c.after,
+        );
+        return rows[0]?.sources.includes('"ci"');
+      });
       const d = push({ "d.txt": "1\n" }, "d");
+      check(
+        (await pushReview(c.after))?.status === "running",
+        "push c finished before push d",
+      );
       await webhook("push", pushPayload(REPO, d.before, d.after));
       const merged = await reviewDone(d.after);
       check(
@@ -1048,7 +1063,7 @@ async function main(): Promise<void> {
       check(run.code === 0, `CI for the merged push exited ${run.code}`);
       check(
         run.stdout.includes("merged into the review of a newer push"),
-        "no merged notice",
+        `no merged notice\nstdout: ${run.stdout}\nstderr: ${run.stderr}`,
       );
       setDelay(0);
       await patchRepo(REPO, { watchPushMode: "queue" });

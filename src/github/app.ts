@@ -231,13 +231,22 @@ export async function listInstallationsWithRepos(
   const result: InstallationRepos[] = [];
   for (const installation of installations) {
     const token = await app.installationToken(installation.id);
-    const body = await get<Json>("installation/repositories", token);
-    const repos = Array.isArray(body.repositories)
-      ? (body.repositories as Json[]).map((repo) => ({
-          fullName: String(repo.full_name ?? ""),
-          private: Boolean(repo.private),
-        }))
-      : [];
+    // The list comes inside an object, so each page is unwrapped for the
+    // pager. A page without the list fails the read: a partial list must
+    // never pass for a complete one.
+    const listed = await paginate<Json>(async (endpoint) => {
+      const body = await get<Json>(endpoint, token);
+      if (!Array.isArray(body.repositories)) {
+        throw new Error(
+          "GitHub did not return the installation's repositories",
+        );
+      }
+      return body.repositories as Json[];
+    }, "installation/repositories");
+    const repos = listed.map((repo) => ({
+      fullName: String(repo.full_name ?? ""),
+      private: Boolean(repo.private),
+    }));
     result.push({ installation, repos });
   }
   return result;

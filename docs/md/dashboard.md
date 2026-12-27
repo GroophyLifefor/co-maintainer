@@ -197,6 +197,20 @@ says how many are open and closed, and every finding carries its state badge.
 posted links its GitHub review thread. **References (N)** counts the references it
 lists. Each row of the **Reviews** table opens that round's job log.
 
+**Review again** starts the next round with the repository's scope. On a
+repository with incremental scope a second button, **Review the whole pull
+request**, starts one review of the whole pull request at the current head.
+The repository keeps its scope, so the next push is reviewed incrementally
+again. A whole review clears what earlier rounds left out, see [What an
+incremental App round does not
+cover](review.md#what-an-incremental-app-round-does-not-cover). With
+`whole-pr` scope the second button is not shown, because **Review again**
+already reads everything.
+
+When something on the pull request is not covered, a **Not covered** card
+above the findings names each reason with the same words as the review on
+GitHub.
+
 ## Activity
 
 Activity shows one row per review: the pull request, the result, the cost, the
@@ -230,7 +244,9 @@ Each failed row shows its reason with **Retry** and **Dismiss**. **Dismiss**
 marks the failure as seen and keeps it in the history. **Dismiss all** does it
 for every failure the list shows. A later successful review of the same pull
 request resolves its earlier failures by itself. The failed list leaves out
-dismissed and resolved failures and links to them in one click.
+dismissed and resolved failures and links to them in one click. **Retry** on a
+failed review of the whole pull request, here and on its job page, starts
+another review of the whole pull request.
 
 ### Bulk select
 
@@ -295,10 +311,12 @@ Each section is its own page in the left menu:
 
 | Page | What you configure |
 | ---- | ------------------ |
+| Account | With the Enterprise `rbac` module, your [linked GitHub account](enterprise.md#linked-github-account) |
+| Roles | With the Enterprise `rbac` module, a read only table of [who can do what](roles.md) |
 | AI models | Provider (OpenRouter, OpenAI, Anthropic, OpenCode Zen or OpenCode Go, see [AI providers](providers.md)), token, high model (reviews and synthesis), low model (history extraction). No model is pre-filled |
 | GitHub | `gh` or PAT for init/sync and server-side Git reads, the GitHub App (**Create GitHub App**) and the webhook URL |
 | Review defaults | Limits for new repositories, the [review policy](review-policy.md) template they start with, and the blocking rule every repository uses unless it has its own |
-| Remote access | `cmr_…` tokens (secret shown once, with copy) and the **Client key policy (BYOK)**, see [your own key](remote-review.md#your-own-ai-key) |
+| Remote access | `cmr_…` tokens (secret shown once, with copy, and an optional `mcp:read` permission), **co-maintainer MCP access** (off by default, see [co-maintainer MCP](mcp.md#server)) and the **Client key policy (BYOK)**, see [your own key](remote-review.md#your-own-ai-key) |
 | Server | Version, port and data folder, [Updates](#updates), [Security notices](#security-notices), the job queue and remote limits |
 | Sign-in | Password vs GitHub sign-in toggles, and the password. A change applies to the next request, without a restart, and signs out the sessions opened before it. A `serve` flag (`--disable-auth`, `--enable-auth`) still wins |
 | Extensions | Register, enable, disable and remove [extensions](extensions.md) |

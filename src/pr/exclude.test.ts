@@ -7,7 +7,7 @@ import {
   excludedPromptNote,
   excludePatternError,
 } from "./exclude.ts";
-import { excludedMetadataLine } from "../services/review.ts";
+import { excludedMetadataLine } from "../services/review_text.ts";
 
 const FILES = [
   { filename: "src/app.ts" },

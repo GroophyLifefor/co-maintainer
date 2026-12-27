@@ -176,9 +176,9 @@ export class AiBatch {
 
   /** Runs one unit, retrying a provider error and a response the validator
    * rejects. It never throws: a provider error that outlives its retries drops
-   * the unit, and a response that still does not validate is used anyway. A run
-   * that has already paid for extraction must still write what it has. A format
-   * deviation is not worth losing the whole run over. The one exception is
+   * the unit, and so does a response that still does not validate. The caller
+   * sees an `undefined` result and decides what a missing unit means: a build
+   * stops on a missing extraction unit. The one exception is
    * Ctrl-C: every call then fails at once, and a run that went on without
    * them would write guides with every section dropped. */
   private async completeUnit(

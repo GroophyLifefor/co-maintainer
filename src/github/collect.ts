@@ -3,6 +3,11 @@ import { interrupted } from "../util/interrupt.ts";
 import { graphqlOr } from "./graphql.ts";
 import { fileTexts } from "./graphql_files.ts";
 import {
+  authorOf,
+  cacheablePullRequest,
+  learnablePullRequest,
+} from "./comment_authors.ts";
+import {
   countPullRequests,
   DISCUSSION,
   listingPage,
@@ -10,6 +15,7 @@ import {
 } from "./pr_listing.ts";
 import { cacheGet, cacheSet, cacheValues } from "../store/cache_db.ts";
 import type { GitHubClient, Json, Options } from "../types.ts";
+import { getPull, type GitHubPull } from "./pull.ts";
 import type { PullRequest, Source, State } from "../knowledge/types.ts";
 import {
   agentInstructionsPattern,
@@ -54,8 +60,10 @@ export function textsWithLinks(
   };
 }
 
-function reviewBodies(reviews: Json[]): { texts: string[]; urls: string[] } {
-  return textsWithLinks(reviews, (review) => String(review.body ?? ""));
+/** `textsWithLinks`, with the author of each kept entry at the same index. */
+function textsWithAuthors(items: Json[], text: (item: Json) => string) {
+  const written = items.filter((item) => text(item));
+  return { ...textsWithLinks(written, text), authors: written.map(authorOf) };
 }
 
 function reviewCommentText(comment: Json): string {
@@ -574,6 +582,23 @@ async function savePr(repo: string, pr: PullRequest): Promise<void> {
   await cacheSet("pr", `${repo}:${pr.number}`, JSON.stringify(pr));
 }
 
+/** The listed pull requests without the `--exclude-pr` numbers. Applied after
+ * the listing is saved, so the cached listing stays whole and a later build
+ * without the option reads the same pull requests as before. */
+export function excludePullRequests(
+  listed: Json[],
+  excluded: number[] | undefined,
+): Json[] {
+  if (!excluded || excluded.length === 0) return listed;
+  const left = new Set(excluded);
+  const kept = listed.filter((pr) => !left.has(Number(pr.number)));
+  log(
+    "fetch",
+    `--exclude-pr · left out ${listed.length - kept.length} listed of ${left.size} named`,
+  );
+  return kept;
+}
+
 async function pullRequests(
   client: GitHubClient,
   options: Options,
@@ -581,10 +606,16 @@ async function pullRequests(
   phase?: FetchPhase,
 ): Promise<PullRequest[]> {
   if (phase) phase.text = "listing pull requests · page 0 · fetched 0";
-  const selected = await listPullRequestPages(client, options, phase);
+  const selected = excludePullRequests(
+    await listPullRequestPages(client, options, phase),
+    options.excludePrs,
+  );
   const prCache = await loadPrCache(options.repo, previous);
   const result: PullRequest[] = new Array(selected.length);
   let completed = 0;
+  // Only an App client has a bot of its own.
+  const botLogin = selected.length ? await client.botLogin?.() : undefined;
+  let leftOut = 0;
   if (phase) {
     phase.text = `pull requests 0/${selected.length} · 0% · concurrency=${options.ghConcurrent}`;
   }
@@ -609,19 +640,18 @@ async function pullRequests(
       cached.headSha === String((pr.head as Json | undefined)?.sha ?? "") &&
       Number.isFinite(cached.additions) &&
       Number.isFinite(cached.deletions);
-    let detail: Json | undefined = listedStatsAvailable
-      ? pr
-      : cachedStatsAvailable
-        ? {
-            additions: cached.additions,
-            deletions: cached.deletions,
-          }
-        : undefined;
+    let detail: Pick<GitHubPull, "additions" | "deletions"> | undefined =
+      listedStatsAvailable
+        ? { additions: listedAdditions, deletions: listedDeletions }
+        : cachedStatsAvailable
+          ? {
+              additions: cached.additions,
+              deletions: cached.deletions,
+            }
+          : undefined;
     if (!detail) {
       try {
-        detail = await client.request<Json>(
-          `repos/${options.repo}/pulls/${number}`,
-        );
+        detail = await getPull(client, options.repo, number);
       } catch (error) {
         log(
           "fetch",
@@ -651,6 +681,13 @@ async function pullRequests(
         ? { reviewCommentUrls: cached.reviewCommentUrls }
         : {}),
       ...(cached?.reviewUrls ? { reviewUrls: cached.reviewUrls } : {}),
+      ...(cached?.commentAuthors
+        ? { commentAuthors: cached.commentAuthors }
+        : {}),
+      ...(cached?.reviewCommentAuthors
+        ? { reviewCommentAuthors: cached.reviewCommentAuthors }
+        : {}),
+      ...(cached?.reviewAuthors ? { reviewAuthors: cached.reviewAuthors } : {}),
       changedFiles: cached?.changedFiles ?? [],
       diff: cached?.diff ?? "",
     };
@@ -666,8 +703,17 @@ async function pullRequests(
       cached.commentUrls === undefined &&
       cached.reviewCommentUrls === undefined &&
       cached.reviewUrls === undefined;
+    // So is a row cached before comment authors were kept: without them
+    // nothing it holds can be learned from.
+    const missingAuthors =
+      cached !== undefined &&
+      (cached.commentAuthors === undefined ||
+        cached.reviewCommentAuthors === undefined ||
+        cached.reviewAuthors === undefined);
     const discussionUnchanged =
-      cached?.updatedAt === current.updatedAt && !missingLinks;
+      cached?.updatedAt === current.updatedAt &&
+      !missingLinks &&
+      !missingAuthors;
     const decisionKnown = typeof cached?.changesRequested === "boolean";
     const diffUnchanged =
       cached?.headSha === current.headSha && Boolean(cached?.diff);
@@ -685,13 +731,12 @@ async function pullRequests(
         (await client.pages<Json>(
           `repos/${options.repo}/issues/${number}/comments`,
         ));
-      const kept = textsWithLinks(
-        comments,
-        (comment) => String(comment.body ?? ""),
-        options.maxComments,
+      const kept = textsWithAuthors(comments, (comment) =>
+        String(comment.body ?? ""),
       );
       current.comments = kept.texts;
       current.commentUrls = kept.urls;
+      current.commentAuthors = kept.authors;
     };
     // Inline review comments carry most of the substantive feedback, and the
     // reviewer only sees them if they are read here.
@@ -701,13 +746,10 @@ async function pullRequests(
         (await client.pages<Json>(
           `repos/${options.repo}/pulls/${number}/comments`,
         ));
-      const kept = textsWithLinks(
-        comments,
-        reviewCommentText,
-        options.maxComments,
-      );
+      const kept = textsWithAuthors(comments, reviewCommentText);
       current.reviewComments = kept.texts;
       current.reviewCommentUrls = kept.urls;
+      current.reviewCommentAuthors = kept.authors;
     };
     const loadReviews = async () => {
       const reviews =
@@ -715,9 +757,12 @@ async function pullRequests(
         (await client.pages<Json>(
           `repos/${options.repo}/pulls/${number}/reviews`,
         ));
-      const kept = reviewBodies(reviews);
+      const kept = textsWithAuthors(reviews, (review) =>
+        String(review.body ?? ""),
+      );
       current.reviews = kept.texts;
       current.reviewUrls = kept.urls;
+      current.reviewAuthors = kept.authors;
       current.changesRequested = changesRequested(reviews);
     };
     if (!dropped && only && (!discussionUnchanged || !decisionKnown)) {
@@ -804,8 +849,21 @@ async function pullRequests(
       !discussionUnchanged ||
       !diffUnchanged ||
       (!decisionKnown && typeof current.changesRequested === "boolean");
-    if (shouldSave) await savePr(options.repo, current);
-    if (!dropped) result[index] = current;
+    if (shouldSave) {
+      await savePr(
+        options.repo,
+        cacheablePullRequest(current, botLogin, options.maxComments),
+      );
+    }
+    if (!dropped) {
+      const learnable = learnablePullRequest(
+        current,
+        botLogin,
+        options.maxComments,
+      );
+      result[index] = learnable.pr;
+      leftOut += learnable.leftOut;
+    }
     completed++;
     if (phase) {
       phase.text = `pull requests ${completed}/${selected.length} · ${percent(
@@ -822,6 +880,12 @@ async function pullRequests(
     );
   });
   const kept = result.filter((item): item is PullRequest => !!item);
+  if (leftOut > 0) {
+    log(
+      "fetch",
+      `${leftOut} comment${leftOut === 1 ? "" : "s"} left out of rule learning: not by an owner, member or collaborator, or by the App's own bot`,
+    );
+  }
   if (options.onlyRequestChangedPr) {
     log(
       "fetch",

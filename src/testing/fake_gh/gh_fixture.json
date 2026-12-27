@@ -72,6 +72,7 @@
     { "match": "^repos/[^/]+/[^/]+/git/trees", "body": "@tree" },
     { "match": "^repos/[^/]+/[^/]+/contents/", "body": "@contents" },
     { "match": "^repos/[^/]+/[^/]+/issues/[0-9]+/comments", "body": [] },
+    { "match": "^user$", "body": { "login": "octocat" } },
     { "match": "^rate_limit$", "body": "@rateLimit" }
   ],
   "rateLimit": {

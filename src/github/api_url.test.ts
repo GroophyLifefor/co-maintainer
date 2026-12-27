@@ -58,7 +58,7 @@ globalThis.fetch = async (input, init) => {
 };
 
 const { AppClient, AppJwtClient } = await import("./src/github/app.ts");
-const { githubLoginFromCode } = await import("./src/github/oauth.ts");
+const { githubUserFromCode } = await import("./src/github/oauth.ts");
 const { PatClient } = await import("./src/github/pat.ts");
 const { testGithubAccess, testAppAccess } = await import("./src/services/credentials.ts");
 const { convertManifest } = await import("./src/github/app_manifest.ts");
@@ -76,7 +76,7 @@ await record("app token and read", () => app.request("repos/o/r"));
 await record("app write", () => app.write("repos/o/r/issues", {}));
 await record("app patch", () => app.patch("repos/o/r/issues/1", {}));
 await record("app installations", () => new AppJwtClient("1", TEST_PKCS1_PEM).listInstallations());
-await record("oauth user lookup", () => githubLoginFromCode({
+await record("oauth user lookup", () => githubUserFromCode({
   clientId: "id", clientSecret: "secret", code: "code", redirectUri: "http://localhost/cb",
 }));
 const pat = new PatClient("token");

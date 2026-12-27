@@ -97,11 +97,19 @@ export function escapes(file: string, source: string): string[] {
   return bad;
 }
 
+// A test file never ships (tsconfig.build.json leaves ee/**/*.test.ts out),
+// and a test of how the product drives a module has to open the product's
+// own database and sign-in. Only shipped code is held to the boundary.
+export function isTestFile(name: string): boolean {
+  return /\.test\.(ts|mts|js|mjs)$/.test(name);
+}
+
 function sourceFiles(dir: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) out.push(...sourceFiles(full));
+    else if (isTestFile(entry.name)) continue;
     else if (/\.(ts|mts|js|mjs)$/.test(entry.name)) out.push(full);
   }
   return out;
@@ -146,6 +154,14 @@ test("the boundary check catches a leak", () => {
     escapes(file, 'import("./\\x2e\\x2e/\\x2e\\x2e/src/a.ts")'),
     ["./\\x2e\\x2e/\\x2e\\x2e/src/a.ts"],
   );
+});
+
+test("only a test file is left out of the boundary", () => {
+  assert.equal(isTestFile("users.test.ts"), true);
+  assert.equal(isTestFile("users.test.mjs"), true);
+  assert.equal(isTestFile("users.ts"), false);
+  assert.equal(isTestFile("test.ts"), false);
+  assert.equal(isTestFile("users.testing.ts"), false);
 });
 
 test("a symlink under ee/ that leads outside is a leak", () => {

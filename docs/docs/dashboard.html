@@ -62,6 +62,7 @@
         <li><a href="review.html">Review</a></li>
         <li><a href="local-review.html">Local review</a></li>
         <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="mcp.html">co-maintainer MCP</a></li>
         <li><a href="ci.html">CI</a></li>
         <li><a href="review-policy.html">Review policy</a></li>
         <li><a href="local-pr-review.html">PR review</a></li>
@@ -253,7 +254,19 @@ and each finding one too, which the counts elsewhere link to. The findings heade
 says how many are open and closed, and every finding carries its state badge.
 <code>file:line</code> opens the line on GitHub at the round&#39;s commit, and a finding that was
 posted links its GitHub review thread. <strong>References (N)</strong> counts the references it
-lists. Each row of the <strong>Reviews</strong> table opens that round&#39;s job log.</p></section>
+lists. Each row of the <strong>Reviews</strong> table opens that round&#39;s job log.</p>
+<p class="pg-text"><strong>Review again</strong> starts the next round with the repository&#39;s scope. On a
+repository with incremental scope a second button, <strong>Review the whole pull
+request</strong>, starts one review of the whole pull request at the current head.
+The repository keeps its scope, so the next push is reviewed incrementally
+again. A whole review clears what earlier rounds left out, see <a class="pg-a" href="review.html#what-an-incremental-app-round-does-not-cover">What an
+incremental App round does not
+cover</a>. With
+<code>whole-pr</code> scope the second button is not shown, because <strong>Review again</strong>
+already reads everything.</p>
+<p class="pg-text">When something on the pull request is not covered, a <strong>Not covered</strong> card
+above the findings names each reason with the same words as the review on
+GitHub.</p></section>
     <section class="pg-sec tight" aria-labelledby="activity"><h2 class="pg-h3" id="activity">Activity</h2>
 <p class="pg-text">Activity shows one row per review: the pull request, the result, the cost, the
 time and the status. Every row opens its log. Other jobs, such as init, sync,
@@ -280,7 +293,9 @@ is the number of rows it opens.</p>
 marks the failure as seen and keeps it in the history. <strong>Dismiss all</strong> does it
 for every failure the list shows. A later successful review of the same pull
 request resolves its earlier failures by itself. The failed list leaves out
-dismissed and resolved failures and links to them in one click.</p>
+dismissed and resolved failures and links to them in one click. <strong>Retry</strong> on a
+failed review of the whole pull request, here and on its job page, starts
+another review of the whole pull request.</p>
 <h3 class="dc-h3" id="bulk-select">Bulk select</h3>
 <p class="pg-text">Rows have checkboxes, and the header box selects every row on the page. The bar
 above the list offers <strong>Retry</strong> and <strong>Dismiss</strong> for the selection, each enabled
@@ -325,10 +340,12 @@ extensions spent.</p>
     <section class="pg-sec tight" aria-labelledby="settings-global"><h2 class="pg-h3" id="settings-global">Settings (global)</h2>
 <p class="pg-text">Each section is its own page in the left menu:</p>
 <div class="pg-tbl"><table aria-label="Settings (global)"><thead><tr><th scope="col">Page</th><th scope="col">What you configure</th></tr></thead><tbody>
+<tr><td data-k="Page">Account</td><td data-k="What you configure">With the Enterprise <code>rbac</code> module, your <a class="pg-a" href="enterprise.html#linked-github-account">linked GitHub account</a></td></tr>
+<tr><td data-k="Page">Roles</td><td data-k="What you configure">With the Enterprise <code>rbac</code> module, a read only table of <a class="pg-a" href="roles.html">who can do what</a></td></tr>
 <tr><td data-k="Page">AI models</td><td data-k="What you configure">Provider (OpenRouter, OpenAI, Anthropic, OpenCode Zen or OpenCode Go, see <a class="pg-a" href="providers.html">AI providers</a>), token, high model (reviews and synthesis), low model (history extraction). No model is pre-filled</td></tr>
 <tr><td data-k="Page">GitHub</td><td data-k="What you configure"><code>gh</code> or PAT for init/sync and server-side Git reads, the GitHub App (<strong>Create GitHub App</strong>) and the webhook URL</td></tr>
 <tr><td data-k="Page">Review defaults</td><td data-k="What you configure">Limits for new repositories, the <a class="pg-a" href="review-policy.html">review policy</a> template they start with, and the blocking rule every repository uses unless it has its own</td></tr>
-<tr><td data-k="Page">Remote access</td><td data-k="What you configure"><code>cmr_…</code> tokens (secret shown once, with copy) and the <strong>Client key policy (BYOK)</strong>, see <a class="pg-a" href="remote-review.html#your-own-ai-key">your own key</a></td></tr>
+<tr><td data-k="Page">Remote access</td><td data-k="What you configure"><code>cmr_…</code> tokens (secret shown once, with copy, and an optional <code>mcp:read</code> permission), <strong>co-maintainer MCP access</strong> (off by default, see <a class="pg-a" href="mcp.html#server">co-maintainer MCP</a>) and the <strong>Client key policy (BYOK)</strong>, see <a class="pg-a" href="remote-review.html#your-own-ai-key">your own key</a></td></tr>
 <tr><td data-k="Page">Server</td><td data-k="What you configure">Version, port and data folder, <a class="pg-a" href="#updates">Updates</a>, <a class="pg-a" href="#security-notices">Security notices</a>, the job queue and remote limits</td></tr>
 <tr><td data-k="Page">Sign-in</td><td data-k="What you configure">Password vs GitHub sign-in toggles, and the password. A change applies to the next request, without a restart, and signs out the sessions opened before it. A <code>serve</code> flag (<code>--disable-auth</code>, <code>--enable-auth</code>) still wins</td></tr>
 <tr><td data-k="Page">Extensions</td><td data-k="What you configure">Register, enable, disable and remove <a class="pg-a" href="extensions.html">extensions</a></td></tr>

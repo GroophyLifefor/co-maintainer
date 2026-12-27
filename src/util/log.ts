@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { getEnv } from "./runtime.ts";
 
 /** Outside a job, `log()` just prints to the console. Inside one (wrapped
  * with `withLogSink`), it also reaches `job_logs` and any live SSE
@@ -23,8 +24,14 @@ export function withLogSink<T>(sink: Sink, fn: () => Promise<T>): Promise<T> {
 export function log(phase: string, message: string): void {
   const sink = sinkStorage.getStore();
   if (sink) sink(phase, message);
-  else if (cliLogsToStderr) console.error(`[${phase}] ${message}`);
-  else console.log(`[${phase}] ${message}`);
+  else if (cliLogsToStderr) console.error(formatLine(phase, message));
+  else console.log(formatLine(phase, message));
+}
+
+/** `CM_LOG_FORMAT=json` is for log collectors: one JSON object per line. */
+function formatLine(phase: string, message: string): string {
+  if (getEnv("CM_LOG_FORMAT") !== "json") return `[${phase}] ${message}`;
+  return JSON.stringify({ time: new Date().toISOString(), phase, message });
 }
 
 /** True inside a dashboard job (one wrapped with `withLogSink`), where a

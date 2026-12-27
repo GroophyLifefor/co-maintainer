@@ -176,6 +176,11 @@ export type GithubSummaryInput = {
   /** Whether the review queried the call graph. A local review in CI skips
    * it, and the summary says so instead of looking like the same review. */
   codegraphState?: "used" | "disabled" | "unavailable" | null;
+  /** The last line of the summary, after everything else. */
+  footer?: string;
+  /** Say what became of each earlier finding: the table lists the closed ones
+   * too, and an open one reads "still open". Serverless CI turns it on. */
+  labelStates?: boolean;
 };
 
 export function githubSummary(input: GithubSummaryInput): string {
@@ -188,8 +193,12 @@ export function githubSummary(input: GithubSummaryInput): string {
   if (input.companions?.length) {
     lines.push("", cell(companionsLine(input.companions), 1000));
   }
+  const listed = input.labelStates
+    ? [...rows, ...sortHumanFindings(all).filter((r) => r.state === "closed")]
+    : rows;
+  const openWord = input.labelStates ? "still open" : "open";
   lines.push("");
-  if (rows.length === 0) {
+  if (listed.length === 0) {
     lines.push(
       input.coverage && coverageMissing(input.coverage) > 0
         ? "No actionable findings in the files reviewed."
@@ -197,7 +206,7 @@ export function githubSummary(input: GithubSummaryInput): string {
     );
   } else {
     lines.push("| Severity | State | Where | Finding |", "|---|---|---|---|");
-    for (const row of rows) {
+    for (const row of listed) {
       const short = row.label
         ? `${row.label} ${row.title}`
         : humanShortTitle(row);
@@ -205,13 +214,13 @@ export function githubSummary(input: GithubSummaryInput): string {
         .filter(Boolean)
         .join(": ");
       lines.push(
-        `| ${cell(row.severity, 10)}${row.blocking ? " (blocking)" : ""} | ${stripControlChars(row.state)} | ${where(row)} | ${cell(text || row.title)} |`,
+        `| ${cell(row.severity, 10)}${row.blocking && row.state !== "closed" ? " (blocking)" : ""} | ${row.state === "open" ? openWord : stripControlChars(row.state)} | ${where(row)} | ${cell(text || row.title)} |`,
       );
     }
   }
   lines.push(
     "",
-    `**Summary:** ${rows.filter((r) => r.state === "new").length} new · ${rows.filter((r) => r.state === "open").length} open · ${closed} closed · ${blocking} blocking`,
+    `**Summary:** ${rows.filter((r) => r.state === "new").length} new · ${rows.filter((r) => r.state === "open").length} ${openWord} · ${closed} closed · ${blocking} blocking`,
   );
   const coverage = coverageLine(input.coverage);
   if (coverage) lines.push("", cell(coverage, 200));
@@ -237,7 +246,8 @@ export function githubSummary(input: GithubSummaryInput): string {
     );
   }
   if (input.run) lines.push("", formatRunSummary(input.run));
-  return jobSummaryWithExtensions(lines.join("\n"), input.extensions);
+  const summary = jobSummaryWithExtensions(lines.join("\n"), input.extensions);
+  return input.footer ? `${summary}\n\n${input.footer}` : summary;
 }
 
 /** Appends to `$GITHUB_STEP_SUMMARY` when it is set. A summary that cannot be
@@ -270,6 +280,17 @@ export function emitGithubOutput(input: GithubSummaryInput): void {
   }
   // Warnings go to the job summary only. Coverage has its own annotation.
   appendStepSummary(githubSummary(input));
+}
+
+/** A review that did not finish: one annotation and the cause in the job
+ * summary. The cause can quote a model provider, so it is escaped. */
+export function emitGithubFailure(cause: string): void {
+  console.log(`::error title=co-maintainer::${escapeData(cause)}`);
+  appendStepSummary(
+    ["## co-maintainer review", "", `Review failed: ${cell(cause, 500)}`].join(
+      "\n",
+    ),
+  );
 }
 
 /** Progress lines that come from somewhere else (the server's job log) are

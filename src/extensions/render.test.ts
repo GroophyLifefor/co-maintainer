@@ -25,7 +25,7 @@ import {
 import { githubAnnotations, githubSummary } from "../cli/review_github.ts";
 import { extensionHumanFindings } from "./render_actions.ts";
 import { cliExtensionFooter, cliExtensionLines } from "./render_cli.ts";
-import { humanCopy } from "../services/review.ts";
+import { humanCopy } from "../services/review_text.ts";
 import { outsideCode } from "../util/redact.ts";
 
 function result(overrides: Partial<ExtensionResult>): ExtensionResult {

@@ -2,7 +2,6 @@ import {
   buildCarryPromptSection,
   classifyCarryItems,
   incrementalDiffPaths,
-  parsePreviousVerdicts,
   resolveCarryOutcomes,
   type CarryItem,
   type CarryPrevious,
@@ -11,7 +10,11 @@ import {
 } from "../review/carry_over.ts";
 import type { Revision, RevisionFile } from "../review/revision.ts";
 import { visiblePathsToSave } from "../review/visible_paths.ts";
-import { parseFindings } from "../pr/findings.ts";
+import {
+  answerFindings,
+  answerVerdicts,
+  type ReviewAnswer,
+} from "../pr/answer.ts";
 import { resolvedFromFirstReview } from "./review_result.ts";
 import {
   withResolvedReferences,
@@ -111,8 +114,7 @@ export function startCarryRun(
 export function finishCarryRun(
   run: CarryRun,
   revision: Revision,
-  response: {
-    text: string;
+  response: ReviewAnswer & {
     visiblePaths: string[];
     guideBuiltAt: string | null;
     referenceContext?: ReferenceContext;
@@ -120,7 +122,7 @@ export function finishCarryRun(
   repo = "",
 ): { resolved: ResolvedFinding[]; visiblePaths: Set<string> } {
   const visiblePaths = new Set(response.visiblePaths);
-  const parsed = parseFindings(response.text);
+  const parsed = answerFindings(response);
   if (!run.previous) {
     const filesByPath = new Map(revision.files.map((f) => [f.path, f]));
     return {
@@ -151,7 +153,7 @@ export function finishCarryRun(
         items,
         revision,
         visiblePaths,
-        parsePreviousVerdicts(response.text),
+        answerVerdicts(response),
         parsed,
       ),
       repo,

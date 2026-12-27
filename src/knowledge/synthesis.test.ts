@@ -174,7 +174,7 @@ test("extraction reads the real array when the model returns two", async () => {
     commits: [],
   };
   try {
-    const facts = await extractAiFacts(
+    const { facts } = await extractAiFacts(
       provider,
       repo,
       source,
@@ -298,7 +298,7 @@ test("a linked pull request numbers its comments and a finding keeps only real l
     commits: [],
   };
   try {
-    const facts = await extractAiFacts(
+    const { facts } = await extractAiFacts(
       provider,
       repo,
       source,

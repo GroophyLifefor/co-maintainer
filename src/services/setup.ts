@@ -20,6 +20,13 @@ import type { GuideEditInput, ReviewDocuments } from "../knowledge/guide.ts";
 import { guideFindingKeys } from "../knowledge/guide.ts";
 import type { RuleEntry } from "../knowledge/rules.ts";
 import {
+  formatLearnedPrs,
+  LEARNED_PRS_FILE,
+  learnedPrs,
+  parseLearnedPrs,
+  type LearnedPrs,
+} from "../knowledge/learned_prs.ts";
+import {
   assembleSkill,
   codebaseBody,
   extractSections,
@@ -70,7 +77,7 @@ import {
 import { applyWatchNotes, withMaintainerNotes } from "./watch_notes.ts";
 import { addResponseCost, emptyTally, type CostTally } from "../util/cost.ts";
 import { costLabel } from "../util/run_summary.ts";
-import { formatError } from "../errors.ts";
+import { ExtractionFailedError, formatError } from "../errors.ts";
 import { buildSetupJson } from "../cli/command_json.ts";
 import {
   buildInstructions,
@@ -151,7 +158,13 @@ export function clientFor(options: Options): GitHubClient {
 function optionsForState(
   options: Options,
 ): Omit<Options, "command" | "aiToken" | "githubPat"> {
-  const { command: _, aiToken: __, githubPat: ___, ...rest } = options;
+  const {
+    command: _,
+    aiToken: __,
+    githubPat: ___,
+    excludePrs: ____,
+    ...rest
+  } = options;
   return rest;
 }
 
@@ -195,6 +208,8 @@ async function writeReviewDocuments(
   if (!documents) {
     // `undefined` means two different things. Below the signal threshold there
     // is nothing to write, so the files are removed and the reason is one line.
+    // A run with a failed extraction unit never gets here, so a low count
+    // means every unit answered.
     // When the AI produced no usable guide, the existing files are kept: a
     // provider hiccup must not delete a guide the last run wrote.
     if (signalCount <= 2) {
@@ -539,6 +554,36 @@ export async function guideEditInput(
   };
 }
 
+/** Whether an earlier build's guides, rules or skill are on disk, and the
+ * list of pull requests it learned from, when it left a readable one. */
+async function priorLearnedPrs(
+  repo: string,
+): Promise<{ priorBuild: boolean; list: LearnedPrs | undefined }> {
+  const directory = `${reposDir()}/${repo}`;
+  const present = await Promise.all(
+    [
+      "PR_REVIEW_GUIDE.md",
+      "PR_REVIEW_DETAILED_GUIDE.md",
+      "RULES.json",
+      "SKILL.md",
+    ].map((name) =>
+      stat(`${directory}/${name}`).then(
+        () => true,
+        () => false,
+      ),
+    ),
+  );
+  let list: LearnedPrs | undefined;
+  try {
+    list = parseLearnedPrs(
+      await readTextFile(`${directory}/${LEARNED_PRS_FILE}`),
+    );
+  } catch {
+    list = undefined;
+  }
+  return { priorBuild: present.some(Boolean), list };
+}
+
 async function initOrRemake(
   options: Options,
   signal?: AbortSignal,
@@ -572,6 +617,9 @@ async function initOrRemake(
       previous.options.maxPullRequestChangeLines;
   }
   const checkpoint = previous ?? emptyState(options);
+  // Read before anything is written: what the earlier build learned from
+  // still reaches this one through its rules and kept guide.
+  const priorLearned = await priorLearnedPrs(options.repo);
   const client = appClient ?? clientFor(options);
   const lowAi = createAiProvider(options, options.lowModel ?? "");
   const highAi = createAiProvider(options, options.highModel ?? "");
@@ -634,9 +682,15 @@ async function initOrRemake(
   try {
     stopIfAsked(signal, "the AI extraction");
     log("ai", "starting extract_unit jobs");
-    facts = await timed("extract_unit AI", options.logTime, () =>
+    const extracted = await timed("extract_unit AI", options.logTime, () =>
       enrichFacts(lowAi, options.repo, facts, source, options, usage),
     );
+    // Before anything is synthesized or written: the guides of the last
+    // build stay, and the failed units, never cached, are sent again.
+    if (extracted.failed > 0) {
+      throw new ExtractionFailedError(extracted.failed, extracted.units);
+    }
+    facts = extracted.facts;
     log("ai", `extract_unit complete · ${facts.length} facts`);
     const hashes = await factSectionHashes(facts);
     const dirtySections = dirtySectionKeys(
@@ -709,6 +763,7 @@ async function initOrRemake(
     instructions = await buildInstructions(highAi, options, source, usage);
   } catch (error) {
     if (error instanceof StoppedError) throw error;
+    if (error instanceof ExtractionFailedError) throw error;
     // Nothing is written on an AI failure. Fetching and extraction are cached,
     // so a rerun picks up where this stopped instead of starting over.
     throw new Error(
@@ -802,6 +857,16 @@ async function initOrRemake(
       setDefaultBranch(options.repo, String(source.repo.default_branch ?? ""));
       // The dashboard repo page lists guide rules a newer rule went against.
       recordContradictions(options.repo, rulesResult.contradicted);
+      await writeTextFileAtomic(
+        `${reposDir()}/${options.repo}/${LEARNED_PRS_FILE}`,
+        formatLearnedPrs(
+          learnedPrs(
+            source.pullRequests.map((pr) => pr.number),
+            priorLearned.priorBuild,
+            priorLearned.list,
+          ),
+        ),
+      );
     });
     await writeState({
       version: 1,

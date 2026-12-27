@@ -13,9 +13,9 @@ import type { AiProvider, AiRequest, AiResponse, Options } from "../types.ts";
 import { deleteEnv, getEnv, setEnv, tempDirSync } from "../testing/runtime.ts";
 import {
   reviewSystemPrompt,
-  reviewWorkspaceRevision,
   SEARCH_NON_CODE_GUIDANCE,
-} from "./reviewer.ts";
+} from "./review_prompt.ts";
+import { reviewWorkspaceRevision } from "./reviewer.ts";
 import type { ReviewToolSource } from "./review_tools.ts";
 import { TOOL_BUDGET_SPENT } from "../ai/tool_gate.ts";
 

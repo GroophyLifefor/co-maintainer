@@ -53,6 +53,7 @@
     <div class="dc-side-list" id="dc-side-list">
       <div class="dc-grp"><p class="dc-side-h">Enterprise</p><ul>
         <li><a href="enterprise.html" aria-current="page">License and modules</a></li>
+        <li><a href="roles.html">Roles</a></li>
       </ul></div>
       <div class="dc-grp"><p class="dc-side-h">Getting started</p><ul>
         <li><a href="getting-started.html">Quickstart</a></li>
@@ -65,6 +66,7 @@
         <li><a href="review.html">Review</a></li>
         <li><a href="local-review.html">Local review</a></li>
         <li><a href="remote-review.html">Remote review</a></li>
+        <li><a href="mcp.html">co-maintainer MCP</a></li>
         <li><a href="ci.html">CI</a></li>
         <li><a href="review-policy.html">Review policy</a></li>
         <li><a href="local-pr-review.html">PR review</a></li>
@@ -141,6 +143,9 @@
     <section class="pg-sec tight" aria-labelledby="enterprise-modules"><h2 class="pg-h3" id="enterprise-modules">Enterprise modules</h2>
 <p class="pg-text">A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.</p>
 <p class="pg-text">The audit log is the one module the server checks by name today. It is called <code>audit</code>.</p></section>
+    <section class="pg-sec tight" aria-labelledby="linked-github-account"><h2 class="pg-h3" id="linked-github-account">Linked GitHub account</h2>
+<p class="pg-text">With the <code>rbac</code> module, every signed in user has <strong>Settings <svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span> Account</strong> and can link one GitHub account there with <strong>Link GitHub account</strong>. <strong>Change</strong> links another one and <strong>Unlink</strong> removes it. Signing in with GitHub links that account without a second step. One GitHub account can be linked to one user only. The link follows the account&#39;s numeric id, so a renamed login stays linked. Lists are not narrowed by the linked account yet.</p>
+<p class="pg-text">Linking uses the GitHub App&#39;s user sign-in, so it needs the OAuth client ID and secret (see <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code>: Sign in</a>), even with GitHub sign-in turned off. The server keeps the access token and the refresh token encrypted in <code>app.db</code>, with a key in <code>token.key</code> beside it, and refreshes the access token before it expires. If GitHub refuses the refresh, because the access was revoked or the refresh token expired, the account counts as not linked and the page says to link again. Without <code>token.key</code>, for example after restoring <code>app.db</code> alone, every user links again.</p></section>
     <section class="pg-sec tight" aria-labelledby="changed-enterprise-files"><h2 class="pg-h3" id="changed-enterprise-files">Changed Enterprise files</h2>
 <p class="pg-text">Each release carries a list of the SHA-256 of every file under <code>ee/</code>, in a file called <code>ee.manifest</code>. The list is signed with its own key, made in the build, not the license key. With a license loaded, the server compares the files on disk with the list. The License page and the audit log then name the files that changed, are missing or were added. Test files and the simulate helpers are not compared.</p>
 <p class="pg-text">The note says that the license does not allow changing these files, and that reviews are not affected. It is a record, never a stop.</p>
@@ -162,7 +167,7 @@
 <p class="pg-text">The <code>pg</code> driver is an optional peer. The free npm package never installs it and the Enterprise container image does. It is loaded only when needed, so a machine without it opens the free product normally. Where PostgreSQL is used without it, the message says to run <code>npm install pg</code> next to co-maintainer, or to use the Enterprise container image, which includes it.</p>
 <p class="pg-text">An installation that drops back to FOSS can copy the license data from PostgreSQL into the same two tables of <code>app.db</code>, row for row. Run it with the server stopped. It is one transaction, and a database that already holds license data is refused, so nothing is overwritten and a failed run changes nothing.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#load-a-license">Load a license</a></li><li><a href="#license-states">License states</a></li><li><a href="#a-license-that-gives-less">A license that gives less</a></li><li><a href="#enterprise-modules">Enterprise modules</a></li><li><a href="#changed-enterprise-files">Changed Enterprise files</a></li><li><a href="#audit-log">Audit log</a></li><li><a href="#postgresql">PostgreSQL</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#load-a-license">Load a license</a></li><li><a href="#license-states">License states</a></li><li><a href="#a-license-that-gives-less">A license that gives less</a></li><li><a href="#enterprise-modules">Enterprise modules</a></li><li><a href="#linked-github-account">Linked GitHub account</a></li><li><a href="#changed-enterprise-files">Changed Enterprise files</a></li><li><a href="#audit-log">Audit log</a></li><li><a href="#postgresql">PostgreSQL</a></li></ul></nav>
   </div>
 </div>
 </main>

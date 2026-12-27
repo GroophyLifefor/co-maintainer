@@ -1,3 +1,4 @@
+import { allows } from "../allows.ts";
 import { effectiveField } from "../../config_field.ts";
 import { METADATA_SCRIPT, metadataField } from "./metadata_field.ts";
 import {
@@ -552,6 +553,7 @@ function remoteCards(config: UserConfig): string {
         control: `<div class="row"><input class="inp" id="remote-token-name" placeholder="For example: laptop" autocomplete="off" data-no-dirty><button type="button" class="btn pri" id="create-remote-token">Create token</button></div>`,
         hint: "The secret is shown once when the token is created. A name says where the token lives, so you know which one to delete.",
       })}
+      <label class="check"><input type="checkbox" id="remote-token-mcp-read" data-no-dirty><span class="txt"><b>Grant <code>mcp:read</code></b><span>The token can also read reviews through the co-maintainer MCP, when access is on.</span></span></label>
     </div>`,
   });
   const policy = settingsCard({
@@ -583,13 +585,28 @@ function remoteCards(config: UserConfig): string {
     </div>`,
     save: saveButton("save-remote-limits"),
   });
-  return `<div class="cards">${tokens}${create}${policy}${limits}</div>`;
+  const mcp = settingsCard({
+    id: "mcp-access",
+    title: "co-maintainer MCP",
+    lead: `Lets a remote token with <code>mcp:read</code> read this server's open findings, fix suggestions, repository rules and review settings. See <a href="https://co-maintainer.com/docs/mcp.html" target="_blank" rel="noopener">co-maintainer MCP</a>.`,
+    body: `<div class="fields one">
+      <div class="toggle-row wide"><input type="checkbox" role="switch" class="switch" id="co-maintainer-mcp-access"${
+        config.coMaintainerMcpAccess === true ? " checked" : ""
+      }><div class="txt"><label for="co-maintainer-mcp-access">co-maintainer MCP access</label><span>Off by default. While it is off, every read is refused.</span></div></div>
+    </div>`,
+    save: saveButton("save-mcp-access"),
+  });
+  return `<div class="cards">${tokens}${create}${mcp}${policy}${limits}</div>`;
 }
 
 function dangerCard(): string {
   return `<div class="cards"><section class="card danger-card" id="danger" data-async>${skSlot()}<div class="card-head"><div><h2>Clear all knowledge</h2><p>Delete the guides and saved settings of every repository on this server.</p></div></div><div class="card-body"><div class="grid-2"><div><b>Deleted</b><ul class="facts hint body"><li>The review guide, detailed guide, codebase notes, repository instructions and contribution skill of every repository</li><li>Their saved repository settings</li></ul></div><div><b>Kept</b><ul class="facts hint body"><li>The repository records, their reviews and costs</li><li>Remote tokens, extensions and these settings</li></ul></div></div>
       <label class="check"><input type="checkbox" id="clear-all-cache" data-no-dirty><span class="txt"><b>Also delete the cached evidence</b><span>Pull request listings, costs, clones and worktrees. Without them the next sync reads everything from GitHub again.</span></span></label>
-      <div><button type="button" class="btn danger pri" id="clear-all">Clear all knowledge</button></div></div></section></div>`;
+      ${
+        allows("repo.clear")
+          ? `<div><button type="button" class="btn danger pri" id="clear-all">Clear all knowledge</button></div>`
+          : ""
+      }</div></section></div>`;
 }
 
 function signInCards(config: UserConfig): string {
@@ -759,10 +776,11 @@ async function loadRemoteTokens() {
       el.innerHTML = "<div class='empty'><p class='empty-t'><b>No tokens yet</b></p></div>";
       return;
     }
-    el.innerHTML = "<table class='tbl'><thead><tr><th scope='col'>Name</th><th scope='col'>Status</th><th scope='col' class='r'>Reviews (30d)</th><th scope='col' class='r'>Cost (30d)</th><th scope='col' class='w-act'><span class='sr'>Actions</span></th></tr></thead><tbody>" +
+    el.innerHTML = "<table class='tbl'><thead><tr><th scope='col'>Name</th><th scope='col'>Status</th><th scope='col'>Permissions</th><th scope='col' class='r'>Reviews (30d)</th><th scope='col' class='r'>Cost (30d)</th><th scope='col' class='w-act'><span class='sr'>Actions</span></th></tr></thead><tbody>" +
       rows.map(function(r) {
         return "<tr data-row><td class='first' data-label='Name'><span class='t'><span>" + escHtml(r.name) + "</span></span></td>" +
           "<td data-label='Status'><span class='badge" + (r.active ? " ok" : "") + "'>" + (r.active ? "Active" : "Inactive") + "</span></td>" +
+          "<td data-label='Permissions'><span>" + (r.mcpRead ? "Review, <code>mcp:read</code>" : "Review") + "</span></td>" +
           "<td class='r' data-label='Reviews (30d)'>" + r.reviews30d + "</td><td class='r' data-label='Cost (30d)'>" + escHtml(r.cost30dLabel) + "</td>" +
           "<td class='w-act' data-label=''><div class='row-acts'><button type='button' class='btn sm' data-token-id='" + escHtml(r.id) + "' data-active='" + r.active + "'>" +
           (r.active ? "Deactivate" : "Activate") + "</button>" +
@@ -923,10 +941,17 @@ document.getElementById("create-remote-token").addEventListener("click", functio
     return;
   }
   run(this, this.closest("[data-async]"), async function() {
-    var created = await api("POST", "/api/remote-tokens", { name: name });
+    var mcpRead = document.getElementById("remote-token-mcp-read");
+    var created = await api("POST", "/api/remote-tokens", { name: name, mcpRead: mcpRead.checked });
     showSecret(created.token);
     document.getElementById("remote-token-name").value = "";
+    mcpRead.checked = false;
     await loadRemoteTokens();
+  });
+});
+document.getElementById("save-mcp-access").addEventListener("click", function() {
+  save(this, {
+    coMaintainerMcpAccess: document.getElementById("co-maintainer-mcp-access").checked
   });
 });
 document.getElementById("save-remote-byok").addEventListener("click", function() {
@@ -981,7 +1006,8 @@ document.getElementById("save-password").addEventListener("click", function() {
 `;
 
 const SCRIPT_DANGER = `
-document.getElementById("clear-all").addEventListener("click", function() {
+var clearAll = document.getElementById("clear-all");
+if (clearAll) clearAll.addEventListener("click", function() {
   if (!confirm("Delete the guides and saved settings for every repository on this server?")) return;
   var includeCache = document.getElementById("clear-all-cache").checked;
   var btn = this;

@@ -2,6 +2,7 @@
  * review already has in hand. Keeping them here leaves each review mode one
  * call to make. */
 import type { GitHubClient, Json } from "../types.ts";
+import { getPull, type GitHubPull } from "../github/pull.ts";
 import type { Revision } from "../review/revision.ts";
 import {
   unifiedDiff,
@@ -70,7 +71,7 @@ export function cliPrContext(input: {
   repo: string;
   prNumber: number;
   /** What the carry-over code already read, so nothing is read twice. */
-  prefetched?: { pull: Json; files: Json[] };
+  prefetched?: { pull: GitHubPull; files: Json[] };
 }): ReviewContext {
   const context: ReviewContext = {
     owner: "cli",
@@ -89,20 +90,16 @@ export function cliPrContext(input: {
       const [pr, files] = input.prefetched
         ? [input.prefetched.pull, input.prefetched.files]
         : await Promise.all([
-            input.client.request<Json>(
-              `repos/${input.repo}/pulls/${input.prNumber}`,
-            ),
+            getPull(input.client, input.repo, input.prNumber),
             input.client.pages<Json>(
               `repos/${input.repo}/pulls/${input.prNumber}/files`,
             ),
           ]);
       // The shas come with the same request, and details.json is written
       // after the diff, so they are filled in here.
-      context.headSha =
-        String((pr.head as Json | undefined)?.sha ?? "") || null;
-      context.baseSha =
-        String((pr.base as Json | undefined)?.sha ?? "") || null;
-      context.branch = String((pr.head as Json | undefined)?.ref ?? "") || null;
+      context.headSha = pr.head?.sha || null;
+      context.baseSha = pr.base?.sha || null;
+      context.branch = pr.head?.ref || null;
       return unifiedDiff(githubDiffFiles(files));
     },
   };

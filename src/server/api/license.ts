@@ -11,6 +11,7 @@ import {
   type EeManifestSource,
 } from "../../../ee/license/ee_check.ts";
 import { licenseView } from "../../../ee/license/view.ts";
+import { activateRbac } from "../../../ee/rbac/users.ts";
 
 /** The most a pasted file may hold. A real file is a few hundred bytes. */
 const MAX_LICENSE_CHARS = 64 * 1024;
@@ -80,6 +81,14 @@ export async function handleLicenseRoute(
         to: describeReduction(item),
       })),
     },
+  );
+  // A license that adds the rbac module opens it now, not at the next check.
+  // A failure here must not refuse a license that was already bound.
+  await activateRbac(result.state).catch((error) =>
+    console.error(
+      "[license] Could not open users and roles:",
+      error instanceof Error ? error.message : String(error),
+    ),
   );
   return Response.json(licenseView(result.state, readEeNote(result.state, ee)));
 }

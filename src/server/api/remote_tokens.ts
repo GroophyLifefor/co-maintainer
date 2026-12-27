@@ -25,6 +25,7 @@ export async function handleRemoteTokensRoute(
         id: row.id,
         name: row.name,
         active: row.active === 1,
+        mcpRead: row.mcp_read === 1,
         createdAt: row.created_at,
         lastUsedAt: row.last_used_at,
         reviews30d: usage.reviews,
@@ -41,11 +42,19 @@ export async function handleRemoteTokensRoute(
     if (typeof body.name !== "string") {
       return errorResponse(400, "bad_request", "name is required");
     }
+    if (body.mcpRead !== undefined && typeof body.mcpRead !== "boolean") {
+      return errorResponse(400, "bad_request", "mcpRead must be a boolean");
+    }
+    const mcpRead = body.mcpRead === true;
     try {
-      const created = await createRemoteToken(body.name);
-      audit("token", "Created a remote review token", {
-        target: body.name.trim(),
-      });
+      const created = await createRemoteToken(body.name, { mcpRead });
+      audit(
+        "token",
+        mcpRead
+          ? "Created a remote review token with mcp:read"
+          : "Created a remote review token",
+        { target: body.name.trim() },
+      );
       return Response.json(created, { status: 201 });
     } catch (error) {
       const message = String(error);

@@ -7,6 +7,7 @@
  * from the setting is never read, whatever the body says, so a pull request
  * from a fork cannot make the review read another repository. */
 import type { GitHubClient, Json } from "../types.ts";
+import { getPull, type GitHubPull } from "../github/pull.ts";
 import {
   type Companion,
   type CompanionJson,
@@ -129,29 +130,26 @@ async function openPullByBranch(
   client: GitHubClient,
   repo: string,
   branch: string,
-): Promise<Json | undefined> {
+): Promise<GitHubPull | undefined> {
   // A pull request from a fork has its head in another owner's repository,
   // so the open list is read without a head filter and matched by branch
   // name. One from the companion repository itself wins over a fork's.
-  const matches: Json[] = [];
+  const matches: GitHubPull[] = [];
   for (let page = 1; page <= BRANCH_LOOKUP_MAX_PAGES; page++) {
-    const list = await client.request<Json[]>(
+    const list = await client.request<GitHubPull[]>(
       `repos/${repo}/pulls?state=open&per_page=100&page=${page}`,
     );
     const rows = Array.isArray(list) ? list : [];
     for (const pull of rows) {
-      const head = pull.head as Json | undefined;
-      if (String(head?.ref ?? "") === branch && pull.state !== "closed") {
+      if ((pull.head?.ref ?? "") === branch && pull.state !== "closed") {
         matches.push(pull);
       }
     }
     if (rows.length < 100) break;
   }
   const own = matches.find((pull) => {
-    const headRepo = (pull.head as Json | undefined)?.repo as Json | undefined;
-    return (
-      String(headRepo?.full_name ?? "").toLowerCase() === repo.toLowerCase()
-    );
+    const headRepo = pull.head?.repo?.full_name ?? "";
+    return headRepo.toLowerCase() === repo.toLowerCase();
   });
   return own ?? matches[0];
 }
@@ -194,7 +192,7 @@ async function readOne(
     const pull =
       item.pr === null
         ? await openPullByBranch(client, item.repo, branch)
-        : await client.request<Json>(`repos/${item.repo}/pulls/${item.pr}`);
+        : await getPull(client, item.repo, item.pr);
     if (!pull) {
       return {
         companion: {
@@ -210,7 +208,7 @@ async function readOne(
       };
     }
     const number = Number(pull.number ?? item.pr);
-    const head = pull.head as Json | undefined;
+    const head = pull.head;
     const files = (
       await client.pages<Json>(`repos/${item.repo}/pulls/${number}/files`)
     ).map((file) => githubFileToRevisionFile(file));
@@ -218,11 +216,11 @@ async function readOne(
     // token, never the machine's own git login.
     const token = client.gitToken?.bind(client);
     if (token) setGitHubAuth(item.repo, token);
-    const sha = String(head?.sha ?? "");
+    const sha = head?.sha ?? "";
     return {
       companion: {
         repo: item.repo,
-        branch: String(head?.ref ?? "") || branch,
+        branch: head?.ref || branch,
         files,
         private: true,
         source: item.source,
@@ -257,7 +255,7 @@ export function unreachableWarning(companion: PrCompanion): CoverageWarning {
  * it. Visibility is read with each companion's own client. */
 export async function readPrCompanions(input: {
   repo: string;
-  pr: Json;
+  pr: GitHubPull;
   listed: string[];
   reviewed: Pick<GitHubClient, "request">;
   clientFor: CompanionClientFor;
@@ -271,9 +269,9 @@ export async function readPrCompanions(input: {
       !(input.skip ?? []).some((skipped) => sameRepo(skipped, name)),
   );
   if (listed.length === 0) return { companions: [], warnings: [] };
-  const branch = String((input.pr.head as Json | undefined)?.ref ?? "");
+  const branch = input.pr.head?.ref ?? "";
   const read = await Promise.all(
-    plan(String(input.pr.body ?? ""), listed).map((item) =>
+    plan(input.pr.body ?? "", listed).map((item) =>
       readOne(item, branch, input.clientFor, log),
     ),
   );

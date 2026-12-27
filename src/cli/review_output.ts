@@ -1,4 +1,4 @@
-import { parseFindings } from "../pr/findings.ts";
+import { answerFindings, type ReviewAnswer } from "../pr/answer.ts";
 import {
   DEFAULT_REVIEW_BLOCKING,
   isBlocking,
@@ -6,10 +6,12 @@ import {
 } from "../review/blocking.ts";
 
 export function reviewExitCode(
-  markdown: string,
+  answer: string | ReviewAnswer,
   mode: ReviewBlocking = DEFAULT_REVIEW_BLOCKING,
 ): number {
-  const findings = parseFindings(markdown);
+  const findings = answerFindings(
+    typeof answer === "string" ? { text: answer } : answer,
+  );
   const blocking = findings.some((f) =>
     isBlocking(mode, {
       severity: f.severity,
