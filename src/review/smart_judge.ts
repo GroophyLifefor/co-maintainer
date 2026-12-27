@@ -25,6 +25,7 @@ export type Verdict = {
 const PATCH_LIMIT = 8_000;
 const PATCHES_LIMIT = 40_000;
 const FILE_LIST_LIMIT = 200;
+const FINDINGS_LIMIT = 3_000;
 const REASON_LIMIT = 200;
 
 const SYSTEM = `You decide how much of a pull request a code review reads again after a new push. Earlier rounds already reviewed the pull request up to the last reviewed commit. Reading only the new changes is the cheap, normal answer. Reading the whole pull request again costs several times more and is worth it only when the new changes can make code that was already reviewed wrong, or show that it was not looked at properly.
@@ -43,27 +44,41 @@ function line(file: Json): string {
   return `${String(file.filename)} (${String(file.status ?? "modified")}, ${Number(file.changes) || 0} changed lines)`;
 }
 
+/** The first `FILE_LIST_LIMIT` files, rendered, and a count of the rest. */
+function capped(files: Json[], render: (file: Json) => string): string[] {
+  const shown = files.slice(0, FILE_LIST_LIMIT).map(render);
+  if (files.length > shown.length) {
+    shown.push(`and ${files.length - shown.length} more files`);
+  }
+  return shown;
+}
+
+function findingsText(findings: string[]): string {
+  let text = "";
+  for (const finding of findings) {
+    if (text.length >= FINDINGS_LIMIT) break;
+    text += `${finding.slice(0, FINDINGS_LIMIT)}\n`;
+  }
+  return text.slice(0, FINDINGS_LIMIT).trimEnd() || "none";
+}
+
 export function judgeRequest(input: JudgeInput): AiRequest {
   let budget = PATCHES_LIMIT;
-  const patches = input.changes.map((file) => {
+  const patches = capped(input.changes, (file) => {
     const patch = String(file.patch ?? "");
     const shown = patch.slice(0, Math.max(0, Math.min(PATCH_LIMIT, budget)));
     budget -= shown.length;
     const cut = shown.length < patch.length || !patch ? "\n[not shown]" : "";
     return `### ${line(file)}\n${shown}${cut}`;
   });
-  const listed = input.pull.slice(0, FILE_LIST_LIMIT).map(line);
-  if (input.pull.length > listed.length) {
-    listed.push(`and ${input.pull.length - listed.length} more`);
-  }
   return {
     job: "smart-scope",
     system: SYSTEM,
     prompt: [
       `Pull request: ${input.title}`,
       input.body.slice(0, 2_000),
-      `## Files of the whole pull request\n${listed.join("\n")}`,
-      `## Findings of the last review that are still open\n${input.openFindings.join("\n").slice(0, 3_000) || "none"}`,
+      `## Files of the whole pull request\n${capped(input.pull, line).join("\n")}`,
+      `## Findings of the last review that are still open\n${findingsText(input.openFindings)}`,
       `## Changes since the last review\n${patches.join("\n\n")}`,
     ].join("\n\n"),
     maxTokens: 2_000,

@@ -36,3 +36,22 @@ test("large patches are cut and named as not shown", () => {
   assert.ok(request.prompt.length < 45_000, String(request.prompt.length));
   assert.match(request.prompt, /\[not shown\]/);
 });
+
+test("many files and findings do not grow the question without end", () => {
+  const files = Array.from({ length: 5_000 }, (_, index) => ({
+    filename: `f${index}`,
+  }));
+  const request = judgeRequest({
+    title: "t",
+    body: "",
+    pull: files,
+    changes: files,
+    openFindings: Array.from(
+      { length: 5_000 },
+      (_, index) => `finding ${index}`,
+    ),
+  });
+  assert.ok(request.prompt.length < 30_000, String(request.prompt.length));
+  assert.equal(request.prompt.match(/and 4800 more files/g)?.length, 2);
+  assert.doesNotMatch(request.prompt, /finding 4999/);
+});
