@@ -29,7 +29,7 @@ const REASON_LIMIT = 200;
 
 const SYSTEM = `You decide how much of a pull request a code review reads again after a new push. Earlier rounds already reviewed the pull request up to the last reviewed commit. Reading only the new changes is the cheap, normal answer. Reading the whole pull request again costs several times more and is worth it only when the new changes can make code that was already reviewed wrong, or show that it was not looked at properly.
 
-Answer "whole" when the new changes do one of these: change a signature, a data format, a stored value or a shared helper that other files of the pull request use; change how a security, permission or money decision is made; replace the approach the pull request takes; or are so broad that the earlier review no longer describes the pull request.
+Answer "whole" when the new changes do one of these. They change a signature, a data format, a stored value or a shared helper that other files of the pull request use. They change how a security, permission or money decision is made. They replace the approach the pull request takes. They are so broad that the earlier review no longer describes the pull request.
 
 Answer "changes" when their effect stays where they are, for example typos, wording, comments, documentation, formatting, tests, generated files, or a small fix inside one function that keeps what its callers get.
 
