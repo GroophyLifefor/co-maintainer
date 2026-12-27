@@ -10,7 +10,8 @@
  * note). A review that cannot start stays queued. It is not failed. */
 
 /** The requests one review is expected to make, with room for a large one.
- * The smallest review makes 9 (measured, `--flow=gh-calls`). */
+ * The smallest review that approves makes 10 (measured, `--flow=gh-calls`),
+ * one that does not approve 9. */
 export const REVIEW_COST = 14;
 /** What a review that is already running is still expected to spend. Every
  * answer updates the count, so what it has spent is already in it: on average
