@@ -13,11 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A newly allowed GitHub account becomes an admin while roles are on.** With the `rbac` module, changing the allowed GitHub account in Settings or with `set --github-oauth-allowed-user=` adds the new account as an admin in the same step, or makes a listed account an admin. Before, the new account was refused on every page and nobody could reach the dashboard once password sign-in was off. If the account cannot be added, the setting stays as it was and the call returns an error. A server whose roles are on with an empty user list sets up its first admins again on the next change.
 
+### Changed
+
+- **Clearing a repository's knowledge is written to the audit log.** Clear knowledge on the dashboard and `co-maintainer clear` add one Repositories row: Cleared the repository knowledge for one repository, or Cleared the knowledge of N repositories for all, with ", cache included" when the cache went too. The dashboard row names the signed-in user, the command line's row says `cli` and is written only when the server's database exists. A refused or failed clear writes nothing.
+
 ## [0.7.64] - 2026-12-25
 
 ### Changed
 
-- **Clearing a repository's knowledge is written to the audit log.** Clear knowledge on the dashboard and `co-maintainer clear` add one Repositories row: Cleared the repository knowledge for one repository, or Cleared the knowledge of N repositories for all, with ", cache included" when the cache went too. The dashboard row names the signed-in user, the command line's row says `cli` and is written only when the server's database exists. A refused or failed clear writes nothing.
 - **A review says how to leave out a file GitHub sends no diff for.** The `Not reviewed` list shows the added and removed lines of each such file and links to the new docs section [Files without a diff](https://docs.co-maintainer.com/docs/review#files-without-a-diff). The file still stops the approval unless you exclude it.
 
 - **The remote handshake checks the token before it reads the body.** A missing or wrong token gets 401 without the body being read, and a handshake body over 16 KB gets 413 `payload_too_large`. The other remote endpoints keep their limits.
