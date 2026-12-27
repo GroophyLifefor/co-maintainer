@@ -1,10 +1,11 @@
-/** A bad AI response must not fail the run.
+/** A bad AI response is asked for again.
  *
- * A unit whose output does not parse is dropped or used best-effort, and the
- * run keeps whatever else it produced. Spending on extraction and then losing
- * everything to a format deviation is the bug these cover.
+ * A unit whose output does not parse once is retried and the run goes on. One
+ * that never parses is a failed extraction unit: the run fails and says how
+ * many failed, instead of reading it as nothing to learn.
  */
 import { test } from "node:test";
+import assert from "node:assert/strict";
 import { readTextFile } from "../util/runtime.ts";
 import { startFakeOpenRouter } from "../testing/fake_openrouter.ts";
 import {
@@ -76,7 +77,7 @@ test("init tolerates a unit whose first output does not parse", async () => {
   }
 });
 
-test("a unit that never parses does not fail the run", async () => {
+test("a unit that never parses fails the run", async () => {
   // Every chat call answers with text the extractor cannot parse.
   const server = await startFakeOpenRouter("success", {
     chatContent: () => "I could not find anything useful.",
@@ -96,19 +97,9 @@ test("a unit that never parses does not fail the run", async () => {
       openrouterUrl: server.url,
       env,
     });
-    if (first.code !== 0) {
-      throw new Error(
-        `init should not have failed:\n${first.stdout}${first.stderr}`,
-      );
-    }
-    const second = await harness.run({
-      args: ["sync", "fixture/repo"],
-      openrouterUrl: server.url,
-      env,
-    });
-    if (second.code !== 0) {
-      throw new Error(`sync should not have failed:\n${second.stdout}`);
-    }
+    const output = `${first.stdout}${first.stderr}`;
+    assert.equal(first.code, 3, output);
+    assert.match(output, /(\d+) of \1 AI extraction units failed/);
   } finally {
     await harness.cleanup();
     await server.close();

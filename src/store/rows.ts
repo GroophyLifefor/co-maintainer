@@ -159,6 +159,9 @@ export type SubjectRow = {
    * reviews off. */
   reviews_off_at?: string | null;
   reviews_off_by?: string | null;
+  /** What no round has covered yet, as JSON (`src/review/coverage_gaps.ts`).
+   * NULL reads as empty. */
+  coverage_gaps_json?: string | null;
 };
 
 export type SubjectRevisionRow = {

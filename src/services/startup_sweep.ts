@@ -29,7 +29,7 @@ import { getJob, listJobs } from "../store/jobs.ts";
 import { getRepo } from "../store/repos.ts";
 import {
   hasReviewForHead,
-  latestPostedReview,
+  latestFindingsReview,
   latestPrReviewsSince,
 } from "../store/reviews.ts";
 import type { ReviewRow } from "../store/rows.ts";
@@ -98,7 +98,9 @@ export async function sweepStuckReviews(
           }
         }
       }
-      const posted = latestPostedReview(newest.repo, prNumber);
+      // A round that could not read the changes stores no findings, so the
+      // findings that still block are those of the round before it.
+      const posted = latestFindingsReview(newest.repo, prNumber);
       // An imported round was never posted by this App, so it locked nothing.
       if (!posted?.head_sha || posted.trigger === IMPORT_TRIGGER) continue;
       if (blocks(posted)) {

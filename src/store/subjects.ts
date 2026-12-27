@@ -3,6 +3,10 @@ import { nowIso } from "../util/time.ts";
 import type { RevisionFile } from "../review/revision.ts";
 import type { CompanionRecord } from "../review/companions.ts";
 import type { SubjectRevisionRow, SubjectRow } from "./rows.ts";
+import {
+  parseCoverageGaps,
+  type CoverageGap,
+} from "../review/coverage_gaps.ts";
 
 export function getOrCreateRemoteSubject(
   repo: string,
@@ -167,4 +171,30 @@ export function setPrReviewsOff(
       `UPDATE subjects SET reviews_off_at = ?, reviews_off_by = ?, updated_at = ? WHERE id = ?`,
     )
     .run(by === null ? null : nowIso(), by, nowIso(), subject.id);
+}
+
+/** What no round of this pull request has covered yet. */
+export function getCoverageGaps(subjectId: string): CoverageGap[] {
+  const row = getAppDb()
+    .prepare<SubjectRow>(`SELECT * FROM subjects WHERE id = ?`)
+    .get(subjectId);
+  return parseCoverageGaps(row?.coverage_gaps_json);
+}
+
+export function setCoverageGaps(subjectId: string, gaps: CoverageGap[]): void {
+  getAppDb()
+    .prepare(
+      `UPDATE subjects SET coverage_gaps_json = ?, updated_at = ? WHERE id = ?`,
+    )
+    .run(gaps.length ? JSON.stringify(gaps) : null, nowIso(), subjectId);
+}
+
+/** The record of a pull request by its number, empty when it has none. */
+export function prCoverageGaps(repo: string, prNumber: number): CoverageGap[] {
+  const row = getAppDb()
+    .prepare<SubjectRow>(
+      `SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?`,
+    )
+    .get(repo, prNumber);
+  return parseCoverageGaps(row?.coverage_gaps_json);
 }

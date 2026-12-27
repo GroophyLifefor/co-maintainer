@@ -749,14 +749,13 @@ function cliPrChecks(sim: Sim): CheckResult[] {
       `truncated ${String(truncated(rename))} · ${JSON.stringify(coverageOf(rename))}`,
     ),
     check(
-      "rename, binary and code: the binary is withheld, the rename is full",
-      truncated(mixed) === true &&
-        JSON.stringify(coverageOf(mixed)?.withheld) ===
-          JSON.stringify(["assets/logo.png"]) &&
-        coverageOf(mixed)?.full === 2 &&
-        warningCodes(mixed).includes("diff_withheld") &&
+      "rename, binary and code: every file is full, the binary is labeled",
+      truncated(mixed) === false &&
+        coverageOf(mixed)?.full === 3 &&
+        warningCodes(mixed).length === 0 &&
         /renamed without changes from src\/index\.ts/.test(mixedPrompt) &&
-        mixedHuman.includes("· 1 withheld"),
+        mixedPrompt.includes("[added: binary file]") &&
+        !mixedHuman.includes("Coverage:"),
       `${JSON.stringify(coverageOf(mixed))} · ${warningCodes(mixed).join(", ")}`,
     ),
   ];
