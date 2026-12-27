@@ -7940,6 +7940,8 @@ Each row has four columns:
 
 The kinds are Settings, Repository settings, Remote tokens, Repositories, Sign-ins, Reviews started, Dismissed failures, Updates and License.
 
+Clearing knowledge is recorded under Repositories, from the dashboard and from `co-maintainer clear`. One repository's clear says Cleared the repository knowledge with the repository as target. Clearing every repository says Cleared the knowledge of N repositories. Both end with ", cache included" when the cache went too. A clear that was refused or failed is not recorded. The command line writes the row only when the server's database already exists on that machine.
+
 Two filters narrow the list: one by kind and one by person. They apply as soon as you change them and live in the page address, so a filtered list can be shared. Show all clears them. The list shows 50 rows a page, with Previous and Next and the range, for example 1-50 of 120. A list with nothing in it says Nothing yet, or Nothing fits this filter when a filter is on.
 
 While the module is closed, because there is no license or it ended, the page says so. Changes are still recorded and show again when a license that includes the audit log is loaded. Reviews are not affected.
