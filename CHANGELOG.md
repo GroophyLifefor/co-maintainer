@@ -7,13 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.65] - 2026-12-27
+
+### Added
+
+- **A newly allowed GitHub account becomes an admin while roles are on.** With the `rbac` module, changing the allowed GitHub account in Settings or with `set --github-oauth-allowed-user=` adds the new account as an admin in the same step, or makes a listed account an admin. Before, the new account was refused on every page and nobody could reach the dashboard once password sign-in was off. If the account cannot be added, the setting stays as it was and the call returns an error. A server whose roles are on with an empty user list sets up its first admins again on the next change.
+
+### Changed
+
+- **Clearing a repository's knowledge is written to the audit log.** Clear knowledge on the dashboard and `co-maintainer clear` add one Repositories row: Cleared the repository knowledge for one repository, or Cleared the knowledge of N repositories for all, with ", cache included" when the cache went too. The dashboard row names the signed-in user, the command line's row says `cli` and is written only when the server's database exists. A refused or failed clear writes nothing.
+
 ## [0.7.64] - 2026-12-25
 
 ### Changed
 
+- **A review says how to leave out a file GitHub sends no diff for.** The `Not reviewed` list shows the added and removed lines of each such file and links to the new docs section [Files without a diff](https://docs.co-maintainer.com/docs/review#files-without-a-diff). The file still stops the approval unless you exclude it.
+
 - **The remote handshake checks the token before it reads the body.** A missing or wrong token gets 401 without the body being read, and a handshake body over 16 KB gets 413 `payload_too_large`. The other remote endpoints keep their limits.
 
-- **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for it (a binary or a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either.
+- **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for its changed lines (a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either. Binary files, empty files and permission-only changes have no line to read: the review lists them as `Binary files, not read (N)` and they do not stop the approval.
 - **The dashboard stylesheet no longer carries rules that style nothing.** Old rules that no page draws any more are deleted. Every page looks the same.
 - **The review prompt texts live in their own module.** The system prompt rules and guidance moved from `src/pr/reviewer.ts` to `src/pr/review_prompt.ts`. What is sent to the model is unchanged.
 - **The text of a review is built in its own module.** Comment bodies, the review summary and the failure note moved from `src/services/review.ts` to `src/services/review_text.ts`. What gets posted is unchanged.
@@ -24,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Review the whole pull request with one button.** On a repository with incremental scope, the dashboard's pull request page has a **Review the whole pull request** button next to **Review again**. It starts one review of the whole pull request at the current head, which clears what earlier rounds left out. The repository keeps its scope and the next push is reviewed incrementally again. When something is not covered, the page names each reason above the findings with the same words as the review, and a review that does not approve for that reason links to the page. **Retry** on a failed review of the whole pull request reviews the whole pull request again. On a pull request from a fork the page uses the fork review's words, which do not promise an approval. With `whole-pr` scope the button is not shown. See [Pull request page](https://docs.co-maintainer.com/docs/dashboard#pull-request-page).
 - **The server deletes old data every day.** `serve` removes expired sessions, webhook delivery records older than 30 days and the log lines of jobs that finished more than 90 days ago, once at start and then every 24 hours, and logs how many rows it removed. Jobs, reviews and findings are kept.
 - **Move from serverless CI to a server without starting over.** `co-maintainer import-state owner/repo` reads the `co-maintainer-state` branch and writes its rules, review guides and finding state into the server's store. `init` is not run again, and the first server review of a pull request keeps what was still open and what was closed.
 - **A finding's flowchart is drawn on the dashboard.** A Mermaid block that is a simple `flowchart` or `graph` shows as a diagram that follows the light and dark theme. The server draws it, with no Mermaid library and no request to another site. A block that uses anything more, such as `subgraph` or `style`, is shown as its source, as before.
@@ -54,6 +67,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **A codegraph call that times out stops everything it started.** Only the direct process was killed, so one it had started could keep the review waiting past the limit and keep running after it.
+- **A team lead can only add a companion repository they can access.** With the `rbac` module, saving `companions` from the dashboard (`PATCH /api/repos/:owner/:name`) as a user who is not an admin refuses each new name that is not a repository added to this server the user can access with 403 `companion_not_visible`, naming the first such repository as typed, and saves nothing from that request. Letter case does not matter. A repository that does not exist is refused the same way. Names already stored stay accepted and removing companions is always allowed. Admins, servers without the module and `co-maintainer set` keep the format check only.
+- **An incremental App review never widens to the whole pull request by itself, and what it did not cover keeps the approval back.** A rebuilt review guide, a changed companion, or a comparison GitHub could not give (the earlier commit is gone, access was refused, or it lists 300 files) made the round review the whole pull request, against the scope the repository chose. A finding that could not be read was also forgotten by the next round, which could then approve. Now the pull request keeps a list of what no round covered: files the model never received, findings that could not be read, a rebuilt guide and a changed companion. While anything is on it, an incremental round reviews only what changed, does not approve, ends its check run neutral, and its review names each reason with the round it comes from. A blocking finding still requests changes. When GitHub cannot give the changes, the round reviews nothing and says so. A whole-pr round that reads everything clears the list. Excluded and binary files are never on it. See [What an incremental App round does not cover](https://docs.co-maintainer.com/docs/review#what-an-incremental-app-round-does-not-cover).
 - **An AI provider outage no longer removes a repository's review guides.** When AI extraction units still failed after their retries, `init` and `sync` could read the missing answers as nothing to learn, delete the review guides and exit 0. They now keep the guides, `RULES.json` and `SKILL.md` of the last run, print how many units failed and exit non-zero, and the dashboard's build and sync jobs end as failed. Any failed unit counts, also one whose answer never matches its shape.
 - **The health check fails when the database cannot be read.** `GET /api/health` answered 200 with `ok: true` even then, so the Docker health check stayed green. It now answers 503 with `ok: false` and the reason `database unavailable`.
 - **A finding without a line is no longer dropped from a review.** A finding that names a file and a title but no line is kept as a file-level finding: it is listed in the review summary and blocks like any other. When a finding has no file or no title, the review says how many could not be read, the App comments instead of approving and its check run ends as neutral.
