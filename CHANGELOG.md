@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **A codegraph call that times out stops everything it started.** Only the direct process was killed, so one it had started could keep the review waiting past the limit and keep running after it.
+- **A large repository is no longer learned from part of its files without a word.** When GitHub cuts the file list off, `init` and `sync` read the rest one directory at a time. When part of it cannot be read, the run says the result is partial, and `--json` has `partial: true`.
 
 ## [0.7.64] - 2026-12-25
 
