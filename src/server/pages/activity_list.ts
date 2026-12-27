@@ -102,7 +102,8 @@ function resultCell(row: ActivityRow): string {
     const detail = jobDetailText(job);
     if (detail) return `<span class="muted">${text(detail)}</span>`;
     const produced = parseJobArgs(job).produced as
-      { label?: unknown } | undefined;
+      | { label?: unknown }
+      | undefined;
     if (produced && typeof produced.label === "string") {
       return `<span class="muted">${text(produced.label)}</span>`;
     }
