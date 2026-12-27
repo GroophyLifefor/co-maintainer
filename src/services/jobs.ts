@@ -85,6 +85,27 @@ export function getLogsSince(jobId: string, fromSeq = 0): JobLogRow[] {
   return listLogs(jobId, fromSeq);
 }
 
+/** A person asked for one review of the whole pull request and a push
+ * replaced that job before it ran: the job that replaces it still reviews
+ * the whole pull request, at the newer head, so the request is not lost. */
+function keptFullReview(
+  existing: JobRow,
+  input: { type: string; args?: unknown },
+): unknown {
+  if (input.type !== "review") return input.args;
+  let asked = false;
+  try {
+    asked = Boolean(
+      (JSON.parse(existing.args || "{}") as { full?: unknown }).full,
+    );
+  } catch {
+    return input.args;
+  }
+  if (!asked) return input.args;
+  const args = input.args && typeof input.args === "object" ? input.args : {};
+  return { ...args, full: true };
+}
+
 export function enqueue(input: {
   type: string;
   repo: string;
@@ -112,7 +133,12 @@ export function enqueue(input: {
         cancel_reason: "superseded",
       });
       log(existing.id, "info", `superseded by ${id}`);
-      insertJob({ ...input, id, queueKey });
+      insertJob({
+        ...input,
+        args: keptFullReview(existing, input),
+        id,
+        queueKey,
+      });
       return { id, debounced: false };
     }
   }

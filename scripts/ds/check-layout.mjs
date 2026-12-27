@@ -18,36 +18,6 @@ import { pageUrl, allPageList, finish, launch, sleep } from "./chrome-cdp.mjs";
  *  Take a line out when its task lands: a line that matches nothing is printed. */
 export const ALLOWED = [
   {
-    page: "/repos/acme/widgets/settings",
-    rule: "select-value",
-    selector: "#review-event",
-    task: "new",
-  },
-  {
-    page: "/settings",
-    rule: "select-value",
-    selector: "#def-review-event",
-    task: "new",
-  },
-  {
-    page: "/settings",
-    rule: "select-value",
-    selector: "#def-policy",
-    task: "new",
-  },
-  {
-    page: "/settings/defaults",
-    rule: "select-value",
-    selector: "#def-review-event",
-    task: "new",
-  },
-  {
-    page: "/settings/defaults",
-    rule: "select-value",
-    selector: "#def-policy",
-    task: "new",
-  },
-  {
     page: "/login",
     rule: "wrap-fragments",
     selector: "div.card > p.hint",

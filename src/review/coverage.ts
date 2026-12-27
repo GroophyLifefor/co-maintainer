@@ -130,11 +130,12 @@ export const NOT_REVIEWED_LIST_LIMIT = 20;
 /** The `Not reviewed (N)` list for a GitHub review or a job summary, empty
  * when every file reached the model. `catchesUp` is the same promise as in
  * `coverageWarnings`. `formatPath` lets each caller escape a path for where
- * it lands. */
+ * it lands. `withheldNote` adds text after the path of a withheld file. */
 export function notReviewedLines(
   coverage: Coverage | undefined,
   catchesUp: boolean,
   formatPath: (path: string) => string = (path) => path,
+  withheldNote: (path: string) => string = () => "",
 ): string[] {
   if (!coverage || coverageMissing(coverage) === 0) return [];
   const why = catchesUp
@@ -143,7 +144,8 @@ export function notReviewedLines(
   const rows = [
     ...coverage.dropped.map((path) => `- ${formatPath(path)}: ${why}`),
     ...coverage.withheld.map(
-      (path) => `- ${formatPath(path)}: GitHub sent no diff`,
+      (path) =>
+        `- ${formatPath(path)}${withheldNote(path)}: GitHub sent no diff`,
     ),
   ];
   return [`Not reviewed (${rows.length})`, ...cappedRows(rows)];

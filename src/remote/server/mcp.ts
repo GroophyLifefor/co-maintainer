@@ -17,7 +17,7 @@ import { errorResponse } from "../../server/errors.ts";
 import { policySource } from "../../services/webhook.ts";
 import { getFinding, listFindingsForReview } from "../../store/findings.ts";
 import { findRepoByFullName } from "../../store/repos.ts";
-import { getReview, latestPostedReview } from "../../store/reviews.ts";
+import { getReview, latestFindingsReview } from "../../store/reviews.ts";
 import type { FindingRow, RemoteTokenRow, RepoRow } from "../../store/rows.ts";
 import { REMOTE_SCHEMA_VERSION } from "../schema.ts";
 import { parseRepoQuery } from "./guides.ts";
@@ -37,13 +37,15 @@ function summary(row: FindingRow) {
 }
 
 /** The findings still open after the newest posted review. A later round
- * carries the ones still open, so earlier rounds add nothing. */
+ * carries the ones still open, so earlier rounds add nothing. A round that
+ * could not read the changes carries nothing, so the round before it
+ * answers. */
 function openFindings(repo: RepoRow, url: URL): Response {
   const pr = Number(url.searchParams.get("pr"));
   if (!Number.isInteger(pr) || pr <= 0) {
     return errorResponse(400, "bad_request", "pr: must be a positive number");
   }
-  const review = latestPostedReview(repo.full_name, pr);
+  const review = latestFindingsReview(repo.full_name, pr);
   return Response.json({
     schemaVersion: REMOTE_SCHEMA_VERSION,
     repo: { fullName: repo.full_name },
