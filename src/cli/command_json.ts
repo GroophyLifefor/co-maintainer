@@ -136,6 +136,8 @@ export type SetupJsonInput = {
   droppedClaims: number;
   pullRequests: number;
   commits: number;
+  /** Part of the file list could not be read after GitHub truncated it. */
+  partial?: boolean;
   /** `kept` when this run could not rebuild the guide and kept the last one. */
   reviewGuide: "detailed" | "single" | "kept" | "skipped";
   validation: { errors: string[]; warnings: string[] };
@@ -172,6 +174,7 @@ export function buildSetupJson(input: SetupJsonInput): string {
     droppedClaims: input.droppedClaims,
     pullRequests: input.pullRequests,
     commits: input.commits,
+    ...(input.partial ? { partial: true } : {}),
     reviewGuide: input.reviewGuide,
     validation: input.validation,
     ...(input.instructions ? { instructions: input.instructions } : {}),

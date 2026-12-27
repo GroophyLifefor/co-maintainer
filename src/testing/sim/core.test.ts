@@ -133,7 +133,7 @@ test("a finding off the diff is kept out of the inline comments GitHub would ref
   );
 });
 
-test("a review GitHub refuses with 422 falls back to an issue comment", async () => {
+test("a review GitHub refuses with 422 is posted again as a review", async () => {
   const flow = appReview([
     {
       job: "review_pull_request",
@@ -156,7 +156,8 @@ test("a review GitHub refuses with 422 falls back to an issue comment", async ()
   const writes = (result.trace as Writes).githubWrites.map(
     (write) => `${write.method} ${write.path.replace("repos/sim/sample/", "")}`,
   );
-  assert.ok(writes.includes("POST issues/1/comments"), writes.join(", "));
+  assert.ok(writes.includes("POST pulls/1/reviews"), writes.join(", "));
+  assert.ok(!writes.includes("POST issues/1/comments"), writes.join(", "));
 });
 
 test("an opened pull request reaches the App review through a signed webhook", async () => {

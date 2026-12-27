@@ -382,7 +382,7 @@ test("a failed review completes its check with failure", async () => {
   });
 });
 
-test("a 422 on inline comments falls back to one issue comment", async () => {
+test("a second 422 fails the review and posts no issue comment", async () => {
   await withEnv(async () => {
     const job = seed();
     const github = new FakeGithub();
@@ -393,13 +393,15 @@ test("a 422 on inline comments falls back to one issue comment", async () => {
       }
       return { id: 55 } as never;
     };
-    await runReviewJob(job, () => {}, github, new FakeAiProvider());
+    await assert.rejects(
+      runReviewJob(job, () => {}, github, new FakeAiProvider()),
+    );
     const review = getReviewByJobId("job-rev");
-    if (review?.status !== "posted" || review.posted_fallback !== 1) {
-      throw new Error(`expected fallback, got ${JSON.stringify(review)}`);
+    if (review?.status !== "failed" || review.posted_fallback !== 0) {
+      throw new Error(`expected failed, got ${JSON.stringify(review)}`);
     }
-    if (!github.writes.some((write) => write.endpoint.includes("/issues/"))) {
-      throw new Error("did not post an issue comment");
+    if (github.writes.some((write) => write.endpoint.includes("/issues/"))) {
+      throw new Error("posted an issue comment");
     }
   });
 });
@@ -728,7 +730,7 @@ test("incremental scope reviews the compare diff", async () => {
   });
 });
 
-test("a denied incremental compare falls back to a whole-pr review", async () => {
+test("a denied incremental compare reviews nothing and does not widen to the whole pull request", async () => {
   await withEnv(async () => {
     const job = seed();
     job.args = JSON.stringify({
@@ -741,8 +743,18 @@ test("a denied incremental compare falls back to a whole-pr review", async () =>
     github.compareError = new GitHubHttpError(403, "no compare");
     await runReviewJob(job, () => {}, github, new FakeAiProvider());
     const review = getReviewByJobId("job-rev");
-    if (review?.scope !== "whole-pr" || review.status !== "posted") {
+    if (review?.scope !== "incremental" || review.status !== "posted") {
       throw new Error(JSON.stringify(review));
+    }
+    const posted = github.writes.filter((write) =>
+      write.endpoint.endsWith("/pulls/1/reviews"),
+    );
+    if (
+      posted.length !== 1 ||
+      (posted[0]!.body as Json).event !== "COMMENT" ||
+      !/could not be read/.test(String((posted[0]!.body as Json).body))
+    ) {
+      throw new Error(JSON.stringify(github.writes));
     }
   });
 });
