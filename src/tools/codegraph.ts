@@ -264,7 +264,8 @@ export async function runCommand(
   const windows = isWindows();
   const output = await commandOutput(windows ? "cmd" : command, {
     args: windows ? ["/c", command, ...args] : args,
-    // Everything run here but npm is the codegraph binary.
+    // Everything run here but npm is the codegraph binary. npm needs its proxy
+    // and registry settings, and runs no package code (`--ignore-scripts`).
     ...(command === "npm" ? {} : { env: codegraphEnv() }),
     stdout: "piped",
     stderr: "piped",
@@ -334,6 +335,9 @@ export function installCommand(
       `${CODEGRAPH_PACKAGE}@${version}`,
       "--prefix",
       versionDir(version, root),
+      // Package code must not run during the install: it would see our
+      // environment. codegraph ships its binaries as optional dependencies.
+      "--ignore-scripts",
       "--no-audit",
       "--no-fund",
     ],

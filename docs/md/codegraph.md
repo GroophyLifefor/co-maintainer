@@ -37,8 +37,9 @@ tokens and model keys never reach it. It receives `PATH`, `HOME`, `TMPDIR`,
 receives the system variables needed to start a program, such as `SystemRoot`
 and `TEMP`. Proxy variables are not passed on.
 
-The Docker image installs codegraph from a lockfile without running install
-scripts.
+co-maintainer installs codegraph without running install scripts, so no package
+code runs with your environment during the install. The Docker image also
+installs it from a lockfile.
 
 ## When it installs
 
@@ -81,7 +82,7 @@ Install the pinned build by hand if you prefer:
 
 ```sh
 npm install @colbymchenry/codegraph@1.7.0 \
-  --prefix "<tools dir>/codegraph/1.7.0" --no-audit --no-fund
+  --prefix "<tools dir>/codegraph/1.7.0" --ignore-scripts --no-audit --no-fund
 ```
 
 `co-maintainer config get codegraph-version` prints the configured value when
