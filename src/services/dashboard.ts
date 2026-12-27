@@ -1,7 +1,9 @@
 /** Read models for dashboard pages and the JSON APIs that mirror them. */
 import { canList } from "../util/repo_scope.ts";
 import { listRuleEvents } from "../store/rule_events.ts";
-import { reposDir } from "../config.ts";
+import { readConfig, reposDir, reviewPostsAsComment } from "../config.ts";
+import { coverageGapBlock } from "../review/coverage_gaps.ts";
+import { prCoverageGaps } from "../store/subjects.ts";
 import { getDrift } from "../store/drift.ts";
 import { refreshDrift } from "./drift.ts";
 import { listSkipped } from "../store/deliveries.ts";
@@ -45,6 +47,7 @@ import {
   type FindingFilter,
 } from "../store/finding_list.ts";
 import { loadExtensionReport } from "../store/extensions.ts";
+import { isPullFromFork } from "../store/pull_titles.ts";
 import { listPushReviewsForRepo, listWatchIssues } from "../store/watch.ts";
 import { pushVia } from "./watch_status.ts";
 import type { DeliveryRow, JobRow, RepoRow } from "../store/rows.ts";
@@ -389,10 +392,23 @@ export function repoPulls(fullName: string, page: number, per: number) {
 }
 
 export function prDetail(fullName: string, prNumber: number) {
-  requireActiveRepo(fullName);
+  const repo = requireActiveRepo(fullName);
   const reviews = listReviewsForPr(fullName, prNumber);
   return {
     prNumber,
+    /** The repository reviews only what changed since the last review. */
+    incremental: repo.review_scope === "incremental",
+    /** What no round has covered yet, told with the review's own words. A
+     * repository in comment mode never approves, nor by default does a pull
+     * request from a fork, so their words say so. */
+    coverage: coverageGapBlock(
+      prCoverageGaps(fullName, prNumber),
+      !reviewPostsAsComment(
+        readConfig(),
+        fullName,
+        isPullFromFork(fullName, prNumber),
+      ),
+    ).trim(),
     reviews: reviews.map((review) => ({
       ...review,
       findings: listFindingsForReview(review.id).map((finding) => ({
