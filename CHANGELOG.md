@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A codegraph call that times out stops everything it started.** Only the direct process was killed, so one it had started could keep the review waiting past the limit and keep running after it.
 - **A large repository is no longer learned from part of its files without a word.** When GitHub cuts the file list off, `init` and `sync` read the rest one directory at a time. When part of it cannot be read, the run says the result is partial, and `--json` has `partial: true`.
+- **An answer that is not a list of facts no longer counts as an empty result.** An extraction answer such as `{"findings":[...]}` was cached and gave no facts, so later runs reused the empty result. It is now a failed unit: it is asked again, not cached, and the run fails as for any failed unit.
+- **`init` and `sync` say how many claims they dropped.** Claims that name an identifier or a path the repository does not have are counted next to the facts kept, and `--json` has `droppedClaims`.
 
 ## [0.7.64] - 2026-12-25
 
