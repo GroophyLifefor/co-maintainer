@@ -23,11 +23,9 @@ const script = join(here, "action_run.sh");
 
 test("the Action installs the reviewer without running install scripts", (t) => {
   const bin = tempDirSync();
+  t.after(() => rmSync(bin, { recursive: true, force: true }));
   const runnerTemp = tempDirSync();
-  t.after(() => {
-    rmSync(bin, { recursive: true, force: true });
-    rmSync(runnerTemp, { recursive: true, force: true });
-  });
+  t.after(() => rmSync(runnerTemp, { recursive: true, force: true }));
   const ran = join(bin, "install-script-ran");
   const argv = join(bin, "npm-argv");
   const npm = join(bin, "npm");
