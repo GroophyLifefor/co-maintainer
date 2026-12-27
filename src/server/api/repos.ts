@@ -809,8 +809,10 @@ export async function handleReposRoute(
     ) {
       requireActiveRepo(fullName);
       // An optional `{ model }` pins the review to the model a failed one
-      // used. No body, or no model, keeps the configured model.
-      let body: { model?: unknown } = {};
+      // used. No body, or no model, keeps the configured model. An optional
+      // `{ scope: "whole-pr" }` runs this one review over the whole pull
+      // request and leaves the repository's scope setting as it is.
+      let body: { model?: unknown; scope?: unknown } = {};
       try {
         const raw = await request.text();
         if (raw.trim()) body = JSON.parse(raw);
@@ -829,10 +831,25 @@ export async function handleReposRoute(
           "model must be a model id of 1 to 200 characters",
         );
       }
+      if (body.scope !== undefined && body.scope !== "whole-pr") {
+        return errorResponse(
+          422,
+          "invalid_setting",
+          'scope must be "whole-pr" or left out',
+        );
+      }
+      const full = body.scope === "whole-pr";
       const { id } = enqueueManualReview(fullName, pr, {
         model: body.model as string | undefined,
+        full,
       });
-      audit("review", `Started a review of #${pr}`, { target: fullName });
+      audit(
+        "review",
+        full
+          ? `Started a review of the whole pull request #${pr}`
+          : `Started a review of #${pr}`,
+        { target: fullName },
+      );
       return Response.json({ jobId: id });
     }
     if (sub === "pulls" && pr && request.method === "GET") {
