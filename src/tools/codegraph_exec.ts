@@ -14,7 +14,6 @@ const INDEX_COMMANDS = new Set(["init", "sync", "index", "unlock"]);
 export type ExecOptions = {
   timeoutMs?: number | null;
   codegraphDir?: string;
-  env?: Record<string, string>;
 };
 
 export type CodegraphRunner = (
@@ -35,11 +34,7 @@ export async function execCodegraph(
   options: ExecOptions = {},
 ): Promise<CommandResult> {
   const indexDir = options.codegraphDir ?? LOCAL_CODEGRAPH_DIR;
-  const env = {
-    ...codegraphEnv(),
-    CODEGRAPH_DIR: indexDir,
-    ...options.env,
-  };
+  const env = { ...codegraphEnv(), CODEGRAPH_DIR: indexDir };
   const timeoutMs =
     options.timeoutMs === undefined ? TOOL_TIMEOUT_MS : options.timeoutMs;
   const windows = isWindows();
