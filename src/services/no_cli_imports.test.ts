@@ -16,10 +16,12 @@ const cliDir = join(srcDir, "cli");
 const GAP = String.raw`(?:\s|/\*[\s\S]*?\*/|//[^\n]*(?:\n|$))*`;
 
 // from "x", import "x", export ... from "x", import("x"), require("x"), with
-// any of the three quotes. A template literal counts by its text: a path that
-// starts in src/cli, such as `../cli/${name}.ts`, still resolves there.
+// any of the three quotes. A template literal counts by its static head, the
+// text before its first interpolation: `../cli/${name ?? "x"}.ts` resolves into
+// src/cli whatever the interpolation holds. A template that starts with an
+// interpolation has no static head and cannot be resolved here.
 const SPECIFIER = new RegExp(
-  String.raw`(?:\bfrom${GAP}|\bimport${GAP}(?:\(${GAP})?|\brequire${GAP}\(${GAP})(["'\x60])([^"'\x60\n]+)\1`,
+  String.raw`(?:\bfrom${GAP}|\bimport${GAP}(?:\(${GAP})?|\brequire${GAP}\(${GAP})(?:"([^"\n]+)"|'([^'\n]+)'|\x60([^\x60$\n]*)(?:\$\{|\x60))`,
   "g",
 );
 
@@ -40,7 +42,7 @@ function sourceFiles(dir: string): string[] {
 function cliImports(file: string, source: string): string[] {
   const found: string[] = [];
   for (const match of source.matchAll(SPECIFIER)) {
-    const spec = match[2];
+    const spec = match[1] ?? match[2] ?? match[3];
     if (!spec.startsWith(".")) continue;
     const target = resolve(dirname(file), spec);
     const rel = relative(cliDir, target);
@@ -71,6 +73,8 @@ test("cliImports finds static, re-export and dynamic imports of src/cli", () => 
     'const c = await import("../cli/c.ts")',
     "const g = await import(`../cli/g.ts`)",
     "const h = require(`../cli/${name}.ts`)",
+    'const i = await import(`../cli/${name ?? "review_result"}.ts`)',
+    "const j = await import(`${base}/cli/j.ts`)",
     'import "../cli"',
     'import { d } from "../review/d.ts"',
     'import { e } from "./e.ts"',
@@ -81,7 +85,8 @@ test("cliImports finds static, re-export and dynamic imports of src/cli", () => 
     "../cli/sub/b.ts",
     "../cli/c.ts",
     "../cli/g.ts",
-    "../cli/${name}.ts",
+    "../cli/",
+    "../cli/",
     "../cli",
   ]);
 });
