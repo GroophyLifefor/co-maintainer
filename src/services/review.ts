@@ -84,6 +84,9 @@ import {
   parseRevisionFiles,
   parseVisiblePaths,
   saveSubjectRevision,
+  getCoverageGaps,
+  prCoverageGaps,
+  setCoverageGaps,
 } from "../store/subjects.ts";
 import {
   cancel as cancelJob,
@@ -118,6 +121,16 @@ import {
   type ReviewMetadata,
 } from "./review_text.ts";
 import { coverageMissing } from "../review/coverage.ts";
+import {
+  coverageGapBlock,
+  coverageGapSummary,
+  differenceReasonText,
+  earlierCoverageGaps,
+  nextCoverageGaps,
+  type CoverageGap,
+  type DifferenceReason,
+} from "../review/coverage_gaps.ts";
+import { applyExclude, excludeGlobsFor } from "../pr/exclude.ts";
 import { requestedReviewBlocked } from "./webhook.ts";
 export { clientFor, resolveInstallationId };
 import type { AiProvider, GitHubClient, Json, Options } from "../types.ts";
@@ -262,17 +275,20 @@ function missingFiles(metadata: ReviewMetadata): number {
 
 /** How the check run of a finished review ends. A review with files the model
  * never received, or with a finding nobody could read (`unread` is the
- * sentence that says so), is not a success, whatever else it found. */
+ * sentence that says so), is not a success, whatever else it found. Nor is a
+ * round while something earlier rounds left out is on the pull request's
+ * record (`held` is the sentence that says so). */
 function checkOutcome(
   openFindings: number,
   missing: number,
   unread?: string,
+  held?: string,
 ): {
   conclusion: "success" | "neutral";
   title: string;
   summary?: string;
 } {
-  if (missing > 0) {
+  if (missing > 0 || held) {
     const files = missing === 1 ? "1 file was" : `${missing} files were`;
     const found =
       openFindings === 0 && !unread
@@ -281,7 +297,12 @@ function checkOutcome(
     return {
       conclusion: "neutral",
       title: "Review incomplete",
-      summary: [`${files} not reviewed.`, found, unread]
+      summary: [
+        missing > 0 ? `${files} not reviewed.` : "",
+        found,
+        unread,
+        held,
+      ]
         .filter(Boolean)
         .join(" "),
     };
@@ -629,6 +650,9 @@ async function publish(
   mode: ReviewBlocking = DEFAULT_REVIEW_BLOCKING,
   extensions: ExtensionReport = EMPTY_REPORT,
   fork = false,
+  /** What no round has covered yet, after this round, and this round's
+   * number. Anything on it keeps the approval back. */
+  record: { gaps: CoverageGap[]; round: number } = { gaps: [], round: 0 },
 ): Promise<void> {
   const stored = listFindingsForReview(reviewId);
   // GitHub wraps every `in_reply_to` comment in a review of its own, so a round
@@ -695,6 +719,9 @@ async function publish(
   // Findings cannot speak for a file the model never received, so a review
   // with one never approves.
   const missing = missingFiles(metadata);
+  // This round's own files and unreadable findings are told by the lists
+  // above, so the record's block names the rest.
+  const earlierGaps = earlierCoverageGaps(record.gaps, record.round);
   const shown = metadataLinesFrom(
     resolveRepoSettings(readConfig(), job.repo).reviewMetadata.value,
   );
@@ -706,6 +733,7 @@ async function publish(
           ...metadata,
           shown,
           withholdsApproval: !asComment && missing > 0,
+          gaps: coverageGapBlock(earlierGaps, !asComment),
           lineCounts: new Map(
             files.map((file) => [
               String(file.filename ?? ""),
@@ -751,7 +779,11 @@ async function publish(
     extensions,
   );
   // A finding nobody could read may be a blocking one.
-  const withheld = missing > 0 || Boolean(metadata.unreadableFindings);
+  // Nor does a round while earlier rounds left something out.
+  const withheld =
+    missing > 0 ||
+    Boolean(metadata.unreadableFindings) ||
+    record.gaps.length > 0;
   const event =
     asComment || (found === "APPROVE" && withheld)
       ? ("COMMENT" as const)
@@ -901,10 +933,15 @@ export async function reconcileReview(
     // The process died before it closed the check run. Left as it is, the
     // pull request waits on it forever.
     const open = findings.filter((finding) => finding.state !== "closed");
+    const gaps = earlierCoverageGaps(
+      job.pr_number === null ? [] : prCoverageGaps(job.repo, job.pr_number),
+      review.round,
+    );
     const outcome = checkOutcome(
       open.length,
       review.missing_files ?? 0,
       UNREADABLE_NOTE.exec(String(match.body ?? ""))?.[0],
+      gaps.length ? coverageGapSummary(gaps) : undefined,
     );
     await finishCheck(
       client,
@@ -1202,7 +1239,9 @@ async function runReviewJobCore(
   }
   // Companion pull requests, each read with the App client of its own
   // installation. A companion that changed since the last round rechecks
-  // the carried findings, so the round covers the whole pull request.
+  // the carried findings. An incremental round still reads only what
+  // changed: the change goes on the pull request's record and keeps the
+  // approval back until a whole-pr round.
   const companions = await appReviewCompanions({
     repo: job.repo,
     pr,
@@ -1218,17 +1257,14 @@ async function runReviewJobCore(
     subjectRevision,
     companions.records,
   );
-  if (companionChanged && scope === "incremental") {
-    log("info", "a companion changed, reviewing the whole pull request");
-    scope = "whole-pr";
-    reviewBase = mergeBase;
-  }
   const guidesBefore = await loadGuides(job.repo);
   // A guide rebuilt after the previous review invalidates that review's
-  // verdicts and its "unchanged" suppression. Treat the run as
-  // if it had started fresh: carry-over off, every changed file back in scope,
-  // so a stale finding can never mask a new one. An incremental round reviews
-  // the whole pull request, so a file no round has read stays in the coverage.
+  // verdicts and its "unchanged" suppression. A whole-pr round starts fresh:
+  // carry-over off, every changed file back in scope, so a stale finding can
+  // never mask a new one. An incremental round never widens on its own: it
+  // reads what changed, rechecks the carried findings against the new guide,
+  // and the rebuild goes on the record, which keeps the approval back until
+  // a whole-pr round.
   // An imported round is the exception: its findings were promised to the
   // team, and the server often builds newer guides before its first review.
   // They are carried and judged again, and no file is left out as unchanged.
@@ -1241,19 +1277,26 @@ async function runReviewJobCore(
   const imported =
     subjectRevision !== undefined &&
     getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
-  const rebuiltWholePr = scope === "incremental" && guideRebuilt && !imported;
-  if (rebuiltWholePr) {
+  const guideGap = scope === "incremental" && guideRebuilt && !imported;
+  if (guideGap) {
     log(
       "info",
-      "the review guide was rebuilt, reviewing the whole pull request",
+      "the review guide was rebuilt, reviewing what changed and keeping the approval back",
     );
-    scope = "whole-pr";
-    reviewBase = mergeBase;
+  }
+  if (companionChanged && scope === "incremental") {
+    log(
+      "info",
+      "a companion changed, reviewing what changed and keeping the approval back",
+    );
   }
 
   let snapshot: Snapshot | undefined;
   let files: Json[] = [];
   let publishFiles: Json[] = [];
+  // Set when GitHub cannot give the changes since the last round. The round
+  // then reviews nothing rather than the whole pull request.
+  let unreadDifference: DifferenceReason | undefined;
   try {
     if (scope === "incremental" && args.sinceCommit) {
       try {
@@ -1266,13 +1309,10 @@ async function runReviewJobCore(
         if (files.length >= COMPARE_FILE_CAP) {
           log(
             "info",
-            "the compare answer is at GitHub's 300-file cap, reviewing the whole pull request",
+            "the compare answer is at GitHub's 300-file cap, the changes since the last round cannot be read",
           );
-          scope = "whole-pr";
-          reviewBase = mergeBase;
-          files = await github.pages<Json>(
-            `repos/${job.repo}/pulls/${job.pr_number}/files`,
-          );
+          unreadDifference = "cap";
+          files = [];
         } else {
           snapshot = {
             base: args.sinceCommit,
@@ -1287,13 +1327,14 @@ async function runReviewJobCore(
             !error.rateLimited &&
             (error.status === 403 || error.status === 404))
         ) {
-          log("info", "incremental compare unavailable, reviewing whole PR");
-          scope = "whole-pr";
-          reviewBase = mergeBase;
-          snapshot = undefined;
-          files = await github.pages<Json>(
-            `repos/${job.repo}/pulls/${job.pr_number}/files`,
+          log(
+            "info",
+            "incremental compare unavailable, the changes since the last round cannot be read",
           );
+          unreadDifference =
+            error instanceof GitHubHttpError && error.status === 404
+              ? "gone"
+              : "refused";
         } else {
           throw error;
         }
@@ -1316,7 +1357,30 @@ async function runReviewJobCore(
     throw error;
   }
 
-  if (!existing || rebuiltWholePr) {
+  if (unreadDifference && args.sinceCommit) {
+    try {
+      await publishUnreadDifference(github, job, {
+        reviewId,
+        subjectId: subject.id,
+        headSha,
+        since: args.sinceCommit,
+        round: args.round ?? 1,
+        reason: unreadDifference,
+        checkRunId,
+        startedAt,
+        log,
+      });
+    } catch (error) {
+      if (isAccessDenied(error)) {
+        await denyAccess(github, job, reviewId, log, checkRunId);
+        return;
+      }
+      throw error;
+    }
+    return;
+  }
+
+  if (!existing) {
     setReviewScope(reviewId, scope, reviewBase);
   }
 
@@ -1361,7 +1425,10 @@ async function runReviewJobCore(
     mcpForkRule: true,
     ...(companions.extras ? { companions: companions.extras } : {}),
   };
-  if (subjectRevision && (!guideRebuilt || imported)) {
+  // A whole-pr round after a rebuilt guide starts fresh. An incremental one
+  // carries and rechecks, since it does not read every file again.
+  const freshAfterRebuild = guideRebuilt && !imported;
+  if (subjectRevision && (!freshAfterRebuild || scope === "incremental")) {
     // An imported round holds a hash in place of each patch.
     const prevFiles = restorePatches(
       parseRevisionFiles(subjectRevision),
@@ -1372,14 +1439,17 @@ async function runReviewJobCore(
       prevFiles,
       parseVisiblePaths(subjectRevision),
     );
+    // An imported round after a rebuilt guide leaves no file out as
+    // unchanged.
+    const readsAll = guideRebuilt && imported;
     extras.unchangedPaths =
-      scope === "incremental" && !guideRebuilt ? unchanged : undefined;
+      scope === "incremental" && !readsAll ? unchanged : undefined;
     if (scope === "incremental") {
       // The compare lists only what changed since the last round. A file
       // that round dropped or withheld is not in it when nobody touched it
       // since, so it is sent from the pull request's own file list.
       const due = new Set(
-        (guideRebuilt ? revision.files : changed).map((file) => file.path),
+        (readsAll ? revision.files : changed).map((file) => file.path),
       );
       const compared = new Set(files.map((file) => String(file.filename)));
       extras.resend = publishFiles.filter((file) => {
@@ -1528,6 +1598,25 @@ async function runReviewJobCore(
       guideBuiltAt,
       companions: companions.records,
     });
+  // What no round has covered yet. A failed round changes nothing: the next
+  // round reads its files again.
+  const round = args.round ?? 1;
+  const gaps = unreadable
+    ? getCoverageGaps(subject.id)
+    : nextCoverageGaps(getCoverageGaps(subject.id), {
+        scope: scope === "incremental" ? "incremental" : "whole-pr",
+        round,
+        head: headSha,
+        read: visiblePaths,
+        reviewable: reviewablePaths(job.repo, publishFiles, options, response),
+        unread: response.coverage
+          ? [...response.coverage.dropped, ...response.coverage.withheld]
+          : [],
+        unreadableFindings: unreadableFindings ?? 0,
+        guideRebuilt: guideGap,
+        companionChanged,
+      });
+  if (!unreadable) setCoverageGaps(subject.id, gaps);
   log("info", `publishing ${totalFindings} finding(s) to GitHub`);
   await publish(
     github,
@@ -1554,6 +1643,7 @@ async function runReviewJobCore(
     options.reviewBlocking,
     extensions,
     isForkPull(pr, job.repo),
+    { gaps, round },
   );
   if (unreadable) {
     await finishCheck(
@@ -1575,6 +1665,9 @@ async function runReviewJobCore(
     openFindings,
     response.coverage ? coverageMissing(response.coverage) : 0,
     unreadableFindings ? unreadableNote(unreadableFindings) : undefined,
+    earlierCoverageGaps(gaps, round).length
+      ? coverageGapSummary(earlierCoverageGaps(gaps, round))
+      : undefined,
   );
   await finishCheck(
     github,
@@ -1585,6 +1678,106 @@ async function runReviewJobCore(
     listFindingsForReview(reviewId),
     log,
     outcome.summary,
+  );
+}
+
+/** The paths of the pull request a review is asked to read: not the files
+ * the exclude setting leaves out, nor binary files. */
+function reviewablePaths(
+  repo: string,
+  files: Json[],
+  options: Options,
+  response: { binaryFiles?: string[] },
+): string[] {
+  const settings = readConfig().repos?.[repo];
+  const { kept } = applyExclude(
+    files,
+    settings?.reviewExclude,
+    () => {},
+    excludeGlobsFor(settings?.reviewExcludeGlobs, options.reviewExcludeGlobs),
+  );
+  const binary = new Set(response.binaryFiles ?? []);
+  return kept
+    .map((file) => String(file.filename ?? ""))
+    .filter((path) => path && !binary.has(path));
+}
+
+/** An incremental round whose changes GitHub could not give: the commit is
+ * gone, access was refused, or the answer is at the 300-file cap. Reviewing
+ * the whole pull request instead would undo the scope the repository chose,
+ * so the round reviews nothing, does not approve, says why, and the unread
+ * changes go on the record until a whole-pr round. */
+async function publishUnreadDifference(
+  github: GitHubClient,
+  job: JobRow,
+  input: {
+    reviewId: string;
+    subjectId: string;
+    headSha: string;
+    since: string;
+    round: number;
+    reason: DifferenceReason;
+    checkRunId: string | undefined;
+    startedAt: number;
+    log: LogFn;
+  },
+): Promise<void> {
+  const { reviewId, headSha, since, round, log } = input;
+  const gaps = nextCoverageGaps(getCoverageGaps(input.subjectId), {
+    scope: "incremental",
+    round,
+    head: headSha,
+    read: [],
+    reviewable: [],
+    unread: [],
+    unreadableFindings: 0,
+    guideRebuilt: false,
+    companionChanged: false,
+    difference: { since, reason: input.reason },
+  });
+  setCoverageGaps(input.subjectId, gaps);
+  const earlier = gaps.filter((gap) => gap.round !== round);
+  const comment = reviewPostsAsComment(readConfig(), job.repo, false);
+  const said = `The changes since ${since.slice(0, 7)} could not be read, because ${differenceReasonText(input.reason)}. This round reviewed nothing and does not approve. A review of the whole pull request reads them.`;
+  const shown = metadataLinesFrom(
+    resolveRepoSettings(readConfig(), job.repo).reviewMetadata.value,
+  );
+  const body = withReviewMarker(
+    reviewBody(
+      [],
+      {
+        jobId: job.id,
+        model: "none",
+        durationMs: Date.now() - input.startedAt,
+        shown,
+        gaps: coverageGapBlock(earlier, !comment),
+      },
+      [],
+    ).replace(/^No actionable findings\./, said),
+    job.id,
+    shown,
+  );
+  setReviewStatus(reviewId, "posting", { missing_files: 0 });
+  const posted = await post(
+    github,
+    `repos/${job.repo}/pulls/${job.pr_number}/reviews`,
+    { commit_id: headSha, body, event: "COMMENT", comments: [] },
+  );
+  setReviewStatus(reviewId, "posted", {
+    posted_review_id: String(posted.id ?? ""),
+    findings_count: 0,
+    duration_ms: Date.now() - input.startedAt,
+  });
+  log("info", `posted review ${posted.id}`);
+  await finishCheck(
+    github,
+    job,
+    input.checkRunId,
+    "neutral",
+    "Review incomplete",
+    [],
+    log,
+    `${said} ${coverageGapSummary(gaps)}`,
   );
 }
 
@@ -1708,6 +1901,13 @@ export async function approveAfterWithdrawal(
   if (extensionsBlock(loadExtensionReport(review.id))) return "skipped";
   if ((review.missing_files ?? 0) > 0) {
     log("info", "not approved: the review did not receive every file");
+    return "skipped";
+  }
+  if (prCoverageGaps(repo, prNumber).length > 0) {
+    log(
+      "info",
+      "not approved: earlier rounds left part of the pull request unread",
+    );
     return "skipped";
   }
   const reviews = await client.pages<Json>(

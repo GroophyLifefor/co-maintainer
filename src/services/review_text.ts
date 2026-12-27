@@ -169,6 +169,9 @@ export interface ReviewMetadata {
   /** The lines the repository's `reviewMetadata` shows. Left out shows every
    * line. */
   shown?: ReadonlySet<MetadataLine>;
+  /** What earlier rounds left out and why this round does not approve
+   * (`coverageGapBlock`), `""` or left out when nothing is on the record. */
+  gaps?: string;
 }
 
 /** `- Tools: 11 calls · MCP: tracker`, or nothing when no tool ran and no
@@ -320,7 +323,7 @@ export function reviewBody(
   stillOpen: StillOpenFinding[] = [],
 ): string {
   const notReviewed = notReviewedBlock(metadata);
-  const notRead = `${notReviewed}${binaryBlock(metadata)}`;
+  const notRead = `${notReviewed}${binaryBlock(metadata)}${metadata.gaps ?? ""}`;
   const failed = metadata.unreadable ? UNREADABLE_ANSWER_SUMMARY : "";
   const unread = metadata.unreadableFindings
     ? `\n\n${unreadableNote(metadata.unreadableFindings)}`

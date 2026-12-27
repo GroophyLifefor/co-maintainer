@@ -170,9 +170,36 @@ next one.
 
 The warning in each result says which case it is.
 
-In an App review with incremental scope, a review guide rebuilt since the last
-round makes the next round review the whole pull request (`whole-pr`), except
-after an imported round.
+### What an incremental App round does not cover
+
+An App review with incremental scope (only what changed since the last review)
+never widens a round to the whole pull request by itself. The first review of
+a pull request reads the whole pull request. After that, what no round has
+covered is kept on the pull request:
+
+- files the model never received (`dropped` or `withheld`), until a round
+  reads them,
+- findings in the model's answer that could not be read,
+- a review guide rebuilt since the files before were read (not after an
+  imported round),
+- a companion pull request that changed,
+- changes GitHub could not give: the earlier commit is gone, access to the
+  comparison was refused, or the comparison lists 300 files, GitHub's limit.
+
+While anything is on that list, each incremental round reviews only what
+changed, does not approve and ends its check run neutral as `Review
+incomplete`. Its review names each reason with the round it comes from, under
+"This pull request is not approved until a review of the whole pull request
+reads what these rounds left out". A blocking finding still requests changes.
+Closing the last blocking finding does not approve either.
+
+When GitHub cannot give the changes, the round reviews nothing: it posts a
+comment that says the changes since the last review could not be read, and
+does not approve.
+
+A round with `whole-pr` scope reads everything again, so only what that round
+itself could not read stays on the list. Files the exclude setting leaves out
+and binary files are never on it.
 
 ### Where the result says it
 
