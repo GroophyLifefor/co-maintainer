@@ -42,9 +42,8 @@ jobs:
           cache: npm
       - run: npm ci
         env:
-          # Only the Linux job runs the browser smoke, and it installs its own
-          # Chromium explicitly. Skip the postinstall download so the Windows
-          # job does not pay for a browser it never launches.
+          # No browser runs in this job: the browser smoke is in `smoke`, which
+          # installs its own Chromium. Skip the postinstall download.
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       - run: npm run check
       # Production dependencies only, high and critical only. A moderate
@@ -76,22 +75,41 @@ jobs:
       - run: npm run build
       - name: Package smoke
         run: npm run pack:smoke
+      # init in a simulated GitHub, in one process, with the fake AI. Linux
+      # runs it in `smoke`. Windows runs it here, only on a pull request
+      # labeled `e2e:windows`.
+      - name: e2e simulate
+        if: runner.os == 'Windows' && contains(github.event.pull_request.labels.*.name, 'e2e:windows')
+        run: npm run e2e:simulate
+
+  # The Linux smokes in their own job, at the same time as `check`. A release
+  # train merges one pull request per CI run, so the longest job sets how many
+  # pull requests an hour go in. After the tests in `check` they made that job
+  # 16 minutes long. Side by side, each job takes about 10.
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - name: Dashboard browser smoke
-        if: runner.os == 'Linux'
         run: npx playwright install --with-deps chromium
       - name: Dashboard smoke
-        if: runner.os == 'Linux'
         run: npm run dashboard:smoke
       # Real git, serve and CLI against a fake GitHub and a fake AI.
       - name: Commit watch smoke
-        if: runner.os == 'Linux'
         run: node scripts/commit_watch_smoke.ts
         env:
           CM_FAKE_AI: "1"
-      # init in a simulated GitHub, in one process, with the fake AI. Windows
-      # runs it only on a pull request labeled `e2e:windows`.
+      # init in a simulated GitHub, in one process, with the fake AI.
       - name: e2e simulate
-        if: runner.os == 'Linux' || contains(github.event.pull_request.labels.*.name, 'e2e:windows')
         run: npm run e2e:simulate
 
   # Line, branch and function coverage of the test files, written to the job

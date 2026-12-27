@@ -134,17 +134,28 @@ function subjectCell(row: ActivityRow): string {
   }</span></span>`;
 }
 
-/** The request a Retry button sends, the same one the job page sends. */
+/** The request a Retry button sends, the same one the job page sends. A
+ * review asked to read the whole pull request is retried the same way. */
 function retryRequest(target: RetryTarget): {
   url: string;
   body: Record<string, string>;
+  /** The body of "Retry with <configured model>": no model, same scope. */
+  newModelBody: Record<string, string>;
 } {
   if (target.kind === "sync") {
-    return { url: `/api/repos/${target.repo}/remake`, body: {} };
+    return {
+      url: `/api/repos/${target.repo}/remake`,
+      body: {},
+      newModelBody: {},
+    };
   }
+  const scope: Record<string, string> = target.full
+    ? { scope: "whole-pr" }
+    : {};
   return {
     url: `/api/repos/${target.repo}/pulls/${target.pr}/review`,
-    body: target.model ? { model: target.model } : {},
+    body: { ...(target.model ? { model: target.model } : {}), ...scope },
+    newModelBody: scope,
   };
 }
 
@@ -213,9 +224,9 @@ function activityRow(
         }>Retry</button>`
       : "",
     retry && newModel
-      ? `<button class="btn sm" type="button" data-post="${escapeHtml(retry.url)}" data-body="{}" data-next="here">Retry with ${text(
-          newModel,
-        )}</button>`
+      ? `<button class="btn sm" type="button" data-post="${escapeHtml(retry.url)}" data-body="${escapeHtml(
+          JSON.stringify(retry.newModelBody),
+        )}" data-next="here">Retry with ${text(newModel)}</button>`
       : "",
     open && dismiss
       ? `<button class="btn sm" type="button" data-post="/api/activity/dismiss" data-body="${escapeHtml(

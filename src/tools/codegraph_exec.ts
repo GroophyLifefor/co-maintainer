@@ -56,7 +56,7 @@ export async function execCodegraph(
     const output = await commandOutput(target, commandOptions);
     return decode(output);
   }
-  const proc = commandSpawn(target, commandOptions);
+  const proc = commandSpawn(target, { ...commandOptions, tree: true });
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;

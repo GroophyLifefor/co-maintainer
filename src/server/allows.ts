@@ -15,7 +15,12 @@ export type Answers = {
   repos: Map<string, Set<Permission>>;
 };
 
-const scope = new AsyncLocalStorage<{ answers?: Answers }>();
+/** Whether the signed in user may read a repository, asked the way the
+ * middleware asks a read of it. Set only when the `rbac` module is open and
+ * the user is not an admin. */
+export type Viewer = (repo: string) => Promise<boolean>;
+
+const scope = new AsyncLocalStorage<{ answers?: Answers; viewer?: Viewer }>();
 
 /** Runs one request with room for its answers. */
 export function inPermitScope<T>(fn: () => T): T {
@@ -25,6 +30,17 @@ export function inPermitScope<T>(fn: () => T): T {
 export function setAnswers(answers: Answers): void {
   const store = scope.getStore();
   if (store) store.answers = answers;
+}
+
+export function setViewer(viewer: Viewer): void {
+  const store = scope.getStore();
+  if (store) store.viewer = viewer;
+}
+
+/** The check a repository a user names must pass, or undefined when every
+ * name is accepted (an admin, no `rbac` module, the CLI). */
+export function viewer(): Viewer | undefined {
+  return scope.getStore()?.viewer;
 }
 
 /** Whether the user holds `permission`, on `repo` for a repository

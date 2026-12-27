@@ -610,4 +610,9 @@ export const migrations: string[][] = [
   // approve. A whole-pr round that reads everything empties it. NULL reads
   // as empty.
   [`ALTER TABLE subjects ADD COLUMN coverage_gaps_json TEXT`],
+  // 36: whether a reviewed pull request comes from a fork, beside its title,
+  // so its dashboard page words what is not covered the way its review on
+  // GitHub does (a fork's review does not approve by default). NULL on a pull
+  // request not reviewed since, which reads as not from a fork.
+  [`ALTER TABLE pull_titles ADD COLUMN fork INTEGER`],
 ];
