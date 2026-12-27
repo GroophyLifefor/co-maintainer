@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.64, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.65, released 2026-12-27. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `estimate`, `add`, `init`, `sync`, `import-state`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -341,6 +341,13 @@ its rules shape the new guide. To start without them, run
 
 Limits and include defaults can also come from [per-repo config](configuration.md#per-repo-memory) after the first successful run.
 
+### Large repositories
+
+GitHub cuts the file list of a large repository off. `init` and
+[`sync`](sync.md) then read the rest one directory at a time, which takes more
+calls. When part of it still cannot be read, the run goes on with the files it
+has and says `partial result: GitHub truncated the file list`.
+
 ## What it writes
 
 Under `<config dir>/repos/owner/repo/` (see [Caching](caching.md)):
@@ -389,7 +396,7 @@ threshold itself does not change.
 
 Evidence and AI job results go into `cache.db` for faster [`sync`](sync.md). A
 provider call is retried three times. An extraction unit that still fails, or
-whose answer never matches its shape, fails the run: `init` and `sync` print
+whose answer is never a list of facts, fails the run: `init` and `sync` print
 `2 of 40 AI extraction units failed, the existing guides were kept`, exit with
 code 3, and leave the review guides, `RULES.json` and `SKILL.md` of the last
 run as they are. With `--json`, `ok` is `false` and `error` has `units` and
@@ -397,6 +404,11 @@ run as they are. With `--json`, `ok` is `false` and `error` has `units` and
 what was fetched and answered is not asked for twice. A failed synthesis call
 does not fail the run: a guide the last run wrote is kept. After `init`
 succeeds, run [`review`](review.md) on a PR or local changes.
+
+An extracted claim that names an identifier or a path the repository does not
+have is left out of the guides. `init` and [`sync`](sync.md) say how many:
+
+    [done] 41 facts kept · 3 claims dropped for naming an identifier or path the repository lacks
 
 ## Agent instruction files
 
@@ -523,7 +535,9 @@ with `0 in, 0 out tokens`. stdout is unchanged, so piped output stays clean.
 With `--json`, stdout is a single JSON object (`schemaVersion` `1`) and every
 progress line goes to stderr. Fields: `command` (`init` or `sync`), `repo`,
 `skillPath`, `changed[]` (the sections this run rewrote, empty when the guide
-was already current), `facts`, `pullRequests`, `commits`, `reviewGuide`
+was already current), `facts`, `droppedClaims` (extracted claims left out for
+naming an identifier or path the repository lacks), `pullRequests`, `commits`,
+`reviewGuide`
 (`detailed`, `single`, `kept`, or `skipped`), `validation` (`errors[]` and
 `warnings[]`), `usage` (`tokensIn`, `tokensOut`, `costUsd`, `costNote`), and
 `durationMs`. `costUsd` is `null` when the provider did not report a price.
@@ -536,6 +550,9 @@ was already current), `facts`, `pullRequests`, `commits`, `reviewGuide`
 | `single` | This run wrote `PR_REVIEW_GUIDE.md` only |
 | `kept` | This run had 3 or more review signals but got no usable guide from the AI. The guide files the last run wrote are kept, and `SKILL.md` still links them |
 | `skipped` | No guide was written and none is kept. With fewer than 3 review signals, the guide files are removed |
+
+`partial` is `true`, and present only then, when GitHub truncated the file
+list and part of it could not be read (see [Large repositories](#large-repositories)).
 
 Two more fields appear only when the instruction files did something, see
 [Agent instruction files](#agent-instruction-files). `instructions` is
@@ -1086,9 +1103,11 @@ have no patch text, so each shows one line instead:
 - `[<status>: binary file]`
 - `[renamed without changes from <old path>]`
 
-Both are `full`, and so is a pure rename on GitHub. The exception is PR review
-and push review, where GitHub sends no patch for a binary file and does not say
-why, so a binary file there is `withheld`.
+Both are `full`, and so is a pure rename on GitHub. In PR review, GitHub gives a
+binary file, an empty file and a permission-only change the same shape, no patch
+and no changed lines, so each shows as a binary file and is `full`. A file with
+changed lines and no patch is `withheld`. In push review a binary file is
+`withheld`, because GitHub does not say why it sends no patch.
 
 ### Reading the rest of a file
 
@@ -1123,6 +1142,46 @@ next one.
 | App review, whole-pr scope | Not covered, for the same reason |
 
 The warning in each result says which case it is.
+
+### What an incremental App round does not cover
+
+An App review with incremental scope (only what changed since the last review)
+never widens a round to the whole pull request by itself. The first review of
+a pull request reads the whole pull request. After that, what no round has
+covered is kept on the pull request:
+
+- files the model never received (`dropped` or `withheld`), until a round
+  reads them,
+- findings in the model's answer that could not be read,
+- a review guide rebuilt since the files before were read (not after an
+  imported round),
+- a companion pull request that changed,
+- changes GitHub could not give: the earlier commit is gone, access to the
+  comparison was refused, or the comparison lists 300 files, GitHub's limit.
+
+While anything is on that list, each incremental round reviews only what
+changed, does not approve and ends its check run neutral as `Review
+incomplete`. Its review names each reason with the round it comes from, under
+"This pull request is not approved until a review of the whole pull request
+reads what these rounds left out". A blocking finding still requests changes.
+Closing the last blocking finding does not approve either.
+
+When GitHub cannot give the changes, the round reviews nothing: it posts a
+comment that says the changes since the last review could not be read, and
+does not approve. Findings an earlier round left open stay open: the comment
+and the check run list them, a blocking one keeps the earlier request for
+changes in place, and the MCP `list_findings` tool still returns them.
+
+A round with `whole-pr` scope reads everything again, so only what that round
+itself could not read stays on the list. Files the exclude setting leaves out
+and binary files are never on it.
+
+To clear the list without changing the scope, use **Review the whole pull
+request** on the pull request page of the dashboard. It starts one review of
+the whole pull request at the current head, and the next push is reviewed
+incrementally again. A review that does not approve for one of these reasons
+links to that page when the webhook URL is one GitHub can reach, since the
+dashboard is served at the same address.
 
 ### Where the result says it
 
@@ -1168,15 +1227,37 @@ review: that file is `partial`.
   comment and says why, and one that requests changes still does. The check run
   ends neutral as `Review incomplete` and says how many files were not reviewed.
   Closing the last blocking finding of such a review does not approve either.
-  GitHub sends no diff for a binary file, so a pull request that adds or changes
-  one is not approved. Partial and summarized files do not count as missing.
-  Exit codes do not change.
+  Binary files, empty files and permission-only changes are listed as not read
+  and do not stop the approval. Partial and summarized files do not count as
+  missing. Exit codes do not change.
+- **Files GitHub sends no diff for** (the App). Each row shows the file's
+  added and removed lines, and one line under the list links to
+  [Files without a diff](#files-without-a-diff).
+- **Binary files** (the App). The summary lists them under
+  `Binary files, not read (N)`, at most 20 and then `- and N more`. A pull
+  request with no file with text changes to review says
+  `No text changes to review.`
 - **`--output=github`.** The job summary gets the coverage line and the list.
   Dropped files give one `::warning` that points at the job summary. Withheld
   files give no annotation.
 - **Remote review.** The server plans the diff. A newer client with an older
   server prints no coverage line, and an older client with a newer server gets
   the new fields in `--json` and ignores them elsewhere.
+
+### Files without a diff
+
+GitHub sends no diff for some text files, such as a very large one. In the App's
+review such a file stops the approval, because nobody read it. When the file is
+generated, leave it out of review:
+
+```sh
+co-maintainer set --repo owner/repo --review-exclude-glob=dist/**
+```
+
+A shell such as zsh reads `**` itself, so there put the option in quotes. You can
+also set a pattern under **Excluded files** in the repository settings
+of the [dashboard](dashboard.md). An excluded file is never reviewed, so exclude
+only generated files, never source code. Binary files do not stop the approval.
 
 ## Review tools
 
@@ -3880,6 +3961,14 @@ co-maintainer set --repo=owner/app --companions=owner/docs,owner/vscode-ext
 `--unset=companions` or a blank value clears it. `set` refuses a name that is
 not `owner/repo`, the repository itself, a name given twice, and more than 5.
 
+With the [roles](roles.md) module, a user who is not an admin can only add a
+repository that is added to this server and that they can access, since a
+review reads every companion. Letter case does not matter. The dashboard
+refuses any other name with `companion_not_visible`: a repository they cannot
+access, one not added to this server, and one that does not exist get the
+same answer. Names already in the list stay, and removing one is
+always allowed.
+
 In the pull request body, one line per companion names its pull request:
 
 ```
@@ -3998,10 +4087,14 @@ When a companion changes, carried findings are checked again, even if the
 reviewed repository did not change. Every file is sent again, and each carried
 finding in an unchanged file gets the hint "file unchanged since the last
 review, but a companion repository changed". Adding or leaving out a companion
-counts as a change too. In App review a round where a companion changed
-reviews the whole pull request, even when the repository's review scope is
-incremental. Only a push or a review request starts an App round, so a change
-in the companion pull request alone waits for the next one.
+counts as a change too. In App review with whole-pr scope a round where a
+companion changed reviews the whole pull request. With incremental scope the
+round still reviews only what changed: the companion change is kept on the
+pull request and the round does not approve until a review of the whole pull
+request, see [What an incremental App round does not
+cover](review.md#what-an-incremental-app-round-does-not-cover). Only a push or
+a review request starts an App round, so a change in the companion pull
+request alone waits for the next one.
 
 Remote review does not keep companions in its carry-over yet. A remote round
 where only a companion changed reviews only what changed in the reviewed
@@ -4627,6 +4720,20 @@ says how many are open and closed, and every finding carries its state badge.
 posted links its GitHub review thread. **References (N)** counts the references it
 lists. Each row of the **Reviews** table opens that round's job log.
 
+**Review again** starts the next round with the repository's scope. On a
+repository with incremental scope a second button, **Review the whole pull
+request**, starts one review of the whole pull request at the current head.
+The repository keeps its scope, so the next push is reviewed incrementally
+again. A whole review clears what earlier rounds left out, see [What an
+incremental App round does not
+cover](review.md#what-an-incremental-app-round-does-not-cover). With
+`whole-pr` scope the second button is not shown, because **Review again**
+already reads everything.
+
+When something on the pull request is not covered, a **Not covered** card
+above the findings names each reason with the same words as the review on
+GitHub.
+
 ## Activity
 
 Activity shows one row per review: the pull request, the result, the cost, the
@@ -4660,7 +4767,9 @@ Each failed row shows its reason with **Retry** and **Dismiss**. **Dismiss**
 marks the failure as seen and keeps it in the history. **Dismiss all** does it
 for every failure the list shows. A later successful review of the same pull
 request resolves its earlier failures by itself. The failed list leaves out
-dismissed and resolved failures and links to them in one click.
+dismissed and resolved failures and links to them in one click. **Retry** on a
+failed review of the whole pull request, here and on its job page, starts
+another review of the whole pull request.
 
 ### Bulk select
 
@@ -7848,6 +7957,8 @@ Each row has four columns:
 
 The kinds are Settings, Repository settings, Remote tokens, Repositories, Sign-ins, Reviews started, Dismissed failures, Updates and License.
 
+Clearing knowledge is recorded under Repositories, from the dashboard and from `co-maintainer clear`. One repository's clear says Cleared the repository knowledge with the repository as target. Clearing every repository says Cleared the knowledge of N repositories. Both end with ", cache included" when the cache went too. A clear that was refused or failed is not recorded. The command line writes the row only when the server's database already exists on that machine.
+
 Two filters narrow the list: one by kind and one by person. They apply as soon as you change them and live in the page address, so a filtered list can be shared. Show all clears them. The list shows 50 rows a page, with Previous and Next and the range, for example 1-50 of 120. A list with nothing in it says Nothing yet, or Nothing fits this filter when a filter is on.
 
 While the module is closed, because there is no license or it ended, the page says so. Changes are still recorded and show again when a license that includes the audit log is loaded. Reviews are not affected.
@@ -7868,7 +7979,7 @@ Source: https://co-maintainer.com/docs/roles.md
 
 Who can do what on a self-hosted server with the Enterprise `rbac` module: the three roles, teams, and what a member sees.
 
-Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins.
+Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins. When you later change the allowed GitHub account, in Settings or with `co-maintainer set --github-oauth-allowed-user=`, the new account becomes an admin too, so the dashboard always keeps one. The old account stays on the list. If the new account cannot be added, the setting is not changed and you get an error.
 
 ## The three roles
 
@@ -7903,7 +8014,7 @@ The roles are fixed. There is no custom role.
 
 `all` is every repository or team, `accessible` is the repositories the user can access, `own team` is a team the user leads, and `own team's repositories` is the repositories of those teams that the user can access.
 
-Reviews and Sync started by a team lead use the admin's model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.
+A team lead adds a [companion](companions.md#companion-pull-requests) only from the repositories added to this server that they can access. Ones an admin already listed stay. Reviews and Sync started by a team lead use the admin's model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.
 
 With the module, every signed in user has **Settings → Roles**, which shows the same table and changes nothing.
 
