@@ -157,6 +157,11 @@ remote or default branch cannot be read is refused the same way, with
 </tbody></table></div>
 <p class="pg-text"><code>--unset=companions</code> or a blank value clears it. <code>set</code> refuses a name that is
 not <code>owner/repo</code>, the repository itself, a name given twice, and more than 5.</p>
+<p class="pg-text">With the <a class="pg-a" href="roles.html">roles</a> module, a user who is not an admin can only add a
+repository they can access, since a review reads every companion. The
+dashboard refuses any other name with <code>companion_not_visible</code>, a repository
+that does not exist too. Names already in the list stay, and removing one is
+always allowed.</p>
 <p class="pg-text">In the pull request body, one line per companion names its pull request:</p>
 <div class="dc-code"><pre><code>Companion: owner/vscode-ext#45
 Companion: owner/docs#112</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
