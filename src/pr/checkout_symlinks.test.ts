@@ -72,32 +72,33 @@ function assertPlainFile(path: string, target: string): void {
 test(
   "a checkout of a repository with a symlink to an outside file gives a plain file, not a link",
   { skip: process.platform === "win32" },
-  async () => {
+  async (t) => {
+    // Each cleanup is registered as soon as its resource exists and runs on
+    // its own, so a failure in one never skips the other.
     const root = tempDirSync();
+    t.after(() => removePath(root, { recursive: true }));
     const prev = getEnv("CM_CLONES_DIR");
-    setEnv("CM_CLONES_DIR", join(root, "clones"));
-    try {
-      const { source, target } = repositoryWithOutsideLink(root);
-      const sha = git(source, "rev-parse", "HEAD");
-      const repo = `symlink-test/${crypto.randomUUID()}`;
-      // The clone goes to GitHub. Point it at the local repository instead:
-      // every other argument, the guards included, reaches git unchanged.
-      const run: Run = (command, args, cwd, env) =>
-        runCommand(
-          command,
-          args.map((arg) =>
-            arg === `https://github.com/${repo}` ? `file://${source}` : arg,
-          ),
-          cwd,
-          env,
-        );
-      const worktree = await ensureWorktree(repo, 1, sha, run);
-      assertPlainFile(join(cloneDir(repo), "link"), target);
-      assertPlainFile(join(worktree, "link"), target);
-    } finally {
+    t.after(() => {
       if (prev === undefined) deleteEnv("CM_CLONES_DIR");
       else setEnv("CM_CLONES_DIR", prev);
-      await removePath(root, { recursive: true });
-    }
+    });
+    setEnv("CM_CLONES_DIR", join(root, "clones"));
+    const { source, target } = repositoryWithOutsideLink(root);
+    const sha = git(source, "rev-parse", "HEAD");
+    const repo = `symlink-test/${crypto.randomUUID()}`;
+    // The clone goes to GitHub. Point it at the local repository instead:
+    // every other argument, the guards included, reaches git unchanged.
+    const run: Run = (command, args, cwd, env) =>
+      runCommand(
+        command,
+        args.map((arg) =>
+          arg === `https://github.com/${repo}` ? `file://${source}` : arg,
+        ),
+        cwd,
+        env,
+      );
+    const worktree = await ensureWorktree(repo, 1, sha, run);
+    assertPlainFile(join(cloneDir(repo), "link"), target);
+    assertPlainFile(join(worktree, "link"), target);
   },
 );
