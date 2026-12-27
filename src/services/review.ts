@@ -62,6 +62,7 @@ import {
 } from "../config.ts";
 import { redact } from "../util/redact.ts";
 import { getRepo } from "../store/repos.ts";
+import { dashboardPrUrl } from "./dashboard_link.ts";
 import { rememberPullTitle } from "../store/pull_titles.ts";
 import {
   findNoteCommentId,
@@ -735,6 +736,11 @@ async function publish(
           shown,
           withholdsApproval: !asComment && missing > 0,
           gaps: coverageGapBlock(earlierGaps, !asComment),
+          pageLink: coveragePageLink(
+            job.repo,
+            job.pr_number,
+            !asComment && record.gaps.length > 0,
+          ),
           lineCounts: new Map(
             files.map((file) => [
               String(file.filename ?? ""),
@@ -1113,6 +1119,9 @@ async function runReviewJobCore(
     round?: number;
     requestReaction?: string;
     model?: string;
+    /** A person asked for one review of the whole pull request on a
+     * repository with incremental scope. The repository keeps its scope. */
+    full?: boolean;
   };
   const options = reviewOptionsForJob(job.repo, job.pr_number, args, (text) =>
     log("info", text),
@@ -1120,7 +1129,13 @@ async function runReviewJobCore(
   const pr = await getPull(github, job.repo, job.pr_number);
   // The dashboard shows the title and filters by author without asking
   // GitHub again.
-  rememberPullTitle(job.repo, job.pr_number, pr.title, pr.user?.login);
+  rememberPullTitle(
+    job.repo,
+    job.pr_number,
+    pr.title,
+    pr.user?.login,
+    isForkPull(pr, job.repo),
+  );
   if (args.trigger === "request-comment" && !existing) {
     const blocked = requestedReviewBlocked(job.repo, pr);
     if (blocked) {
@@ -1184,6 +1199,10 @@ async function runReviewJobCore(
     // than when the job was queued: a review may have posted in between.
     if (args.round === undefined) {
       Object.assign(args, roundArgs(job.repo, last));
+    }
+    if (args.full) {
+      args.scope = "whole-pr";
+      delete args.sinceCommit;
     }
   }
   let scope = args.scope === "incremental" ? "incremental" : "whole-pr";
@@ -1367,6 +1386,7 @@ async function runReviewJobCore(
         since: args.sinceCommit,
         round: args.round ?? 1,
         reason: unreadDifference,
+        fork: isForkPull(pr, job.repo),
         checkRunId,
         startedAt,
         log,
@@ -1703,6 +1723,20 @@ function reviewablePaths(
     .filter((path) => path && !binary.has(path));
 }
 
+/** The link a review that withholds its approval because something is not
+ * covered gives to its pull request's page. The page offers one review of
+ * the whole pull request when the repository reviews only what changed. */
+function coveragePageLink(
+  repo: string,
+  prNumber: number | null,
+  withheld: boolean,
+): { url: string; button: boolean } | undefined {
+  if (!withheld || prNumber === null) return undefined;
+  const url = dashboardPrUrl(repo, prNumber);
+  if (!url) return undefined;
+  return { url, button: getRepo(repo)?.review_scope === "incremental" };
+}
+
 /** An incremental round whose changes GitHub could not give: the commit is
  * gone, access was refused, or the answer is at the 300-file cap. Reviewing
  * the whole pull request instead would undo the scope the repository chose,
@@ -1718,6 +1752,9 @@ async function publishUnreadDifference(
     since: string;
     round: number;
     reason: DifferenceReason;
+    /** The pull request's head is in a fork, which by default is posted as
+     * a comment, the same as a review that read its changes. */
+    fork: boolean;
     checkRunId: string | undefined;
     startedAt: number;
     log: LogFn;
@@ -1759,7 +1796,7 @@ async function publishUnreadDifference(
   });
   setCoverageGaps(input.subjectId, gaps);
   const earlier = gaps.filter((gap) => gap.round !== round);
-  const comment = reviewPostsAsComment(readConfig(), job.repo, false);
+  const comment = reviewPostsAsComment(readConfig(), job.repo, input.fork);
   const said = `The changes since ${since.slice(0, 7)} could not be read, because ${differenceReasonText(input.reason)}. This round reviewed nothing and does not approve. A review of the whole pull request reads them.`;
   const open =
     openRows.length === 0
@@ -1774,6 +1811,7 @@ async function publishUnreadDifference(
       durationMs: Date.now() - input.startedAt,
       shown,
       gaps: coverageGapBlock(earlier, !comment),
+      pageLink: coveragePageLink(job.repo, job.pr_number, !comment),
     },
     stillOpen,
   );
@@ -1830,7 +1868,7 @@ export function registerReviewJobHandler(): void {
 export function enqueueManualReview(
   repo: string,
   prNumber: number,
-  pin: { model?: string } = {},
+  pin: { model?: string; full?: boolean } = {},
 ): { id: string; debounced: boolean } {
   return enqueue({
     type: "review",
@@ -1839,6 +1877,9 @@ export function enqueueManualReview(
     args: {
       trigger: "manual",
       ...(pin.model ? { model: pin.model } : {}),
+      // One review of the whole pull request: the repository's scope
+      // setting is not changed, so the next push is reviewed as before.
+      ...(pin.full ? { full: true } : {}),
     },
   });
 }

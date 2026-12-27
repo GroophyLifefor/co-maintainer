@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.64, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.65, released 2026-12-27. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `estimate`, `add`, `init`, `sync`, `import-state`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -1158,6 +1158,13 @@ changes in place, and the MCP `list_findings` tool still returns them.
 A round with `whole-pr` scope reads everything again, so only what that round
 itself could not read stays on the list. Files the exclude setting leaves out
 and binary files are never on it.
+
+To clear the list without changing the scope, use **Review the whole pull
+request** on the pull request page of the dashboard. It starts one review of
+the whole pull request at the current head, and the next push is reviewed
+incrementally again. A review that does not approve for one of these reasons
+links to that page when the webhook URL is one GitHub can reach, since the
+dashboard is served at the same address.
 
 ### Where the result says it
 
@@ -3937,6 +3944,14 @@ co-maintainer set --repo=owner/app --companions=owner/docs,owner/vscode-ext
 `--unset=companions` or a blank value clears it. `set` refuses a name that is
 not `owner/repo`, the repository itself, a name given twice, and more than 5.
 
+With the [roles](roles.md) module, a user who is not an admin can only add a
+repository that is added to this server and that they can access, since a
+review reads every companion. Letter case does not matter. The dashboard
+refuses any other name with `companion_not_visible`: a repository they cannot
+access, one not added to this server, and one that does not exist get the
+same answer. Names already in the list stay, and removing one is
+always allowed.
+
 In the pull request body, one line per companion names its pull request:
 
 ```
@@ -4688,6 +4703,20 @@ says how many are open and closed, and every finding carries its state badge.
 posted links its GitHub review thread. **References (N)** counts the references it
 lists. Each row of the **Reviews** table opens that round's job log.
 
+**Review again** starts the next round with the repository's scope. On a
+repository with incremental scope a second button, **Review the whole pull
+request**, starts one review of the whole pull request at the current head.
+The repository keeps its scope, so the next push is reviewed incrementally
+again. A whole review clears what earlier rounds left out, see [What an
+incremental App round does not
+cover](review.md#what-an-incremental-app-round-does-not-cover). With
+`whole-pr` scope the second button is not shown, because **Review again**
+already reads everything.
+
+When something on the pull request is not covered, a **Not covered** card
+above the findings names each reason with the same words as the review on
+GitHub.
+
 ## Activity
 
 Activity shows one row per review: the pull request, the result, the cost, the
@@ -4721,7 +4750,9 @@ Each failed row shows its reason with **Retry** and **Dismiss**. **Dismiss**
 marks the failure as seen and keeps it in the history. **Dismiss all** does it
 for every failure the list shows. A later successful review of the same pull
 request resolves its earlier failures by itself. The failed list leaves out
-dismissed and resolved failures and links to them in one click.
+dismissed and resolved failures and links to them in one click. **Retry** on a
+failed review of the whole pull request, here and on its job page, starts
+another review of the whole pull request.
 
 ### Bulk select
 
@@ -7931,7 +7962,7 @@ Source: https://co-maintainer.com/docs/roles.md
 
 Who can do what on a self-hosted server with the Enterprise `rbac` module: the three roles, teams, and what a member sees.
 
-Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins.
+Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins. When you later change the allowed GitHub account, in Settings or with `co-maintainer set --github-oauth-allowed-user=`, the new account becomes an admin too, so the dashboard always keeps one. The old account stays on the list. If the new account cannot be added, the setting is not changed and you get an error.
 
 ## The three roles
 
@@ -7966,7 +7997,7 @@ The roles are fixed. There is no custom role.
 
 `all` is every repository or team, `accessible` is the repositories the user can access, `own team` is a team the user leads, and `own team's repositories` is the repositories of those teams that the user can access.
 
-Reviews and Sync started by a team lead use the admin's model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.
+A team lead adds a [companion](companions.md#companion-pull-requests) only from the repositories added to this server that they can access. Ones an admin already listed stay. Reviews and Sync started by a team lead use the admin's model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.
 
 With the module, every signed in user has **Settings → Roles**, which shows the same table and changes nothing.
 
