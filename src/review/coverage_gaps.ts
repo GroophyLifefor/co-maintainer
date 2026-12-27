@@ -131,7 +131,7 @@ export function coverageGapLines(gaps: CoverageGap[]): string[] {
     entry.paths.push(gap.path);
     files.set(key, entry);
   }
-  // Files are told one line per round for the first rounds; the rest are
+  // Files are told one line per round for the first rounds, and the rest are
   // counted on one line, so the block stays short however many pushes came.
   const fileRounds = [...files.values()];
   for (const { origin, paths } of fileRounds.slice(0, LISTED_ROUNDS)) {
