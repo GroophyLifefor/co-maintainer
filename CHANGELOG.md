@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Three settings selects show their whole value on a phone.** The **How the review is posted** select (repository settings and server defaults) and the **Who gets a review** default now use short labels: `Approve or request changes`, `Approve or request, forks too`, `Comment only`, `Server default` and `Simple switches`. The hint under each select says what every choice does, so nothing the longer labels said is lost. Saved values and the API are unchanged.
+
 - **A review says how to leave out a file GitHub sends no diff for.** The `Not reviewed` list shows the added and removed lines of each such file and links to the new docs section [Files without a diff](https://docs.co-maintainer.com/docs/review#files-without-a-diff). The file still stops the approval unless you exclude it.
 
 - **The remote handshake checks the token before it reads the body.** A missing or wrong token gets 401 without the body being read, and a handshake body over 16 KB gets 413 `payload_too_large`. The other remote endpoints keep their limits.
