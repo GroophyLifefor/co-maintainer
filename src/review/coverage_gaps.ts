@@ -139,34 +139,88 @@ export function coverageGapLines(gaps: CoverageGap[]): string[] {
       paths.length === 1 ? "1 file was" : `${paths.length} files were`;
     lines.push(`- ${where(origin)}: ${count} not reviewed: ${shown}${more}.`);
   }
+  // The same reason from several rounds is one line that names its rounds,
+  // so a long-lived pull request does not repeat a sentence for every push.
+  type Told = { origin: string; detail: string; single: string };
+  const reasons = new Map<string, { text: string; told: Told[] }>();
+  const add = (key: string, text: string, told: Told): void => {
+    const entry = reasons.get(key) ?? { text, told: [] };
+    entry.told.push(told);
+    reasons.set(key, entry);
+  };
   for (const gap of gaps) {
+    const origin = where(gap);
     switch (gap.kind) {
-      case "unreadable":
-        lines.push(
-          `- ${where(gap)}: ${gap.count === 1 ? "1 finding" : `${gap.count} findings`} could not be read.`,
-        );
+      case "unreadable": {
+        const count = gap.count === 1 ? "1 finding" : `${gap.count} findings`;
+        add("unreadable", "Findings could not be read", {
+          origin,
+          detail: count,
+          single: `${count} could not be read`,
+        });
         break;
+      }
       case "guide":
-        lines.push(
-          `- ${where(gap)}: the review guide was rebuilt, and the files reviewed before were not read against the new guide.`,
+        add(
+          "guide",
+          "The review guide was rebuilt, and the files reviewed before were not read against the new guide",
+          {
+            origin,
+            detail: "",
+            single:
+              "the review guide was rebuilt, and the files reviewed before were not read against the new guide",
+          },
         );
         break;
       case "companion":
-        lines.push(
-          `- ${where(gap)}: a companion pull request changed, and the files reviewed before were not read against it.`,
+        add(
+          "companion",
+          "A companion pull request changed, and the files reviewed before were not read against it",
+          {
+            origin,
+            detail: "",
+            single:
+              "a companion pull request changed, and the files reviewed before were not read against it",
+          },
         );
         break;
-      case "difference":
-        lines.push(
-          `- ${where(gap)}: the changes since ${gap.since.slice(0, 7)} could not be read, because ${differenceReasonText(gap.reason)}.`,
+      case "difference": {
+        const since = gap.since.slice(0, 7);
+        const because = differenceReasonText(gap.reason);
+        add(
+          `difference:${gap.reason}`,
+          `The changes could not be read, because ${because}`,
+          {
+            origin,
+            detail: `since ${since}`,
+            single: `the changes since ${since} could not be read, because ${because}`,
+          },
         );
         break;
+      }
       case "file":
         break;
     }
   }
+  for (const { text, told } of reasons.values()) {
+    if (told.length === 1) {
+      lines.push(`- ${told[0].origin}: ${told[0].single}.`);
+      continue;
+    }
+    const shown = told
+      .slice(0, LISTED_ROUNDS)
+      .map(({ origin, detail }) => (detail ? `${origin}, ${detail}` : origin))
+      .join("; ");
+    const later =
+      told.length > LISTED_ROUNDS
+        ? `; and ${told.length - LISTED_ROUNDS} later rounds`
+        : "";
+    lines.push(`- ${text}: ${shown}${later}.`);
+  }
   return lines;
 }
+
+const LISTED_ROUNDS = 10;
 
 /** The block a review shows under its findings: why it does not approve,
  * with one line for each reason. Empty when nothing is on the record. */
