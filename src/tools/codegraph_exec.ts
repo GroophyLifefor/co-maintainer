@@ -1,8 +1,7 @@
-import type { CommandResult } from "./codegraph.ts";
+import { codegraphEnv, type CommandResult } from "./codegraph.ts";
 import {
   commandOutput,
   commandSpawn,
-  envToObject,
   isWindows,
   type CommandOutput,
 } from "../util/runtime.ts";
@@ -37,7 +36,7 @@ export async function execCodegraph(
 ): Promise<CommandResult> {
   const indexDir = options.codegraphDir ?? LOCAL_CODEGRAPH_DIR;
   const env = {
-    ...envToObject(),
+    ...codegraphEnv(),
     CODEGRAPH_DIR: indexDir,
     ...options.env,
   };

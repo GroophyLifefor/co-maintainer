@@ -1,6 +1,7 @@
 import { readConfig, toolsDir, type UserConfig } from "../config.ts";
 import {
   commandOutput,
+  envToObject,
   getEnv,
   isWindows,
   mkdir,
@@ -134,6 +135,56 @@ export function codegraphVersion(
   return CODEGRAPH_VERSION;
 }
 
+/** What a codegraph process may read from our environment. The server holds
+ * tokens and model keys, and codegraph is third-party code that needs none of
+ * them, so this is a list of what passes, not of what is withheld. */
+const CODEGRAPH_ENV = [
+  "PATH",
+  "HOME",
+  "TMPDIR",
+  "LANG",
+  // Documented by codegraph. `CODEGRAPH_DIR` is set per call as well.
+  "CODEGRAPH_DIR",
+  "CODEGRAPH_TELEMETRY",
+  "DO_NOT_TRACK",
+  "CODEGRAPH_NO_DAEMON",
+  "CODEGRAPH_MCP_TOOLS",
+  "CODEGRAPH_WATCH_DEBOUNCE_MS",
+  "CODEGRAPH_NO_DOWNLOAD",
+  "CODEGRAPH_INSTALL_DIR",
+  "CODEGRAPH_DOWNLOAD_BASE",
+];
+
+/** Windows cannot start `cmd` or node without these, and they stand in for
+ * HOME and TMPDIR there. The last one, set by `runtime.ts`, keeps `cmd` from
+ * running a `node.cmd` found in the repository being reviewed. */
+const CODEGRAPH_ENV_WINDOWS = [
+  "SystemRoot",
+  "windir",
+  "ComSpec",
+  "PATHEXT",
+  "TEMP",
+  "TMP",
+  "USERPROFILE",
+  "APPDATA",
+  "LOCALAPPDATA",
+  "NoDefaultCurrentDirectoryInExePath",
+];
+
+export function codegraphEnv(
+  source: Record<string, string> = envToObject(),
+  windows = isWindows(),
+): Record<string, string> {
+  // Windows variable names are not case sensitive (`Path`, `PATH`).
+  const fold = (name: string) => (windows ? name.toUpperCase() : name);
+  const allowed = new Set(
+    [...CODEGRAPH_ENV, ...(windows ? CODEGRAPH_ENV_WINDOWS : [])].map(fold),
+  );
+  return Object.fromEntries(
+    Object.entries(source).filter(([name]) => allowed.has(fold(name))),
+  );
+}
+
 export type CommandResult = { code: number; stdout: string; stderr: string };
 export type Runner = (
   command: string,
@@ -213,6 +264,8 @@ export async function runCommand(
   const windows = isWindows();
   const output = await commandOutput(windows ? "cmd" : command, {
     args: windows ? ["/c", command, ...args] : args,
+    // Everything run here but npm is the codegraph binary.
+    ...(command === "npm" ? {} : { env: codegraphEnv() }),
     stdout: "piped",
     stderr: "piped",
   });
