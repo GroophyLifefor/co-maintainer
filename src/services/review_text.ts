@@ -169,6 +169,23 @@ export interface ReviewMetadata {
   /** The lines the repository's `reviewMetadata` shows. Left out shows every
    * line. */
   shown?: ReadonlySet<MetadataLine>;
+  /** What earlier rounds left out and why this round does not approve
+   * (`coverageGapBlock`), `""` or left out when nothing is on the record. */
+  gaps?: string;
+  /** The pull request's page on the dashboard, linked when the review does
+   * not approve because something is not covered. `button` when the page
+   * offers one review of the whole pull request: the repository reviews only
+   * what changed. */
+  pageLink?: { url: string; button: boolean };
+}
+
+/** The line that sends a reader to the pull request's page, where the
+ * reasons are listed and, with incremental scope, one review of the whole
+ * pull request can start. */
+export function pageLinkLine(link: { url: string; button: boolean }): string {
+  return link.button
+    ? `\n\nThe reasons, and a button that starts one review of the whole pull request, are on [this pull request's page](${link.url}).`
+    : `\n\nThe reasons are on [this pull request's page](${link.url}).`;
 }
 
 /** `- Tools: 11 calls · MCP: tracker`, or nothing when no tool ran and no
@@ -320,7 +337,9 @@ export function reviewBody(
   stillOpen: StillOpenFinding[] = [],
 ): string {
   const notReviewed = notReviewedBlock(metadata);
-  const notRead = `${notReviewed}${binaryBlock(metadata)}`;
+  const notRead = `${notReviewed}${binaryBlock(metadata)}${metadata.gaps ?? ""}${
+    metadata.pageLink ? pageLinkLine(metadata.pageLink) : ""
+  }`;
   const failed = metadata.unreadable ? UNREADABLE_ANSWER_SUMMARY : "";
   const unread = metadata.unreadableFindings
     ? `\n\n${unreadableNote(metadata.unreadableFindings)}`

@@ -1,6 +1,7 @@
 /** On a repository that reviews incrementally, the round after the review
- * guide was rebuilt reviews the whole pull request, so a file an earlier
- * round never read cannot drop out of the coverage. */
+ * guide was rebuilt still reads only what changed. The rebuild goes on the
+ * pull request's record and keeps the approval back, and a file an earlier
+ * round never read is sent again rather than dropping out of the coverage. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { closeAppDb, getAppDb, openAppDb } from "../store/app_db.ts";
@@ -38,7 +39,7 @@ isolateTestFile();
 const IMPORT_TRIGGER = "import-state";
 const REPO = "acme/widgets";
 const LOG_LINE =
-  "info the review guide was rebuilt, reviewing the whole pull request";
+  "info the review guide was rebuilt, reviewing what changed and keeping the approval back";
 
 async function withEnv(fn: () => Promise<void>): Promise<void> {
   const names = ["CM_APP_DB", "CM_REPOS_DIR", "CM_CONFIG_PATH"];
@@ -288,7 +289,7 @@ function logged(round: Round): number {
   return round.logs.filter((line) => line === LOG_LINE).length;
 }
 
-test("after a rebuilt guide the next round reviews the whole pull request and lists the file never read", async () => {
+test("after a rebuilt guide the next round stays incremental, sends the file never read again and does not approve", async () => {
   await withEnv(async () => {
     repository("incremental");
     const first = await firstRound([A, B_WITHHELD]);
@@ -297,8 +298,8 @@ test("after a rebuilt guide the next round reviews the whole pull request and li
     await rebuildGuide();
     const second = await secondRound([A, B_WITHHELD, C], [C]);
 
-    assertWholePr(second);
-    assert.match(second.ai.sent(), /markerAlpha/);
+    assertIncremental(second);
+    assert.ok(!second.ai.sent().includes("markerAlpha"), "a.ts was resent");
     assert.match(second.ai.sent(), /src\/b\.ts/);
     assert.match(second.ai.sent(), /markerCharlie/);
     assert.equal(missingFiles("job-2"), 1);
@@ -308,7 +309,7 @@ test("after a rebuilt guide the next round reviews the whole pull request and li
   });
 });
 
-test("after a rebuilt guide a fully read pull request can be approved, and stored findings are not carried", async () => {
+test("after a rebuilt guide a fully read change is not approved, and a blocking finding still requests changes", async () => {
   await withEnv(async () => {
     repository("incremental");
     const title = "Alpha helper drops the retry";
@@ -332,16 +333,12 @@ test("after a rebuilt guide a fully read pull request can be approved, and store
     await rebuildGuide();
     const second = await secondRound([A, B, C], [C]);
 
-    assertWholePr(second);
-    for (const marker of ["markerAlpha", "markerBravo", "markerCharlie"]) {
-      assert.ok(second.ai.sent().includes(marker), `${marker} was not sent`);
-    }
-    assert.ok(
-      !second.ai.sent().includes(title),
-      "a stored finding was carried",
-    );
-    assert.equal(second.github.event(), "APPROVE");
-    assert.equal(second.github.conclusion(), "success");
+    assertIncremental(second);
+    assert.ok(second.ai.sent().includes("markerCharlie"), "c.ts was not sent");
+    assert.ok(!second.ai.sent().includes("markerBravo"), "b.ts was resent");
+    // The finding on the file nobody changed is carried and still blocks.
+    assert.equal(second.github.event(), "REQUEST_CHANGES");
+    assert.equal(second.github.conclusion(), "neutral");
     assert.equal(logged(second), 1, second.logs.join("\n"));
   });
 });

@@ -1,7 +1,8 @@
 /** An incremental review reads the compare endpoint, which lists at most 300
- * files. An answer that long may be cut off, so the round reviews the whole
- * pull request. Run against the simulated GitHub, which caps a compare as
- * GitHub does. */
+ * files. An answer that long may be cut off, so the changes cannot be read:
+ * the round does not widen to the whole pull request, reviews nothing and
+ * does not approve. Run against the simulated GitHub, which caps a compare
+ * as GitHub does. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defineFlow, runFlow } from "../flow.ts";
@@ -13,11 +14,12 @@ import {
   deliverOpened,
   pushRound,
   serveRepo,
+  writesIn,
 } from "./app.ts";
 import { INIT_AI } from "./init.ts";
 
 const CAP_LINE =
-  "the compare answer is at GitHub's 300-file cap, reviewing the whole pull request";
+  "the compare answer is at GitHub's 300-file cap, the changes since the last round cannot be read";
 
 const STEP = {
   served: "serve a repository with guides",
@@ -48,6 +50,8 @@ type Outcome = {
   pushedHead: string;
   pullBase: string;
   compared: boolean;
+  reviewed: boolean;
+  event: string;
   capLines: { level: string }[];
 };
 
@@ -59,6 +63,8 @@ async function reviewPush(count: number): Promise<Outcome> {
     pushedHead: "",
     pullBase: "",
     compared: false,
+    reviewed: false,
+    event: "",
     capLines: [],
   };
   const flow = defineFlow({
@@ -121,6 +127,18 @@ async function reviewPush(count: number): Promise<Outcome> {
               `/compare/${outcome.openedHead}...${pull.headSha}`,
             ),
           );
+          outcome.reviewed = sim.trace.completions.some(
+            (call) =>
+              call.step === STEP.pushed && call.job === "review_pull_request",
+          );
+          const review = writesIn(sim, STEP.pushed).find(
+            (write) =>
+              write.method === "POST" &&
+              write.path === `repos/${APP_REPO}/pulls/${pull.number}/reviews`,
+          );
+          outcome.event = String(
+            (review?.body as Record<string, unknown> | undefined)?.event ?? "",
+          );
           outcome.capLines = appRows<{ level: string }>(
             sim,
             "SELECT l.level FROM job_logs l JOIN reviews r ON r.job_id = l.job_id WHERE r.head_sha = ? AND l.message = ?",
@@ -139,12 +157,14 @@ async function reviewPush(count: number): Promise<Outcome> {
   return outcome;
 }
 
-test("a compare answer of 300 files is reviewed as a whole pull request", async () => {
+test("a compare answer of 300 files is not widened to the whole pull request", async () => {
   const outcome = await reviewPush(300);
   assert.ok(outcome.compared, "the compare was not asked for");
   assert.equal(outcome.review?.status, "posted");
-  assert.equal(outcome.review?.scope, "whole-pr");
-  assert.equal(outcome.review?.base_sha, outcome.pullBase);
+  assert.equal(outcome.review?.scope, "incremental");
+  assert.equal(outcome.review?.base_sha, outcome.openedHead);
+  assert.ok(!outcome.reviewed, "the model reviewed the round");
+  assert.equal(outcome.event, "COMMENT");
   assert.deepEqual(
     outcome.capLines.map((line) => line.level),
     ["info"],
