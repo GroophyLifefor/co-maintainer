@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { judgeRequest, parseVerdict } from "./smart_judge.ts";
+
+test("a verdict is one of the two answers with a reason", () => {
+  assert.deepEqual(
+    parseVerdict('```json\n{"read": "changes", "reason": "a typo."}\n```'),
+    { read: "changes", reason: "a typo" },
+  );
+  assert.equal(parseVerdict('{"read": "some", "reason": "x"}'), undefined);
+  assert.equal(parseVerdict('{"read": "whole"}'), undefined);
+  assert.equal(parseVerdict("whole"), undefined);
+});
+
+test("the reason stays one line that links nowhere", () => {
+  const verdict = parseVerdict(
+    JSON.stringify({
+      read: "whole",
+      reason: "see [this](https://example.com/x)\n# now",
+    }),
+  );
+  assert.equal(verdict?.reason, "see this( now");
+});
+
+test("large patches are cut and named as not shown", () => {
+  const request = judgeRequest({
+    title: "t",
+    body: "",
+    pull: [],
+    openFindings: [],
+    changes: Array.from({ length: 10 }, (_, index) => ({
+      filename: `f${index}`,
+      patch: "+x\n".repeat(10_000),
+    })),
+  });
+  assert.ok(request.prompt.length < 45_000, String(request.prompt.length));
+  assert.match(request.prompt, /\[not shown\]/);
+});

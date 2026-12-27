@@ -250,18 +250,28 @@ class FakeGithub implements GitHubClient {
 }
 
 const CLEAN = '{"findings":[]}';
+const STAYS = JSON.stringify({
+  read: "changes",
+  reason: "the new changes only fix a typo",
+});
+
 class RecordingAi implements AiProvider {
   requests: AiRequest[] = [];
   private answer: string;
+  /** What the `smart` scope question gets: an answer, or a failed call. */
+  private judge: string | Error;
 
-  constructor(answer: string) {
+  constructor(answer: string, judge: string | Error = STAYS) {
     this.answer = answer;
+    this.judge = judge;
   }
 
   complete(request: AiRequest): Promise<AiResponse> {
     this.requests.push(structuredClone(request));
+    const text = request.job === "smart-scope" ? this.judge : this.answer;
+    if (text instanceof Error) return Promise.reject(text);
     return Promise.resolve({
-      text: this.answer,
+      text,
       tokensIn: 1,
       tokensOut: 1,
       provider: "openrouter",
@@ -283,6 +293,7 @@ async function review(
   args: Record<string, unknown> = {
     trigger: id === "job-1" ? "opened" : "synchronize",
   },
+  judge?: string | Error,
 ): Promise<Round> {
   insertJob({ id, type: "review", repo: REPO, prNumber: 1, args });
   // Claimed, so the next round can be queued for the same pull request.
@@ -304,7 +315,7 @@ async function review(
     superseded_by: null,
     cancel_reason: null,
   };
-  const ai = new RecordingAi(answer);
+  const ai = new RecordingAi(answer, judge);
   await runReviewJob(job, () => {}, github, ai);
   return { github, ai, id };
 }
@@ -538,6 +549,7 @@ const SMART_NEW = "Smart scope: this round read only what changed since head1";
 async function smartSecondRound(
   first: string,
   compare: Compare,
+  judge?: string | Error,
 ): Promise<Round> {
   await review("job-1", new FakeGithub("head1", [C, D, E]), first, {
     trigger: "opened",
@@ -548,7 +560,13 @@ async function smartSecondRound(
     new FakeGithub("head2", [C, D, E2], { "head1...head2": compare }),
     CLEAN,
     { trigger: "synchronize" },
+    judge,
   );
+}
+
+/** Whether the round asked the small model how much to read. */
+function asked(round: Round): boolean {
+  return round.ai.requests.some((request) => request.job === "smart-scope");
 }
 
 test("smart: the first review reads the whole pull request and says so", async () => {
@@ -570,13 +588,59 @@ test("smart: a small push with nothing open reads only what changed", async () =
     assert.equal(getReviewByJobId("job-2")!.scope, "incremental");
     assert.match(second.ai.sent(), /markerFoxtrot/);
     assert.doesNotMatch(second.ai.sent(), /markerCharlie/);
-    assert.ok(second.github.body().includes(SMART_NEW), second.github.body());
+    assert.ok(asked(second));
+    assert.ok(
+      second.github
+        .body()
+        .includes(`${SMART_NEW}, because the new changes only fix a typo.`),
+      second.github.body(),
+    );
   });
+});
+
+test("smart: the model reads the whole pull request when the change reaches further", async () => {
+  await withRepo("smart", async () => {
+    const second = await smartSecondRound(
+      CLEAN,
+      [E2],
+      JSON.stringify({
+        read: "whole",
+        reason: "the new changes rework a shared helper @octocat",
+      }),
+    );
+    assert.equal(getReviewByJobId("job-2")!.scope, "whole-pr");
+    assert.match(second.ai.sent(), /markerCharlie/);
+    const body = second.github.body();
+    assert.ok(
+      body.includes(`${SMART_WHOLE} the new changes rework a shared helper`),
+      body,
+    );
+    // The model's words reach GitHub without mentioning anyone.
+    assert.doesNotMatch(body, /@octocat/);
+  });
+});
+
+test("smart: the whole pull request is read when the model gives no answer", async () => {
+  for (const judge of [new Error("model is down"), "I am not sure."]) {
+    await withRepo("smart", async () => {
+      const second = await smartSecondRound(CLEAN, [E2], judge);
+      assert.equal(getReviewByJobId("job-2")!.scope, "whole-pr");
+      assert.ok(
+        second.github
+          .body()
+          .includes(
+            `${SMART_WHOLE} the model that decides this gave no answer`,
+          ),
+        second.github.body(),
+      );
+    });
+  }
 });
 
 test("smart: the round after an open blocking finding reads the whole pull request", async () => {
   await withRepo("smart", async () => {
     const second = await smartSecondRound(BLOCKING, [E2]);
+    assert.ok(!asked(second));
     assert.equal(getReviewByJobId("job-2")!.scope, "whole-pr");
     assert.match(second.ai.sent(), /markerDelta/);
     assert.ok(
@@ -591,6 +655,7 @@ test("smart: the round after an open blocking finding reads the whole pull reque
 test("smart: a push that is at least half of the pull request reads all of it", async () => {
   await withRepo("smart", async () => {
     const second = await smartSecondRound(CLEAN, [D, E2]);
+    assert.ok(!asked(second));
     assert.equal(getReviewByJobId("job-2")!.scope, "whole-pr");
     assert.match(second.ai.sent(), /markerCharlie/);
     assert.ok(

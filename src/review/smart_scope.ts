@@ -1,9 +1,7 @@
-/** The rule of the `smart` review scope: whether a round reads the whole
- * pull request again or only what changed, and the sentence that says which.
- * `docs/md/review.md` ("Smart scope") writes the rule down with the
- * measurement it comes from: a whole read mostly finds what earlier rounds
- * overlooked, and it found a blocking finding they had missed four times as
- * often when the last review had asked for changes. */
+/** When a round of the `smart` review scope reads the whole pull request, and
+ * the sentence that says which it read and why. The certain cases are decided
+ * here, the rest by a small model (`smart_judge.ts`). `docs/md/review.md`
+ * ("Smart scope") writes both down. */
 import type { CoverageGap, DifferenceReason } from "./coverage_gaps.ts";
 import { differenceReasonText } from "./coverage_gaps.ts";
 
@@ -15,6 +13,8 @@ export type WholeReason =
   | "companion"
   | "unread"
   | "large"
+  | "unjudged"
+  | { judged: string }
   | { difference: DifferenceReason; since: string };
 
 /** The reasons known before the changes since the last review are read. */
@@ -55,6 +55,7 @@ export function mostlyNew(compared: Counted[], pull: Counted[]): boolean {
 }
 
 function wholeText(reason: WholeReason): string {
+  if (typeof reason === "object" && "judged" in reason) return reason.judged;
   if (typeof reason === "object") {
     return `the changes since ${reason.since.slice(0, 7)} could not be read, because ${differenceReasonText(reason.difference)}`;
   }
@@ -71,16 +72,20 @@ function wholeText(reason: WholeReason): string {
       return "an earlier round left findings or changes unread";
     case "large":
       return "at least half of its changed lines are new since the last review";
+    case "unjudged":
+      return "the model that decides this gave no answer";
   }
 }
 
-/** The line a review of a `smart` repository shows. `reason` is absent when
- * the round read only what changed since `sinceCommit`. */
+/** The line a review of a `smart` repository shows. `whole` is absent when
+ * the round read only what changed since `sinceCommit`, and `changes` then
+ * says why that was enough. */
 export function smartScopeNote(
-  reason: WholeReason | undefined,
+  whole: WholeReason | undefined,
   sinceCommit: string | undefined,
+  changes = "no file of this pull request changed since then",
 ): string {
-  return reason
-    ? `Smart scope: this round read the whole pull request, because ${wholeText(reason)}.`
-    : `Smart scope: this round read only what changed since ${(sinceCommit ?? "").slice(0, 7)}, because no blocking finding was open and less than half of the changed lines are new.`;
+  return whole
+    ? `Smart scope: this round read the whole pull request, because ${wholeText(whole)}.`
+    : `Smart scope: this round read only what changed since ${(sinceCommit ?? "").slice(0, 7)}, because ${changes}.`;
 }

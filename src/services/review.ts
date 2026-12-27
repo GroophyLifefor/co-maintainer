@@ -134,6 +134,7 @@ import {
 } from "../review/coverage_gaps.ts";
 import { applyExclude, excludeGlobsFor } from "../pr/exclude.ts";
 import { requestedReviewBlocked } from "./webhook.ts";
+import { askJudge } from "../review/smart_judge.ts";
 import {
   mostlyNew,
   smartScopeNote,
@@ -141,7 +142,13 @@ import {
   type WholeReason,
 } from "../review/smart_scope.ts";
 export { clientFor, resolveInstallationId };
-import type { AiProvider, GitHubClient, Json, Options } from "../types.ts";
+import type {
+  AiProvider,
+  AiResponse,
+  GitHubClient,
+  Json,
+  Options,
+} from "../types.ts";
 import type { FindingRow, JobRow, ReviewRow } from "../store/rows.ts";
 import { getEnv } from "../util/runtime.ts";
 import { hasWriteAccess } from "../github/write_access.ts";
@@ -1308,6 +1315,10 @@ async function runReviewJobCore(
     subjectRevision !== undefined &&
     getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
   let wholeReason: WholeReason | undefined;
+  // Why a smart round that read only the changes found that enough, and the
+  // model's answer that said so or said otherwise, which costs money.
+  let changesReason: string | undefined;
+  let judged: AiResponse | undefined;
   if (smart) {
     wholeReason = wholeReasonBefore({
       sinceCommit: args.sinceCommit,
@@ -1404,10 +1415,46 @@ async function runReviewJobCore(
           difference: unreadDifference,
           since: args.sinceCommit,
         };
-      } else if (
-        mostlyNew(files, readableFiles(job.repo, publishFiles, options))
-      ) {
-        wholeReason = "large";
+      } else {
+        const pull = readableFiles(job.repo, publishFiles, options);
+        const names = new Set(pull.map((file) => String(file.filename)));
+        // A merge of the base branch brings files that are not this pull
+        // request's.
+        const changes = files.filter((file) =>
+          names.has(String(file.filename)),
+        );
+        if (mostlyNew(changes, pull)) {
+          wholeReason = "large";
+        } else if (changes.length > 0) {
+          const small = {
+            ...options,
+            highModel: options.lowModel ?? options.highModel,
+          };
+          const answer = await askJudge(() => ai ?? aiFor(small), {
+            title: pr.title ?? "",
+            body: pr.body ?? "",
+            changes,
+            pull,
+            openFindings: standingFindings(
+              job.repo,
+              job.pr_number,
+            ).openRows.map((row) => `- ${row.path}: ${row.title}`),
+          });
+          judged = answer.response;
+          if (answer.error) {
+            log(
+              "warn",
+              `the smart scope model failed: ${redact(String(answer.error))}`,
+            );
+          }
+          if (!answer.verdict) {
+            wholeReason = "unjudged";
+          } else if (answer.verdict.read === "whole") {
+            wholeReason = { judged: answer.verdict.reason };
+          } else {
+            changesReason = answer.verdict.reason;
+          }
+        }
       }
       if (wholeReason) {
         scope = "whole-pr";
@@ -1466,7 +1513,7 @@ async function runReviewJobCore(
     );
   }
   const scopeNote = smart
-    ? smartScopeNote(wholeReason, args.sinceCommit)
+    ? smartScopeNote(wholeReason, args.sinceCommit, changesReason)
     : undefined;
   if (scopeNote) log("info", scopeNote);
   log("info", `reviewing ${job.repo}#${job.pr_number}`);
@@ -1569,6 +1616,11 @@ async function runReviewJobCore(
   // The engine's answer carries the last review call's tokens only. A JSON
   // retry and a large diff summary are calls of this review too.
   const tokens = { in: 0, out: 0 };
+  if (judged) {
+    addResponseCost(costTally, judged);
+    tokens.in += judged.tokensIn;
+    tokens.out += judged.tokensOut;
+  }
   let response: Awaited<ReturnType<typeof runReviewEngine>>;
   let extensions: ExtensionReport;
   try {
