@@ -24,7 +24,7 @@ import {
   humanShortTitle,
   sortHumanFindings,
   type HumanFinding,
-} from "./review_result.ts";
+} from "../review/review_result.ts";
 import type { ExtensionReport } from "../extensions/report.ts";
 import {
   extensionHumanFindings,

@@ -20,9 +20,9 @@ import {
   startCarryRun,
   storedFindings,
   type CarryRun,
-} from "./review_carry.ts";
+} from "../review/review_carry.ts";
 import type { ReviewAnswer } from "../pr/answer.ts";
-import type { ReviewWarning } from "./review_result.ts";
+import type { ReviewWarning } from "../review/review_result.ts";
 import {
   type CompanionRecord,
   companionsChanged,

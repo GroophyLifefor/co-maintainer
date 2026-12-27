@@ -7,7 +7,7 @@ import {
   logParsed,
 } from "../pr/answer.ts";
 import { matchRepeat } from "../pr/rounds.ts";
-import { rechecked } from "../cli/review_carry.ts";
+import { rechecked } from "../review/review_carry.ts";
 import {
   anchorTextFromPatch,
   type CarryItem,

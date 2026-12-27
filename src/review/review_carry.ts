@@ -7,19 +7,16 @@ import {
   type CarryPrevious,
   type ResolvedFinding,
   type StoredFinding,
-} from "../review/carry_over.ts";
-import type { Revision, RevisionFile } from "../review/revision.ts";
-import { visiblePathsToSave } from "../review/visible_paths.ts";
+} from "./carry_over.ts";
+import type { Revision, RevisionFile } from "./revision.ts";
+import { visiblePathsToSave } from "./visible_paths.ts";
 import {
   answerFindings,
   answerVerdicts,
   type ReviewAnswer,
 } from "../pr/answer.ts";
 import { resolvedFromFirstReview } from "./review_result.ts";
-import {
-  withResolvedReferences,
-  type ReferenceContext,
-} from "../review/references.ts";
+import { withResolvedReferences, type ReferenceContext } from "./references.ts";
 
 /** What a CLI run keeps for the next one: the findings that are still live. */
 export function storedFindings(resolved: ResolvedFinding[]): StoredFinding[] {
