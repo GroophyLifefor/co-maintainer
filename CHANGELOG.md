@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The setup step remembers the last webhook.** `serve` deletes webhook delivery records after 30 days, and the setup checklist read the last delivery from them, so a server that got no webhook for a month showed its App step as waiting for the first delivery. The date of the last webhook is now kept on its own and the step shows **Last webhook on YYYY-MM-DD**. Upgrading takes the date from the newest delivery still kept.
 - **A review says how to leave out a file GitHub sends no diff for.** The `Not reviewed` list shows the added and removed lines of each such file and links to the new docs section [Files without a diff](https://docs.co-maintainer.com/docs/review#files-without-a-diff). The file still stops the approval unless you exclude it.
 
 - **The remote handshake checks the token before it reads the body.** A missing or wrong token gets 401 without the body being read, and a handshake body over 16 KB gets 413 `payload_too_large`. The other remote endpoints keep their limits.
