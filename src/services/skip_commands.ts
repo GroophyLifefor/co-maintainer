@@ -25,7 +25,11 @@ export type SkipJobArgs = {
    * pull request's reviews back on, and `pr-off` for a new commit on a pull
    * request whose reviews are off. */
   command:
-    "skip-this-commit" | "skip-this-pr" | "reviews-on" | "pr-off" | "dismiss";
+    | "skip-this-commit"
+    | "skip-this-pr"
+    | "reviews-on"
+    | "pr-off"
+    | "dismiss";
   by: string | null;
   headSha?: string | null;
   /** `dismiss`: the bot's comment the command answered, and why. */

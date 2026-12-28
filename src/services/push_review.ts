@@ -118,7 +118,7 @@ import {
 } from "./watch_issues.ts";
 import type { GitHubClient, Json } from "../types.ts";
 import type { JobRow } from "../store/rows.ts";
-import { isSha, isZeroSha } from "../util/sha.ts";
+import { isZeroSha } from "../util/sha.ts";
 
 export const PUSH_JOB = "push_review";
 export const PUSH_CHECK_JOB = "push_check";

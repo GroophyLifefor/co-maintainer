@@ -23,7 +23,6 @@ import {
   markInstallationSuspended,
   upsertInstallation,
 } from "../store/installations.ts";
-import { readConfig } from "../config.ts";
 import { getWatchIssue } from "../store/watch.ts";
 import { canonicalRepoName } from "../util/repo_name.ts";
 import { queuePush } from "./push_review.ts";
@@ -38,7 +37,6 @@ import {
   labelNames,
   policyForRepo,
   pullRequestFacts,
-  requestedReviewBlocked,
 } from "./review_gate.ts";
 import { prReviewsOff, setPrReviewsOff } from "../store/subjects.ts";
 import {
