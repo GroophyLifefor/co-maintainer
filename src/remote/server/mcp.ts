@@ -14,7 +14,7 @@ import { readSuggestion } from "../../pr/suggestion.ts";
 import { loadGuides } from "../../review/guides.ts";
 import { parseStoredReferences } from "../../review/references.ts";
 import { errorResponse } from "../../server/errors.ts";
-import { policySource } from "../../services/webhook.ts";
+import { policySource } from "../../services/review_gate.ts";
 import { getFinding, listFindingsForReview } from "../../store/findings.ts";
 import { findRepoByFullName } from "../../store/repos.ts";
 import { getReview, latestFindingsReview } from "../../store/reviews.ts";

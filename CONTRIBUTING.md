@@ -90,7 +90,8 @@ is what the package exports. Everything else is under `src/` and `ee/`.
   routes, `webhook/` receives the GitHub App webhook and checks its signature,
   `api/` is the dashboard's JSON API and `pages/` renders the dashboard.
 - **`src/services/`**: the work behind the server and the CLI. `webhook.ts`
-  decides what a GitHub event queues, `jobs.ts` is the job queue and worker
+  decides what a GitHub event queues, `review_gate.ts` says whether the
+  policy lets a pull request be reviewed, `jobs.ts` is the job queue and worker
   loop, `review.ts` runs a review job and posts it, `setup.ts` is `init` and
   `remake`.
 - **`src/review/`**: the core of the review pipeline. `engine.ts`

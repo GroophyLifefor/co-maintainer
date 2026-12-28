@@ -21,16 +21,6 @@ const ALLOWED: string[][] = [
     "ai/openrouter.ts",
     "ai/provider.ts",
   ],
-  // The review services: review, its webhook and push triggers, the comment
-  // commands and the finding actions call each other.
-  [
-    "services/finding_actions.ts",
-    "services/push_review.ts",
-    "services/review.ts",
-    "services/skip_commands.ts",
-    "services/watch_comments.ts",
-    "services/webhook.ts",
-  ],
 ];
 
 /** The relative specifiers `text` imports or re-exports at run time. */
