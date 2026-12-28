@@ -243,7 +243,10 @@ export function renderRepo(
       value: seconds(stats.avgDurationMs),
       icon: "timer",
     }),
-  ])}
+  ]).replace(
+    'class="stats"',
+    seesCost(name) ? 'class="stats"' : 'class="grid-3"',
+  )}
   <div class="grid-2">
     ${dsCard({
       title: "Recent pull requests",

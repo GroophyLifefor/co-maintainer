@@ -1,5 +1,5 @@
 /** Read models for dashboard pages and the JSON APIs that mirror them. */
-import { canList } from "../util/repo_scope.ts";
+import { canList, withinCosts } from "../util/repo_scope.ts";
 import {
   extensionsFor,
   jobFor,
@@ -174,6 +174,10 @@ function mergeBy<
 }
 
 export function statsForRange(range: string, scope: UsageScope = {}) {
+  return withinCosts(() => usageStats(range, scope));
+}
+
+function usageStats(range: string, scope: UsageScope) {
   const days = range === "7d" ? 7 : range === "90d" ? 90 : 30;
   const since = daysAgoIso(days);
   const aiNow = aiCostTotals(since, scope);
@@ -264,6 +268,13 @@ export function statsForRange(range: string, scope: UsageScope = {}) {
 export function usageExportRows(
   range: string,
   scope: UsageScope = {},
+): ReturnType<typeof listUsageReviews> {
+  return withinCosts(() => exportRows(range, scope));
+}
+
+function exportRows(
+  range: string,
+  scope: UsageScope,
 ): ReturnType<typeof listUsageReviews> {
   const days = range === "7d" ? 7 : range === "90d" ? 90 : 30;
   const since = daysAgoIso(days);

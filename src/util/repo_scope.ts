@@ -53,6 +53,15 @@ export function seesAnyCost(): boolean {
   return view ? view.costs.size > 0 : true;
 }
 
+/** Runs `fn` with lists narrowed to the repositories whose costs the user may
+ * see: what Usage counts and totals. The menu around it is not narrowed. */
+export function withinCosts<T>(fn: () => T): T {
+  const view = repoView();
+  return view
+    ? scope.run({ view: { ...view, visible: view.costs } }, fn)
+    : fn();
+}
+
 export function repoView(): RepoView | undefined {
   return scope.getStore()?.view;
 }

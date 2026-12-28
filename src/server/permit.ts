@@ -217,8 +217,7 @@ export async function authorize(
       }
     }
     setRepoView({
-      // Usage counts and totals only what the user may see the cost of.
-      visible: route?.rule.permission === "cost.view" ? costs : visible,
+      visible,
       led,
       costs,
       linked: github?.access.linked ?? true,
