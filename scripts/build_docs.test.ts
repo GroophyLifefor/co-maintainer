@@ -412,15 +412,22 @@ test("a source date is today when it has uncommitted changes, and none outside g
   }
 });
 
-test("robots.txt allows every crawler, AI crawlers named, and announces the sitemap", () => {
+test("robots.txt allows every crawler, AI crawlers named, and announces the docs sitemap", () => {
   const robots = robotsTxt();
   for (const want of [
     "User-agent: *\nAllow: /",
     "User-agent: GPTBot\nAllow: /",
     "User-agent: ClaudeBot\nAllow: /",
-    `Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
   ]) {
     if (!robots.includes(want)) throw new Error(`missing ${want}\n${robots}`);
+  }
+  const sitemaps = robots.split("\n").filter((line) => /^sitemap:/i.test(line));
+  const want = `Sitemap: ${DOCS_ORIGIN}/sitemap.xml`;
+  if (sitemaps.length !== 1 || sitemaps[0] !== want) {
+    throw new Error(`expected only ${want}\n${robots}`);
+  }
+  if (robots.includes(`${SITE_ORIGIN}/sitemap.xml`)) {
+    throw new Error(`names the sitemap of ${SITE_ORIGIN}\n${robots}`);
   }
   if (/Disallow/.test(robots)) throw new Error("robots.txt disallows a path");
 });

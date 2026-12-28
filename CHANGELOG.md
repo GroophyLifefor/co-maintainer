@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The docs site's `robots.txt` announces its own sitemap.** It named `https://co-maintainer.com/sitemap.xml`, which lists no docs pages. It now names `https://docs.co-maintainer.com/sitemap.xml`.
 - **`search-non-code` accepts `| ^ < > & %` in its pattern.** A regex such as `(node|deno)` or `^FROM`, and literal text such as `a<b` or `100%`, now reach `git grep` unchanged instead of coming back as a tool error. The pattern still has to fit on one line, and the path and the codegraph tools keep their guards.
 - **A commit pushed during a review is not approved.** The App reads the pull request's head again just before it posts an approval. If the reviewed commit is no longer the head, or the head cannot be read, the review is posted as a comment that says so and the check run of that commit ends neutral. Before, the approval was posted for the old commit and still counted where stale approvals are not dismissed.
 - **Dashboard sentences no longer end with a short word alone on a line.** Hints, notices, choice descriptions and finding titles wrap more evenly, at phone and desktop widths. A few hints and the webhook notice were reworded for the same reason.
