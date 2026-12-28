@@ -2,7 +2,7 @@
  * repository did not change at all. */
 import { test } from "node:test";
 import { finishCarryRun, startCarryRun } from "./review_carry.ts";
-import type { Revision, RevisionFile } from "../review/revision.ts";
+import type { Revision, RevisionFile } from "./revision.ts";
 
 function must(value: boolean, what: string): void {
   if (!value) throw new Error(what);
