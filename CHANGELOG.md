@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Admins manage who can sign in.** With the `rbac` module, **Settings → Users** adds a GitHub account as a Member, makes or removes an admin, unlinks a GitHub account and removes a user, which ends their sessions at once. GitHub sign-in is open only to the listed accounts, and at least one admin who can sign in is always kept. A `co-maintainer login-link` sign-in makes the password sign-in an admin again if it was removed or lost admin.
+- **Teams decide what a team lead can change.** With the `rbac` module, **Settings → Teams** makes and deletes teams, gives each one single repositories or all repositories of an organization, including ones added to the server later, and adds users as Lead or Member. Every change applies on the next request and is written to the audit log. See [Teams](https://docs.co-maintainer.com/docs/enterprise#teams).
 
 ### Changed
 
