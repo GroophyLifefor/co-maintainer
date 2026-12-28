@@ -12,7 +12,7 @@ import {
   resolveAppPrivateKey,
 } from "../config.ts";
 import { listActiveRepos } from "../store/repos.ts";
-import { lastDelivery } from "../store/deliveries.ts";
+import { lastWebhookAt } from "../store/deliveries.ts";
 import { webhookReachabilityProblem } from "../util/webhook_reachability.ts";
 
 export type SetupItem = {
@@ -34,7 +34,8 @@ export function setupChecklist(webhookUrl: string): SetupItem[] {
     (repo) => repo.knowledge_built_at,
   ).length;
   const reach = webhookReachabilityProblem(webhookUrl);
-  const reached = reach === undefined && lastDelivery() !== undefined;
+  const lastWebhook = lastWebhookAt();
+  const reached = reach === undefined && lastWebhook !== undefined;
 
   return [
     {
@@ -63,7 +64,7 @@ export function setupChecklist(webhookUrl: string): SetupItem[] {
       detail: !appDone
         ? "Create and install the App so reviews can be posted to pull requests."
         : reached
-          ? "GitHub has delivered a webhook to this server."
+          ? `Last webhook on ${lastWebhook?.slice(0, 10)}.`
           : reach
             ? `GitHub cannot reach ${webhookUrl}. ${reach}`
             : "Waiting for the first delivery. Open a pull request to confirm.",

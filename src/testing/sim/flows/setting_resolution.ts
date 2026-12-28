@@ -415,7 +415,7 @@ export default defineFlow({
             method: "PUT",
             headers: {
               "content-type": "application/json",
-              "x-requested-with": "fetch",
+              "x-requested-with": "co-maintainer",
             },
             body: JSON.stringify({ webhookUrl: "https://example.com" }),
           }),
