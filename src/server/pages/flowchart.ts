@@ -3,7 +3,7 @@
  * Only a small part of the syntax is read: the `flowchart` or `graph` header,
  * nodes, four kinds of edge with an optional label, chains and `%%` comments.
  * Anything else returns undefined, and the caller shows the source instead. */
-import { escapeHtml } from "./layout.ts";
+import { escapeHtml } from "./escape.ts";
 
 type Direction = "LR" | "RL" | "TD" | "TB";
 type Shape = "rect" | "round" | "diamond" | "circle";
