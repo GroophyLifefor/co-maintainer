@@ -203,6 +203,13 @@ A round with `whole-pr` scope reads everything again, so only what that round
 itself could not read stays on the list. Files the exclude setting leaves out
 and binary files are never on it.
 
+To clear the list without changing the scope, use **Review the whole pull
+request** on the pull request page of the dashboard. It starts one review of
+the whole pull request at the current head, and the next push is reviewed
+incrementally again. A review that does not approve for one of these reasons
+links to that page when the webhook URL is one GitHub can reach, since the
+dashboard is served at the same address.
+
 ### Where the result says it
 
 `--json` has `revision.truncated`, true when any file is not `full`, and
@@ -830,6 +837,11 @@ same rule as the exit code. With no open blocking finding it approves, and any
 non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier "changes
 requested" from the App, which a comment-only review could not.
+
+Just before posting an approval, the App reads the pull request's head again. If
+a newer commit arrived while the review ran, or the head cannot be read, the
+review is posted as a comment on the reviewed commit, its first sentence says
+why, and the check run of that commit ends as neutral.
 
 A finding with a file but no line is about the file as a whole. It is listed
 with its text in the review summary, gets no inline comment, and blocks like any

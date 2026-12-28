@@ -1,4 +1,5 @@
 import { setEgressGuard } from "../../ai/egress.ts";
+import { setDashboardWebhookUrl } from "../../services/dashboard_link.ts";
 import {
   readConfig,
   resolveAppPrivateKey,
@@ -285,6 +286,9 @@ export async function runServe(args: string[]): Promise<void> {
     );
   }
 
+  // A review links to its pull request's page at the address GitHub
+  // delivers to.
+  setDashboardWebhookUrl(override ? webhookUrl : undefined);
   const app = createApp({
     password: "",
     passwordStore,

@@ -610,7 +610,12 @@ export const migrations: string[][] = [
   // approve. A whole-pr round that reads everything empties it. NULL reads
   // as empty.
   [`ALTER TABLE subjects ADD COLUMN coverage_gaps_json TEXT`],
-  // 36: when GitHub last delivered a webhook to this server. Delivery rows
+  // 36: whether a reviewed pull request comes from a fork, beside its title,
+  // so its dashboard page words what is not covered the way its review on
+  // GitHub does (a fork's review does not approve by default). NULL on a pull
+  // request not reviewed since, which reads as not from a fork.
+  [`ALTER TABLE pull_titles ADD COLUMN fork INTEGER`],
+  // 37: when GitHub last delivered a webhook to this server. Delivery rows
   // are deleted after a while, so the time is kept on its own and a quiet
   // server does not look as if its setup was never finished. Seeded from the
   // newest delivery still kept.

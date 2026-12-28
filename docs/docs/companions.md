@@ -77,6 +77,14 @@ co-maintainer set --repo=owner/app --companions=owner/docs,owner/vscode-ext
 `--unset=companions` or a blank value clears it. `set` refuses a name that is
 not `owner/repo`, the repository itself, a name given twice, and more than 5.
 
+With the [roles](roles.md) module, a user who is not an admin can only add a
+repository that is added to this server and that they can access, since a
+review reads every companion. Letter case does not matter. The dashboard
+refuses any other name with `companion_not_visible`: a repository they cannot
+access, one not added to this server, and one that does not exist get the
+same answer. Names already in the list stay, and removing one is
+always allowed.
+
 In the pull request body, one line per companion names its pull request:
 
 ```

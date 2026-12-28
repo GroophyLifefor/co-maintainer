@@ -26,7 +26,7 @@ test("gh-calls: the flow passes, with no failing step or check", async () => {
   // checks stand in for one that did not run.
   const names = result.checks.map((check) => check.name);
   for (const name of [
-    "a small App review makes at most 9 GitHub calls (0.7.31 took it from 12)",
+    "a small App review makes at most 10 GitHub calls (0.7.31 took it from 12)",
   ]) {
     assert.ok(names.includes(name), `the check did not run: ${name}`);
   }
