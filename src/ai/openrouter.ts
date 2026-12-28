@@ -3,7 +3,7 @@ import {
   noteReasoningDropped,
   parseChatResponse,
   withoutRefusedPart,
-} from "./provider.ts";
+} from "./shared.ts";
 import type { AiProvider, AiRequest, AiResponse, Json } from "../types.ts";
 import { getEnv } from "../util/runtime.ts";
 import { interruptSignal } from "../util/interrupt.ts";
