@@ -93,12 +93,12 @@ export function reviewEventOptions(selected: string): string {
 }
 
 /** A "Learn more" link to a part of the docs. `page` is the page and anchor,
- * pre-escaped. Put `&nbsp;` before it: the link then never sits alone on a
- * line. */
+ * pre-escaped. It starts with a no-break space, so the link never sits alone
+ * on a line: put it straight after the sentence. */
 export const docsLink = (page: string): string =>
-  `<a href="https://co-maintainer.com/docs/${page}" target="_blank" rel="noopener" class="nowrap">Learn more</a>`;
+  `\u00a0<a href="https://co-maintainer.com/docs/${page}" target="_blank" rel="noopener" class="nowrap">Learn more</a>`;
 
 /** The hint under a review event select: one sentence, then where the choices
  * are explained. */
 export const reviewEventHint = (sentence: string): string =>
-  `${text(sentence)}&nbsp;${docsLink("review-policy.html#how-the-review-is-posted")}`;
+  `${text(sentence)}${docsLink("review-policy.html#how-the-review-is-posted")}`;
