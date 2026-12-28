@@ -136,7 +136,7 @@ import {
   type DifferenceReason,
 } from "../review/coverage_gaps.ts";
 import { applyExclude, excludeGlobsFor } from "../pr/exclude.ts";
-import { requestedReviewBlocked } from "./webhook.ts";
+import { requestedReviewBlocked } from "./review_gate.ts";
 import {
   LARGE_PULL_FILES,
   mostlyNew,

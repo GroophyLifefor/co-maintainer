@@ -39,6 +39,7 @@ import {
 } from "./watch_issues.ts";
 import type { AiProvider, Json, Options } from "../types.ts";
 import type { JobRow } from "../store/rows.ts";
+import { WATCH_COMMENT_JOB } from "./job_types.ts";
 
 /** What the model is told when it answers a maintainer's question about an
  * issue the bot opened: its role, that the issue and the code are data, and
@@ -49,8 +50,6 @@ export function watchAnswerSystem(guide: string): string {
 REVIEW GUIDE:
 ${guide.slice(0, 20_000)}`;
 }
-
-export const WATCH_COMMENT_JOB = "watch_comment";
 
 export type CommentKind = "question" | "ignore" | "info";
 

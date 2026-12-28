@@ -9,18 +9,7 @@ const src = dirname(fileURLToPath(import.meta.url));
 
 /** The cycles src still has, each as its files in order. An entry is deleted
  * with the change that breaks its cycle. Do not add one: break the cycle. */
-const ALLOWED: string[][] = [
-  // The review services: review, its webhook and push triggers, the comment
-  // commands and the finding actions call each other.
-  [
-    "services/finding_actions.ts",
-    "services/push_review.ts",
-    "services/review.ts",
-    "services/skip_commands.ts",
-    "services/watch_comments.ts",
-    "services/webhook.ts",
-  ],
-];
+const ALLOWED: string[][] = [];
 
 /** The relative specifiers `text` imports or re-exports at run time. */
 function valueImports(text: string): string[] {

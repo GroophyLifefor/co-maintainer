@@ -28,7 +28,7 @@ import { costTotalParts } from "./cost.ts";
 import { COMPARE_FILE_CAP, MAX_COMMITS_COUNTED } from "../../services/drift.ts";
 import type { repoOverview } from "../../services/dashboard.ts";
 import { describePolicy } from "../../services/review_policy.ts";
-import { policyForRepo } from "../../services/webhook.ts";
+import { policyForRepo } from "../../services/review_gate.ts";
 import { reviewBlockingFrom } from "../../review/blocking.ts";
 import { SEVERITY_LEGEND } from "../../pr/review_copy.ts";
 import { severityMark, severityName } from "./finding_bits.ts";

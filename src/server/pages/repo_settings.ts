@@ -25,7 +25,7 @@ import {
 } from "../../config.ts";
 import { parseRemakeCron } from "../../services/remake_cron.ts";
 import { nextCronRun } from "../../util/cron.ts";
-import { policySource } from "../../services/webhook.ts";
+import { policySource } from "../../services/review_gate.ts";
 import { DEFAULT_REVIEW_SYSTEM_PROMPT_MAX_CHARS } from "../../review/system_prompt.ts";
 import { latestSyncRateLimitWaits } from "../../services/rate_limit.ts";
 import { rateLimitWaitNotice } from "./rate_limit_waits.ts";
