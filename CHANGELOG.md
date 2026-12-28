@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An error about an unknown option no longer prints its value.** A mistyped `--tokn=<secret>` is reported as `Unknown option: --tokn`, so the secret does not reach the terminal or a CI log.
 - **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for it (a binary or a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either.
 - **A pull request review names the flags it ignores.** `review owner/repo N` with `--to-branch`, `--branch` or `--repo`, which only a local review uses, prints one line on stderr naming each of them, never its value, and reviews as before. With `--json` the names are in `ignoredFlags`, which is left out when there are none.
+- **codegraph no longer sees your tokens and keys.** It now gets only `PATH`, `HOME`, `TMPDIR`, `LANG`, its own documented settings and, on Windows, the system variables needed to start a program. A proxy variable or any other setting it used to inherit is no longer passed on. The list is in [What it can see](https://docs.co-maintainer.com/docs/codegraph#what-it-can-see). When co-maintainer installs codegraph, package install scripts no longer run.
+- **The Docker images are built from pinned inputs.** The base image is named by digest, and codegraph and `pg` are installed from lockfiles without running install scripts.
 
 ### Fixed
 

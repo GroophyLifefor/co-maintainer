@@ -19,7 +19,10 @@ async function withFake(
   const dir = await mkdtemp(join(tmpdir(), "cm-codegraph-tree-"));
   const pids = join(dir, "pids");
   const main = join(dir, "fake.cjs");
-  await writeFile(main, `#!/usr/bin/env node\n${script}`);
+  // codegraph only gets the allow-listed environment, so the path is written
+  // into the script.
+  const head = `#!/usr/bin/env node\nprocess.env.FAKE_PIDS = ${JSON.stringify(pids)}`;
+  await writeFile(main, `${head}\n${script}`);
   await chmod(main, 0o755);
   let binary = main;
   if (WINDOWS) {
@@ -87,7 +90,6 @@ async function assertTreeStopped(script: string): Promise<void> {
     const started = Date.now();
     const result = await execCodegraph(binary, ["query", "x"], dir, {
       timeoutMs: LIMIT_MS,
-      env: { FAKE_PIDS: pids },
     });
     const elapsed = Date.now() - started;
 
