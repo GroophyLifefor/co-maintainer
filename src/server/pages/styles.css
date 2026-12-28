@@ -2492,6 +2492,14 @@ svg.ic {
   padding: 0;
   list-style: none;
 }
+/* A sentence does not leave a short word alone on its last line. */
+.ds p,
+.ds .hint,
+.ds .choice span,
+.ds .tbl .t > a:first-child,
+.ds .finding-head b {
+  text-wrap: pretty;
+}
 .ds button,
 .ds input,
 .ds select,
