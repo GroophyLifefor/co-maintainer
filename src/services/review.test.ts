@@ -483,7 +483,10 @@ test("zero findings post APPROVE with a short body", async () => {
     if (posted.event !== "APPROVE") {
       throw new Error(`event ${posted.event}`);
     }
-    if (!posted.body.startsWith("No actionable findings.\n\n<details>")) {
+    const opening =
+      "No actionable findings.\n\nSmart scope: this round read the whole " +
+      "pull request, because this is its first review.\n\n<details>";
+    if (!posted.body.startsWith(opening)) {
       throw new Error(`body ${posted.body}`);
     }
     if (posted.comments.length !== 0) {

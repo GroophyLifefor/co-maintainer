@@ -436,7 +436,7 @@ test("PATCH /api/repos refuses a policy it cannot read and changes nothing", asy
       throw new Error(JSON.stringify(body));
     }
     const row = getRepo("acme/widgets");
-    if (row?.review_policy_json !== null || row.review_scope !== "whole-pr") {
+    if (row?.review_policy_json !== null || row.review_scope !== "smart") {
       throw new Error(`nothing may change: ${JSON.stringify(row)}`);
     }
   });

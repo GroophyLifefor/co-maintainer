@@ -223,6 +223,11 @@ async function serverReview(
           base: { sha: "base1", ref: "main" },
         } as T);
       }
+      // The imported repository starts with Smart, which reads the changes
+      // since the imported round: the file did not change between the two.
+      if (endpoint.endsWith("/compare/head0...head1")) {
+        return Promise.resolve({ status: "ahead", files: [] } as T);
+      }
       return Promise.reject(new Error(`unexpected request ${endpoint}`));
     },
     pages<T>(endpoint: string): Promise<T[]> {
