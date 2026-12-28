@@ -261,6 +261,13 @@ async function serverReview(
   return { posted: posted.join("\n"), asked: asked.join("\n") };
 }
 
+test("a repository added by importing state starts with Smart", async () => {
+  await withStore(async () => {
+    await importState(github(BRANCH), REPO);
+    assert.equal(getRepo(REPO)?.review_scope, "smart");
+  });
+});
+
 test("the first server review labels an imported open finding still open", async () => {
   await withStore(async () => {
     await importState(github(BRANCH), REPO);

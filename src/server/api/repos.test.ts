@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { createApp } from "../app.ts";
 import { closeAppDb, openAppDb } from "../../store/app_db.ts";
 import { readConfig, writeUserConfig } from "../../config.ts";
@@ -225,6 +226,40 @@ test("POST /api/repos with a patch stores the confirmed plan first", async () =>
       throw new Error(`the patch was not stored: ${JSON.stringify(stored)}`);
     }
     if (!getRepo("acme/widgets")) throw new Error("the repo was not added");
+  });
+});
+
+test("a repository added in the dashboard starts with Smart", async () => {
+  await withTempEnv(async () => {
+    const authed = await loggedInApp();
+    const response = await authed("/api/repos", {
+      method: "POST",
+      body: JSON.stringify({ repo: "acme/widgets" }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(getRepo("acme/widgets")?.review_scope, "smart");
+  });
+});
+
+test("a repository added through the GitHub App installation starts with Smart", async () => {
+  await withTempEnv(async () => {
+    await writeUserConfig({
+      auth: "gh",
+      ai: "none",
+      githubAppId: "4900449",
+      githubAppPrivateKey: TEST_PKCS1_PEM,
+    });
+    const authed = await loggedInApp();
+    await stubGithub(async () => {
+      const response = await authed("/api/repos", {
+        method: "POST",
+        body: JSON.stringify({ repo: "acme/widgets" }),
+      });
+      assert.equal(response.status, 200, await response.clone().text());
+      const row = getRepo("acme/widgets");
+      assert.equal(row?.installation_id, 7);
+      assert.equal(row?.review_scope, "smart");
+    });
   });
 });
 
