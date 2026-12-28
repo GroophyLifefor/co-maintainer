@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Field descriptions in the dashboard are short again.** No description under a field is longer than 160 characters. **How the review is posted** says what it sets in one sentence, names the server default in the repository settings, and links to the docs page that explains each choice. The descriptions of the reasoning effort, queue age limit, OpenAI-compatible server address, mention limits and default review policy are shorter too.
+- **The setup step remembers the last webhook.** `serve` deletes webhook delivery records after 30 days, and the setup checklist read the last delivery from them, so a server that got no webhook for a month showed its App step as waiting for the first delivery. The date of the last webhook is now kept on its own and the step shows **Last webhook on YYYY-MM-DD**. Upgrading takes the date from the newest delivery still kept.
 - **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
 - **An error about an unknown option no longer prints its value.** A mistyped `--tokn=<secret>` is reported as `Unknown option: --tokn`, so the secret does not reach the terminal or a CI log.
 - **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for it (a binary or a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either.
@@ -20,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`search-non-code` accepts `| ^ < > & %` in its pattern.** A regex such as `(node|deno)` or `^FROM`, and literal text such as `a<b` or `100%`, now reach `git grep` unchanged instead of coming back as a tool error. The pattern still has to fit on one line, and the path and the codegraph tools keep their guards.
 - **A commit pushed during a review is not approved.** The App reads the pull request's head again just before it posts an approval. If the reviewed commit is no longer the head, or the head cannot be read, the review is posted as a comment that says so and the check run of that commit ends neutral. Before, the approval was posted for the old commit and still counted where stale approvals are not dismissed.
+- **Dashboard sentences no longer end with a short word alone on a line.** Hints, notices, choice descriptions and finding titles wrap more evenly, at phone and desktop widths. A few hints and the webhook notice were reworded for the same reason.
 
 ## [0.7.65] - 2026-12-27
 

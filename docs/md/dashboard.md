@@ -98,7 +98,7 @@ so **Back** and **Next** are plain links.
 | ---- | --------- |
 | Models and API key | A provider and key are saved |
 | GitHub access | `gh` or a personal access token is set |
-| GitHub App and webhook | The App is saved and GitHub has delivered a webhook (see [Webhook reachability](#webhook-reachability)) |
+| GitHub App and webhook | The App is saved and GitHub has delivered a webhook. The step shows **Last webhook on YYYY-MM-DD**, also after old delivery records are deleted (see [Webhook reachability](#webhook-reachability)) |
 | First repository | A repository has its guides |
 | How reviews look (optional) | The blocking rule is saved |
 

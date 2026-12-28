@@ -3209,7 +3209,7 @@ changes, and the pull request is still on the commit that review read, the bot
 approves that commit with a fixed text, without an AI call. Otherwise the next
 round decides.
 
-### How the review is posted
+### <a id="comment-only"></a>How the review is posted
 
 **How the review is posted** in a repository's settings, `--review-event` with
 `set --repo`, or the server default under **Settings**, **Review defaults**:
@@ -4374,8 +4374,10 @@ saved config override the default `http://localhost:<port>/github/webhook`.
 `serve` cleans its database once at start and then every 24 hours. It removes
 expired sessions, webhook delivery records older than 30 days and the log lines
 of jobs that finished more than 90 days ago. Jobs, reviews and findings are
-kept. Each run logs how many rows it removed. After 30 days with no delivery,
-the dashboard shows the webhook as not received until the next one arrives.
+kept. Each run logs how many rows it removed. The date of the last delivery is
+kept on its own, so after 30 days with no delivery the setup step still shows
+**Last webhook on YYYY-MM-DD**. A repository's **Overview** shows no delivery until
+the next one arrives.
 
 When a secret is configured, `serve` checks `x-hub-signature-256`. Duplicate
 delivery IDs are ignored. A delivery that fails while it is processed is
@@ -4628,7 +4630,7 @@ so **Back** and **Next** are plain links.
 | ---- | --------- |
 | Models and API key | A provider and key are saved |
 | GitHub access | `gh` or a personal access token is set |
-| GitHub App and webhook | The App is saved and GitHub has delivered a webhook (see [Webhook reachability](#webhook-reachability)) |
+| GitHub App and webhook | The App is saved and GitHub has delivered a webhook. The step shows **Last webhook on YYYY-MM-DD**, also after old delivery records are deleted (see [Webhook reachability](#webhook-reachability)) |
 | First repository | A repository has its guides |
 | How reviews look (optional) | The blocking rule is saved |
 

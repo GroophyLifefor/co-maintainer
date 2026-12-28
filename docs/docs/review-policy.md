@@ -157,7 +157,7 @@ changes, and the pull request is still on the commit that review read, the bot
 approves that commit with a fixed text, without an AI call. Otherwise the next
 round decides.
 
-### How the review is posted
+### <a id="comment-only"></a>How the review is posted
 
 **How the review is posted** in a repository's settings, `--review-event` with
 `set --repo`, or the server default under **Settings**, **Review defaults**:
