@@ -30,6 +30,8 @@ const PAGES = [
   "/settings/account",
   "/settings/roles",
   "/settings/audit",
+  "/settings/teams",
+  "/settings/teams/1",
   "/setup",
   "/repos/new",
   "/repos/acme/widgets/settings",
@@ -137,6 +139,9 @@ test("no field description is over 160 characters", async () => {
           /closed on this server/,
         );
         activateRepo("acme/widgets", 1);
+        // The team page is measured too, with its two add dialogs.
+        const team = await send("POST", "/api/teams", { name: "Core" });
+        assert.equal(team.status, 201, JSON.stringify(team.json));
         assert.deepEqual(await tooLong(get), [], JSON.stringify(config));
       },
       config,
@@ -149,7 +154,8 @@ test("every docs link under a field leads to a section that is there", async () 
   await withDashboard(async (get) => {
     activateRepo("acme/widgets", 1);
     const links = new Set<string>();
-    for (const path of PAGES)
+    // Without a license there is no team to open.
+    for (const path of PAGES.filter((p) => p !== "/settings/teams/1"))
       for (const match of (await get(path)).html.matchAll(
         /<a href="https:\/\/co-maintainer\.com\/docs\/([a-z-]+\.html)#([^"]+)"[^>]*>Learn more</g,
       ))

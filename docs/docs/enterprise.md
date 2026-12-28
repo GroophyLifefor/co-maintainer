@@ -78,6 +78,14 @@ If no admin can get in any more, run [`co-maintainer login-link`](serve.md#sign-
 
 Users of the dashboard are not license seats.
 
+## Teams
+
+**Settings → Teams** is for admins and needs the `rbac` module. A team decides which repositories its leads can change. The list shows each team with its repositories, the number of people and its leads, and **New team** asks for a name.
+
+On a team's page, **Add** under **Repositories** takes **One repository** or **All repositories in an organization**. Only repositories and organizations on this server are offered. An organization row shows how many repositories it covers now, such as `All repositories in acme (12)`, and also covers each repository of that organization added to the server later. **Add** under **People** picks a user from **Users** as **Lead** or **Member**. **Remove** takes a row out of the team. **Delete team** removes the team: users and repositories stay, and only the rights its leads and members got from it go.
+
+A repository and a person can be in several teams. Without a team nobody but an admin can change a repository. Every change applies on the next request and is written to the audit log.
+
 ## Your MCP token
 
 **Settings → Account** also makes your own token for the
