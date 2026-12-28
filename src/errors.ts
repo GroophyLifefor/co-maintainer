@@ -31,10 +31,36 @@ export class CliError extends Error {
   }
 }
 
+/** AI extraction units were still failing after their retries. Guides built
+ * without them would be missing what they hold, or be removed as if there
+ * were nothing to learn, so the build stops and writes no guide. */
+export class ExtractionFailedError extends CliError {
+  units: number;
+  failed: number;
+
+  constructor(failed: number, units: number) {
+    super(
+      "extraction_failed",
+      `${failed} of ${units} AI extraction units failed, the existing guides were kept`,
+      undefined,
+      EXIT_RUNTIME,
+    );
+    this.name = "ExtractionFailedError";
+    this.units = units;
+    this.failed = failed;
+  }
+}
+
 /** Throws a usage or precondition error. Kept as a helper so the existing
  * `die(...)` call sites read the same as before. */
 export function die(message: string, code = "usage"): never {
   throw new CliError(code, message, undefined, EXIT_USAGE);
+}
+
+/** A mistyped `--tokn=<secret>` must not reach the terminal or a CI log, so an
+ * error names an unknown option without its value. */
+export function withoutValue(input: string): string {
+  return input.startsWith("-") ? input.replace(/=.*/s, "") : input;
 }
 
 /** Ends the CLI with `code`, letting the event loop drain first.

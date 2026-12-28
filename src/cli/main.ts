@@ -1,5 +1,6 @@
 /** CLI dispatch only. Each branch parses nothing itself beyond `args[0]` and
  * calls straight into a command or a service. */
+import { withoutValue } from "../errors.ts";
 import { runLoginLink } from "./commands/login_link.ts";
 import { parseArgs } from "./args.ts";
 import { runServe } from "./commands/serve.ts";
@@ -22,6 +23,7 @@ import { isServerless } from "../local/serverless.ts";
 import { runServerlessInit } from "../local/serverless_init.ts";
 import { VERSION } from "../version.ts";
 import { CliError, EXIT_RUNTIME, EXIT_USAGE, exitWith } from "./error.ts";
+import { ExtractionFailedError } from "../errors.ts";
 import { ANSWER_FAILURE_CAUSE } from "../review/failed_answer.ts";
 import {
   findCommand,
@@ -74,7 +76,7 @@ export async function run(args: string[]): Promise<void> {
     if (args.length > 1) {
       throw new CliError(
         "unknown_option",
-        `Unknown option: ${args[1]}`,
+        `Unknown option: ${withoutValue(args[1]!)}`,
         "co-maintainer version takes no options.",
         EXIT_USAGE,
       );
@@ -179,7 +181,14 @@ export function reportCliError(error: unknown): void {
       JSON.stringify({
         schemaVersion: 1,
         ok: false,
-        error: { code: cli.code, message: cli.message, hint: cli.hint },
+        error: {
+          code: cli.code,
+          message: cli.message,
+          hint: cli.hint,
+          ...(cli instanceof ExtractionFailedError
+            ? { units: cli.units, failed: cli.failed }
+            : {}),
+        },
         exitCode: cli.exitCode,
       }),
     );

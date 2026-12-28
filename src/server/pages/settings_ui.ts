@@ -67,3 +67,44 @@ export function settingsCard(opts: {
 
 export const saveButton = (id: string, label = "Save"): string =>
   `<button type="button" class="btn pri" id="${id}">${label}</button>`;
+
+/** How a review can be posted. Each label is short enough for the select to
+ * show it whole on a phone, and `hint` is the sentence under the select that says
+ * the rest. Repository settings and the server defaults both use these, so a
+ * choice reads the same in both. */
+export const REVIEW_EVENTS: { value: string; label: string; hint: string }[] = [
+  {
+    value: "auto",
+    label: "Approve or request changes",
+    hint: "Approve or request changes: approves, or requests changes when a finding blocks, and only comments on pull requests from forks.",
+  },
+  {
+    value: "auto-forks",
+    label: "Approve or request, forks too",
+    hint: "Approve or request, forks too: the same, and pull requests from forks are approved or blocked too.",
+  },
+  {
+    value: "comment",
+    label: "Comment only",
+    hint: "Comment only: never approves and never blocks, so people decide the merge and the bot does not count toward required approvals.",
+  },
+];
+
+/** The label of a review event, `auto` when it is not set. */
+export function reviewEventLabel(value: string | undefined): string {
+  return (
+    REVIEW_EVENTS.find((item) => item.value === value) ?? REVIEW_EVENTS[0]!
+  ).label;
+}
+
+/** The options of a review event select, `selected` chosen. */
+export function reviewEventOptions(selected: string): string {
+  return REVIEW_EVENTS.map(
+    (item) =>
+      `<option value="${item.value}"${item.value === selected ? " selected" : ""}>${text(item.label)}</option>`,
+  ).join("");
+}
+
+/** The hint under a review event select: one sentence per choice. */
+export const reviewEventHint = (): string =>
+  REVIEW_EVENTS.map((item) => text(item.hint)).join(" ");

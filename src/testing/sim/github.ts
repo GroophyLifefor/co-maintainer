@@ -83,6 +83,7 @@ export type SimReview = {
   body: string;
   state: string;
   user: SimUser;
+  association: string;
   commitId: string;
   submittedAt: string;
 };
@@ -601,6 +602,7 @@ export class SimGithub {
         login: input.user ?? "sim-maintainer",
         type: input.type ?? "User",
       },
+      association: input.association ?? "MEMBER",
       commitId: pull.headSha,
       submittedAt: at,
     };
@@ -984,6 +986,7 @@ export class SimGithub {
       body: review.body,
       state: review.state,
       user: review.user,
+      author_association: review.association,
       commit_id: review.commitId,
       submitted_at: review.submittedAt,
       html_url: `https://github.com/${review.repo}/pull/${review.number}#pullrequestreview-${review.id}`,
@@ -1564,6 +1567,7 @@ export class SimGithub {
                   ? "COMMENTED"
                   : "PENDING",
           user: this.actor(request),
+          association: "NONE",
           commitId: String(body.commit_id ?? pull.headSha),
           submittedAt: this.now(),
         };

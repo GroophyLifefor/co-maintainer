@@ -1,6 +1,6 @@
 import type { ParsedFinding, Span } from "../pr/findings.ts";
 import type { ResolvedReference } from "./references.ts";
-import { spansOverlap } from "../pr/rounds.ts";
+import { sameFileFinding, spansOverlap } from "../pr/rounds.ts";
 import { rightLines } from "../pr/hunks.ts";
 import {
   normalizeAnchor,
@@ -327,9 +327,8 @@ export function buildCarryPromptSection(
       from = relocated?.from ?? from;
       to = relocated?.to ?? to;
     }
-    const loc = item.targetPath
-      ? `${item.targetPath}:${from}${to !== from ? `-${to}` : ""}`
-      : "";
+    const lines = from > 0 ? `:${from}${to !== from ? `-${to}` : ""}` : "";
+    const loc = item.targetPath ? `${item.targetPath}${lines}` : "";
     const body = item.finding.bodyMd.slice(0, 600);
     verify.push(
       `${label} · ${VERIFY_HINT[item.class]} · ${loc}\n${item.finding.title}\n${body}${repliesBlock(item.finding.replies)}`,
@@ -534,19 +533,24 @@ export function resolveCarryOutcomes(
   }
 
   for (const finding of parsedNew) {
-    const overlap = openForMerge.find(
-      (open) =>
-        open.path &&
-        spansOverlap(
-          { path: open.path, from: open.lineFrom ?? 0, to: open.lineTo ?? 0 },
-          finding,
-        ),
+    const overlap = openForMerge.find((open) =>
+      finding.from <= 0
+        ? !open.lineFrom &&
+          sameFileFinding(
+            { path: finding.path, text: finding.excerpt },
+            { path: open.path, text: open.bodyMd },
+          )
+        : open.path &&
+          spansOverlap(
+            { path: open.path, from: open.lineFrom ?? 0, to: open.lineTo ?? 0 },
+            finding,
+          ),
     );
     if (overlap) {
       overlap.bodyMd = finding.excerpt;
       overlap.title = finding.heading || finding.path;
-      overlap.lineFrom = finding.from;
-      overlap.lineTo = finding.to;
+      overlap.lineFrom = finding.from || null;
+      overlap.lineTo = finding.to || null;
       // The rewritten text rests on what the new answer named.
       overlap.references = undefined;
       overlap.referenceIds = finding.references ?? [];
@@ -556,8 +560,8 @@ export function resolveCarryOutcomes(
       id: crypto.randomUUID(),
       state: "new",
       path: finding.path,
-      lineFrom: finding.from,
-      lineTo: finding.to,
+      lineFrom: finding.from || null,
+      lineTo: finding.to || null,
       title: finding.heading || finding.path,
       bodyMd: finding.excerpt,
       anchorText: null,
@@ -568,7 +572,10 @@ export function resolveCarryOutcomes(
     });
   }
 
-  return resolved;
+  // A file-level finding has no line, which is stored as none, not as 0.
+  return resolved.map((row) =>
+    row.lineFrom === 0 ? { ...row, lineFrom: null, lineTo: null } : row,
+  );
 }
 
 /** Splits the current files into the ones to send and the ones an earlier

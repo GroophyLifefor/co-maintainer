@@ -1,5 +1,5 @@
 import type { ToolHandler } from "../ai/mermaid_loop.ts";
-import { pathExists } from "./checkout.ts";
+import { pathExists, runCommand } from "./checkout.ts";
 import {
   detect,
   ensureCodegraphForReview,
@@ -13,6 +13,7 @@ import {
   type CodegraphRunner,
 } from "../tools/codegraph_exec.ts";
 import { log } from "../util/log.ts";
+import { remove } from "../util/runtime.ts";
 import {
   guardToolArgs,
   rejectEscapingPath,
@@ -43,6 +44,28 @@ function strArray(args: Args, key: string): string[] {
   return Array.isArray(value) ? value.map(String).filter(Boolean) : [];
 }
 
+/** Whether git tracks anything under `dir` in `worktree`, so the folder came
+ * with the repository. The match ignores letter case: on a case-insensitive
+ * disk (macOS, Windows) a committed `.CodeGraph` is the same folder as
+ * `.codegraph`. `undefined` when git cannot answer: the caller then cannot
+ * trust the folder either. */
+async function tracked(
+  worktree: string,
+  dir: string,
+): Promise<boolean | undefined> {
+  try {
+    const result = await runCommand(
+      "git",
+      ["--icase-pathspecs", "ls-files", "-z", "--", dir],
+      worktree,
+    );
+    if (result.code !== 0) return undefined;
+    return result.stdout !== "";
+  } catch {
+    return undefined;
+  }
+}
+
 export async function ensureCodegraphIndex(
   binary: string,
   worktree: string,
@@ -50,7 +73,24 @@ export async function ensureCodegraphIndex(
   indexDir = SERVER_CODEGRAPH_DIR,
 ): Promise<void> {
   const started = performance.now();
-  const fresh = !(await pathExists(`${worktree}/${indexDir}`));
+  const indexPath = `${worktree}/${indexDir}`;
+  // The server index is the product's own. A .codegraph the repository
+  // commits is the pull request author's, so it is never synced: it is
+  // removed and a new index is built. The local CLI folder is the user's.
+  // When git cannot say whether the folder is tracked, it is not trusted.
+  if (indexDir !== LOCAL_CODEGRAPH_DIR && (await pathExists(indexPath))) {
+    const committed = await tracked(worktree, indexDir);
+    if (committed !== false) {
+      log(
+        "codegraph",
+        committed
+          ? "the repository commits .codegraph, building a new index"
+          : "cannot read whether the repository commits .codegraph, building a new index",
+      );
+      await remove(indexPath, { recursive: true });
+    }
+  }
+  const fresh = !(await pathExists(indexPath));
   const initCmd =
     indexDir === LOCAL_CODEGRAPH_DIR ? ["init", "-y", "."] : ["init", "."];
   let result = await runner(binary, fresh ? initCmd : ["sync", "."], worktree);

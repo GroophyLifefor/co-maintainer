@@ -69,6 +69,7 @@ class FakeGithub implements GitHubClient {
   checkUpdates: Json[] = [];
   listedReviews: Json[] = [];
   files: Json[];
+  head = "head1";
 
   constructor(files: Json[]) {
     this.files = files;
@@ -80,7 +81,7 @@ class FakeGithub implements GitHubClient {
         title: "Change",
         body: "",
         state: "open",
-        head: { sha: "head1", repo: { full_name: "acme/widgets" } },
+        head: { sha: this.head, repo: { full_name: "acme/widgets" } },
         base: { sha: "base1", ref: "main" },
       } as T);
     }
@@ -337,9 +338,54 @@ test("a review finished after a restart does not report success with a missing f
   });
 });
 
+test("a review finished after a restart does not report success when the approval was held", async () => {
+  await withEnv(async () => {
+    const job = seed();
+    const first = new FakeGithub([SENT]);
+    // A newer commit is there by the time of the post, and the server dies
+    // right after GitHub took the review.
+    const read = first.request.bind(first);
+    let reads = 0;
+    first.request = async <T>(endpoint: string): Promise<T> => {
+      const pull = await read<{ head: { sha: string } }>(endpoint);
+      if (endpoint.endsWith("/pulls/1") && ++reads > 1) pull.head.sha = "head2";
+      return pull as T;
+    };
+    first.write = <T>(endpoint: string, body: unknown): Promise<T> => {
+      first.writes.push({ endpoint, body: body as Json });
+      return Promise.reject(new Error("process died"));
+    };
+    await assert.rejects(
+      runReviewJob(job, () => {}, first, new FakeAiProvider(CLEAN)),
+    );
+    assert.equal(first.review().event, "COMMENT");
+    const { getAppDb } = await import("../store/app_db.ts");
+    getAppDb()
+      .prepare(`UPDATE reviews SET status = 'posting' WHERE job_id = ?`)
+      .run(job.id);
+
+    const github = new FakeGithub([SENT]);
+    github.listedReviews = [
+      {
+        id: 1001,
+        commit_id: "head1",
+        user: { type: "Bot", login: "app[bot]" },
+        body: first.review().body,
+      },
+    ];
+    await reconcileReview(job, () => {}, github);
+    assert.equal(github.check().conclusion, "neutral");
+  });
+});
+
 /** Reviews with a blocking finding, closes it, and asks for the late
  * approval. */
-async function withdraw(files: Json[], path: string, at: number) {
+async function withdraw(
+  files: Json[],
+  path: string,
+  at: number,
+  headNow?: string,
+) {
   const github = await run(files, blocking(path, at));
   assert.equal(github.review().event, "REQUEST_CHANGES");
   const review = getReviewByJobId("job-rev")!;
@@ -352,6 +398,7 @@ async function withdraw(files: Json[], path: string, at: number) {
       user: { type: "Bot", login: "app[bot]" },
     },
   ];
+  if (headNow) github.head = headNow;
   const writes = github.writes.length;
   const checks = github.checkUpdates.length;
   const result = await approveAfterWithdrawal(
@@ -388,6 +435,15 @@ test("a fully covered review is still approved after the withdrawal", async () =
     assert.equal(late.result, "approved");
     assert.equal(late.posted.length, 1);
     assert.equal(late.posted[0]!.body.event, "APPROVE");
+  });
+});
+
+test("no late approval when the head moved after the review", async () => {
+  await withEnv(async () => {
+    const late = await withdraw([SENT], "src/app.ts", 4, "head2");
+    assert.equal(late.result, "skipped");
+    assert.deepEqual(late.posted, []);
+    assert.deepEqual(late.checks, []);
   });
 });
 

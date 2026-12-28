@@ -165,6 +165,7 @@
 <li>Changes: each setting that changed, from its old value to its new one.</li>
 </ul>
 <p class="pg-text">The kinds are Settings, Repository settings, Remote tokens, Repositories, Sign-ins, Reviews started, Dismissed failures, Updates and License.</p>
+<p class="pg-text">Clearing knowledge is recorded under Repositories, from the dashboard and from <code>co-maintainer clear</code>. One repository&#39;s clear says Cleared the repository knowledge with the repository as target. Clearing every repository says Cleared the knowledge of N repositories. Both end with &quot;, cache included&quot; when the cache went too. A clear that was refused or failed is not recorded. The command line writes the row only when the server&#39;s database already exists on that machine.</p>
 <p class="pg-text">Two filters narrow the list: one by kind and one by person. They apply as soon as you change them and live in the page address, so a filtered list can be shared. Show all clears them. The list shows 50 rows a page, with Previous and Next and the range, for example 1-50 of 120. A list with nothing in it says Nothing yet, or Nothing fits this filter when a filter is on.</p>
 <p class="pg-text">While the module is closed, because there is no license or it ended, the page says so. Changes are still recorded and show again when a license that includes the audit log is loaded. Reviews are not affected.</p></section>
     <section class="pg-sec tight" aria-labelledby="postgresql"><h2 class="pg-h3" id="postgresql">PostgreSQL</h2>

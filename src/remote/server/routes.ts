@@ -27,6 +27,7 @@ import {
   MIN_CLIENT_SCHEMA,
   REMOTE_CLI_UPGRADE_COMMAND,
   REMOTE_MAX_BODY_BYTES,
+  REMOTE_MAX_HANDSHAKE_BYTES,
   REMOTE_SCHEMA_VERSION,
   REMOTE_SYNC_INTERVAL_SECONDS,
 } from "../schema.ts";
@@ -91,7 +92,12 @@ async function handleHandshake(
   request: Request,
   ip: string,
 ): Promise<Response> {
-  const parsed = await readBoundedJson(request, REMOTE_MAX_BODY_BYTES);
+  // The token is in a header, so an unknown client is refused before any of
+  // its body is read.
+  const auth = await authenticateRemote(request, ip);
+  if (auth instanceof Response) return auth;
+
+  const parsed = await readBoundedJson(request, REMOTE_MAX_HANDSHAKE_BYTES);
   if (!parsed.ok) {
     return errorResponse(parsed.status, parsed.code, parsed.message);
   }
@@ -113,9 +119,6 @@ async function handleHandshake(
       },
     );
   }
-
-  const auth = await authenticateRemote(request, ip);
-  if (auth instanceof Response) return auth;
 
   const repoRow = findRepoByFullName(String(record.repo));
   if (!repoRow || repoRow.active !== 1) {

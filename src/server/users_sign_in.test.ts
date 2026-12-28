@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createApp, type App } from "./app.ts";
-import { createLoginLink, type AuthMethods } from "./auth.ts";
+import { createLoginLink, createSession, type AuthMethods } from "./auth.ts";
 import type { AuthOverrides } from "./live_auth.ts";
 import { writeUserConfig } from "../config.ts";
 import { closeAppDb, getAppDb, openAppDb } from "../store/app_db.ts";
@@ -26,6 +26,7 @@ type Ask = (
   method: string,
   path: string,
   body?: unknown,
+  token?: string,
 ) => Promise<{ status: number; text: string }>;
 
 /** A server with the `rbac` module, asked by the password admin. */
@@ -57,14 +58,14 @@ async function withServer(
       ...options,
     });
     let cookie = "";
-    const ask: Ask = async (method, path, body) => {
+    const ask: Ask = async (method, path, body, token) => {
       const response = await app.fetch(
         new Request(`http://localhost${path}`, {
           method,
           headers: {
             "content-type": "application/json",
             "x-requested-with": "co-maintainer",
-            cookie,
+            ...(token ? { authorization: `Bearer ${token}` } : { cookie }),
           },
           ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         }),
@@ -168,6 +169,64 @@ test("a save cannot close the only method an admin signs in with", async () => {
     assert.equal(other.status, 200, other.text);
   });
 });
+
+test("a save that leaves the allowed login as it is brings nobody back", async () => {
+  await withServer({ authOverrides: {} }, async (ask, { owner }) => {
+    assert.equal((await ask("DELETE", `/api/users/${owner}`)).status, 204);
+    const saved = await ask("PUT", "/api/settings", {
+      githubOAuthAllowedUser: "octo-owner",
+    });
+    assert.equal(saved.status, 200, saved.text);
+    assert.equal(listed("octo-owner"), 0);
+  });
+});
+
+test("a newly allowed login is logged, and a refused save takes it back", async () => {
+  await withServer({ authOverrides: {} }, async (ask, { owner }) => {
+    assert.equal((await ask("DELETE", `/api/users/${owner}`)).status, 204);
+    // GitHub closes in the same save, so the new admin cannot sign in either,
+    // and the password admin was demoted before it.
+    getAppDb().exec(`UPDATE users SET is_admin = 0 WHERE github_login IS NULL`);
+    getAppDb().exec(
+      `INSERT INTO users (github_login, is_admin, created_at) VALUES ('other', 1, '2026-12-28T00:00:00Z')`,
+    );
+    const { token } = await createSession("other");
+    const refused = await ask(
+      "PUT",
+      "/api/settings",
+      { githubOAuthAllowedUser: "newcomer", githubAuthEnabled: false },
+      token,
+    );
+    assert.equal(refused.status, 422, refused.text);
+    assert.equal(listed("newcomer"), 0);
+    assert.equal(added(), 0);
+    const saved = await ask(
+      "PUT",
+      "/api/settings",
+      { githubOAuthAllowedUser: "newcomer" },
+      token,
+    );
+    assert.equal(saved.status, 200, saved.text);
+    assert.equal(listed("newcomer"), 1);
+    assert.equal(added(), 1);
+  });
+});
+
+const listed = (login: string): number =>
+  (
+    getAppDb()
+      .prepare(`SELECT COUNT(*) AS n FROM users WHERE github_login = ?`)
+      .get(login) as { n: number }
+  ).n;
+
+const added = (): number =>
+  (
+    getAppDb()
+      .prepare(
+        `SELECT COUNT(*) AS n FROM audit_log WHERE summary = 'Added a user as an admin' AND target = '@newcomer'`,
+      )
+      .get() as { n: number }
+  ).n;
 
 /** Spends a new sign-in link and returns the status of each admin page. */
 async function pagesAfterLink(app: App): Promise<number[]> {

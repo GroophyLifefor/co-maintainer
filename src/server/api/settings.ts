@@ -11,8 +11,6 @@ import {
 import { errorResponse } from "../errors.ts";
 import { liveAuth, type LiveAuthDeps } from "../live_auth.ts";
 import { rbacOpen } from "../../services/github_account.ts";
-import { anAdminCanSignIn } from "../../../ee/rbac/users.ts";
-import type { PublicKeys } from "../../../ee/license/format.ts";
 import { verifyAiKey } from "../../ai/verify.ts";
 import { getEnv } from "../../util/runtime.ts";
 import {
@@ -46,6 +44,16 @@ import {
   settingChanges,
   settingsSnapshot,
 } from "../../services/audit.ts";
+import { peekLicenseState } from "../../../ee/license/bind.ts";
+import type { PublicKeys } from "../../../ee/license/format.ts";
+import {
+  activateRbac,
+  admitAllowedLogin,
+  allowedAdmin,
+  type AllowedAdmin,
+  anAdminCanSignIn,
+} from "../../../ee/rbac/users.ts";
+import { getAppDb } from "../../store/app_db.ts";
 
 /** Settings the dashboard may clear with an explicit `clear` entry. */
 const CLEARABLE = new Set([
@@ -460,19 +468,6 @@ export async function handleSettingsRoute(
         "GitHub sign-in needs a client ID, client secret, and allowed username",
       );
     }
-    // With the rbac module only a listed admin manages the server, so a save
-    // must not close the last method one of them signs in with.
-    if (
-      rbacOpen(signIn.licenseKeys) &&
-      anAdminCanSignIn(liveAuth(signIn).auth) &&
-      !anAdminCanSignIn(liveAuth(signIn, merged).auth)
-    ) {
-      return errorResponse(
-        422,
-        "no_sign_in_admin",
-        "No admin could sign in after this change. Make an admin who uses the other sign-in method first.",
-      );
-    }
     const touchingGithub =
       patch.auth !== undefined || patch.githubPat !== undefined;
     const touchingApp =
@@ -540,8 +535,58 @@ export async function handleSettingsRoute(
         patch.githubOAuthAllowedUser !== current.githubOAuthAllowedUser);
     if (credentialChanged)
       patch.credentialsChangedAt = new Date().toISOString();
+    // While roles are on, a newly allowed login is made an admin first, so a
+    // changed login never leaves the dashboard without one. Roles that are on
+    // with no user at all (an earlier activation failed) are set up again.
+    const state = peekLicenseState(getAppDb(), Date.now(), signIn.licenseKeys);
+    // Read before the admit below, which may itself give an admin a way in.
+    const adminCouldSignIn =
+      rbacOpen(signIn.licenseKeys) && anAdminCanSignIn(liveAuth(signIn).auth);
+    let undoAdmin: (() => void) | undefined;
+    let admitted: AllowedAdmin | undefined;
+    // Only a changed login: the form sends it on every save, and that must not
+    // bring back a user an admin removed or demoted.
+    if (
+      patch.githubOAuthAllowedUser?.trim() &&
+      patch.githubOAuthAllowedUser !== current.githubOAuthAllowedUser
+    ) {
+      try {
+        admitted = allowedAdmin(state, patch.githubOAuthAllowedUser);
+        undoAdmin = admitAllowedLogin(state, patch.githubOAuthAllowedUser);
+      } catch (error) {
+        return errorResponse(
+          500,
+          "admin_not_added",
+          `The allowed GitHub user was not changed. ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    // Only a listed admin manages the server then, so a save must not close
+    // the last method one of them signs in with.
+    if (adminCouldSignIn && !anAdminCanSignIn(liveAuth(signIn, merged).auth)) {
+      undoAdmin?.();
+      return errorResponse(
+        422,
+        "no_sign_in_admin",
+        "No admin could sign in after this change. Make an admin who uses the other sign-in method first.",
+      );
+    }
     const before = settingsSnapshot();
-    await writeUserConfig(patch);
+    try {
+      await writeUserConfig(patch);
+    } catch (error) {
+      undoAdmin?.();
+      throw error;
+    }
+    if (!undoAdmin) {
+      await activateRbac(state).catch((error) =>
+        console.error(
+          "[settings] Could not open users and roles:",
+          error instanceof Error ? error.message : String(error),
+        ),
+      );
+    }
+    if (admitted) audit("user", admitted.summary, { target: admitted.target });
     const changes = settingChanges(before, settingsSnapshot());
     if (changes.length > 0) {
       audit("settings", "Changed settings", { changes });

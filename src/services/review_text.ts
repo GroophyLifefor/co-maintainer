@@ -11,6 +11,7 @@ import {
   withoutSuggestionLine,
 } from "../pr/suggestion.ts";
 import {
+  binaryFileLines,
   coverageCounts,
   coverageMissing,
   notApprovedSentence,
@@ -26,6 +27,7 @@ import {
 } from "../review/references.ts";
 import type { FindingRow, JobRow } from "../store/rows.ts";
 import type { Json } from "../types.ts";
+import { unreadableNote } from "../pr/findings_json.ts";
 import { breakMentions } from "../util/mentions.ts";
 import { outsideCode, redact } from "../util/redact.ts";
 import { VERSION } from "../version.ts";
@@ -118,27 +120,41 @@ export function commentsWithoutDiff<T extends { path: string }>(
   return comments.filter((comment) => bare.has(comment.path));
 }
 
-/** The review body with those comments written out under their own heading. */
-export function bodyWithUndiffed(
+/** The body of a review posted again after GitHub refused it: the comments it
+ * could not place, written out under their own heading, and how many. */
+export function bodyWithMovedComments(
   body: string,
   comments: { path: string; line: number; body: string }[],
+  withoutDiff: boolean,
 ): string {
+  const count = comments.length;
+  if (count === 0) return body;
   const entries = comments.map(
     (comment) =>
       `${postedPathSpan(comment.path)} line ${comment.line}\n\n${closeFences(comment.body)}`,
   );
-  return [body, "#### Comments on files without a diff", ...entries].join(
-    "\n\n",
-  );
+  return [
+    body,
+    withoutDiff
+      ? "#### Comments on files without a diff"
+      : "#### Comments GitHub could not place",
+    `GitHub refused the review, so ${count} ${count === 1 ? "comment was" : "comments were"} moved here.`,
+    ...entries,
+  ].join("\n\n");
 }
 
 export interface ReviewMetadata {
+  /** Findings of a usable answer that had no path or title. */
+  unreadableFindings?: number;
   jobId: string;
   model: string;
   durationMs: number;
   /** What the model received, for the coverage line and the not-reviewed
    * list. */
   coverage?: Coverage;
+  /** The line counts of the pull request's files, for the rows of the files
+   * GitHub sent no diff for. */
+  lineCounts?: Map<string, { additions: number; deletions: number }>;
   /** Set when missing files keep this review from approving, so the body
    * says why under the not-reviewed list. */
   withholdsApproval?: boolean;
@@ -153,11 +169,32 @@ export interface ReviewMetadata {
   /** The files the repository's exclude pattern dropped, for the Excluded
    * line. Left out when it dropped none. */
   excluded?: { count: number; pattern: string };
+  /** The files listed as not read because they have no line to read. */
+  binaryFiles?: string[];
+  /** The pull request has no file with text changes to review. */
+  noTextChanges?: boolean;
   /** The model answer could not be read: the review failed. */
   unreadable?: boolean;
   /** The lines the repository's `reviewMetadata` shows. Left out shows every
    * line. */
   shown?: ReadonlySet<MetadataLine>;
+  /** What earlier rounds left out and why this round does not approve
+   * (`coverageGapBlock`), `""` or left out when nothing is on the record. */
+  gaps?: string;
+  /** The pull request's page on the dashboard, linked when the review does
+   * not approve because something is not covered. `button` when the page
+   * offers one review of the whole pull request: the repository reviews only
+   * what changed. */
+  pageLink?: { url: string; button: boolean };
+}
+
+/** The line that sends a reader to the pull request's page, where the
+ * reasons are listed and, with incremental scope, one review of the whole
+ * pull request can start. */
+export function pageLinkLine(link: { url: string; button: boolean }): string {
+  return link.button
+    ? `\n\nThe reasons, and a button that starts one review of the whole pull request, are on [this pull request's page](${link.url}).`
+    : `\n\nThe reasons are on [this pull request's page](${link.url}).`;
 }
 
 /** `- Tools: 11 calls · MCP: tracker`, or nothing when no tool ran and no
@@ -225,6 +262,9 @@ function metadataBlock({
     : "";
 }
 
+const FILES_WITHOUT_A_DIFF_URL =
+  "https://docs.co-maintainer.com/docs/review#files-without-a-diff";
+
 /** The files this round never sent to the model, as a list under the
  * findings. Paths are made safe code spans: a path is not prose, the copy
  * guard must not read a semicolon in one as a sentence, and the author's file
@@ -234,13 +274,37 @@ function notReviewedBlock(metadata: ReviewMetadata): string {
     metadata.coverage,
     metadata.catchesUp ?? false,
     postedPathSpan,
+    (path) => {
+      const counts = metadata.lineCounts?.get(path);
+      return counts ? ` (+${counts.additions} -${counts.deletions})` : "";
+    },
   );
   if (lines.length === 0) return "";
+  // On the coverage, not the rows: a withheld file can fall past the list cap.
+  const exclude = metadata.coverage?.withheld.length
+    ? `\n\nGitHub sent no diff for these files. If a file is generated, you can leave it out of review: [Files without a diff](${FILES_WITHOUT_A_DIFF_URL})`
+    : "";
   const why =
     metadata.withholdsApproval && metadata.coverage
       ? `\n\n${notApprovedSentence(coverageMissing(metadata.coverage))}`
       : "";
-  return `\n\n${lines.join("\n")}${why}`;
+  return `\n\n${lines.join("\n")}${exclude}${why}`;
+}
+
+function binaryBlock(metadata: ReviewMetadata): string {
+  const lines = binaryFileLines(metadata.binaryFiles ?? [], postedPathSpan);
+  return lines.length ? `\n\n${lines.join("\n")}` : "";
+}
+
+/** What a review with no finding says it found, by what it could read. */
+function noFindingsSentence(
+  metadata: ReviewMetadata,
+  missingFiles: boolean,
+): string {
+  if (metadata.noTextChanges) return "No text changes to review.";
+  return missingFiles
+    ? "No actionable findings in the files reviewed."
+    : "No actionable findings.";
 }
 
 /** A finding an earlier round reported that this round still finds, with the
@@ -258,7 +322,19 @@ function summaryLine(finding: ParsedFinding, since?: string): string {
   // The whole line at once: a backtick in the title can pair with one in the
   // summary.
   const line = breakMentions(`- ${title}${summary ? `: ${summary}` : ""}`);
-  return `${line}${first}`;
+  // A file-level finding has no inline comment, so its text is shown here.
+  const rest =
+    finding.path && finding.from <= 0
+      ? humanCopy(stripSuggestion(finding.excerpt))
+          .split(/\r?\n/)
+          .slice(1)
+          .join("\n")
+          .trim()
+      : "";
+  const under = rest
+    ? `\n\n${breakMentions(rest).replace(/^(?=.)/gm, "  ")}\n`
+    : "";
+  return `${line}${first}${under}`;
 }
 
 /** Short summary on the review itself, one line per open finding, split
@@ -270,13 +346,17 @@ export function reviewBody(
   stillOpen: StillOpenFinding[] = [],
 ): string {
   const notReviewed = notReviewedBlock(metadata);
+  const notRead = `${notReviewed}${binaryBlock(metadata)}${metadata.gaps ?? ""}${
+    metadata.pageLink ? pageLinkLine(metadata.pageLink) : ""
+  }`;
   const failed = metadata.unreadable ? UNREADABLE_ANSWER_SUMMARY : "";
+  const unread = metadata.unreadableFindings
+    ? `\n\n${unreadableNote(metadata.unreadableFindings)}`
+    : "";
   if (findings.length === 0 && stillOpen.length === 0) {
-    if (failed) return `${failed}${notReviewed}${metadataBlock(metadata)}`;
-    const none = notReviewed
-      ? "No actionable findings in the files reviewed."
-      : "No actionable findings.";
-    return `${none}${notReviewed}${metadataBlock(metadata)}`;
+    if (failed) return `${failed}${notRead}${metadataBlock(metadata)}`;
+    const none = noFindingsSentence(metadata, notReviewed !== "");
+    return `${none}${unread}${notRead}${metadataBlock(metadata)}`;
   }
   const lines: string[] = failed ? [failed, ""] : [];
   lines.push("Review summary");
@@ -290,7 +370,7 @@ export function reviewBody(
       lines.push(summaryLine(finding, since));
     }
   }
-  return lines.join("\n") + notReviewed + metadataBlock(metadata);
+  return lines.join("\n") + unread + notRead + metadataBlock(metadata);
 }
 
 /** The collapsed references block of a stored finding, or `""`. */

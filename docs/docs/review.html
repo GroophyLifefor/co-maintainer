@@ -202,9 +202,11 @@ have no patch text, so each shows one line instead:</p>
 <li><code>[&lt;status&gt;: binary file]</code></li>
 <li><code class="copy-val">[renamed without changes from &lt;old path&gt;]</code></li>
 </ul>
-<p class="pg-text">Both are <code>full</code>, and so is a pure rename on GitHub. The exception is PR review
-and push review, where GitHub sends no patch for a binary file and does not say
-why, so a binary file there is <code>withheld</code>.</p>
+<p class="pg-text">Both are <code>full</code>, and so is a pure rename on GitHub. In PR review, GitHub gives a
+binary file, an empty file and a permission-only change the same shape, no patch
+and no changed lines, so each shows as a binary file and is <code>full</code>. A file with
+changed lines and no patch is <code>withheld</code>. In push review a binary file is
+<code>withheld</code>, because GitHub does not say why it sends no patch.</p>
 <h3 class="dc-h3" id="reading-the-rest-of-a-file">Reading the rest of a file</h3>
 <p class="pg-text">The model has a <code>read-full-diff</code> tool for <code>partial</code>, <code>summarized</code> and <code>dropped</code>
 files. It takes <code>path</code> (required), <code>offset</code> (a diff line, from 0) and <code>limit</code>
@@ -232,6 +234,40 @@ next one.</p>
 <tr><td data-k="Mode">App review, whole-pr scope</td><td data-k="A dropped file in a later run">Not covered, for the same reason</td></tr>
 </tbody></table></div>
 <p class="pg-text">The warning in each result says which case it is.</p>
+<h3 class="dc-h3" id="what-an-incremental-app-round-does-not-cover">What an incremental App round does not cover</h3>
+<p class="pg-text">An App review with incremental scope (only what changed since the last review)
+never widens a round to the whole pull request by itself. The first review of
+a pull request reads the whole pull request. After that, what no round has
+covered is kept on the pull request:</p>
+<ul class="dc-list">
+<li>files the model never received (<code>dropped</code> or <code>withheld</code>), until a round
+reads them,</li>
+<li>findings in the model&#39;s answer that could not be read,</li>
+<li>a review guide rebuilt since the files before were read (not after an
+imported round),</li>
+<li>a companion pull request that changed,</li>
+<li>changes GitHub could not give: the earlier commit is gone, access to the
+comparison was refused, or the comparison lists 300 files, GitHub&#39;s limit.</li>
+</ul>
+<p class="pg-text">While anything is on that list, each incremental round reviews only what
+changed, does not approve and ends its check run neutral as <code>Review incomplete</code>. Its review names each reason with the round it comes from, under
+&quot;This pull request is not approved until a review of the whole pull request
+reads what these rounds left out&quot;. A blocking finding still requests changes.
+Closing the last blocking finding does not approve either.</p>
+<p class="pg-text">When GitHub cannot give the changes, the round reviews nothing: it posts a
+comment that says the changes since the last review could not be read, and
+does not approve. Findings an earlier round left open stay open: the comment
+and the check run list them, a blocking one keeps the earlier request for
+changes in place, and the MCP <code>list_findings</code> tool still returns them.</p>
+<p class="pg-text">A round with <code>whole-pr</code> scope reads everything again, so only what that round
+itself could not read stays on the list. Files the exclude setting leaves out
+and binary files are never on it.</p>
+<p class="pg-text">To clear the list without changing the scope, use <strong>Review the whole pull
+request</strong> on the pull request page of the dashboard. It starts one review of
+the whole pull request at the current head, and the next push is reviewed
+incrementally again. A review that does not approve for one of these reasons
+links to that page when the webhook URL is one GitHub can reach, since the
+dashboard is served at the same address.</p>
 <h3 class="dc-h3" id="where-the-result-says-it">Where the result says it</h3>
 <p class="pg-text"><code>--json</code> has <code>revision.truncated</code>, true when any file is not <code>full</code>, and
 <code>revision.coverage</code> in every mode:</p>
@@ -269,16 +305,32 @@ the pull request is not approved: a review that would approve is posted as a
 comment and says why, and one that requests changes still does. The check run
 ends neutral as <code>Review incomplete</code> and says how many files were not reviewed.
 Closing the last blocking finding of such a review does not approve either.
-GitHub sends no diff for a binary file, so a pull request that adds or changes
-one is not approved. Partial and summarized files do not count as missing.
-Exit codes do not change.</li>
+Binary files, empty files and permission-only changes are listed as not read
+and do not stop the approval. Partial and summarized files do not count as
+missing. Exit codes do not change.</li>
+<li><strong>Files GitHub sends no diff for</strong> (the App). Each row shows the file&#39;s
+added and removed lines, and one line under the list links to
+<a class="pg-a" href="#files-without-a-diff">Files without a diff</a>.</li>
+<li><strong>Binary files</strong> (the App). The summary lists them under
+<code>Binary files, not read (N)</code>, at most 20 and then <code>- and N more</code>. A pull
+request with no file with text changes to review says
+<q>No text changes to review.</q></li>
 <li><strong><code>--output=github</code>.</strong> The job summary gets the coverage line and the list.
 Dropped files give one <code>::warning</code> that points at the job summary. Withheld
 files give no annotation.</li>
 <li><strong>Remote review.</strong> The server plans the diff. A newer client with an older
 server prints no coverage line, and an older client with a newer server gets
 the new fields in <code>--json</code> and ignores them elsewhere.</li>
-</ul></section>
+</ul>
+<h3 class="dc-h3" id="files-without-a-diff">Files without a diff</h3>
+<p class="pg-text">GitHub sends no diff for some text files, such as a very large one. In the App&#39;s
+review such a file stops the approval, because nobody read it. When the file is
+generated, leave it out of review:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">set</span> <span class="sh-flag">--repo</span> owner/repo <span class="sh-flag">--review-exclude-glob=dist/**</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">A shell such as zsh reads <code>**</code> itself, so there put the option in quotes. You can
+also set a pattern under <strong>Excluded files</strong> in the repository settings
+of the <a class="pg-a" href="dashboard.html">dashboard</a>. An excluded file is never reviewed, so exclude
+only generated files, never source code. Binary files do not stop the approval.</p></section>
     <section class="pg-sec tight" aria-labelledby="review-tools"><h2 class="pg-h3" id="review-tools">Review tools</h2>
 <p class="pg-text">Besides the diff, the model can call tools while it reviews: codegraph for
 code (when it is on), <code>read-full-diff</code> for the rest of a cut diff,
@@ -714,6 +766,16 @@ same rule as the exit code. With no open blocking finding it approves, and any
 non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier &quot;changes
 requested&quot; from the App, which a comment-only review could not.</p>
+<p class="pg-text">Just before posting an approval, the App reads the pull request&#39;s head again. If
+a newer commit arrived while the review ran, or the head cannot be read, the
+review is posted as a comment on the reviewed commit, its first sentence says
+why, and the check run of that commit ends as neutral.</p>
+<p class="pg-text">A finding with a file but no line is about the file as a whole. It is listed
+with its text in the review summary, gets no inline comment, and blocks like any
+other finding. A finding with no file or no title cannot be read. The review says
+how many there were, the App does not approve it (it comments, or still requests
+changes when another finding blocks) and its check run ends as neutral. The push
+review and the remote review report them the same way.</p>
 <p class="pg-text">A bot approval counts toward a repository&#39;s required approvals, so a pull
 request with open non-blocking comments can become mergeable on the App&#39;s
 approval alone. It does not approve a review with a file the model did not

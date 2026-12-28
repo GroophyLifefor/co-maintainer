@@ -101,16 +101,7 @@ export async function activateRbac(
   const db = host.db();
   db.exec("BEGIN IMMEDIATE");
   try {
-    const any = db.prepare(`SELECT 1 AS one FROM users LIMIT 1`).get();
-    if (!any) {
-      const insert = db.prepare(
-        `INSERT INTO users (github_id, github_login, is_admin, created_at) VALUES (NULL, ?, 1, ?)`,
-      );
-      const now = host.now();
-      insert.run(null, now);
-      const allowed = host.allowedUser()?.trim();
-      if (allowed) insert.run(allowed, now);
-    }
+    seedAdmins(host.allowedUser()?.trim());
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
@@ -354,14 +345,122 @@ export function removeUser(id: number, open: SignInMethods): AdminChange {
 
 const SEEN_EVERY_MS = 60 * 1000;
 
-/** At most one write per minute per user. */
+/** At most one write per minute per user. A failed write is only logged: the
+ * time must not refuse the request. */
 export function touchUser(id: number): void {
   const now = rbacHost().now();
   const before = new Date(Date.parse(now) - SEEN_EVERY_MS).toISOString();
-  rbacHost()
-    .db()
-    .prepare(
-      `UPDATE users SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)`,
-    )
-    .run(now, id, before);
+  try {
+    rbacHost()
+      .db()
+      .prepare(
+        `UPDATE users SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)`,
+      )
+      .run(now, id, before);
+  } catch (error) {
+    console.error(
+      "[rbac] Could not write when the user was last seen:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
+/** On an empty users table, adds the password sign-in and `allowed` as
+ * admins and returns their ids. Runs inside the caller's transaction. */
+function seedAdmins(allowed: string | undefined): number[] {
+  const host = rbacHost();
+  const db = host.db();
+  if (db.prepare(`SELECT 1 AS one FROM users LIMIT 1`).get()) return [];
+  const insert = db.prepare(
+    `INSERT INTO users (github_id, github_login, is_admin, created_at) VALUES (NULL, ?, 1, ?) RETURNING id`,
+  );
+  const now = host.now();
+  const ids = [(insert.get(null, now) as { id: number }).id];
+  if (allowed) ids.push((insert.get(allowed, now) as { id: number }).id);
+  return ids;
+}
+
+/** The audit row of a change. */
+export type AllowedAdmin = { summary: string; target: string };
+
+/** What `admitAllowedLogin` is about to change for `login`, read before it
+ * runs. Undefined without the module, or when the login is an admin already. */
+export function allowedAdmin(
+  state: LicenseState | undefined,
+  login: string,
+): AllowedAdmin | undefined {
+  if (!requireModule(state, RBAC_MODULE)) return undefined;
+  const name = login.trim();
+  const user = signedInUser(name, false);
+  if (user?.isAdmin) return undefined;
+  return {
+    summary: user ? "Made a user an admin" : "Added a user as an admin",
+    target: `@${name}`,
+  };
+}
+
+/** Makes `login`, about to become the GitHub account allowed to sign in, an
+ * admin while the `rbac` module is open: a listed login keeps its row and
+ * becomes an admin, an unlisted one is added, and an empty users table gets
+ * the first activation's admins. Without the module nothing is written and
+ * undefined comes back. Otherwise the returned function takes the change
+ * back, for when the setting itself cannot be saved. A failed write throws
+ * and leaves the table as it was. */
+export function admitAllowedLogin(
+  state: LicenseState | undefined,
+  login: string,
+): (() => void) | undefined {
+  if (!requireModule(state, RBAC_MODULE)) return undefined;
+  const db = rbacHost().db();
+  const allowed = login.trim();
+  let added: number[] = [];
+  let promoted: number[] = [];
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    added = seedAdmins(allowed);
+    if (added.length === 0) {
+      const listed = db
+        .prepare(
+          `SELECT id, is_admin FROM users WHERE github_login = ? COLLATE NOCASE`,
+        )
+        .all(allowed) as { id: number; is_admin: number }[];
+      promoted = listed.filter((row) => row.is_admin !== 1).map((r) => r.id);
+      for (const id of promoted) {
+        db.prepare(`UPDATE users SET is_admin = 1 WHERE id = ?`).run(id);
+      }
+      if (listed.length === 0) {
+        added = [
+          (
+            db
+              .prepare(
+                `INSERT INTO users (github_id, github_login, is_admin, created_at) VALUES (NULL, ?, 1, ?) RETURNING id`,
+              )
+              .get(allowed, rbacHost().now()) as { id: number }
+          ).id,
+        ];
+      }
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw new Error(
+      `${allowed} could not be added as an admin: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
+  return () => {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      for (const id of promoted) {
+        db.prepare(`UPDATE users SET is_admin = 0 WHERE id = ?`).run(id);
+      }
+      for (const id of added) {
+        db.prepare(`DELETE FROM users WHERE id = ?`).run(id);
+      }
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  };
 }

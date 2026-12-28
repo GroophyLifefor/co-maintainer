@@ -46,7 +46,7 @@ import { errorResponse } from "./errors.ts";
 import { endListOnlySession, readSessionToken, USERNAME } from "./auth.ts";
 import { forbidden, notFound } from "./pages/layout.ts";
 import { OPEN, repoOfRoute, routeFor } from "./route_permissions.ts";
-import { setAnswers, type Answers } from "./allows.ts";
+import { setAnswers, setViewer, type Answers } from "./allows.ts";
 
 export const REFUSAL = "Your role does not allow this.";
 
@@ -97,16 +97,18 @@ async function githubView(
   userId: number,
   deps: PermitDeps,
   reading: boolean,
-): Promise<{ sees: Sees; access: UserAccess }> {
+): Promise<{ sees: Sees; reads: Sees; access: UserAccess }> {
   const access = await userAccess(userId, deps.githubOAuth);
   const open = await deps.publicRepos(access.repos, deps.githubApp);
-  const sees: Sees = (_user, repo) => {
-    const name = repo.toLowerCase();
-    if (!access.repos.has(name) && !open.has(name)) return false;
-    const row = getRepo(repo);
-    return row !== undefined && (reading || row.active === 1);
-  };
-  return { sees, access };
+  const view =
+    (asRead: boolean): Sees =>
+    (_user, repo) => {
+      const name = repo.toLowerCase();
+      if (!access.repos.has(name) && !open.has(name)) return false;
+      const row = getRepo(repo);
+      return row !== undefined && (asRead || row.active === 1);
+    };
+  return { sees: view(reading), reads: view(true), access };
 }
 
 /** Whether a browser is opening the page, not a script asking for it. A
@@ -183,6 +185,12 @@ export async function authorize(
     if (!seen.has(key)) seen.set(key, sees(who, name));
     return seen.get(key)!;
   });
+  // A repository the user names in a request (a companion) must be one they
+  // could read: the same answer as a GET of it.
+  if (user && !user.isAdmin) {
+    const reads = createCan(model, deps.sees ?? github?.reads ?? (() => false));
+    setViewer((name) => reads(user, "repo.view", name));
+  }
   // Every list narrows to what the user sees. Only for requests that start no
   // job: a job would carry the narrowing into its own work.
   const lists =

@@ -28,3 +28,12 @@ test("hasWriteAccess counts admin, maintain and write, but not read or triage", 
     }
   }
 });
+
+test("hasWriteAccess says no when GitHub's permission call fails", async () => {
+  const client: GitHubClient = {
+    request: () => Promise.reject(new Error("502 Bad Gateway")),
+    pages: () => Promise.resolve([]),
+  };
+  const got = await hasWriteAccess(client, "acme/widgets", "octocat");
+  if (got !== false) throw new Error(`expected false, got ${got}`);
+});

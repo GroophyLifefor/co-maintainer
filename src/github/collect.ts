@@ -3,6 +3,11 @@ import { interrupted } from "../util/interrupt.ts";
 import { graphqlOr } from "./graphql.ts";
 import { fileTexts } from "./graphql_files.ts";
 import {
+  authorOf,
+  cacheablePullRequest,
+  learnablePullRequest,
+} from "./comment_authors.ts";
+import {
   countPullRequests,
   DISCUSSION,
   listingPage,
@@ -55,8 +60,10 @@ export function textsWithLinks(
   };
 }
 
-function reviewBodies(reviews: Json[]): { texts: string[]; urls: string[] } {
-  return textsWithLinks(reviews, (review) => String(review.body ?? ""));
+/** `textsWithLinks`, with the author of each kept entry at the same index. */
+function textsWithAuthors(items: Json[], text: (item: Json) => string) {
+  const written = items.filter((item) => text(item));
+  return { ...textsWithLinks(written, text), authors: written.map(authorOf) };
 }
 
 function reviewCommentText(comment: Json): string {
@@ -345,6 +352,89 @@ export function importantCodebasePaths(
   return [...new Set([...canonical, ...representative])].slice(0, 80);
 }
 
+/** The files of the default branch. GitHub cuts a recursive tree answer off
+ * on a large repository and says `truncated`: the rest is then read one
+ * subtree at a time. `partial` means some of it could not be read. */
+async function repositoryTree(
+  client: GitHubClient,
+  repo: string,
+  branch: string,
+  concurrency: number,
+): Promise<{ blobs: Json[]; partial: boolean }> {
+  const read = (ref: string, recursive: boolean) => {
+    const name = encodeURIComponent(ref);
+    return client.request<Json>(
+      recursive
+        ? `repos/${repo}/git/trees/${name}?recursive=1`
+        : `repos/${repo}/git/trees/${name}`,
+    );
+  };
+  const entries = (response: Json) =>
+    Array.isArray(response.tree) ? (response.tree as Json[]) : [];
+  const first = await read(branch, true);
+  const blobs = new Map<string, Json>();
+  const keep = (items: Json[], prefix: string) => {
+    for (const item of items) {
+      if (item.type !== "blob") continue;
+      const path = `${prefix}${String(item.path)}`;
+      blobs.set(path, { ...item, path });
+    }
+  };
+  keep(entries(first), "");
+  if (!first.truncated) return { blobs: [...blobs.values()], partial: false };
+
+  log(
+    "fetch",
+    "the file list is too long for one answer, reading it by directory",
+  );
+  let partial = false;
+  type Subtree = { ref: string; prefix: string; recursive: boolean };
+  let pending: Subtree[] = [
+    { ref: String(first.sha ?? branch), prefix: "", recursive: false },
+  ];
+  while (pending.length > 0) {
+    const next: Subtree[] = [];
+    await mapWithLimit(pending, concurrency, async (subtree) => {
+      const { ref, prefix, recursive } = subtree;
+      try {
+        const response = await read(ref, recursive);
+        keep(entries(response), prefix);
+        if (recursive) {
+          // Cut off again: go down one level.
+          if (response.truncated) next.push({ ...subtree, recursive: false });
+          return;
+        }
+        if (response.truncated) partial = true;
+        for (const item of entries(response)) {
+          if (item.type !== "tree") continue;
+          next.push({
+            ref: String(item.sha),
+            prefix: `${prefix}${String(item.path)}/`,
+            recursive: true,
+          });
+        }
+      } catch (error) {
+        if (interrupted()) throw error;
+        partial = true;
+        log(
+          "fetch",
+          `file list of ${prefix || "the repository root"} unavailable: ${String(error)}`,
+        );
+      }
+    });
+    pending = next;
+  }
+  if (partial) {
+    log(
+      "fetch",
+      `partial result: GitHub truncated the file list and part of it could not be read. Learning from ${blobs.size} files`,
+    );
+  }
+  // GitHub's own order, so the same files are picked as from one full answer.
+  const sorted = [...blobs.keys()].sort().map((path) => blobs.get(path)!);
+  return { blobs: sorted, partial };
+}
+
 /** What the codebase fetch saves while it runs. `instructionFiles` is always
  * named, even when missing: the blob SHAs it is checked against are saved in
  * the same write, so a checkpoint never pairs new SHAs with old contents. */
@@ -369,20 +459,18 @@ async function codebase(
   treeSha: Record<string, string>;
   files: Record<string, string>;
   instructionFiles?: Record<string, string>;
+  treePartial?: boolean;
 }> {
   const branch = String(meta.default_branch ?? "main");
-  const response = await client.request<Json>(
-    `repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+  const { blobs, partial } = await repositoryTree(
+    client,
+    repo,
+    branch,
+    concurrency,
   );
-  const blobs = Array.isArray(response.tree)
-    ? response.tree.filter((item) => (item as Json).type === "blob")
-    : [];
-  const tree = blobs.map((item) => String((item as Json).path));
+  const tree = blobs.map((item) => String(item.path));
   const treeSha = Object.fromEntries(
-    blobs.map((item) => {
-      const value = item as Json;
-      return [String(value.path), String(value.sha ?? "")];
-    }),
+    blobs.map((item) => [String(item.path), String(item.sha ?? "")]),
   );
   // Instruction files are read first and in full, and only the ones actually
   // read leave the codebase extraction input. A file a cap left out stays
@@ -489,9 +577,13 @@ async function codebase(
   });
   // Nothing matched: no log line and no new state field, so a repository
   // without instruction files is fetched exactly as before.
-  return instructionFiles
-    ? { tree, treeSha, files, instructionFiles }
-    : { tree, treeSha, files };
+  return {
+    tree,
+    treeSha,
+    files,
+    ...(instructionFiles ? { instructionFiles } : {}),
+    ...(partial ? { treePartial: true } : {}),
+  };
 }
 
 /** Reads the matched instruction files in full, reusing a cached copy whose
@@ -606,6 +698,9 @@ async function pullRequests(
   const prCache = await loadPrCache(options.repo, previous);
   const result: PullRequest[] = new Array(selected.length);
   let completed = 0;
+  // Only an App client has a bot of its own.
+  const botLogin = selected.length ? await client.botLogin?.() : undefined;
+  let leftOut = 0;
   if (phase) {
     phase.text = `pull requests 0/${selected.length} · 0% · concurrency=${options.ghConcurrent}`;
   }
@@ -671,6 +766,13 @@ async function pullRequests(
         ? { reviewCommentUrls: cached.reviewCommentUrls }
         : {}),
       ...(cached?.reviewUrls ? { reviewUrls: cached.reviewUrls } : {}),
+      ...(cached?.commentAuthors
+        ? { commentAuthors: cached.commentAuthors }
+        : {}),
+      ...(cached?.reviewCommentAuthors
+        ? { reviewCommentAuthors: cached.reviewCommentAuthors }
+        : {}),
+      ...(cached?.reviewAuthors ? { reviewAuthors: cached.reviewAuthors } : {}),
       changedFiles: cached?.changedFiles ?? [],
       diff: cached?.diff ?? "",
     };
@@ -686,8 +788,17 @@ async function pullRequests(
       cached.commentUrls === undefined &&
       cached.reviewCommentUrls === undefined &&
       cached.reviewUrls === undefined;
+    // So is a row cached before comment authors were kept: without them
+    // nothing it holds can be learned from.
+    const missingAuthors =
+      cached !== undefined &&
+      (cached.commentAuthors === undefined ||
+        cached.reviewCommentAuthors === undefined ||
+        cached.reviewAuthors === undefined);
     const discussionUnchanged =
-      cached?.updatedAt === current.updatedAt && !missingLinks;
+      cached?.updatedAt === current.updatedAt &&
+      !missingLinks &&
+      !missingAuthors;
     const decisionKnown = typeof cached?.changesRequested === "boolean";
     const diffUnchanged =
       cached?.headSha === current.headSha && Boolean(cached?.diff);
@@ -705,13 +816,12 @@ async function pullRequests(
         (await client.pages<Json>(
           `repos/${options.repo}/issues/${number}/comments`,
         ));
-      const kept = textsWithLinks(
-        comments,
-        (comment) => String(comment.body ?? ""),
-        options.maxComments,
+      const kept = textsWithAuthors(comments, (comment) =>
+        String(comment.body ?? ""),
       );
       current.comments = kept.texts;
       current.commentUrls = kept.urls;
+      current.commentAuthors = kept.authors;
     };
     // Inline review comments carry most of the substantive feedback, and the
     // reviewer only sees them if they are read here.
@@ -721,13 +831,10 @@ async function pullRequests(
         (await client.pages<Json>(
           `repos/${options.repo}/pulls/${number}/comments`,
         ));
-      const kept = textsWithLinks(
-        comments,
-        reviewCommentText,
-        options.maxComments,
-      );
+      const kept = textsWithAuthors(comments, reviewCommentText);
       current.reviewComments = kept.texts;
       current.reviewCommentUrls = kept.urls;
+      current.reviewCommentAuthors = kept.authors;
     };
     const loadReviews = async () => {
       const reviews =
@@ -735,9 +842,12 @@ async function pullRequests(
         (await client.pages<Json>(
           `repos/${options.repo}/pulls/${number}/reviews`,
         ));
-      const kept = reviewBodies(reviews);
+      const kept = textsWithAuthors(reviews, (review) =>
+        String(review.body ?? ""),
+      );
       current.reviews = kept.texts;
       current.reviewUrls = kept.urls;
+      current.reviewAuthors = kept.authors;
       current.changesRequested = changesRequested(reviews);
     };
     if (!dropped && only && (!discussionUnchanged || !decisionKnown)) {
@@ -824,8 +934,21 @@ async function pullRequests(
       !discussionUnchanged ||
       !diffUnchanged ||
       (!decisionKnown && typeof current.changesRequested === "boolean");
-    if (shouldSave) await savePr(options.repo, current);
-    if (!dropped) result[index] = current;
+    if (shouldSave) {
+      await savePr(
+        options.repo,
+        cacheablePullRequest(current, botLogin, options.maxComments),
+      );
+    }
+    if (!dropped) {
+      const learnable = learnablePullRequest(
+        current,
+        botLogin,
+        options.maxComments,
+      );
+      result[index] = learnable.pr;
+      leftOut += learnable.leftOut;
+    }
     completed++;
     if (phase) {
       phase.text = `pull requests ${completed}/${selected.length} · ${percent(
@@ -842,6 +965,12 @@ async function pullRequests(
     );
   });
   const kept = result.filter((item): item is PullRequest => !!item);
+  if (leftOut > 0) {
+    log(
+      "fetch",
+      `${leftOut} comment${leftOut === 1 ? "" : "s"} left out of rule learning: not by an owner, member or collaborator, or by the App's own bot`,
+    );
+  }
   if (options.onlyRequestChangedPr) {
     log(
       "fetch",
@@ -955,6 +1084,7 @@ export async function collectSource(
       treeSha: Record<string, string>;
       files: Record<string, string>;
       instructionFiles?: Record<string, string>;
+      treePartial?: boolean;
     } = includeCodebase
       ? await codebase(
           client,
@@ -981,6 +1111,7 @@ export async function collectSource(
       ...(files.instructionFiles
         ? { instructionFiles: files.instructionFiles }
         : {}),
+      ...(files.treePartial ? { treePartial: true } : {}),
       pullRequests: selectedPullRequests,
       commits: commitData,
     };

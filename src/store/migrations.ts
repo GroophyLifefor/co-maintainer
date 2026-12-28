@@ -603,7 +603,19 @@ export const migrations: string[][] = [
   // approve, also when a blocking finding is closed later. NULL on a row
   // written before this.
   [`ALTER TABLE reviews ADD COLUMN missing_files INTEGER`],
-  // 35: when a user of the `rbac` module was last on the dashboard. Sessions
+  // 35: what no round of a pull request has covered yet (files the model
+  // never read, findings that could not be read, a guide rebuilt or a
+  // companion changed since the last full read, changes that could not be
+  // compared). While it holds anything, an incremental round does not
+  // approve. A whole-pr round that reads everything empties it. NULL reads
+  // as empty.
+  [`ALTER TABLE subjects ADD COLUMN coverage_gaps_json TEXT`],
+  // 36: whether a reviewed pull request comes from a fork, beside its title,
+  // so its dashboard page words what is not covered the way its review on
+  // GitHub does (a fork's review does not approve by default). NULL on a pull
+  // request not reviewed since, which reads as not from a fork.
+  [`ALTER TABLE pull_titles ADD COLUMN fork INTEGER`],
+  // 37: when a user of the `rbac` module was last on the dashboard. Sessions
   // end and are removed, so the time is kept on the user. A session that only
   // the list of users allowed is marked, so it ends with the module.
   [

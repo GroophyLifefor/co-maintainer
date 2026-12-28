@@ -8,6 +8,8 @@ export const MIN_SERVER_SCHEMA = 1;
 export const REMOTE_CLI_UPGRADE_COMMAND = "npm install -g co-maintainer@latest";
 
 export const REMOTE_MAX_BODY_BYTES = 52_428_800;
+/** A handshake carries a few short fields, so it gets a much lower limit. */
+export const REMOTE_MAX_HANDSHAKE_BYTES = 16 * 1024;
 export const REMOTE_SYNC_INTERVAL_SECONDS = 3;
 
 /** Absolute ceiling on a client's one-run review instructions, before the

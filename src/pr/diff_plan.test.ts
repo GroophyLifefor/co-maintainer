@@ -210,7 +210,18 @@ test("a pure rename on GitHub is full, not withheld", () => {
 
 test("a withheld file with no counts still says what is missing", () => {
   const [planned] = planDiff([
-    diffFileFromGithub({ filename: "big.bin", status: "modified" }),
+    diffFileFromRevision(
+      {
+        path: "big.bin",
+        previousPath: null,
+        status: "modified",
+        additions: 0,
+        deletions: 0,
+        patch: "",
+        binary: false,
+      },
+      "github",
+    ),
   ]);
   const rendered = renderSection(planned!, { tools: true });
   contains(rendered, "unreported number of changed lines", "fallback");
