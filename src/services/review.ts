@@ -1120,14 +1120,30 @@ const EXPLICIT_REQUESTS = new Set([
   "manual",
 ]);
 
-async function runReviewJobCore(
+/** The arguments a review job was queued with. The steps below fill in the
+ * round and the scope as they learn them. */
+interface ReviewJobArgs {
+  trigger?: string;
+  scope?: string;
+  sinceCommit?: string;
+  round?: number;
+  requestReaction?: string;
+  model?: string;
+  /** A person asked for one review of the whole pull request on a
+   * repository with incremental scope. The repository keeps its scope. */
+  full?: boolean;
+}
+
+type ReviewScope = "incremental" | "whole-pr";
+
+/** The GitHub client of a review job, or nothing when the job ends before the
+ * pull request is read: it waited too long, or its review only has to be
+ * reconciled. */
+async function connectReviewJob(
   job: JobRow,
   log: LogFn,
-  client?: GitHubClient,
-  ai?: AiProvider,
-  signal?: AbortSignal,
-): Promise<void> {
-  const startedAt = Date.now();
+  client: GitHubClient | undefined,
+) {
   if (job.pr_number === null) {
     throw new Error("review job is missing a pull request number");
   }
@@ -1143,7 +1159,7 @@ async function runReviewJobCore(
   // after a restart, not a late start.
   if (!getReviewByJobId(job.id) && waitedTooLong(job)) {
     await skipQueuedTooLong(job, github, log);
-    return;
+    return undefined;
   }
   // The checkout for scope and codegraph clones with the App token, not the
   // machine's own git login, so a private repository keeps its scope.
@@ -1156,20 +1172,21 @@ async function runReviewJobCore(
       existing.status === "access_denied")
   ) {
     await reconcileReview(job, log, github);
-    return;
+    return undefined;
   }
 
-  const args = JSON.parse(job.args || "{}") as {
-    trigger?: string;
-    scope?: string;
-    sinceCommit?: string;
-    round?: number;
-    requestReaction?: string;
-    model?: string;
-    /** A person asked for one review of the whole pull request on a
-     * repository with incremental scope. The repository keeps its scope. */
-    full?: boolean;
-  };
+  return { github, existing, prNumber: job.pr_number };
+}
+
+/** The job's arguments, options and pull request, or nothing when there is
+ * nothing to review. */
+async function loadReviewRequest(
+  job: JobRow & { pr_number: number },
+  github: GitHubClient,
+  existing: ReviewRow | undefined,
+  log: LogFn,
+) {
+  const args = JSON.parse(job.args || "{}") as ReviewJobArgs;
   const options = reviewOptionsForJob(job.repo, job.pr_number, args, (text) =>
     log("info", text),
   );
@@ -1187,7 +1204,7 @@ async function runReviewJobCore(
     const blocked = requestedReviewBlocked(job.repo, pr);
     if (blocked) {
       log("info", `the review request was not run: ${blocked}`);
-      return;
+      return undefined;
     }
   }
   // A maintainer asked for this review by label or comment: acknowledge it.
@@ -1214,7 +1231,7 @@ async function runReviewJobCore(
       last?.head_sha === headSha
     ) {
       log("info", "this head was already reviewed, nothing new to review");
-      return;
+      return undefined;
     }
     // app.db may not remember a review that GitHub holds: a restored backup,
     // a new database. This App's own review of this head, found on GitHub, is
@@ -1238,7 +1255,7 @@ async function runReviewJobCore(
             "info",
             "GitHub already holds this app's review of this head, nothing new to review",
           );
-          return;
+          return undefined;
         }
       }
     }
@@ -1263,10 +1280,26 @@ async function runReviewJobCore(
       roundArgs(job.repo, latestPostedReview(job.repo, job.pr_number)),
     );
   }
+  return { args, options, pr, headSha, mergeBase, priorReviews };
+}
+
+/** The review row and its check run, on the head GitHub has now. */
+async function openReviewRound(input: {
+  job: JobRow & { pr_number: number };
+  github: GitHubClient;
+  existing: ReviewRow | undefined;
+  args: ReviewJobArgs;
+  options: Options;
+  headSha: string;
+  mergeBase: string;
+  log: LogFn;
+}) {
+  const { job, github, existing, args, options, headSha, mergeBase, log } =
+    input;
   // A `smart` repository decides for each round. It starts as incremental
-  // and widens below, once the reasons for a whole read are known.
+  // and widens in a later step, once the reasons for a whole read are known.
   const smart = args.scope === "smart";
-  let scope =
+  let scope: ReviewScope =
     args.scope === "incremental" || smart ? "incremental" : "whole-pr";
   if (scope === "incremental" && !args.sinceCommit) {
     scope = "whole-pr";
@@ -1319,6 +1352,33 @@ async function runReviewJobCore(
     checkRunId = await startCheck(github, job, reviewId, headSha, log);
     checkInProgress = checkRunId !== undefined;
   }
+  return {
+    smart,
+    scope,
+    reviewBase,
+    subject,
+    reviewId,
+    checkRunId,
+    checkInProgress,
+  };
+}
+
+/** The companions and what changed around the pull request since the last
+ * round. A smart round may already widen to the whole pull request here. */
+async function readRoundContext(input: {
+  job: JobRow & { pr_number: number };
+  github: GitHubClient;
+  pr: GitHubPull;
+  args: ReviewJobArgs;
+  smart: boolean;
+  scope: ReviewScope;
+  reviewBase: string;
+  mergeBase: string;
+  subjectId: string;
+  log: LogFn;
+}) {
+  const { job, github, pr, args, smart, mergeBase, log } = input;
+  let { scope, reviewBase } = input;
   // Companion pull requests, each read with the App client of its own
   // installation. A companion that changed since the last round rechecks
   // the carried findings. An incremental round still reads only what
@@ -1334,7 +1394,7 @@ async function runReviewJobCore(
       return id === undefined ? undefined : clientFor(id);
     },
   });
-  const subjectRevision = getSubjectRevision(subject.id);
+  const subjectRevision = getSubjectRevision(input.subjectId);
   const companionChanged = companionsChangedSince(
     subjectRevision,
     companions.records,
@@ -1360,14 +1420,12 @@ async function runReviewJobCore(
     subjectRevision !== undefined &&
     getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
   let wholeReason: WholeReason | undefined;
-  // Why a smart round that read only the changes found that enough.
-  let changesReason: string | undefined;
   if (smart) {
     wholeReason = wholeReasonBefore({
       sinceCommit: args.sinceCommit,
       guideRebuilt: guideRebuilt && !imported,
       companionChanged,
-      gaps: getCoverageGaps(subject.id),
+      gaps: getCoverageGaps(input.subjectId),
       blocked: standingFindings(job.repo, job.pr_number).blocks,
     });
     if (wholeReason) {
@@ -1388,7 +1446,44 @@ async function runReviewJobCore(
       "a companion changed, reviewing what changed and keeping the approval back",
     );
   }
+  return {
+    scope,
+    reviewBase,
+    companions,
+    subjectRevision,
+    companionChanged,
+    guidesBefore,
+    guideRebuilt,
+    imported,
+    wholeReason,
+    guideGap,
+  };
+}
 
+/** The files of this round and of the pull request, or nothing when GitHub
+ * denied them. A smart round may widen once the changes are known. */
+async function collectReviewDiff(input: {
+  job: JobRow & { pr_number: number };
+  github: GitHubClient;
+  pr: GitHubPull;
+  args: ReviewJobArgs;
+  options: Options;
+  smart: boolean;
+  scope: ReviewScope;
+  reviewBase: string;
+  mergeBase: string;
+  headSha: string;
+  reviewId: string;
+  checkRunId: string | undefined;
+  subjectRevision: ReturnType<typeof getSubjectRevision>;
+  wholeReason: WholeReason | undefined;
+  log: LogFn;
+}) {
+  const { job, github, pr, args, options, smart, mergeBase, headSha } = input;
+  const { reviewId, checkRunId, subjectRevision, log } = input;
+  let { scope, reviewBase, wholeReason } = input;
+  // Why a smart round that read only the changes found that enough.
+  let changesReason: string | undefined;
   let snapshot: Snapshot | undefined;
   let files: Json[] = [];
   let publishFiles: Json[] = [];
@@ -1500,35 +1595,81 @@ async function runReviewJobCore(
   } catch (error) {
     if (isAccessDenied(error)) {
       await denyAccess(github, job, reviewId, log, checkRunId);
+      return undefined;
+    }
+    throw error;
+  }
+  return {
+    scope,
+    reviewBase,
+    wholeReason,
+    changesReason,
+    snapshot,
+    files,
+    publishFiles,
+    unreadDifference,
+  };
+}
+
+/** The round whose changes GitHub cannot give: it says so and reviews
+ * nothing. */
+async function postUnreadDifference(input: {
+  job: JobRow;
+  github: GitHubClient;
+  reviewId: string;
+  subject: { id: string };
+  headSha: string;
+  since: string;
+  round: number;
+  reason: DifferenceReason;
+  fork: boolean;
+  checkRunId: string | undefined;
+  startedAt: number;
+  log: LogFn;
+}): Promise<void> {
+  const { job, github, reviewId, subject, headSha, since, round } = input;
+  const { reason, fork, checkRunId, startedAt, log } = input;
+  try {
+    await publishUnreadDifference(github, job, {
+      reviewId,
+      subjectId: subject.id,
+      headSha,
+      since,
+      round,
+      reason,
+      fork,
+      checkRunId,
+      startedAt,
+      log,
+    });
+  } catch (error) {
+    if (isAccessDenied(error)) {
+      await denyAccess(github, job, reviewId, log, checkRunId);
       return;
     }
     throw error;
   }
+}
 
-  if (unreadDifference && args.sinceCommit) {
-    try {
-      await publishUnreadDifference(github, job, {
-        reviewId,
-        subjectId: subject.id,
-        headSha,
-        since: args.sinceCommit,
-        round: args.round ?? 1,
-        reason: unreadDifference,
-        fork: isForkPull(pr, job.repo),
-        checkRunId,
-        startedAt,
-        log,
-      });
-    } catch (error) {
-      if (isAccessDenied(error)) {
-        await denyAccess(github, job, reviewId, log, checkRunId);
-        return;
-      }
-      throw error;
-    }
-    return;
-  }
-
+/** Records what the round reads, starts its check and says the scope. */
+async function announceReview(input: {
+  job: JobRow & { pr_number: number };
+  github: GitHubClient;
+  existing: ReviewRow | undefined;
+  args: ReviewJobArgs;
+  smart: boolean;
+  scope: ReviewScope;
+  reviewBase: string;
+  reviewId: string;
+  checkRunId: string | undefined;
+  checkInProgress: boolean;
+  wholeReason: WholeReason | undefined;
+  changesReason: string | undefined;
+  log: LogFn;
+}) {
+  const { job, github, existing, args, smart, scope, reviewBase } = input;
+  const { reviewId, checkRunId, checkInProgress, log } = input;
+  const { wholeReason, changesReason } = input;
   // A run again keeps the row, and a `smart` round may decide anew.
   if (!existing || smart) {
     setReviewScope(reviewId, scope, reviewBase);
@@ -1560,6 +1701,31 @@ async function runReviewJobCore(
       : undefined;
   if (scopeNote) log("info", scopeNote);
   log("info", `reviewing ${job.repo}#${job.pr_number}`);
+  return scopeNote;
+}
+
+/** What the model is given from the last round: the carried findings and the
+ * files it has already judged. */
+async function prepareCarryOver(input: {
+  job: JobRow;
+  github: GitHubClient;
+  pr: GitHubPull;
+  scope: ReviewScope;
+  files: Json[];
+  publishFiles: Json[];
+  priorReviews: Json[] | undefined;
+  companions: Awaited<ReturnType<typeof appReviewCompanions>>;
+  subjectRevision: ReturnType<typeof getSubjectRevision>;
+  companionChanged: boolean;
+  guidesBefore: Awaited<ReturnType<typeof loadGuides>>;
+  guideRebuilt: boolean;
+  imported: boolean;
+  signal: AbortSignal | undefined;
+  log: LogFn;
+}) {
+  const { job, github, pr, scope, files, publishFiles, priorReviews } = input;
+  const { companions, subjectRevision, companionChanged } = input;
+  const { guidesBefore, guideRebuilt, imported, signal, log } = input;
   const baseLabel = `origin/${pr.base?.ref ?? "main"}`;
   const revision = githubPullRequestToRevision(publishFiles, pr, baseLabel);
   let carryPrevious: CarryPrevious | null = null;
@@ -1655,6 +1821,33 @@ async function runReviewJobCore(
     );
     extras.carryPrompt = buildCarryPromptSection(carryItems, revision);
   }
+  return { revision, catchesUp, extras, carryPrevious };
+}
+
+/** The engine's answer, or nothing when the review was stopped. A failed
+ * attempt is recorded and thrown. */
+async function runReviewModel(input: {
+  job: JobRow & { pr_number: number };
+  github: GitHubClient;
+  pr: GitHubPull;
+  args: ReviewJobArgs;
+  options: Options;
+  scope: ReviewScope;
+  reviewBase: string;
+  headSha: string;
+  subject: { id: string };
+  reviewId: string;
+  checkRunId: string | undefined;
+  files: Json[];
+  snapshot: Snapshot | undefined;
+  extras: Awaited<ReturnType<typeof prepareCarryOver>>["extras"];
+  ai: AiProvider | undefined;
+  signal: AbortSignal | undefined;
+  log: LogFn;
+}) {
+  const { job, github, pr, args, options, scope, reviewBase } = input;
+  const { headSha, subject, reviewId, checkRunId, files } = input;
+  const { snapshot, extras, ai, signal, log } = input;
   const costTally = emptyTally();
   // The engine's answer carries the last review call's tokens only. A JSON
   // retry and a large diff summary are calls of this review too.
@@ -1704,7 +1897,7 @@ async function runReviewJobCore(
     // A Stop is not a failure: nothing is posted.
     if (signal?.aborted) {
       await stoppedReview(github, job, reviewId, checkRunId, log, costTally);
-      return;
+      return undefined;
     }
     await recordFailedReview(github, job, reviewId, costTally, log);
     throw error;
@@ -1714,8 +1907,35 @@ async function runReviewJobCore(
   // The remote job returns the same way.
   if (signal?.aborted) {
     await stoppedReview(github, job, reviewId, checkRunId, log, costTally);
-    return;
+    return undefined;
   }
+  return { response, extensions, costTally, tokens };
+}
+
+/** Stores the round: its findings, its cost, what it judged and what is still
+ * not covered. */
+function recordReviewRound(input: {
+  job: JobRow & { pr_number: number };
+  options: Options;
+  args: ReviewJobArgs;
+  scope: ReviewScope;
+  headSha: string;
+  subject: { id: string };
+  reviewId: string;
+  publishFiles: Json[];
+  carry: Awaited<ReturnType<typeof prepareCarryOver>>;
+  model: NonNullable<Awaited<ReturnType<typeof runReviewModel>>>;
+  companions: Awaited<ReturnType<typeof appReviewCompanions>>;
+  subjectRevision: ReturnType<typeof getSubjectRevision>;
+  companionChanged: boolean;
+  guideGap: boolean;
+  log: LogFn;
+}) {
+  const { job, options, args, scope, headSha, subject, reviewId } = input;
+  const { publishFiles, companions, subjectRevision } = input;
+  const { companionChanged, guideGap, log } = input;
+  const { revision, carryPrevious, extras } = input.carry;
+  const { response, extensions, costTally, tokens } = input.model;
   const {
     totalFindings,
     openCount,
@@ -1780,6 +2000,40 @@ async function runReviewJobCore(
         companionChanged,
       });
   if (!unreadable) setCoverageGaps(subject.id, gaps);
+  return {
+    totalFindings,
+    closedCount,
+    unreadable,
+    unreadableFindings,
+    gaps,
+    round,
+  };
+}
+
+/** Posts the review, then ends the check run the way the round came out. */
+async function postReviewRound(input: {
+  job: JobRow;
+  github: GitHubClient;
+  pr: GitHubPull;
+  options: Options;
+  headSha: string;
+  reviewId: string;
+  checkRunId: string | undefined;
+  publishFiles: Json[];
+  catchesUp: boolean;
+  response: Awaited<ReturnType<typeof runReviewEngine>>;
+  extensions: ExtensionReport;
+  companions: Awaited<ReturnType<typeof appReviewCompanions>>;
+  stored: ReturnType<typeof recordReviewRound>;
+  scopeNote: string | undefined;
+  startedAt: number;
+  log: LogFn;
+}): Promise<void> {
+  const { job, github, pr, options, headSha, reviewId, checkRunId } = input;
+  const { publishFiles, catchesUp, response, extensions } = input;
+  const { companions, scopeNote, startedAt, log } = input;
+  const { totalFindings, unreadable, unreadableFindings, gaps, round } =
+    input.stored;
   log("info", `publishing ${totalFindings} finding(s) to GitHub`);
   const { approvalHeld } = await publish(
     github,
@@ -1809,6 +2063,34 @@ async function runReviewJobCore(
     isForkPull(pr, job.repo),
     { gaps, round },
   );
+  await finishReviewCheck({
+    job,
+    github,
+    reviewId,
+    checkRunId,
+    response,
+    extensions,
+    stored: input.stored,
+    approvalHeld,
+    log,
+  });
+}
+
+/** The check conclusion of a posted round. */
+async function finishReviewCheck(input: {
+  job: JobRow;
+  github: GitHubClient;
+  reviewId: string;
+  checkRunId: string | undefined;
+  response: Awaited<ReturnType<typeof runReviewEngine>>;
+  extensions: ExtensionReport;
+  stored: ReturnType<typeof recordReviewRound>;
+  approvalHeld: boolean | undefined;
+  log: LogFn;
+}): Promise<void> {
+  const { job, github, reviewId, checkRunId, response, extensions } = input;
+  const { stored, approvalHeld, log } = input;
+  const { totalFindings, unreadable, unreadableFindings, gaps, round } = stored;
   if (unreadable) {
     await finishCheck(
       github,
@@ -1824,7 +2106,7 @@ async function runReviewJobCore(
   }
   await resolveFailureNote(github, job, reviewId, log);
   const openFindings =
-    totalFindings - closedCount + standingExtensionFindings(extensions);
+    totalFindings - stored.closedCount + standingExtensionFindings(extensions);
   const outcome = checkOutcome(
     openFindings,
     response.coverage ? coverageMissing(response.coverage) : 0,
@@ -1843,6 +2125,119 @@ async function runReviewJobCore(
     log,
     outcome.summary,
   );
+}
+
+async function runReviewJobCore(
+  job: JobRow,
+  log: LogFn,
+  client?: GitHubClient,
+  ai?: AiProvider,
+  signal?: AbortSignal,
+): Promise<void> {
+  const startedAt = Date.now();
+  const connected = await connectReviewJob(job, log, client);
+  if (!connected) return;
+  const { github, existing, prNumber } = connected;
+  const reviewJob = { ...job, pr_number: prNumber };
+  const request = await loadReviewRequest(reviewJob, github, existing, log);
+  if (!request) return;
+  const { args, pr, headSha } = request;
+  // A later spread wins: each step hands on the newest scope and base.
+  const common = { job: reviewJob, github, log };
+  const opened = await openReviewRound({
+    ...common,
+    ...request,
+    existing,
+  });
+  const { smart, subject, reviewId, checkRunId, checkInProgress } = opened;
+  const context = await readRoundContext({
+    ...common,
+    ...request,
+    ...opened,
+    subjectId: subject.id,
+  });
+  const diff = await collectReviewDiff({
+    ...common,
+    ...request,
+    ...opened,
+    ...context,
+  });
+  if (!diff) return;
+  const { scope, publishFiles } = diff;
+  if (diff.unreadDifference && args.sinceCommit) {
+    await postUnreadDifference({
+      ...common,
+      reviewId,
+      subject,
+      headSha,
+      since: args.sinceCommit,
+      round: args.round ?? 1,
+      reason: diff.unreadDifference,
+      fork: isForkPull(pr, job.repo),
+      checkRunId,
+      startedAt,
+    });
+    return;
+  }
+  const scopeNote = await announceReview({
+    ...common,
+    ...diff,
+    existing,
+    args,
+    smart,
+    reviewId,
+    checkRunId,
+    checkInProgress,
+  });
+  const carry = await prepareCarryOver({
+    ...common,
+    ...context,
+    ...diff,
+    pr,
+    priorReviews: request.priorReviews,
+    signal,
+  });
+  const model = await runReviewModel({
+    ...common,
+    ...request,
+    ...diff,
+    subject,
+    reviewId,
+    checkRunId,
+    extras: carry.extras,
+    ai,
+    signal,
+  });
+  if (!model) return;
+  const stored = recordReviewRound({
+    ...common,
+    ...context,
+    options: request.options,
+    args,
+    scope,
+    headSha,
+    subject,
+    reviewId,
+    publishFiles,
+    carry,
+    model,
+  });
+  await postReviewRound({
+    ...common,
+    pr,
+    options: request.options,
+    headSha,
+    reviewId,
+    checkRunId,
+    publishFiles,
+    catchesUp: carry.catchesUp,
+    response: model.response,
+    extensions: model.extensions,
+    companions: context.companions,
+    stored,
+    scopeNote,
+    startedAt,
+  });
 }
 
 /** The pull request's files without the ones the exclude setting leaves
