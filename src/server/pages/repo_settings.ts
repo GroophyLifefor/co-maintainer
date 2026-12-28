@@ -42,6 +42,7 @@ import {
   storedPolicyValue,
   withDefaults,
 } from "../../services/review_policy.ts";
+import { scriptJson } from "./script_json.ts";
 
 /** The environment variable that overrides the repository's Metadata
  * setting, if one does. */
@@ -77,8 +78,6 @@ const POLICY_CHOICES: { value: string; label: string; sub: string }[] = [
   },
 ];
 
-/** JSON for an inline script: `<` is escaped so a rule name can never close
- * the script tag. */
 /** "In use: X, from the account settings", so a blank field still says what
  * runs. */
 function effectiveNote(setting: ResolvedSetting<string | undefined>): string {
@@ -90,10 +89,6 @@ function effectiveNote(setting: ResolvedSetting<string | undefined>): string {
     default: "the default",
   }[setting.source];
   return `<div class="hint">In use: <span>${text(setting.value ?? "not set")}</span>, from ${text(from)}</div>`;
-}
-
-function scriptJson(value: unknown): string {
-  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
 function cronHint(repo: RepoRow, expression: string | undefined): string {
@@ -671,7 +666,7 @@ export function renderRepoSettings(
     }
     </div>`)}
 <script>
-var repo = ${JSON.stringify(name)};
+var repo = ${scriptJson(name)};
 // A control the role may not use is not on the page.
 function onClick(id, fn) {
   var node = document.getElementById(id);
@@ -699,8 +694,8 @@ var state = null;
 var previewTimer = null;
 var previewRun = 0;
 var speedOverridden = { gh: S.ghOverride, ai: S.aiOverride };
-var DAILY = ${JSON.stringify(DAILY_CRON)};
-var WEEKLY = ${JSON.stringify(WEEKLY_CRON)};
+var DAILY = ${scriptJson(DAILY_CRON)};
+var WEEKLY = ${scriptJson(WEEKLY_CRON)};
 function el(tag, props, kids) {
   var node = document.createElement(tag);
   Object.keys(props || {}).forEach(function(key) {

@@ -52,6 +52,7 @@ import {
   defaultAppName,
   manifestBlockedReason,
 } from "../../github/app_manifest.ts";
+import { scriptJson } from "./script_json.ts";
 
 const SOURCE_URL = "https://github.com/GroophyLifefor/co-maintainer";
 
@@ -881,7 +882,7 @@ document.getElementById("create-app").addEventListener("click", function() {
 
 const SCRIPT_DEFAULTS = `
 ${METADATA_SCRIPT}
-var POLICY_INFO = ${JSON.stringify(TEMPLATE_INFO)};
+var POLICY_INFO = ${scriptJson(TEMPLATE_INFO)};
 document.getElementById("def-policy").addEventListener("change", function() {
   var value = this.value;
   var text = "";
