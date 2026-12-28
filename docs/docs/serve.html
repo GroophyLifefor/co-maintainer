@@ -176,7 +176,8 @@ and dashboard <strong>Settings</strong>.</p></section>
 or set it with <code>--password=...</code> or <code>co-maintainer set --password=...</code>. Change it
 any time from <strong>Settings</strong>, which also signs out the other browser sessions.</p>
 <p class="pg-text"><strong>GitHub sign-in (optional).</strong> One allowed GitHub user can sign in with the App&#39;s
-OAuth client (no separate OAuth App).</p>
+OAuth client (no separate OAuth App). A server that lost the Enterprise <code>rbac</code>
+module <a class="pg-a" href="enterprise.html#when-roles-are-off">lets only admins sign in</a>.</p>
 <p class="pg-text"><strong>A one-time link (from the server).</strong> Anyone with a shell on the server, a
 script or an agent among them, can sign in without the password:</p>
 <div class="dc-code"><pre><code><span class="dc-ln">co-maintainer <span class="sh-cmd">login-link</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>

@@ -106,7 +106,8 @@ or set it with `--password=...` or `co-maintainer set --password=...`. Change it
 any time from **Settings**, which also signs out the other browser sessions.
 
 **GitHub sign-in (optional).** One allowed GitHub user can sign in with the App's
-OAuth client (no separate OAuth App).
+OAuth client (no separate OAuth App). A server that lost the Enterprise `rbac`
+module [lets only admins sign in](enterprise.md#when-roles-are-off).
 
 **A one-time link (from the server).** Anyone with a shell on the server, a
 script or an agent among them, can sign in without the password:

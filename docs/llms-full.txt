@@ -4388,7 +4388,8 @@ or set it with `--password=...` or `co-maintainer set --password=...`. Change it
 any time from **Settings**, which also signs out the other browser sessions.
 
 **GitHub sign-in (optional).** One allowed GitHub user can sign in with the App's
-OAuth client (no separate OAuth App).
+OAuth client (no separate OAuth App). A server that lost the Enterprise `rbac`
+module [lets only admins sign in](enterprise.md#when-roles-are-off).
 
 **A one-time link (from the server).** Anyone with a shell on the server, a
 script or an agent among them, can sign in without the password:
@@ -4715,7 +4716,9 @@ Open `http://<host>:<port>/`.
 
 - **Password**: printed once on the first `serve` start, or set with `--password=...`. Change it in **Settings**.
 - **GitHub** (optional): **Continue with GitHub** for the one allowed user.
-  OAuth setup lives on [`serve`](serve.md#sign-in-to-the-dashboard).
+  OAuth setup lives on [`serve`](serve.md#sign-in-to-the-dashboard). A server
+  that lost the Enterprise `rbac` module
+  [lets only admins sign in](enterprise.md#when-roles-are-off).
 
 Sessions use an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS).
 
