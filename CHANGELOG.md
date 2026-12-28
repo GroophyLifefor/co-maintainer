@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
 
+### Fixed
+
+- **`search-non-code` accepts `| ^ < > & %` in its pattern.** A regex such as `(node|deno)` or `^FROM`, and literal text such as `a<b` or `100%`, now reach `git grep` unchanged instead of coming back as a tool error. The pattern still has to fit on one line, and the path and the codegraph tools keep their guards.
+
 ## [0.7.65] - 2026-12-27
 
 ### Added
@@ -86,7 +90,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **`search-non-code` accepts `| ^ < > & %` in its pattern.** A regex such as `(node|deno)` or `^FROM`, and literal text such as `a<b` or `100%`, now reach `git grep` unchanged instead of coming back as a tool error. The pattern still has to fit on one line, and the path and the codegraph tools keep their guards.
 - **A team lead can only add a companion repository they can access.** With the `rbac` module, saving `companions` from the dashboard (`PATCH /api/repos/:owner/:name`) as a user who is not an admin refuses each new name that is not a repository added to this server the user can access with 403 `companion_not_visible`, naming the first such repository as typed, and saves nothing from that request. Letter case does not matter. A repository that does not exist is refused the same way. Names already stored stay accepted and removing companions is always allowed. Admins, servers without the module and `co-maintainer set` keep the format check only.
 - **An incremental App review never widens to the whole pull request by itself, and what it did not cover keeps the approval back.** A rebuilt review guide, a changed companion, or a comparison GitHub could not give (the earlier commit is gone, access was refused, or it lists 300 files) made the round review the whole pull request, against the scope the repository chose. A finding that could not be read was also forgotten by the next round, which could then approve. Now the pull request keeps a list of what no round covered: files the model never received, findings that could not be read, a rebuilt guide and a changed companion. While anything is on it, an incremental round reviews only what changed, does not approve, ends its check run neutral, and its review names each reason with the round it comes from. A blocking finding still requests changes. When GitHub cannot give the changes, the round reviews nothing and says so. A whole-pr round that reads everything clears the list. Excluded and binary files are never on it. See [What an incremental App round does not cover](https://docs.co-maintainer.com/docs/review#what-an-incremental-app-round-does-not-cover).
 - **An AI provider outage no longer removes a repository's review guides.** When AI extraction units still failed after their retries, `init` and `sync` could read the missing answers as nothing to learn, delete the review guides and exit 0. They now keep the guides, `RULES.json` and `SKILL.md` of the last run, print how many units failed and exit non-zero, and the dashboard's build and sync jobs end as failed. Any failed unit counts, also one whose answer never matches its shape.
