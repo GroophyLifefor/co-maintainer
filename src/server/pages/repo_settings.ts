@@ -393,7 +393,7 @@ export function renderRepoSettings(
             <option value="incremental"${repo.review_scope === "incremental" ? " selected" : ""}>Only what changed since the last review</option>
             <option value="smart"${repo.review_scope === "smart" ? " selected" : ""}>Smart: decided for each review</option>
           </select>`,
-          hint: "Reviewing only new changes costs less on long-running pull requests. Smart reads the whole pull request again only when it is likely to matter, and each review says why.",
+          hint: "Reviewing only new changes costs less on long-running pull requests. Smart picks between the two by fixed rules, and each review says why.",
         })}
         ${metadataField({
           id: "review-metadata",

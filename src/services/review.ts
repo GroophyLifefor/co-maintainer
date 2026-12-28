@@ -137,22 +137,17 @@ import {
 } from "../review/coverage_gaps.ts";
 import { applyExclude, excludeGlobsFor } from "../pr/exclude.ts";
 import { requestedReviewBlocked } from "./webhook.ts";
-import { askJudge } from "../review/smart_judge.ts";
 import {
+  LARGE_PULL_FILES,
   mostlyNew,
+  onlyText,
   pullChanges,
   smartScopeNote,
   wholeReasonBefore,
   type WholeReason,
 } from "../review/smart_scope.ts";
 export { clientFor, resolveInstallationId };
-import type {
-  AiProvider,
-  AiResponse,
-  GitHubClient,
-  Json,
-  Options,
-} from "../types.ts";
+import type { AiProvider, GitHubClient, Json, Options } from "../types.ts";
 import type { FindingRow, JobRow, ReviewRow } from "../store/rows.ts";
 import { getEnv } from "../util/runtime.ts";
 import { hasWriteAccess } from "../github/write_access.ts";
@@ -1323,10 +1318,8 @@ async function runReviewJobCore(
     subjectRevision !== undefined &&
     getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
   let wholeReason: WholeReason | undefined;
-  // Why a smart round that read only the changes found that enough, and the
-  // model's answer that said so or said otherwise, which costs money.
+  // Why a smart round that read only the changes found that enough.
   let changesReason: string | undefined;
-  let judged: AiResponse | undefined;
   if (smart) {
     wholeReason = wholeReasonBefore({
       sinceCommit: args.sinceCommit,
@@ -1360,6 +1353,9 @@ async function runReviewJobCore(
   // Set when GitHub cannot give the changes since the last round. The round
   // then reviews nothing rather than the whole pull request.
   let unreadDifference: DifferenceReason | undefined;
+  // The head the last round read is no longer behind this one. The
+  // comparison then does not show what was taken back.
+  let rewritten = false;
   try {
     if (scope === "incremental" && args.sinceCommit) {
       try {
@@ -1367,6 +1363,8 @@ async function runReviewJobCore(
           `repos/${job.repo}/compare/${args.sinceCommit}...${headSha}`,
         );
         files = (compare.files as Json[]) ?? [];
+        rewritten =
+          compare.status === "diverged" || compare.status === "behind";
         // The compare endpoint lists at most 300 files and does not say
         // that it left some out, so a full answer may be a cut one.
         if (files.length >= COMPARE_FILE_CAP) {
@@ -1435,35 +1433,14 @@ async function runReviewJobCore(
         });
         const changes = readableFiles(job.repo, touched, options);
         if (mostlyNew(files, pull)) {
-          wholeReason = "large";
+          wholeReason = "half";
         } else if (changes.length > 0) {
-          const small = {
-            ...options,
-            highModel: options.lowModel ?? options.highModel,
-          };
-          const answer = await askJudge(() => ai ?? aiFor(small), {
-            title: pr.title ?? "",
-            body: pr.body ?? "",
-            changes,
-            pull,
-            openFindings: standingFindings(
-              job.repo,
-              job.pr_number,
-            ).openRows.map((row) => `- ${row.path}: ${row.title}`),
-          });
-          judged = answer.response;
-          if (answer.error) {
-            log(
-              "warn",
-              `the smart scope model failed: ${redact(String(answer.error))}`,
-            );
-          }
-          if (!answer.verdict) {
-            wholeReason = "unjudged";
-          } else if (answer.verdict.read === "whole") {
-            wholeReason = { judged: answer.verdict.reason };
+          if (!rewritten && onlyText(changes)) {
+            changesReason = "only text and comments changed since then";
+          } else if (pull.length >= LARGE_PULL_FILES) {
+            wholeReason = { largePull: pull.length, rewritten };
           } else {
-            changesReason = answer.verdict.reason;
+            changesReason = `the pull request has fewer than ${LARGE_PULL_FILES} files and less than half of its changed lines are new`;
           }
         } else if (touched.length > 0) {
           changesReason =
@@ -1640,11 +1617,6 @@ async function runReviewJobCore(
   // The engine's answer carries the last review call's tokens only. A JSON
   // retry and a large diff summary are calls of this review too.
   const tokens = { in: 0, out: 0 };
-  if (judged) {
-    addResponseCost(costTally, judged);
-    tokens.in += judged.tokensIn;
-    tokens.out += judged.tokensOut;
-  }
   let response: Awaited<ReturnType<typeof runReviewEngine>>;
   let extensions: ExtensionReport;
   try {

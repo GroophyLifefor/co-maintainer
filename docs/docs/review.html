@@ -273,8 +273,9 @@ dashboard is served at the same address.</p>
 request every time (<code>whole-pr</code>), only what changed since the last review
 (<code>incremental</code>) and <strong>Smart</strong> (<code>smart</code>), set on the repository&#39;s settings page
 or with <code class="copy-val">co-maintainer set --repo owner/<wbr>name --review-scope smart</code>. With Smart
-each round decides for itself. It reads the whole pull request without asking
-anyone when:</p>
+each round picks one of the two by fixed rules. No model is asked, so the same
+pull request and the same push always give the same choice. A round reads the
+whole pull request when:</p>
 <ul class="dc-list">
 <li>it is the first review,</li>
 <li>a blocking finding was open after the last review,</li>
@@ -283,39 +284,38 @@ last review,</li>
 <li>an earlier round left findings or changes unread,</li>
 <li>GitHub cannot give the changes since the last review,</li>
 <li>at least half of the pull request&#39;s changed lines are new since the last
-review.</li>
+review,</li>
+<li>the pull request has 20 or more files and more than text and comments
+changed since the last review.</li>
 </ul>
-<p class="pg-text">In every other case the repository&#39;s low model (the high model when none is
-set) looks at the changes since the last review, the list of the pull
-request&#39;s files and the findings still open. It answers whether the changes
-stay where they are, like a typo or a comment, or can affect what was already
-read, like a changed permission check or a changed shared function. If it
-cannot answer, because the call fails or the answer cannot be understood, the
-round reads the whole pull request. A file the push takes out of the pull
-request, by removing or reverting it, is one of the changes the model sees.
-A round whose changes touch no file of the pull request, or only files the
-exclude setting leaves out, reads only what changed and asks no model. The
-model call is counted in the review&#39;s cost.</p>
+<p class="pg-text">In every other case it reads only what changed, and behaves like an incremental
+round.</p>
+<p class="pg-text">Text and comments means prose files (<code>.md</code>, <code>.mdx</code>, <code>.markdown</code>, <code>.rst</code>,
+<code>.adoc</code>) and blank or comment lines in common programming languages. A line
+that opens or closes a block comment does not count as a comment, since it can
+switch code off, and neither does one a compiler reads, such as <code>//go:</code> or
+<code>// @ts-ignore</code>. A typo fixed inside a string is code. After a force push the
+comparison does not show what was taken back, so on a pull request of 20 or
+more files any change to a file that is read counts.</p>
 <p class="pg-text">Every review of a Smart repository says which of the two it did and why,
 including one started with <strong>Review the whole pull request</strong>, which says that
-it was asked for. A round that reads only what changed behaves like an
-incremental round.</p>
+it was asked for.</p>
 <h4 class="dc-h4">What it was measured against</h4>
-<p class="pg-text">The methods were compared on 590 later review rounds of co-maintainer&#39;s own
-pull requests, each of which had read the whole pull request. A blocking
-finding outside the lines changed since the round before, which a changes-only
-round would be unlikely to see, turned up in 12 of them. That is a small
-number of cases from a single repository, so read it as a direction and not as
-a rate.</p>
-<div class="pg-tbl"><table aria-label="Large diffs"><thead><tr><th scope="col">Method</th><th scope="col">Rounds read whole</th><th scope="col">Of the 12 blocking rounds</th><th scope="col">Lines read, against changes only</th></tr></thead><tbody>
-<tr><td data-k="Method">Always the whole pull request</td><td data-k="Rounds read whole">100%</td><td data-k="Of the 12 blocking rounds">12</td><td data-k="Lines read, against changes only">17.9x</td></tr>
-<tr><td data-k="Method">Fixed rule: open blocking finding or half new</td><td data-k="Rounds read whole">19%</td><td data-k="Of the 12 blocking rounds">5</td><td data-k="Lines read, against changes only">5.2x</td></tr>
-<tr><td data-k="Method">Open blocking finding or 20 or more files</td><td data-k="Rounds read whole">27%</td><td data-k="Of the 12 blocking rounds">9</td><td data-k="Lines read, against changes only">9.0x</td></tr>
-<tr><td data-k="Method">Open blocking finding, then a small model (two runs)</td><td data-k="Rounds read whole">39% to 41%</td><td data-k="Of the 12 blocking rounds">9 to 10</td><td data-k="Lines read, against changes only">7.9x to 8.2x</td></tr>
+<p class="pg-text">The rules were compared on 611 later review rounds of co-maintainer&#39;s own pull
+requests. A blocking finding outside the lines changed since the round before,
+which a changes-only round would be unlikely to see, turned up in 14 of them.
+That is a small number of cases from a single repository, so read it as a
+direction and not as a rate. Only the open blocking finding, the changed lines
+and the file count could be replayed. The other reasons above are not in the
+table.</p>
+<div class="pg-tbl"><table aria-label="Large diffs"><thead><tr><th scope="col">Rule</th><th scope="col">Rounds read whole</th><th scope="col">Of the 14 blocking rounds</th><th scope="col">Lines read, against changes only</th></tr></thead><tbody>
+<tr><td data-k="Rule">Always the whole pull request</td><td data-k="Rounds read whole">100%</td><td data-k="Of the 14 blocking rounds">14</td><td data-k="Lines read, against changes only">17.6x</td></tr>
+<tr><td data-k="Rule">Open blocking finding or half new</td><td data-k="Rounds read whole">19%</td><td data-k="Of the 14 blocking rounds">5</td><td data-k="Lines read, against changes only">5.2x</td></tr>
+<tr><td data-k="Rule">The same, or 20 or more files and more than text and comments</td><td data-k="Rounds read whole">30%</td><td data-k="Of the 14 blocking rounds">9</td><td data-k="Lines read, against changes only">8.3x</td></tr>
+<tr><td data-k="Rule">The same with 10 or more files</td><td data-k="Rounds read whole">52%</td><td data-k="Of the 14 blocking rounds">13</td><td data-k="Lines read, against changes only">14.9x</td></tr>
 </tbody></table></div>
-<p class="pg-text">The last row is how Smart works, measured with Claude Haiku as the small
-model. Its two runs agreed on 86% of the rounds. Another model can decide
-differently. A call took about 3,700 input and 300 output tokens.</p>
+<p class="pg-text">Smart uses the third row. The fourth finds more and costs nearly as much as
+always reading the whole pull request.</p>
 <h3 class="dc-h3" id="where-the-result-says-it">Where the result says it</h3>
 <p class="pg-text"><code>--json</code> has <code>revision.truncated</code>, true when any file is not <code>full</code>, and
 <code>revision.coverage</code> in every mode:</p>
@@ -768,7 +768,12 @@ call, sends nothing to the server and exits 0.</p>
 no new one is sent, also during a rate-limit wait and at the codegraph install
 prompt. The review saves nothing, releases its lock and exits with code 3. With
 <code>--json</code>, stdout is this one document, and without it nothing more is printed:</p>
-<div class="dc-code"><pre><code>{&quot;schemaVersion&quot;:1,&quot;ok&quot;:false,&quot;error&quot;:{&quot;code&quot;:&quot;aborted&quot;,&quot;message&quot;:&quot;Review canceled.&quot;},&quot;exitCode&quot;:3}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<div class="dc-code"><pre><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;ok&quot;: false,
+  &quot;error&quot;: { &quot;code&quot;: &quot;aborted&quot;, &quot;message&quot;: &quot;Review canceled.&quot; },
+  &quot;exitCode&quot;: 3
+}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
 <p class="pg-text">A second Ctrl-C ends the process at once. A <a class="pg-a" href="sync.html"><code>sync</code></a> run before the
 review with <code>--sync-before-review</code> stops at its next AI call. Its GitHub reads
 and the codegraph index step are not interrupted, so the review stops after them.</p>
@@ -779,7 +784,16 @@ anywhere else. It is never read as an answer.</p>
 <p class="pg-text">A repository that was never initialized has no guides, and no review can run.
 Every mode stops the same way, in the terminal, with <code>--json</code> and with
 <code>--output=github</code>: the code is <code>not_initialized</code> and the exit code is 2.</p>
-<div class="dc-code"><pre><code>{&quot;schemaVersion&quot;:1,&quot;ok&quot;:false,&quot;error&quot;:{&quot;code&quot;:&quot;not_initialized&quot;,&quot;message&quot;:&quot;Review guides are missing for owner/repo.&quot;,&quot;hint&quot;:&quot;co-maintainer init owner/repo&quot;},&quot;exitCode&quot;:2}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<div class="dc-code"><pre><code>{
+  &quot;schemaVersion&quot;: 1,
+  &quot;ok&quot;: false,
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;not_initialized&quot;,
+    &quot;message&quot;: &quot;Review guides are missing for owner/repo.&quot;,
+    &quot;hint&quot;: &quot;co-maintainer init owner/repo&quot;
+  },
+  &quot;exitCode&quot;: 2
+}</code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
 <p class="pg-text">In the terminal the message goes to stderr, then the line
 <code>Hint: co-maintainer init owner/repo</code>, and stdout stays empty. PR review and
 remote review put <code>[error] </code> in front of the message, like every other error of

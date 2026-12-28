@@ -1,7 +1,7 @@
 /** When a round of the `smart` review scope reads the whole pull request, and
- * the sentence that says which it read and why. The certain cases are decided
- * here, the rest by a small model (`smart_judge.ts`). `docs/md/review.md`
- * ("Smart scope") writes both down. */
+ * the sentence that says which it read and why. Fixed rules decide, so the
+ * same input always gives the same answer. `docs/md/review.md`
+ * ("Smart scope") writes them down. */
 import type { Json } from "../types.ts";
 import type { CoverageGap, DifferenceReason } from "./coverage_gaps.ts";
 import { differenceReasonText } from "./coverage_gaps.ts";
@@ -16,9 +16,10 @@ export type WholeReason =
   | "guide"
   | "companion"
   | "unread"
-  | "large"
-  | "unjudged"
-  | { judged: string }
+  | "half"
+  /** The pull request has this many files, and the push touches code, or
+   * rewrote history so that what it touched is not known. */
+  | { largePull: number; rewritten: boolean }
   | { difference: DifferenceReason; since: string };
 
 /** The reasons known before the changes since the last review are read. */
@@ -105,8 +106,56 @@ export function mostlyNew(compared: Counted[], pull: Counted[]): boolean {
   return total > 0 && fresh * 2 >= total;
 }
 
+/** From this many files on, a push that touches code reads the whole pull
+ * request. */
+export const LARGE_PULL_FILES = 20;
+
+const PROSE = /\.(md|mdx|markdown|rst|adoc)$/i;
+const SLASH_COMMENTS =
+  /\.([cm]?[jt]sx?|java|[ch]|cc|cpp|hpp|cs|go|rs|swift|kt|scala|php)$/i;
+const HASH_COMMENTS = /\.(py|rb|sh|ya?ml|toml)$/i;
+
+/** Whether a changed line of `path` is blank or a comment. The line that
+ * opens or closes a block comment is not, since it can switch code off, and
+ * neither is a comment a compiler reads, such as `//go:` or `// @ts-`. */
+function commentLine(path: string, line: string): boolean {
+  const code = line.trim();
+  if (!code) return true;
+  if (HASH_COMMENTS.test(path)) {
+    return code.startsWith("#") && !code.startsWith("#!");
+  }
+  if (!SLASH_COMMENTS.test(path)) return false;
+  if (code.startsWith("//")) return !/^\/\/(go:|\/\s*<|\s*[@+#])/.test(code);
+  if (code.startsWith("/*")) return code.indexOf("*/") === code.length - 2;
+  return /^\*(\s|$)/.test(code) && !code.includes("*/");
+}
+
+/** Whether a push changed only prose files and comment lines. A change whose
+ * lines are not given, such as a binary file or a plain rename, is not. */
+export function onlyText(changes: Json[]): boolean {
+  return changes.every((file) => {
+    const path = String(file.filename ?? "");
+    const before = file.previous_filename;
+    if (PROSE.test(path)) {
+      return typeof before !== "string" || PROSE.test(before);
+    }
+    if (typeof file.patch !== "string" || file.status === "renamed") {
+      return false;
+    }
+    return file.patch
+      .split("\n")
+      .filter((line) => line.startsWith("+") || line.startsWith("-"))
+      .every((line) => commentLine(path, line.slice(1)));
+  });
+}
+
 function wholeText(reason: WholeReason): string {
-  if (typeof reason === "object" && "judged" in reason) return reason.judged;
+  if (typeof reason === "object" && "largePull" in reason) {
+    const push = reason.rewritten
+      ? "its history was rewritten"
+      : "more than text and comments changed";
+    return `it has ${reason.largePull} files, ${LARGE_PULL_FILES} or more, and ${push} since the last review`;
+  }
   if (typeof reason === "object") {
     return `the changes since ${reason.since.slice(0, 7)} could not be read, because ${differenceReasonText(reason.difference)}`;
   }
@@ -123,10 +172,8 @@ function wholeText(reason: WholeReason): string {
       return "a companion pull request changed";
     case "unread":
       return "an earlier round left findings or changes unread";
-    case "large":
+    case "half":
       return "at least half of its changed lines are new since the last review";
-    case "unjudged":
-      return "the model that decides this gave no answer";
   }
 }
 

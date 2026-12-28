@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mostlyNew, wholeReasonBefore } from "./smart_scope.ts";
+import { mostlyNew, onlyText, wholeReasonBefore } from "./smart_scope.ts";
 
 const quiet = {
   sinceCommit: "abc1234",
@@ -51,4 +51,43 @@ test("mostly new counts the pull request's own changed lines only", () => {
   // A file a merge of the base branch brought is not the pull request's.
   assert.equal(mostlyNew([{ filename: "base", changes: 900 }], pull), false);
   assert.equal(mostlyNew([], []), false);
+});
+
+const changed = (filename: string, patch?: string, status = "modified") => ({
+  filename,
+  status,
+  patch,
+});
+
+test("only prose files and comment lines count as text", () => {
+  const text = [
+    changed("README.md", "@@ -1 +1 @@\n-a\n+b"),
+    changed("src/a.ts", "@@ -1,2 +1,2 @@\n const x = 1;\n-// teh\n+// the\n+"),
+    changed("src/a.ts", "@@ -1 +1 @@\n- * Retrys.\n+ * Retries."),
+    changed("src/a.go", "@@ -1 +1 @@\n-/* teh */\n+/* the */"),
+    changed("a.py", "@@ -1 +1 @@\n-# teh\n+# the"),
+  ];
+  for (const file of text) assert.equal(onlyText([file]), true, file.patch);
+  assert.equal(onlyText(text), true);
+});
+
+test("anything that can change what runs is not text", () => {
+  const code = [
+    changed("src/a.ts", "@@ -1 +1 @@\n-a < b\n+a <= b"),
+    // A block comment opened or closed switches code off or on.
+    changed("src/a.ts", "@@ -1 +1,2 @@\n+/*\n run();"),
+    changed("src/a.ts", "@@ -1 +1,2 @@\n+*/\n run();"),
+    changed("src/a.ts", "@@ -1 +1 @@\n+/* why */ run();"),
+    changed("src/a.ts", "@@ -1 +1 @@\n+// @ts-ignore"),
+    changed("src/a.go", "@@ -1 +1 @@\n+//go:build linux"),
+    changed("a.sh", "@@ -1 +1 @@\n+#!/bin/bash"),
+    changed("requirements.txt", "@@ -1 +1 @@\n+# pinned\n+left-pad==1"),
+    changed("config.json", "@@ -1 +1 @@\n+// note"),
+    changed("logo.png"),
+    changed("src/a.ts", "", "renamed"),
+    { filename: "a.md", previous_filename: "a.ts", status: "renamed" },
+  ];
+  for (const file of code) {
+    assert.equal(onlyText([file]), false, JSON.stringify(file));
+  }
 });
