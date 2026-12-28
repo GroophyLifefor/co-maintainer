@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **An error about an unknown option no longer prints its value.** A mistyped `--tokn=<secret>` is reported as `Unknown option: --tokn`, so the secret does not reach the terminal or a CI log.
 - **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for it (a binary or a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either.
 - **A pull request review names the flags it ignores.** `review owner/repo N` with `--to-branch`, `--branch` or `--repo`, which only a local review uses, prints one line on stderr naming each of them, never its value, and reviews as before. With `--json` the names are in `ignoredFlags`, which is left out when there are none.
+- **codegraph no longer sees your tokens and keys.** It now gets only `PATH`, `HOME`, `TMPDIR`, `LANG`, its own documented settings and, on Windows, the system variables needed to start a program. A proxy variable or any other setting it used to inherit is no longer passed on. The list is in [What it can see](https://docs.co-maintainer.com/docs/codegraph#what-it-can-see). When co-maintainer installs codegraph, package install scripts no longer run.
+- **The Docker images are built from pinned inputs.** The base image is named by digest, and codegraph and `pg` are installed from lockfiles without running install scripts.
 
 ### Fixed
 
@@ -31,10 +33,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A newly allowed GitHub account becomes an admin while roles are on.** With the `rbac` module, changing the allowed GitHub account in Settings or with `set --github-oauth-allowed-user=` adds the new account as an admin in the same step, or makes a listed account an admin. Before, the new account was refused on every page and nobody could reach the dashboard once password sign-in was off. If the account cannot be added, the setting stays as it was and the call returns an error. A server whose roles are on with an empty user list sets up its first admins again on the next change.
 
 ### Changed
-
-- **codegraph no longer sees your tokens and keys.** It now gets only `PATH`, `HOME`, `TMPDIR`, `LANG`, its own documented settings and, on Windows, the system variables needed to start a program. A proxy variable or any other setting it used to inherit is no longer passed on. The list is in [What it can see](https://docs.co-maintainer.com/docs/codegraph#what-it-can-see). When co-maintainer installs codegraph, package install scripts no longer run.
-
-- **The Docker images are built from pinned inputs.** The base image is named by digest, and codegraph and `pg` are installed from lockfiles without running install scripts.
 
 - **Clearing a repository's knowledge is written to the audit log.** Clear knowledge on the dashboard and `co-maintainer clear` add one Repositories row: Cleared the repository knowledge for one repository, or Cleared the knowledge of N repositories for all, with ", cache included" when the cache went too. The dashboard row names the signed-in user, the command line's row says `cli` and is written only when the server's database exists. A refused or failed clear writes nothing.
 - **A review GitHub refuses stays a review.** When GitHub answers 422 to a review, it is posted again with the same event on the same commit, so a request for changes still blocks. Comments on files without a diff move into the review body, or all inline comments when every file has one, and the body says how many. If GitHub refuses that too, the review is marked failed. No issue comment is posted in place of a review any more.
