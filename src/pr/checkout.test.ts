@@ -242,14 +242,14 @@ test("an App job's worktree carries its token too, the clone is blobless", async
 });
 
 test("an App token is added after the GIT_CONFIG_* entries the environment holds", async () => {
-  const clonesRoot = await tempDir();
   const overrides = {
-    CM_CLONES_DIR: clonesRoot,
     GIT_CONFIG_COUNT: "1",
     GIT_CONFIG_KEY_0: "a.b",
     GIT_CONFIG_VALUE_0: "c",
   };
-  const prev = Object.keys(overrides).map((key) => [key, getEnv(key)] as const);
+  const prev = ["CM_CLONES_DIR", ...Object.keys(overrides)].map(
+    (key) => [key, getEnv(key)] as const,
+  );
   let env: Record<string, string> | undefined;
   const run: Run = async (_command, args, _cwd, callEnv) => {
     if (args.includes("clone")) {
@@ -259,7 +259,9 @@ test("an App token is added after the GIT_CONFIG_* entries the environment holds
     return { code: 0, stdout: "", stderr: "" };
   };
   const repo = `auth-held/${crypto.randomUUID()}`;
+  const clonesRoot = await tempDir();
   try {
+    setEnv("CM_CLONES_DIR", clonesRoot);
     for (const [key, value] of Object.entries(overrides)) setEnv(key, value);
     setGitHubAuth(repo, async () => "app-token-789");
     await ensureClone(repo, run);
