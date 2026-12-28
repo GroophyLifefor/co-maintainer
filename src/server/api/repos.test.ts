@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { createApp } from "../app.ts";
 import { closeAppDb, openAppDb } from "../../store/app_db.ts";
 import { readConfig, writeUserConfig } from "../../config.ts";
@@ -228,6 +229,40 @@ test("POST /api/repos with a patch stores the confirmed plan first", async () =>
   });
 });
 
+test("a repository added in the dashboard starts with Smart", async () => {
+  await withTempEnv(async () => {
+    const authed = await loggedInApp();
+    const response = await authed("/api/repos", {
+      method: "POST",
+      body: JSON.stringify({ repo: "acme/widgets" }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(getRepo("acme/widgets")?.review_scope, "smart");
+  });
+});
+
+test("a repository added through the GitHub App installation starts with Smart", async () => {
+  await withTempEnv(async () => {
+    await writeUserConfig({
+      auth: "gh",
+      ai: "none",
+      githubAppId: "4900449",
+      githubAppPrivateKey: TEST_PKCS1_PEM,
+    });
+    const authed = await loggedInApp();
+    await stubGithub(async () => {
+      const response = await authed("/api/repos", {
+        method: "POST",
+        body: JSON.stringify({ repo: "acme/widgets" }),
+      });
+      assert.equal(response.status, 200, await response.clone().text());
+      const row = getRepo("acme/widgets");
+      assert.equal(row?.installation_id, 7);
+      assert.equal(row?.review_scope, "smart");
+    });
+  });
+});
+
 test("POST /api/repos/:owner/:repo/remake enqueues a remake job", async () => {
   await withTempEnv(async () => {
     const authed = await loggedInApp();
@@ -436,7 +471,7 @@ test("PATCH /api/repos refuses a policy it cannot read and changes nothing", asy
       throw new Error(JSON.stringify(body));
     }
     const row = getRepo("acme/widgets");
-    if (row?.review_policy_json !== null || row.review_scope !== "whole-pr") {
+    if (row?.review_policy_json !== null || row.review_scope !== "smart") {
       throw new Error(`nothing may change: ${JSON.stringify(row)}`);
     }
   });
