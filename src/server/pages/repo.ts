@@ -128,7 +128,7 @@ export function renderRepo(
           "GitHub cannot reach this address, so automatic reviews will not arrive.",
         body: `${text(reach)} The webhook URL is <code>${text(
           webhookUrl,
-        )}</code>. Change it in <a href="/settings">Settings</a>. Last webhook delivery: ${delivery}.`,
+        )}</code>. Last webhook delivery: ${delivery}. Change the URL in <a href="/settings">Settings</a>.`,
       })
     : !last
       ? dsNotice("info", {
