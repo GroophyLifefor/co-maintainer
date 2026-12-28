@@ -41,7 +41,14 @@ export const FINDINGS_JSON_SCHEMA: Json = {
               suggestion: { type: "string" },
               references: { type: "array", items: { type: "string" } },
             },
-            required: ["severity", "path", "lineFrom", "title", "body"],
+            required: [
+              "severity",
+              "blocking",
+              "path",
+              "lineFrom",
+              "title",
+              "body",
+            ],
           },
         },
         previousFindings: {
@@ -170,6 +177,8 @@ export type JsonReview = {
   previous: PreviousVerdict[];
   /** Findings of the answer that had no path or title, or were not objects. */
   unreadable?: number;
+  /** Readable findings with no boolean `blocking`, read as non-blocking. */
+  unlabelled?: number;
 };
 
 /** What the review says about findings it could not read. */
@@ -240,13 +249,15 @@ export function reviewFromJson(text: string): JsonReview | undefined {
   const raw = Array.isArray(parsed.findings) ? parsed.findings : undefined;
   if (!raw) return undefined;
 
-  const findings = raw
-    .map((item) =>
-      item && typeof item === "object"
-        ? jsonFinding(item as JsonFinding)
-        : undefined,
-    )
-    .filter((item): item is JsonReviewFinding => item !== undefined);
+  let unlabelled = 0;
+  const findings: JsonReviewFinding[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const finding = jsonFinding(item as JsonFinding);
+    if (!finding) continue;
+    findings.push(finding);
+    if (typeof (item as JsonFinding).blocking !== "boolean") unlabelled++;
+  }
 
   // A JSON object whose findings were all unreadable is a
   // malformed answer, not a clean review: falling back keeps it visible.
@@ -259,6 +270,7 @@ export function reviewFromJson(text: string): JsonReview | undefined {
   return {
     findings,
     ...(unreadable ? { unreadable } : {}),
+    ...(unlabelled ? { unlabelled } : {}),
     previous: previous
       .map(jsonVerdict)
       .filter((item): item is PreviousVerdict => item !== undefined),

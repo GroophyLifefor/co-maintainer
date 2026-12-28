@@ -396,8 +396,8 @@ export function prDetail(fullName: string, prNumber: number) {
   const reviews = listReviewsForPr(fullName, prNumber);
   return {
     prNumber,
-    /** The repository reviews only what changed since the last review. */
-    incremental: repo.review_scope === "incremental",
+    /** A round of this repository can read less than the whole pull request. */
+    incremental: repo.review_scope !== "whole-pr",
     /** What no round has covered yet, told with the review's own words. A
      * repository in comment mode never approves, nor by default does a pull
      * request from a fork, so their words say so. */
