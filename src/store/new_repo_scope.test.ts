@@ -31,9 +31,12 @@ async function withDb(fn: () => void): Promise<void> {
   } finally {
     // Each cleanup runs even when an earlier one fails.
     await closeAppDb().catch(() => {});
-    if (original === undefined) deleteEnv("CM_APP_DB");
-    else setEnv("CM_APP_DB", original);
-    await removePath(dir, { recursive: true });
+    try {
+      if (original === undefined) deleteEnv("CM_APP_DB");
+      else setEnv("CM_APP_DB", original);
+    } finally {
+      await removePath(dir, { recursive: true });
+    }
   }
 }
 
