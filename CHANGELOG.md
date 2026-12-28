@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.66] - 2026-12-28
+
+### Changed
+
+- **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
+
 ## [0.7.65] - 2026-12-27
 
 ### Added
@@ -19,7 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A review GitHub refuses stays a review.** When GitHub answers 422 to a review, it is posted again with the same event on the same commit, so a request for changes still blocks. Comments on files without a diff move into the review body, or all inline comments when every file has one, and the body says how many. If GitHub refuses that too, the review is marked failed. No issue comment is posted in place of a review any more.
 - **Four safety checks have tests that fail without them.** They cover the sign-in return path staying on the dashboard, write access being refused when GitHub's permission call fails, secrets being masked in an inline comment, and no late approval after the pull request has new commits. Behavior is unchanged.
 - **Three settings selects show their whole value on a phone.** The **How the review is posted** select (repository settings and server defaults) and the **Who gets a review** default now use short labels: `Approve or request changes`, `Approve or request, forks too`, `Comment only`, `Server default` and `Simple switches`. The hint under each select says what every choice does, so nothing the longer labels said is lost. Saved values and the API are unchanged.
-- **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
 
 ### Fixed
 
