@@ -126,6 +126,7 @@
 <tr><td data-k="Job">Sync a repository&#39;s review guides</td><td data-k="Admin">all</td><td data-k="Team lead">own team&#39;s repositories</td><td data-k="Member">no</td></tr>
 <tr><td data-k="Job">Clear a repository&#39;s knowledge</td><td data-k="Admin">all</td><td data-k="Team lead">no</td><td data-k="Member">no</td></tr>
 <tr><td data-k="Job">Start reviews and act on findings</td><td data-k="Admin">all</td><td data-k="Team lead">own team&#39;s repositories</td><td data-k="Member">no</td></tr>
+<tr><td data-k="Job">See AI costs</td><td data-k="Admin">all</td><td data-k="Team lead">own team&#39;s repositories</td><td data-k="Member">no</td></tr>
 <tr><td data-k="Job">Manage their own account</td><td data-k="Admin">yes</td><td data-k="Team lead">yes</td><td data-k="Member">yes</td></tr>
 </tbody></table></div>
 <!-- roles:end -->
@@ -133,13 +134,17 @@
 <p class="pg-text"><code>all</code> is every repository or team, <code>accessible</code> is the repositories the user can access, <code>own team</code> is a team the user leads, and <code>own team&#39;s repositories</code> is the repositories of those teams that the user can access.</p>
 <p class="pg-text">A team lead adds a <a class="pg-a" href="companions.html#companion-pull-requests">companion</a> only from the repositories added to this server that they can access. Ones an admin already listed stay. Reviews and Sync started by a team lead use the admin&#39;s model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.</p>
 <p class="pg-text">With the module, every signed in user has <strong>Settings <svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span> Roles</strong>, which shows the same table and changes nothing.</p></section>
+    <section class="pg-sec tight" aria-labelledby="who-sees-costs"><h2 class="pg-h3" id="who-sees-costs">Who sees costs</h2>
+<p class="pg-text">With the module, <strong>See AI costs</strong> decides it per repository. An admin sees every cost. A team lead sees the costs of their teams&#39; repositories that they can access. A member sees none, and still reads the reviews and findings.</p>
+<p class="pg-text">A cost the user may not see is left out of the page and the API response: amounts, cost columns, estimates and the cost part of job log lines. <strong>Usage</strong>, its CSV export and <code>/api/analytics</code> count only the repositories whose costs the user may see. A user with none has no Usage link and is refused if they open them directly.</p>
+<p class="pg-text">A remote access token has no user behind it, so <code>co-maintainer review --remote</code> shows <code>cost unknown</code> for a review billed to the server. A review billed to <a class="pg-a" href="remote-review.html">your own key</a> still shows its cost. What a review writes on GitHub does not change.</p></section>
     <section class="pg-sec tight" aria-labelledby="teams-and-org-rows"><h2 class="pg-h3" id="teams-and-org-rows">Teams and org rows</h2>
 <p class="pg-text">A team has people and repositories. Each person in it is a member or a lead. A repository row names either one repository, <code>owner/name</code>, or an org, which covers every repository of that owner on the server.</p>
 <p class="pg-text">A team never hides a repository. It only decides which repositories its leads can change.</p></section>
     <section class="pg-sec tight" aria-labelledby="what-a-member-sees"><h2 class="pg-h3" id="what-a-member-sees">What a member sees</h2>
 <p class="pg-text">GitHub decides it. A user sees a repository when their <a class="pg-a" href="enterprise.html#linked-github-account">linked GitHub account</a> can access it, whatever their teams are. A repository a user cannot see answers as if it did not exist.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#the-three-roles">The three roles</a></li><li><a href="#who-can-do-what">Who can do what</a></li><li><a href="#teams-and-org-rows">Teams and org rows</a></li><li><a href="#what-a-member-sees">What a member sees</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#the-three-roles">The three roles</a></li><li><a href="#who-can-do-what">Who can do what</a></li><li><a href="#who-sees-costs">Who sees costs</a></li><li><a href="#teams-and-org-rows">Teams and org rows</a></li><li><a href="#what-a-member-sees">What a member sees</a></li></ul></nav>
   </div>
 </div>
 </main>

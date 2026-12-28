@@ -372,8 +372,24 @@ const TWO: [string, number, boolean?][] = [
   ["acme/secret", 11],
 ];
 
+/** Makes the user lead a team of everything `acme` owns, so Usage opens for
+ * them: it needs `cost.view` on a repository. */
+function leadAcme(userId: number): void {
+  const db = getAppDb();
+  db.prepare(
+    `INSERT INTO teams (id, name, created_at) VALUES (1, 'acme', ?)`,
+  ).run(iso(Date.now()));
+  db.prepare(
+    `INSERT INTO team_repos (team, kind, value) VALUES (1, 'org', 'acme')`,
+  ).run();
+  db.prepare(
+    `INSERT INTO team_sources (team, kind, value, role) VALUES (1, 'user', ?, 'lead')`,
+  ).run(String(userId));
+}
+
 test("a private repository outside the list is absent everywhere and answers 404", async () => {
-  await withServer(TWO, ["acme/shared"], async ({ signIn }) => {
+  await withServer(TWO, ["acme/shared"], async ({ signIn, userId }) => {
+    leadAcme(userId);
     const get = await signIn();
     for (const path of [
       "/",
@@ -429,7 +445,8 @@ test("a failed refresh keeps a 50 minute old list and hides a 61 minute old one"
     ...TWO,
     ["acme/open", 11, false],
   ];
-  await withServer(repos, ["acme/shared"], async ({ signIn }) => {
+  await withServer(repos, ["acme/shared"], async ({ signIn, userId }) => {
+    leadAcme(userId);
     const get = await signIn();
     assertShows(await get("/"), "acme/shared", "Repositories");
     github.failing = true;

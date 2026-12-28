@@ -5,7 +5,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { scopeOf, type Permission } from "../../ee/rbac/permissions.ts";
 import { routeFor } from "./route_permissions.ts";
-import { inRepoScope } from "../util/repo_scope.ts";
+import { inRepoScope, seesAnyCost } from "../util/repo_scope.ts";
 
 export type Answers = {
   /** Server and own-account permissions, and repository permissions asked
@@ -58,5 +58,8 @@ export function allows(permission: Permission, repo?: string): boolean {
 export function allowsPage(href: string): boolean {
   const path = href.split(/[?#]/)[0]!;
   const route = routeFor("GET", path);
-  return route ? allows(route.rule.permission, route.repo) : true;
+  if (!route) return true;
+  // A page over every repository's costs opens with one of them.
+  if (route.rule.permission === "cost.view") return seesAnyCost();
+  return allows(route.rule.permission, route.repo);
 }

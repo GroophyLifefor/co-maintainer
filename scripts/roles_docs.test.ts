@@ -101,12 +101,12 @@ function build(change: string): {
   }
 }
 
-test("the docs build writes a roles table of 16 rows, and it is committed", () => {
+test("the docs build writes a roles table of 17 rows, and it is committed", () => {
   const { pages, md } = build("");
   assert.equal(pages.length, 1, "one docs page has the roles table");
   const [page] = pages;
-  assert.equal(page!.rows.length, 16);
-  assert.equal(PERMISSIONS.length, 16);
+  assert.equal(page!.rows.length, 17);
+  assert.equal(PERMISSIONS.length, 17);
   const committed = readFileSync(
     join(ROOT, "docs", "md", `${page!.slug}.md`),
     "utf8",
@@ -133,7 +133,7 @@ test("the docs table follows the permission list and the roles", () => {
   const fewer = build(
     `PERMISSIONS.splice(PERMISSIONS.findIndex((p) => p.name === "mcp.manage"), 1)`,
   ).pages[0]?.rows;
-  assert.equal(fewer?.length, 15);
+  assert.equal(fewer?.length, 16);
 
   const changed = build(
     [
@@ -141,7 +141,7 @@ test("the docs table follows the permission list and the roles", () => {
       `lead.grants = lead.grants.filter((g) => g.permission !== "repo.sync")`,
     ].join("\n"),
   ).pages[0]?.rows;
-  assert.equal(changed?.length, 16);
+  assert.equal(changed?.length, 17);
   const moved = changed!.flatMap((row, i) =>
     row.join("|") === before[i]!.join("|") ? [] : [[before[i]!, row]],
   );

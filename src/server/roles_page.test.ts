@@ -288,12 +288,12 @@ async function expected(
 test("every cell of the Roles table is what can() answers", async () => {
   await withServer(["rbac"], async (get) => {
     const rows = await screen(get);
-    assert.equal(rows.length, 16);
+    assert.equal(rows.length, 17);
     assert.ok(
       rows.every((row) => row.job),
       "every row names its job",
     );
-    assert.equal(new Set(rows.map((row) => row.job)).size, 16);
+    assert.equal(new Set(rows.map((row) => row.job)).size, 17);
     const at = await rowsByPermission(get);
     for (const { name } of PERMISSIONS) {
       for (const column of COLUMNS) {
@@ -345,11 +345,11 @@ test("the rows come from the permission list", async () => {
     const index = list.findIndex((p) => p.name === "mcp.manage");
     const [removed] = list.splice(index, 1);
     try {
-      assert.equal((await screen(get)).length, 15);
+      assert.equal((await screen(get)).length, 16);
     } finally {
       list.splice(index, 0, removed!);
     }
-    assert.equal((await screen(get)).length, 16);
+    assert.equal((await screen(get)).length, 17);
   });
 });
 
@@ -357,7 +357,7 @@ test("every signed in user reads the page, and the line under the table", async 
   await withServer(["rbac"], async (get) => {
     for (const who of ["admin", "lead", "member"] as const) {
       const rows = await screen(get, who);
-      assert.equal(rows.length, 16, who);
+      assert.equal(rows.length, 17, who);
       const main = mainOf((await get(who, PATH)).text);
       const after = main.slice(main.lastIndexOf("</table>"));
       assert.ok(

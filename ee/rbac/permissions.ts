@@ -60,6 +60,7 @@ export const PERMISSIONS = [
     scope: "repo",
     label: "Start reviews and act on findings",
   },
+  { name: "cost.view", scope: "repo", label: "See AI costs" },
   { name: "self.account", scope: "self", label: "Manage their own account" },
 ] as const satisfies readonly {
   name: string;
@@ -125,6 +126,7 @@ export const ROLES: readonly Role[] = [
       { permission: "repo.configure", reach: "team-repos" },
       { permission: "repo.sync", reach: "team-repos" },
       { permission: "review.run", reach: "team-repos" },
+      { permission: "cost.view", reach: "team-repos" },
     ],
   },
 ];

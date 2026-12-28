@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Admins manage who can sign in.** With the `rbac` module, **Settings → Users** adds a GitHub account as a Member, makes or removes an admin, unlinks a GitHub account and removes a user, which ends their sessions at once. GitHub sign-in is open only to the listed accounts, and at least one admin who can sign in is always kept. A `co-maintainer login-link` sign-in makes the password sign-in an admin again if it was removed or lost admin.
+- **Seeing AI costs is a permission of its own.** With the `rbac` module, admins see every cost, team leads see the costs of their teams' repositories and members see none. The server leaves the amounts out of pages, API responses and job logs, **Usage** totals only the repositories the user may see the cost of, and `review --remote` shows `cost unknown` for a review billed to the server.
 
 ### Changed
 

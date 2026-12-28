@@ -4,6 +4,8 @@ import { redact } from "../../util/redact.ts";
 import { getJob } from "../../store/jobs.ts";
 import { getReviewByJobId } from "../../store/reviews.ts";
 import { getPushResult } from "../../store/watch.ts";
+import { logsFor } from "../../services/cost_visibility.ts";
+import { seesCost } from "../../util/repo_scope.ts";
 import type { RemoteTokenRow } from "../../store/rows.ts";
 import { REMOTE_SCHEMA_VERSION } from "../schema.ts";
 import {
@@ -36,6 +38,16 @@ function jobToSyncStatus(
   }
 }
 
+/** A review billed to the client's own key keeps its cost: it is theirs. */
+function withoutServerCost(result: RemoteSyncResult): RemoteSyncResult {
+  const usage = result.usage as Record<string, unknown> | undefined;
+  if (!usage || usage.billedTo === "byok") return result;
+  const kept = { ...usage };
+  delete kept.costUsd;
+  delete kept.costNote;
+  return { ...result, usage: kept };
+}
+
 export function handleRemoteSync(
   jobId: string,
   token: RemoteTokenRow,
@@ -66,12 +78,14 @@ export function handleRemoteSync(
   }
 
   const afterLogSeq = Number(body.afterLogSeq);
-  const logs = getLogsSince(jobId, afterLogSeq).map((row) => ({
-    seq: row.seq,
-    at: row.at,
-    level: row.level,
-    message: row.message,
-  }));
+  const logs = logsFor(job.repo, getLogsSince(jobId, afterLogSeq)).map(
+    (row) => ({
+      seq: row.seq,
+      at: row.at,
+      level: row.level,
+      message: row.message,
+    }),
+  );
 
   const status = jobToSyncStatus(job.status);
   const statusErr = validateSyncResponseStatus(status);
@@ -105,6 +119,8 @@ export function handleRemoteSync(
       message: redact(job.error ?? "Review failed."),
     };
   }
+
+  if (result && !seesCost(job.repo)) result = withoutServerCost(result);
 
   const toolCalls = drainPendingToolCalls(jobId);
 

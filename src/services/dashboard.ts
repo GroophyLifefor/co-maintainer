@@ -1,5 +1,11 @@
 /** Read models for dashboard pages and the JSON APIs that mirror them. */
 import { canList } from "../util/repo_scope.ts";
+import {
+  extensionsFor,
+  jobFor,
+  reviewFor,
+  totalsFor,
+} from "./cost_visibility.ts";
 import { listRuleEvents } from "../store/rule_events.ts";
 import { readConfig, reposDir, reviewPostsAsComment } from "../config.ts";
 import { coverageGapBlock } from "../review/coverage_gaps.ts";
@@ -320,7 +326,7 @@ export function repoOverview(fullName: string) {
   return {
     repo,
     drift: getDrift(fullName),
-    stats: reviewStats(since, fullName),
+    stats: totalsFor(fullName, reviewStats(since, fullName)),
     openFailures: openFailures(fullName),
     bySeverity: findingStatsBySeverity({
       repo: fullName,
@@ -328,10 +334,10 @@ export function repoOverview(fullName: string) {
       sinceIso: since,
     }),
     recentPulls: listLatestReviewsForRepo(fullName, 8).map((review) => ({
-      ...review,
+      ...reviewFor(fullName, review),
       severities: listFindingsForReview(review.id).map((f) => f.severity),
     })),
-    latestJob: latestSetupJob(fullName),
+    latestJob: jobFor(latestSetupJob(fullName)),
     ruleEvents: listRuleEvents(fullName, 10),
   };
 }
@@ -383,11 +389,11 @@ export function repoPulls(fullName: string, page: number, per: number) {
     (safePage - 1) * safePer,
   );
   return {
-    items,
+    items: items.map((item) => totalsFor(fullName, item)),
     page: safePage,
     per: safePer,
     total,
-    stats: reviewStats(daysAgoIso(30), fullName),
+    stats: totalsFor(fullName, reviewStats(daysAgoIso(30), fullName)),
   };
 }
 
@@ -410,12 +416,12 @@ export function prDetail(fullName: string, prNumber: number) {
       ),
     ).trim(),
     reviews: reviews.map((review) => ({
-      ...review,
+      ...reviewFor(fullName, review),
       findings: listFindingsForReview(review.id).map((finding) => ({
         ...finding,
         repeatOf: finding.first_seen_review_id ?? undefined,
       })),
-      extensions: loadExtensionReport(review.id),
+      extensions: extensionsFor(fullName, loadExtensionReport(review.id)),
     })),
   };
 }
@@ -515,7 +521,15 @@ export function activityFeed(
     ].map(([id, warning]) => [id, warning.problem]),
   );
   return {
-    items,
+    items: items.map((row) => {
+      const repo = row.job?.repo ?? row.review?.repo;
+      if (!repo) return row;
+      return {
+        ...row,
+        job: jobFor(row.job),
+        review: row.review && reviewFor(repo, row.review),
+      };
+    }),
     warnings,
     page: safePage,
     per: safePer,
@@ -530,10 +544,9 @@ export function activityFeed(
 }
 
 export function runningJobs(): JobRow[] {
-  return [
-    ...listJobs({ status: "running" }),
-    ...listJobs({ status: "queued" }),
-  ].filter((job) => canList(job.repo));
+  return [...listJobs({ status: "running" }), ...listJobs({ status: "queued" })]
+    .filter((job) => canList(job.repo))
+    .map((job) => jobFor(job));
 }
 
 export function skippedDeliveries(repo?: string): DeliveryRow[] {

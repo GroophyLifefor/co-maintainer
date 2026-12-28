@@ -32,6 +32,7 @@ The roles are fixed. There is no custom role.
 | Sync a repository's review guides | all | own team's repositories | no |
 | Clear a repository's knowledge | all | no | no |
 | Start reviews and act on findings | all | own team's repositories | no |
+| See AI costs | all | own team's repositories | no |
 | Manage their own account | yes | yes | yes |
 <!-- roles:end -->
 
@@ -40,6 +41,14 @@ The roles are fixed. There is no custom role.
 A team lead adds a [companion](companions.md#companion-pull-requests) only from the repositories added to this server that they can access. Ones an admin already listed stay. Reviews and Sync started by a team lead use the admin's model key. Actions on GitHub, such as Dismiss review and PR comment commands, follow GitHub permissions.
 
 With the module, every signed in user has **Settings → Roles**, which shows the same table and changes nothing.
+
+## Who sees costs
+
+With the module, **See AI costs** decides it per repository. An admin sees every cost. A team lead sees the costs of their teams' repositories that they can access. A member sees none, and still reads the reviews and findings.
+
+A cost the user may not see is left out of the page and the API response: amounts, cost columns, estimates and the cost part of job log lines. **Usage**, its CSV export and `/api/analytics` count only the repositories whose costs the user may see. A user with none has no Usage link and is refused if they open them directly.
+
+A remote access token has no user behind it, so `co-maintainer review --remote` shows `cost unknown` for a review billed to the server. A review billed to [your own key](remote-review.md) still shows its cost. What a review writes on GitHub does not change.
 
 ## Teams and org rows
 
