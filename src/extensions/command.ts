@@ -3,7 +3,13 @@
  *
  * Management is CLI only. Every write goes through `config.json`, so `serve`
  * picks a change up on its next review without a restart. */
-import { CliError, die, EXIT_RUNTIME, exitWith } from "../errors.ts";
+import {
+  CliError,
+  die,
+  EXIT_RUNTIME,
+  exitWith,
+  withoutValue,
+} from "../errors.ts";
 import { askConfirm } from "../cli/prompt.ts";
 import { canPrompt } from "../tools/codegraph.ts";
 import { configPath } from "../config.ts";
@@ -392,7 +398,7 @@ export async function runExtensionCommand(args: string[]): Promise<void> {
   const [sub, ...rest] = args;
   if (!(SUBCOMMANDS as readonly string[]).includes(sub)) {
     die(
-      `Unknown extension subcommand: ${sub}. Use one of: ${SUBCOMMANDS.join(", ")}`,
+      `Unknown extension subcommand: ${withoutValue(sub)}. Use one of: ${SUBCOMMANDS.join(", ")}`,
     );
   }
   const flags = parseFlags(sub, rest);
