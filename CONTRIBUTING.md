@@ -153,6 +153,10 @@ Library code does not import from the CLI. Some older files still do, mainly
 for `CliError` (`src/cli/error.ts`), and for prompt, argument and review output
 helpers. Do not add a new one: put what both sides need in a library folder.
 
+`src/import_cycles.test.ts` fails on a new cycle of value imports in `src/`
+(`import type` does not count). Break the cycle instead of listing it. The list
+in the test holds the cycles that are left and only gets shorter.
+
 ## A feature brings its e2e:simulate checks
 
 A pull request that adds or changes a feature also adds that feature's flow

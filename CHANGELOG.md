@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A pull request review names the flags it ignores.** `review owner/repo N` with `--to-branch`, `--branch` or `--repo`, which only a local review uses, prints one line on stderr naming each of them, never its value, and reviews as before. With `--json` the names are in `ignoredFlags`, which is left out when there are none.
 - **codegraph no longer sees your tokens and keys.** It now gets only `PATH`, `HOME`, `TMPDIR`, `LANG`, its own documented settings and, on Windows, the system variables needed to start a program. A proxy variable or any other setting it used to inherit is no longer passed on. The list is in [What it can see](https://docs.co-maintainer.com/docs/codegraph#what-it-can-see). When co-maintainer installs codegraph, package install scripts no longer run.
 - **The Docker images are built from pinned inputs.** The base image is named by digest, and codegraph and `pg` are installed from lockfiles without running install scripts.
+- **A test stops new import cycles.** It fails when files under `src/` start to import each other in a circle. The two small circles, in the remote review validation and the dashboard page helpers, are gone. The product is unchanged.
 - **Values in dashboard page scripts are escaped the same way everywhere.** `<`, `>`, `&` and the two Unicode line separators are written as `\u` escapes, so a value such as a repository name or a saved schedule cannot end the script it sits in. What the pages read is unchanged.
 
 ### Fixed
