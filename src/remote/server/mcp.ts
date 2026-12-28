@@ -4,8 +4,10 @@
  *   GET findings/:id?repo=owner/name     one open finding with its fix suggestion
  *   GET rules?repo=owner/name            repository rules and review settings
  *
- * The caller has already checked the bearer token. Two more things must hold:
- * the server setting is on, and the token has `mcp:read`. Only pull request
+ * The caller has already checked the bearer token: a remote token, or a user's
+ * own (the `rbac` module). Two more things must hold: the server setting is
+ * on, and the token has `mcp:read`. A user's token reads only the repositories
+ * its user sees. Only pull request
  * reviews are served: a remote review of a laptop's diff holds code nobody
  * published, and stays between that client and the dashboard. */
 import { readConfig } from "../../config.ts";
@@ -125,7 +127,10 @@ async function rulesAndSettings(repo: RepoRow): Promise<Response> {
 export async function handleMcpRead(
   request: Request,
   url: URL,
-  token: RemoteTokenRow,
+  token: Pick<RemoteTokenRow, "mcp_read">,
+  /** Whether the token may read this repository. A remote token reads every
+   * one. */
+  sees: (repo: string) => Promise<boolean> = async () => true,
 ): Promise<Response> {
   if (readConfig().coMaintainerMcpAccess !== true) {
     return errorResponse(403, "mcp_off", OFF_MESSAGE);
@@ -148,7 +153,8 @@ export async function handleMcpRead(
     return errorResponse(400, "bad_request", parsed.error);
   }
   const repo = findRepoByFullName(parsed.repo);
-  if (!repo || repo.active !== 1) {
+  // One answer for a repository that is not here and one the user cannot see.
+  if (!repo || repo.active !== 1 || !(await sees(repo.full_name))) {
     return errorResponse(
       404,
       "repo_unavailable",

@@ -22,6 +22,7 @@ import {
   type Sees,
 } from "../../ee/rbac/can.ts";
 import {
+  findUser,
   RBAC_MODULE,
   readRbacModel,
   signedInUser,
@@ -109,6 +110,21 @@ async function githubView(
       return row !== undefined && (asRead || row.active === 1);
     };
   return { sees: view(reading), reads: view(true), access };
+}
+
+/** Whether the user can see the repository on their dashboard, asked for a
+ * request with no session: their own MCP token. */
+export async function userSeesRepo(
+  userId: number,
+  repo: string,
+  deps: PermitDeps,
+): Promise<boolean> {
+  const row = findUser(userId);
+  if (!row) return false;
+  const sees: Sees = row.isAdmin
+    ? () => false
+    : (deps.sees ?? (await githubView(userId, deps, true)).sees);
+  return await createCan(readRbacModel(), sees)(row, "repo.view", repo);
 }
 
 /** Whether a browser is opening the page, not a script asking for it. A

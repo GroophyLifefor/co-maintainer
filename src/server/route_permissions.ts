@@ -88,6 +88,17 @@ export const ROUTES: readonly RouteRule[] = [
     path: "/api/account/github",
     permission: "self.account",
   },
+  // A user's own MCP token.
+  {
+    method: "POST",
+    path: "/api/account/mcp-token",
+    permission: "self.account",
+  },
+  {
+    method: "DELETE",
+    path: "/api/account/mcp-token",
+    permission: "self.account",
+  },
   { method: "GET", path: "/settings/users", permission: "users.manage" },
   { method: "POST", path: "/api/users", permission: "users.manage" },
   { method: "PATCH", path: "/api/users/:user", permission: "users.manage" },
