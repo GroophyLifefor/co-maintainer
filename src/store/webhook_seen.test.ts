@@ -119,17 +119,20 @@ test("upgrading takes the date from the newest delivery already kept", async () 
     );
     assert.ok(at > 0);
     const db = new Database(`${dir}/app.db`);
-    for (let index = 0; index < at; index++) {
-      for (const statement of migrations[index]) db.exec(statement);
-      db.exec(`PRAGMA user_version = ${index + 1}`);
+    try {
+      for (let index = 0; index < at; index++) {
+        for (const statement of migrations[index]) db.exec(statement);
+        db.exec(`PRAGMA user_version = ${index + 1}`);
+      }
+      const insert = db.prepare(
+        `INSERT INTO deliveries (delivery_id, event, received_at, outcome)
+         VALUES (?, 'pull_request', ?, 'queued')`,
+      );
+      insert.run("old", "2026-10-02T08:00:00.000Z");
+      insert.run("new", "2026-11-20T09:30:00.000Z");
+    } finally {
+      db.close();
     }
-    const insert = db.prepare(
-      `INSERT INTO deliveries (delivery_id, event, received_at, outcome)
-       VALUES (?, 'pull_request', ?, 'queued')`,
-    );
-    insert.run("old", "2026-10-02T08:00:00.000Z");
-    insert.run("new", "2026-11-20T09:30:00.000Z");
-    db.close();
 
     await openAppDb();
     assert.equal(lastWebhookAt(), "2026-11-20T09:30:00.000Z");
