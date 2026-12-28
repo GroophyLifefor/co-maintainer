@@ -516,8 +516,16 @@ async function normalizeReviewResponse(
   reviewTools: PrivateTools,
   signal?: AbortSignal,
 ): Promise<{ text: string; review?: JsonReview; failure?: AnswerFailure }> {
+  const reportUnlabelled = ({ unlabelled }: JsonReview) => {
+    if (unlabelled) {
+      report(
+        `${unlabelled} finding(s) had no blocking field and were read as non-blocking`,
+      );
+    }
+  };
   const direct = reviewFromJson(response.text);
   if (direct !== undefined) {
+    reportUnlabelled(direct);
     return {
       text: reviewMarkdown(direct),
       review: direct,
@@ -550,6 +558,7 @@ async function normalizeReviewResponse(
   const afterRetry = reviewFromJson(retry.text);
   const cutOff = response.cutOff || retry.cutOff;
   if (afterRetry !== undefined) {
+    reportUnlabelled(afterRetry);
     return {
       text: reviewMarkdown(afterRetry),
       review: afterRetry,
