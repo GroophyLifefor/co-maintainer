@@ -108,8 +108,8 @@ export const ROUTES: readonly RouteRule[] = [
     path: "/api/users/:user/github",
     permission: "users.manage",
   },
-  { method: "GET", path: "/settings/teams", permission: "teams.manage" },
-  { method: "GET", path: "/settings/teams/:team", permission: "teams.manage" },
+  { method: "GET", path: "/settings/teams", permission: "team.members" },
+  { method: "GET", path: "/settings/teams/:team", permission: "team.members" },
   { method: "POST", path: "/api/teams", permission: "teams.manage" },
   { method: "DELETE", path: "/api/teams/:team", permission: "teams.manage" },
   {
@@ -125,7 +125,7 @@ export const ROUTES: readonly RouteRule[] = [
   {
     method: "POST",
     path: "/api/teams/:team/people",
-    permission: "teams.manage",
+    permission: "team.members",
   },
   {
     method: "PATCH",
@@ -135,7 +135,7 @@ export const ROUTES: readonly RouteRule[] = [
   {
     method: "DELETE",
     path: "/api/teams/:team/people/:user",
-    permission: "teams.manage",
+    permission: "team.members",
   },
   { method: "GET", path: "/settings/license", permission: "license.manage" },
   { method: "GET", path: "/settings/audit", permission: "audit.view" },
