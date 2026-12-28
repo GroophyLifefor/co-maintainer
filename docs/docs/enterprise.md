@@ -78,6 +78,13 @@ If no admin can get in any more, run [`co-maintainer login-link`](serve.md#sign-
 
 Users of the dashboard are not license seats.
 
+## Your MCP token
+
+**Settings → Account** also makes your own token for the
+[co-maintainer MCP](mcp.md#your-own-token). Your coding agent then reads the
+reviews of the repositories you see, and no others. If your GitHub link
+expires, it reads public repositories only until you link again.
+
 ## Linked GitHub account
 
 With the `rbac` module, every signed in user has **Settings → Account** and can link one GitHub account there with **Link GitHub account**. **Change** links another one and **Unlink** removes it. Signing in with GitHub links that account without a second step. One GitHub account can be linked to one user only. The link follows the account's numeric id, so a renamed login stays linked. Lists are not narrowed by the linked account yet.

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Your own MCP token.** With the `rbac` module, **Settings → Account** makes a token for the co-maintainer MCP that reads only the repositories you see on the dashboard. It is shown once, **New token** replaces it and **Revoke** or removing the user stops it at once. See [Your own token](https://docs.co-maintainer.com/docs/mcp#your-own-token).
 - **Admins manage who can sign in.** With the `rbac` module, **Settings → Users** adds a GitHub account as a Member, makes or removes an admin, unlinks a GitHub account and removes a user, which ends their sessions at once. GitHub sign-in is open only to the listed accounts, and at least one admin who can sign in is always kept. A `co-maintainer login-link` sign-in makes the password sign-in an admin again if it was removed or lost admin.
 
 ### Changed

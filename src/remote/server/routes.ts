@@ -16,7 +16,12 @@ import {
   recordAuthFailure,
 } from "../../server/auth.ts";
 import { errorResponse } from "../../server/errors.ts";
-import { lookupRemoteBearer } from "../../services/remote_tokens.ts";
+import {
+  hashRemoteBearerToken,
+  lookupRemoteBearer,
+  USER_MCP_PREFIX,
+} from "../../services/remote_tokens.ts";
+import { mcpTokenUser } from "../../../ee/rbac/mcp_token.ts";
 import {
   findRepoByFullName,
   getRepo,
@@ -68,6 +73,37 @@ async function authenticateRemote(
     return errorResponse(403, "token_inactive", "token is inactive");
   }
   return status;
+}
+
+/** What a user's own MCP token needs from the dashboard. */
+export type UserMcp = {
+  /** Whether the `rbac` module is open. */
+  open(): boolean;
+  /** Whether the user sees the repository on their dashboard. */
+  sees(userId: number, repo: string): Promise<boolean>;
+};
+
+/** A read with a user's own token, narrowed to what that user sees. */
+async function handleUserMcpRead(
+  request: Request,
+  url: URL,
+  bearer: string,
+  ip: string,
+  users: UserMcp | undefined,
+): Promise<Response> {
+  if (isLockedOut(ip)) {
+    return errorResponse(429, "locked_out", "too many failed attempts");
+  }
+  const userId = users?.open()
+    ? mcpTokenUser(await hashRemoteBearerToken(bearer))
+    : undefined;
+  if (userId === undefined) {
+    recordAuthFailure(ip);
+    return errorResponse(401, "token_invalid", "invalid or missing token");
+  }
+  return await handleMcpRead(request, url, { mcp_read: 1 }, (repo) =>
+    users!.sees(userId, repo),
+  );
 }
 
 export async function defaultBranchForRepo(
@@ -351,8 +387,14 @@ export async function handleRemoteRoute(
   request: Request,
   url: URL,
   remoteAddr: string,
+  /** Without it no user token is accepted. */
+  users?: UserMcp,
 ): Promise<Response> {
   if (url.pathname.startsWith("/api/remote/mcp/")) {
+    const bearer = readBearerToken(request);
+    if (bearer?.startsWith(USER_MCP_PREFIX)) {
+      return await handleUserMcpRead(request, url, bearer, remoteAddr, users);
+    }
     const auth = await authenticateRemote(request, remoteAddr);
     if (auth instanceof Response) return auth;
     return await handleMcpRead(request, url, auth);

@@ -158,9 +158,19 @@ the box checked. To give an existing user the permission, create a new token.</p
 <p class="pg-text">While <strong>co-maintainer MCP access</strong> is off, every read is refused with 403 and
 the message <q>co-maintainer MCP is turned off on this server.</q></p>
 <p class="pg-text">A token with <code>mcp:read</code> can read <strong>every active repository</strong> of the server, and
-it can still run <a class="pg-a" href="remote-review.html">remote reviews</a>. Delete one that leaks.</p></section>
+it can still run <a class="pg-a" href="remote-review.html">remote reviews</a>. Delete one that leaks.</p>
+<h3 class="dc-h3" id="your-own-token">Your own token</h3>
+<p class="pg-text">With the <a class="pg-a" href="enterprise.html"><code>rbac</code> module</a> of co-maintainer Enterprise, every user
+can make a token of their own on <strong>Settings <svg class="dc-arr" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg><span class="dc-sr">to</span> Account</strong> with <strong>New token</strong>. It
+is shown once. A user has one token at a time: <strong>New token</strong> replaces it,
+<strong>Revoke</strong> removes it, and removing the user removes it too.</p>
+<p class="pg-text">The token only reads, and reads the repositories its user sees on the dashboard.
+Another repository answers 404, the same as one that is not on the server. It
+cannot start reviews. <strong>co-maintainer MCP access</strong> has to be on here too.</p>
+<p class="pg-text">On the computer with your coding agent, save it with
+<code class="copy-val">co-maintainer set --remote-host=<wbr>https:/<wbr>/<wbr>review.example.com --remote-token=<wbr>cmu_…</code>.</p></section>
     <section class="pg-sec tight" aria-labelledby="read-endpoints"><h2 class="pg-h3" id="read-endpoints">Read endpoints</h2>
-<p class="pg-text">Send the token as <code>Authorization: Bearer cmr_…</code>.</p>
+<p class="pg-text">Send the token as <code>Authorization: Bearer cmr_…</code>, or your own <code>cmu_…</code> token.</p>
 <div class="pg-tbl"><table aria-label="Read endpoints"><thead><tr><th scope="col">Request</th><th scope="col">Returns</th></tr></thead><tbody>
 <tr><td data-k="Request"><code class="copy-val">GET /<wbr>api/<wbr>remote/<wbr>mcp/<wbr>findings?repo=<wbr>owner/<wbr>name&amp;pr=<wbr>N</code></td><td data-k="Returns">The open findings of the newest posted review of the pull request</td></tr>
 <tr><td data-k="Request"><code class="copy-val">GET /<wbr>api/<wbr>remote/<wbr>mcp/<wbr>findings/<wbr>ID?repo=<wbr>owner/<wbr>name</code></td><td data-k="Returns">One open finding: its text, location, fix suggestion and references. A closed finding is 404</td></tr>
