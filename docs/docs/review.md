@@ -819,6 +819,11 @@ local, PR, remote and the automatic GitHub App reviews.
 | `model` (default) | The model says so. A P0 always blocks, even if the model labeled it otherwise. |
 | `severity` | Its severity is P0 or P1. P2 and P3 never block, whatever the model said. |
 
+The model is asked to say for every finding whether it blocks, in a `blocking`
+field of its JSON answer. A finding without `true` or `false` there is read as
+non-blocking, so in `model` mode only a P0 still blocks. The review log then has
+one line with the number of such findings in that answer.
+
 The default keeps the 0.4.13 behavior. `severity` exists because the model's
 own label can move between two reviews of the same code, which flipped the exit
 code for the same finding. With `severity` the same finding set always yields
