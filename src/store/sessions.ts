@@ -8,14 +8,15 @@ export function insertSession(
   tokenHash: string,
   username: string,
   expiresAt: string,
+  needsRbac = false,
 ): void {
   const now = nowIso();
   getAppDb()
     .prepare(
-      `INSERT INTO sessions (token_hash, username, created_at, expires_at, last_seen_at)
-     VALUES (?, ?, ?, ?, ?)`,
+      `INSERT INTO sessions (token_hash, username, created_at, expires_at, last_seen_at, needs_rbac)
+     VALUES (?, ?, ?, ?, ?, ?)`,
     )
-    .run(tokenHash, username, now, expiresAt, now);
+    .run(tokenHash, username, now, expiresAt, now, needsRbac ? 1 : 0);
 }
 
 /** Returns the session only if it exists and has not expired, touching
@@ -32,6 +33,16 @@ export function getSession(tokenHash: string): SessionRow | undefined {
     tokenHash,
   );
   return row;
+}
+
+/** Whether only the `rbac` module's list of users allowed this session. */
+export function sessionNeedsRbac(tokenHash: string): boolean {
+  const row = getAppDb()
+    .prepare<{ needs_rbac: number }>(
+      `SELECT needs_rbac FROM sessions WHERE token_hash = ?`,
+    )
+    .get(tokenHash);
+  return row?.needs_rbac === 1;
 }
 
 export function deleteSession(tokenHash: string): void {
@@ -52,6 +63,13 @@ export function deleteOtherSessions(keepTokenHash: string): void {
   getAppDb()
     .prepare(`DELETE FROM sessions WHERE token_hash != ?`)
     .run(keepTokenHash);
+}
+
+/** Drop every session of one person, however their login is capitalized. */
+export function deleteSessionsOf(username: string): void {
+  getAppDb()
+    .prepare(`DELETE FROM sessions WHERE username = ? COLLATE NOCASE`)
+    .run(username);
 }
 
 /** Drop every dashboard session. Used when a credential is reset from the CLI,

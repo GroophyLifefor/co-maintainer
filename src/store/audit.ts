@@ -10,6 +10,7 @@ export type AuditKind =
   | "token"
   | "repo"
   | "sign-in"
+  | "user"
   | "review"
   | "dismiss"
   | "update"
@@ -21,6 +22,7 @@ export const AUDIT_KINDS: AuditKind[] = [
   "token",
   "repo",
   "sign-in",
+  "user",
   "review",
   "dismiss",
   "update",

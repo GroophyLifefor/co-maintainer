@@ -186,7 +186,9 @@ that address. A new link replaces the old one, and a password change ends it.
 Opening the link only shows the button, so a chat or mail preview cannot use it
 up. The part after <code>#</code> never reaches the server or a proxy log. Making and
 using a link are in the audit log, the link itself never is. It works with
-password sign-in turned off too. The address comes from <code>CM_WEBHOOK_URL</code> or the
+password sign-in turned off too. With the <code>rbac</code> module, using a
+link also makes the password sign-in an admin again if it was removed from the
+list of users or lost admin, and the audit log records that. The address comes from <code>CM_WEBHOOK_URL</code> or the
 saved webhook URL. <code>serve --webhook-url</code> is not visible to another command, so
 pass <code>--origin=https://your-address</code> then, or <code>--origin=http://localhost:PORT</code>
 on a local server. <code>serve</code> must be running, with the same version.</p>
