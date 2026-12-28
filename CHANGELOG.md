@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.66] - 2026-12-28
 
+### Added
+
+- **A Smart review scope.** A repository can now let each round decide how much to read. **Smart**, on the repository's settings page or `co-maintainer set --repo owner/name --review-scope smart`, reads the whole pull request on the first review, after an open blocking finding, when something was left unread, when at least half of the changed lines are new, and when a pull request of 20 or more files gets a push that changes more than text and comments. In the other cases it reads only what changed. The rules are fixed and no model is asked. Every review says which it did and why. The scope of existing repositories does not change. See [Smart scope](https://docs.co-maintainer.com/docs/review#smart-scope).
+
 ### Changed
 
 - **Field descriptions in the dashboard are short again.** No description under a field is longer than 160 characters. **How the review is posted** says what it sets in one sentence, names the server default in the repository settings, and links to the docs page that explains each choice. The descriptions of the reasoning effort, queue age limit, OpenAI-compatible server address, mention limits and default review policy are shorter too.

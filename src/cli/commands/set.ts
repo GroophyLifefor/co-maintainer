@@ -827,8 +827,8 @@ const REPO_TEXT_FLAGS = [
 const REPO_DB_FLAGS: Record<string, { values: string[]; describe: string }> = {
   "auto-review": { values: ["on", "off"], describe: "on or off" },
   "review-scope": {
-    values: ["whole-pr", "incremental"],
-    describe: "whole-pr or incremental",
+    values: ["whole-pr", "incremental", "smart"],
+    describe: "whole-pr, incremental or smart",
   },
   "skip-drafts": { values: ["true", "false"], describe: "true or false" },
   "skip-bots": { values: ["true", "false"], describe: "true or false" },
@@ -1198,7 +1198,7 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
     if (flag === "codegraph") dbPatch.use_codegraph = on ? 1 : 0;
     if (flag === "watch-open-issues") dbPatch.watch_open_issues = on ? 1 : 0;
     if (flag === "review-scope") {
-      dbPatch.review_scope = raw as "whole-pr" | "incremental";
+      dbPatch.review_scope = raw as "whole-pr" | "incremental" | "smart";
     }
     if (flag === "watch-push-mode") {
       dbPatch.watch_push_mode = raw as "queue" | "cancel-and-merge";

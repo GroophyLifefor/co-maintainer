@@ -393,10 +393,11 @@ export function renderRepoSettings(
           id: "scope",
           label: "Review",
           control: `<select class="inp" id="scope">
-            <option value="whole-pr"${repo.review_scope !== "incremental" ? " selected" : ""}>The whole pull request every time</option>
+            <option value="whole-pr"${repo.review_scope === "whole-pr" ? " selected" : ""}>The whole pull request every time</option>
             <option value="incremental"${repo.review_scope === "incremental" ? " selected" : ""}>Only what changed since the last review</option>
+            <option value="smart"${repo.review_scope === "smart" ? " selected" : ""}>Smart: decided for each review</option>
           </select>`,
-          hint: "Reviewing only new changes costs less on long-running pull requests.",
+          hint: "Reviewing only new changes costs less on long-running pull requests. Smart picks between the two by fixed rules, and each review says why.",
         })}
         ${metadataField({
           id: "review-metadata",
