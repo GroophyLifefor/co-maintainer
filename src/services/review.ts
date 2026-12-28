@@ -160,7 +160,7 @@ import {
   companionsChangedSince,
 } from "./review_companions.ts";
 import { storeRoundFindings } from "./review_findings.ts";
-import { rechecked } from "../cli/review_carry.ts";
+import { rechecked } from "../review/review_carry.ts";
 import type { ReviewCompanions } from "../pr/companion_tools.ts";
 
 const ACCESS_DENIED_BODY =

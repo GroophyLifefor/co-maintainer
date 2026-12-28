@@ -537,7 +537,7 @@ export const SET_CASES: SetCase[] = [
     name: "set refuses an unknown option",
     args: ["--nope=1"],
     config: {},
-    error: "Unknown option: --nope=1",
+    error: "Unknown option: --nope",
   },
   {
     name: "set refuses a bad auth value",
