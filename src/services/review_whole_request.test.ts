@@ -1,0 +1,514 @@
+/** One review of the whole pull request on a repository that reviews only
+ * what changed: it reads every file at the current head, clears what earlier
+ * rounds left out, leaves the repository's scope as it is, and the next push
+ * is reviewed incrementally again. A review that does not approve because
+ * something is not covered links to the pull request's page. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { closeAppDb, openAppDb } from "../store/app_db.ts";
+import {
+  activateRepo,
+  getRepo,
+  markKnowledgeBuilt,
+  updateRepoSettings,
+} from "../store/repos.ts";
+import { claimJob, getJob, insertJob, setJobStatus } from "../store/jobs.ts";
+import { getReviewByJobId } from "../store/reviews.ts";
+import { prCoverageGaps } from "../store/subjects.ts";
+import { GitHubHttpError } from "../github/client.ts";
+import { enqueue } from "./jobs.ts";
+import { enqueueManualReview, runReviewJob } from "./review.ts";
+import { retryRows, retryTarget } from "./activity_actions.ts";
+import { prDetail } from "./dashboard.ts";
+import type {
+  AiProvider,
+  AiRequest,
+  AiResponse,
+  GitHubClient,
+  Json,
+} from "../types.ts";
+import type { JobRow } from "../store/rows.ts";
+import {
+  deleteEnv,
+  getEnv,
+  mkdirPath,
+  removePath,
+  setEnv,
+  tempDirSync,
+  writeTextFile,
+} from "../testing/runtime.ts";
+import { offlineEnv } from "../testing/offline_env.ts";
+import { isolateTestFile } from "../testing/locations.ts";
+
+isolateTestFile();
+
+const SERVER = "https://reviews.example.com/github/webhook";
+const PAGE = "https://reviews.example.com/repos/acme/widgets/pulls/1";
+
+const REPO = "acme/widgets";
+
+async function withRepo(
+  scope: "incremental" | "whole-pr",
+  fn: () => Promise<void>,
+  webhookUrl: string | undefined = SERVER,
+): Promise<void> {
+  const names = [
+    "CM_APP_DB",
+    "CM_REPOS_DIR",
+    "CM_CONFIG_PATH",
+    "CM_WEBHOOK_URL",
+  ];
+  const originals = names.map((name) => getEnv(name));
+  // Each cleanup step runs even when setup or an earlier step failed.
+  const errors: unknown[] = [];
+  const cleanups: Array<() => unknown> = [
+    () =>
+      names.forEach((name, index) => {
+        const value = originals[index];
+        if (value === undefined) deleteEnv(name);
+        else setEnv(name, value);
+      }),
+  ];
+  try {
+    const dir = tempDirSync();
+    cleanups.unshift(() => removePath(dir, { recursive: true }));
+    setEnv("CM_APP_DB", `${dir}/app.db`);
+    setEnv("CM_REPOS_DIR", `${dir}/repos`);
+    setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
+    if (webhookUrl) setEnv("CM_WEBHOOK_URL", webhookUrl);
+    else deleteEnv("CM_WEBHOOK_URL");
+    const offline = offlineEnv(dir);
+    cleanups.unshift(() => offline.restore());
+    await mkdirPath(`${dir}/repos/${REPO}`, { recursive: true });
+    await writeTextFile(
+      `${dir}/config.json`,
+      JSON.stringify({ coMaintainerMcpAccess: true }),
+    );
+    await writeTextFile(
+      `${dir}/repos/${REPO}/PR_REVIEW_GUIDE.md`,
+      "# guide\nKeep helpers honest.\n",
+    );
+    cleanups.unshift(() => closeAppDb());
+    await openAppDb();
+    activateRepo(REPO, 7);
+    updateRepoSettings(REPO, { review_scope: scope });
+    markKnowledgeBuilt(REPO, "base1");
+    await fn();
+    assert.deepEqual(offline.fetched, [], "the test used the network");
+  } catch (error) {
+    errors.push(error);
+  }
+  for (const cleanup of cleanups) {
+    try {
+      await cleanup();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  // The test's own failure comes first, and a cleanup failure is reported too.
+  if (errors.length > 0) throw errors[0];
+}
+
+/** A file whose patch carries `marker`, so a model request shows whether the
+ * file was sent. */
+function file(filename: string, marker: string): Json {
+  return {
+    filename,
+    status: "modified",
+    patch: `@@ -4 +4 @@\n-old\n+${marker}`,
+    additions: 1,
+    deletions: 1,
+    changes: 2,
+  };
+}
+
+const C = file("src/c.ts", "markerCharlie()");
+const D = file("src/d.ts", "markerDelta()");
+const E = file("src/e.ts", "markerEcho()");
+
+/** What one comparison of two commits answers: its files, or an error. */
+type Compare = Json[] | Error;
+
+class FakeGithub implements GitHubClient {
+  writes: { endpoint: string; body: Json }[] = [];
+  checkUpdates: Json[] = [];
+  head: string;
+  files: Json[];
+  compares: Record<string, Compare>;
+  /** The repository the pull request's head is in. */
+  headRepo = REPO;
+
+  constructor(
+    head: string,
+    files: Json[],
+    compares: Record<string, Compare> = {},
+  ) {
+    this.head = head;
+    this.files = files;
+    this.compares = compares;
+  }
+
+  /** The pull request comes from a fork. */
+  fromFork(): this {
+    this.headRepo = "someone/widgets";
+    return this;
+  }
+
+  request<T>(endpoint: string): Promise<T> {
+    if (endpoint === `repos/${REPO}/pulls/1`) {
+      return Promise.resolve({
+        number: 1,
+        title: "Change",
+        body: "",
+        state: "open",
+        head: { sha: this.head, repo: { full_name: this.headRepo } },
+        base: { sha: "base1", ref: "main" },
+      } as T);
+    }
+    const range = endpoint.split(`repos/${REPO}/compare/`)[1];
+    const compare = range ? this.compares[range] : undefined;
+    if (compare instanceof Error) return Promise.reject(compare);
+    if (compare) return Promise.resolve({ files: compare } as T);
+    return Promise.reject(new Error(`unexpected request ${endpoint}`));
+  }
+
+  pages<T>(endpoint: string): Promise<T[]> {
+    if (endpoint === `repos/${REPO}/pulls/1/files`) {
+      return Promise.resolve(this.files as T[]);
+    }
+    return Promise.resolve([]);
+  }
+
+  write<T>(endpoint: string, body: unknown): Promise<T> {
+    this.writes.push({ endpoint, body: body as Json });
+    return Promise.resolve({ id: 1000 + this.writes.length } as T);
+  }
+
+  createCheckRun<T>(): Promise<T> {
+    return Promise.resolve({ id: 9001 } as T);
+  }
+
+  updateCheckRun<T>(_endpoint: string, body: unknown): Promise<T> {
+    this.checkUpdates.push(body as Json);
+    return Promise.resolve({ id: 9001 } as T);
+  }
+
+  reviews(): Json[] {
+    return this.writes
+      .filter((write) => write.endpoint.endsWith("/pulls/1/reviews"))
+      .map((write) => write.body);
+  }
+
+  review(): Json {
+    const posted = this.reviews();
+    assert.equal(posted.length, 1, JSON.stringify(this.writes));
+    return posted[0]!;
+  }
+
+  event(): string {
+    return String(this.review().event);
+  }
+
+  body(): string {
+    return String(this.review().body);
+  }
+
+  conclusion(): string {
+    const done = this.checkUpdates.filter(
+      (item) => item.status === "completed",
+    );
+    const last = done.at(-1);
+    assert.ok(last, "the check run was never completed");
+    return String(last.conclusion);
+  }
+
+  /** Everything a person can read of this round on GitHub. */
+  said(): string {
+    const checks = this.checkUpdates.map((item) => {
+      const output = (item.output ?? {}) as Json;
+      return `${String(output.title ?? "")}\n${String(output.summary ?? "")}`;
+    });
+    const bodies = this.writes.map((write) => String(write.body.body ?? ""));
+    return [...bodies, ...checks].join("\n");
+  }
+}
+
+const CLEAN = '{"findings":[]}';
+class RecordingAi implements AiProvider {
+  requests: AiRequest[] = [];
+  private answer: string;
+
+  constructor(answer: string) {
+    this.answer = answer;
+  }
+
+  complete(request: AiRequest): Promise<AiResponse> {
+    this.requests.push(structuredClone(request));
+    return Promise.resolve({
+      text: this.answer,
+      tokensIn: 1,
+      tokensOut: 1,
+      provider: "openrouter",
+      model: "test",
+    });
+  }
+
+  sent(): string {
+    return JSON.stringify(this.requests);
+  }
+}
+
+type Round = { github: FakeGithub; ai: RecordingAi; id: string };
+
+async function review(
+  id: string,
+  github: FakeGithub,
+  answer = CLEAN,
+  args: Record<string, unknown> = {
+    trigger: id === "job-1" ? "opened" : "synchronize",
+  },
+): Promise<Round> {
+  insertJob({ id, type: "review", repo: REPO, prNumber: 1, args });
+  // Claimed, so the next round can be queued for the same pull request.
+  claimJob(id);
+  const job: JobRow = {
+    id,
+    type: "review",
+    repo: REPO,
+    pr_number: 1,
+    status: "running",
+    args: JSON.stringify(args),
+    delivery_id: null,
+    queue_key: null,
+    attempt: 0,
+    created_at: new Date().toISOString(),
+    started_at: null,
+    finished_at: null,
+    error: null,
+    superseded_by: null,
+    cancel_reason: null,
+  };
+  const ai = new RecordingAi(answer);
+  await runReviewJob(job, () => {}, github, ai);
+  return { github, ai, id };
+}
+
+const FULL = { trigger: "manual", full: true };
+
+/** Round 1 reads C, round 2 cannot read the changes since head1. */
+async function withGap(): Promise<void> {
+  await review("job-1", new FakeGithub("head1", [C]));
+  await review(
+    "job-2",
+    new FakeGithub("head2", [C, D], {
+      "head1...head2": new GitHubHttpError(404, "Not Found"),
+    }),
+  );
+  assert.ok(prCoverageGaps(REPO, 1).length > 0);
+}
+
+test("one full review reads every file at the current head and clears the record", async () => {
+  await withRepo("incremental", async () => {
+    await withGap();
+    const full = await review(
+      "job-3",
+      new FakeGithub("head2", [C, D]),
+      CLEAN,
+      FULL,
+    );
+    assert.match(full.ai.sent(), /markerCharlie/);
+    assert.match(full.ai.sent(), /markerDelta/);
+    const row = getReviewByJobId("job-3")!;
+    assert.equal(row.scope, "whole-pr");
+    assert.equal(row.head_sha, "head2");
+    assert.deepEqual(prCoverageGaps(REPO, 1), []);
+    assert.equal(full.github.event(), "APPROVE");
+    // The repository still reviews only what changed.
+    assert.equal(getRepo(REPO)?.review_scope, "incremental");
+
+    // The next push is reviewed incrementally again, from the full review.
+    const next = await review(
+      "job-4",
+      new FakeGithub("head3", [C, D, E], { "head2...head3": [E] }),
+    );
+    const after = getReviewByJobId("job-4")!;
+    assert.equal(after.scope, "incremental");
+    assert.match(next.ai.sent(), /markerEcho/);
+    assert.doesNotMatch(next.ai.sent(), /markerCharlie/);
+  });
+});
+
+test("a review that withholds its approval for what is not covered links to the page", async () => {
+  await withRepo("incremental", async () => {
+    await review("job-1", new FakeGithub("head1", [C]));
+    const second = await review(
+      "job-2",
+      new FakeGithub("head2", [C, D], {
+        "head1...head2": new GitHubHttpError(404, "Not Found"),
+      }),
+    );
+    const body = second.github.body();
+    assert.ok(body.includes(`(${PAGE})`), body);
+    assert.match(
+      body,
+      /a button that starts one review of the whole pull request/,
+    );
+
+    // The round after still does not approve and still links.
+    const third = await review(
+      "job-3",
+      new FakeGithub("head3", [C, D, E], { "head2...head3": [E] }),
+    );
+    assert.equal(third.github.event(), "COMMENT");
+    assert.ok(third.github.body().includes(`(${PAGE})`));
+  });
+});
+
+test("a review that approves has no link to the page", async () => {
+  await withRepo("incremental", async () => {
+    const first = await review("job-1", new FakeGithub("head1", [C]));
+    assert.equal(first.github.event(), "APPROVE");
+    assert.ok(!first.github.body().includes(PAGE));
+  });
+});
+
+test("with a webhook URL GitHub cannot reach, the review gives no link", async () => {
+  await withRepo(
+    "incremental",
+    async () => {
+      await review("job-1", new FakeGithub("head1", [C]));
+      const second = await review(
+        "job-2",
+        new FakeGithub("head2", [C, D], {
+          "head1...head2": new GitHubHttpError(404, "Not Found"),
+        }),
+      );
+      assert.doesNotMatch(second.github.body(), /this pull request's page/);
+    },
+    "http://localhost:5000/github/webhook",
+  );
+});
+
+test("a manual review without the full flag keeps the incremental scope", async () => {
+  await withRepo("incremental", async () => {
+    await review("job-1", new FakeGithub("head1", [C]));
+    await review(
+      "job-2",
+      new FakeGithub("head2", [C, D], { "head1...head2": [D] }),
+      CLEAN,
+      { trigger: "manual" },
+    );
+    assert.equal(getReviewByJobId("job-2")!.scope, "incremental");
+  });
+});
+
+test("a push that replaces a queued full review keeps it a full review", async () => {
+  await withRepo("incremental", async () => {
+    const asked = enqueueManualReview(REPO, 1, { full: true });
+    assert.equal(JSON.parse(getJob(asked.id)!.args).full, true);
+    const push = enqueue({
+      type: "review",
+      repo: REPO,
+      prNumber: 1,
+      args: { trigger: "synchronize" },
+    });
+    assert.notEqual(push.id, asked.id);
+    const args = JSON.parse(getJob(push.id)!.args);
+    assert.equal(args.full, true);
+    assert.equal(args.trigger, "synchronize");
+  });
+});
+
+test("a failed full review is retried as a full review", async () => {
+  await withRepo("incremental", async () => {
+    const asked = enqueueManualReview(REPO, 1, { full: true, model: "m1" });
+    setJobStatus(asked.id, "failed", { error: "boom" });
+    const failed = getJob(asked.id)!;
+    assert.deepEqual(retryTarget(failed, undefined), {
+      kind: "review",
+      repo: REPO,
+      pr: 1,
+      model: "m1",
+      full: true,
+    });
+    for (const defaultModel of [false, true]) {
+      const { jobIds } = retryRows([`job:${asked.id}`], { defaultModel });
+      assert.equal(jobIds.length, 1);
+      const args = JSON.parse(getJob(jobIds[0]!)!.args);
+      assert.equal(args.full, true, JSON.stringify(args));
+      assert.equal(args.model, defaultModel ? undefined : "m1");
+    }
+  });
+});
+
+test("a failed review that was not full is retried as before", async () => {
+  await withRepo("incremental", async () => {
+    const asked = enqueueManualReview(REPO, 1, { model: "m1" });
+    setJobStatus(asked.id, "failed", { error: "boom" });
+    const { jobIds } = retryRows([`job:${asked.id}`]);
+    const args = JSON.parse(getJob(jobIds[0]!)!.args);
+    assert.equal(args.full, undefined);
+    assert.equal(args.model, "m1");
+  });
+});
+
+test("two failed rows of one pull request start one full review when either was full", async () => {
+  await withRepo("incremental", async () => {
+    insertJob({
+      id: "plain",
+      type: "review",
+      repo: REPO,
+      prNumber: 1,
+      args: { trigger: "manual" },
+    });
+    setJobStatus("plain", "failed", { error: "boom" });
+    insertJob({
+      id: "whole",
+      type: "review",
+      repo: REPO,
+      prNumber: 1,
+      args: { trigger: "manual", full: true },
+    });
+    setJobStatus("whole", "failed", { error: "boom" });
+    const { jobIds, skipped } = retryRows(["job:plain", "job:whole"]);
+    assert.equal(jobIds.length, 1);
+    assert.equal(skipped, 1);
+    assert.equal(JSON.parse(getJob(jobIds[0]!)!.args).full, true);
+  });
+});
+
+test("on a pull request from a fork the page words what is not covered as its review does", async () => {
+  await withRepo("incremental", async () => {
+    await review("job-1", new FakeGithub("head1", [C]).fromFork());
+    const second = await review(
+      "job-2",
+      new FakeGithub("head2", [C, D], {
+        "head1...head2": new GitHubHttpError(404, "Not Found"),
+      }).fromFork(),
+    );
+    // A fork's review is a comment by default, and does not promise an
+    // approval after a full review.
+    assert.equal(second.github.event(), "COMMENT");
+    assert.doesNotMatch(second.github.body(), /is not approved until/);
+    const third = await review(
+      "job-3",
+      new FakeGithub("head3", [C, D, E], { "head2...head3": [E] }).fromFork(),
+    );
+    const page = prDetail(REPO, 1).coverage;
+    assert.match(page, /^These rounds left parts of the pull request unread:/);
+    assert.ok(third.github.body().includes(page), third.github.body());
+  });
+});
+
+test("on a pull request from the repository itself the page says it is not approved", async () => {
+  await withRepo("incremental", async () => {
+    await withGap();
+    const third = await review(
+      "job-3",
+      new FakeGithub("head3", [C, D, E], { "head2...head3": [E] }),
+    );
+    const page = prDetail(REPO, 1).coverage;
+    assert.match(page, /^This pull request is not approved until/);
+    assert.ok(third.github.body().includes(page), third.github.body());
+  });
+});

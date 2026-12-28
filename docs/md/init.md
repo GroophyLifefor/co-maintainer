@@ -119,6 +119,13 @@ its rules shape the new guide. To start without them, run
 
 Limits and include defaults can also come from [per-repo config](configuration.md#per-repo-memory) after the first successful run.
 
+### Large repositories
+
+GitHub cuts the file list of a large repository off. `init` and
+[`sync`](sync.md) then read the rest one directory at a time, which takes more
+calls. When part of it still cannot be read, the run goes on with the files it
+has and says `partial result: GitHub truncated the file list`.
+
 ## What it writes
 
 Under `<config dir>/repos/owner/repo/` (see [Caching](caching.md)):
@@ -167,7 +174,7 @@ threshold itself does not change.
 
 Evidence and AI job results go into `cache.db` for faster [`sync`](sync.md). A
 provider call is retried three times. An extraction unit that still fails, or
-whose answer never matches its shape, fails the run: `init` and `sync` print
+whose answer is never a list of facts, fails the run: `init` and `sync` print
 `2 of 40 AI extraction units failed, the existing guides were kept`, exit with
 code 3, and leave the review guides, `RULES.json` and `SKILL.md` of the last
 run as they are. With `--json`, `ok` is `false` and `error` has `units` and
@@ -175,6 +182,11 @@ run as they are. With `--json`, `ok` is `false` and `error` has `units` and
 what was fetched and answered is not asked for twice. A failed synthesis call
 does not fail the run: a guide the last run wrote is kept. After `init`
 succeeds, run [`review`](review.md) on a PR or local changes.
+
+An extracted claim that names an identifier or a path the repository does not
+have is left out of the guides. `init` and [`sync`](sync.md) say how many:
+
+    [done] 41 facts kept · 3 claims dropped for naming an identifier or path the repository lacks
 
 ## Agent instruction files
 
@@ -301,7 +313,9 @@ with `0 in, 0 out tokens`. stdout is unchanged, so piped output stays clean.
 With `--json`, stdout is a single JSON object (`schemaVersion` `1`) and every
 progress line goes to stderr. Fields: `command` (`init` or `sync`), `repo`,
 `skillPath`, `changed[]` (the sections this run rewrote, empty when the guide
-was already current), `facts`, `pullRequests`, `commits`, `reviewGuide`
+was already current), `facts`, `droppedClaims` (extracted claims left out for
+naming an identifier or path the repository lacks), `pullRequests`, `commits`,
+`reviewGuide`
 (`detailed`, `single`, `kept`, or `skipped`), `validation` (`errors[]` and
 `warnings[]`), `usage` (`tokensIn`, `tokensOut`, `costUsd`, `costNote`), and
 `durationMs`. `costUsd` is `null` when the provider did not report a price.
@@ -314,6 +328,9 @@ was already current), `facts`, `pullRequests`, `commits`, `reviewGuide`
 | `single` | This run wrote `PR_REVIEW_GUIDE.md` only |
 | `kept` | This run had 3 or more review signals but got no usable guide from the AI. The guide files the last run wrote are kept, and `SKILL.md` still links them |
 | `skipped` | No guide was written and none is kept. With fewer than 3 review signals, the guide files are removed |
+
+`partial` is `true`, and present only then, when GitHub truncated the file
+list and part of it could not be read (see [Large repositories](#large-repositories)).
 
 Two more fields appear only when the instruction files did something, see
 [Agent instruction files](#agent-instruction-files). `instructions` is

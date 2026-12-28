@@ -30,6 +30,6 @@ export async function resolveDefaultBranchName(
 ): Promise<string | undefined> {
   const ref = await detectDefaultBranchRef(cwd, remote, run);
   if (!ref) return undefined;
-  const parts = ref.split("/");
-  return parts[parts.length - 1];
+  // A branch name can hold slashes (`release/1.x`), so only the prefix goes.
+  return ref.slice(`refs/remotes/${remote}/`.length);
 }

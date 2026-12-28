@@ -23,7 +23,10 @@ import {
 import type { ParsedFinding } from "../pr/findings.ts";
 import { unreadableNote } from "../pr/findings_json.ts";
 import { warningsFromJson } from "../review/coverage.ts";
-import { githubFileToRevisionFile } from "../pr/github_revision.ts";
+import {
+  COMPARE_FILE_CAP,
+  githubFileToRevisionFile,
+} from "../pr/github_revision.ts";
 import { reviewWorkspaceRevision } from "../pr/reviewer.ts";
 import { assertReadableAnswer } from "../review/failed_answer.ts";
 import { emptyToolUsage } from "../ai/tool_gate.ts";
@@ -356,24 +359,33 @@ export function queuePush(req: PushRequest): PushOutcome {
   return { kind: "enqueued", jobId, reviewId };
 }
 
+/** The notice a push review carries when GitHub's compare answer is at its
+ * file cap. */
+// punctuation: code, the notice is one sentence in two parts, as the result shows it
+export const COMPARE_CAP_NOTICE = `GitHub listed only the first ${COMPARE_FILE_CAP} changed files of this push; files after them were not reviewed`;
+
 /** The diff of `before..after`, from the CI step when it sent one, otherwise
- * from GitHub's compare API. */
+ * from GitHub's compare API. `capped` says the compare answer is at GitHub's
+ * file cap, so files after the listed ones may be missing. */
 async function pushRevision(
   job: JobRow,
   client: GitHubClient | undefined,
   before: string,
   after: string,
   branch: string,
-): Promise<Revision> {
+): Promise<{ revision: Revision; capped: boolean }> {
   const input = getPushInput(job.id);
   if (input) {
     const revision = revisionFromSubmitJson(JSON.parse(input));
     // This review takes no intent, so a description a client sent with the
     // diff never reaches the prompt.
     return {
-      ...revision,
-      description: "",
-      baseLabel: revision.baseLabel || branch,
+      revision: {
+        ...revision,
+        description: "",
+        baseLabel: revision.baseLabel || branch,
+      },
+      capped: false,
     };
   }
   if (!client) {
@@ -386,11 +398,16 @@ async function pushRevision(
   );
   const files = Array.isArray(compare.files) ? (compare.files as Json[]) : [];
   return {
-    files: files.map((file) => githubFileToRevisionFile(file)),
-    title: "",
-    description: "",
-    baseLabel: branch,
-    producer: "github",
+    revision: {
+      files: files.map((file) => githubFileToRevisionFile(file)),
+      title: "",
+      description: "",
+      baseLabel: branch,
+      producer: "github",
+    },
+    // The compare endpoint lists at most 300 files and does not say that it
+    // left some out, so a full answer may be a cut one.
+    capped: files.length >= COMPARE_FILE_CAP,
   };
 }
 
@@ -938,13 +955,19 @@ async function runPushReview(
       client && sources.includes("app")
         ? await startCheckRun(client, job.repo, args.after, review.id, log)
         : undefined;
-    const revision = await pushRevision(
+    const { revision, capped } = await pushRevision(
       job,
       client,
       args.before,
       args.after,
       args.branch,
     );
+    const capWarnings = capped
+      ? [{ code: "compare_capped", message: `${COMPARE_CAP_NOTICE}.` }]
+      : [];
+    if (capped) {
+      log("warn", `${COMPARE_CAP_NOTICE}: ${job.repo} ${range}`);
+    }
 
     const checks = client
       ? await knownChecks(client, job.repo, revision, args.after, log)
@@ -1058,6 +1081,7 @@ async function runPushReview(
     const covered = reviewCoverageFields(
       revision,
       response?.coverage,
+      capWarnings,
       response?.warnings ?? [],
     );
     const result = {
