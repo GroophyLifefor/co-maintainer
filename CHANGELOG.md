@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
 
+### Fixed
+
+- **`search-non-code` accepts `| ^ < > & %` in its pattern.** A regex such as `(node|deno)` or `^FROM`, and literal text such as `a<b` or `100%`, now reach `git grep` unchanged instead of coming back as a tool error. The pattern still has to fit on one line, and the path and the codegraph tools keep their guards.
+
 ## [0.7.65] - 2026-12-27
 
 ### Added
