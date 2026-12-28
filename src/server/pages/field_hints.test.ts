@@ -9,8 +9,12 @@ import { withDashboard, type PageGet } from "../../testing/dashboard_pages.ts";
 import { activateRepo } from "../../store/repos.ts";
 import { TEMPLATE_INFO } from "../../services/review_policy.ts";
 import { POLICY_NOTES } from "./repo_settings.ts";
+import { getAppDb } from "../../store/app_db.ts";
+import { readInstallId } from "../../../ee/license/bind.ts";
+import { iso, makeTestSigner } from "../../../ee/simulate/license_signer.ts";
 
 const LIMIT = 160;
+const DAY = 86_400_000;
 
 const PAGES = [
   "/settings",
@@ -23,6 +27,9 @@ const PAGES = [
   "/settings/extensions",
   "/settings/danger",
   "/settings/license",
+  "/settings/account",
+  "/settings/roles",
+  "/settings/audit",
   "/setup",
   "/repos/new",
   "/repos/acme/widgets/settings",
@@ -108,11 +115,33 @@ test("no field description is over 160 characters", async () => {
       reviewEvent: "auto-forks",
     })),
   ];
+  // Without a license Account and Roles are not there and Audit is closed, so
+  // every page is measured with the modules that open them.
+  const signer = makeTestSigner();
   for (const config of configs) {
-    await withDashboard(async (get) => {
-      activateRepo("acme/widgets", 1);
-      assert.deepEqual(await tooLong(get), [], JSON.stringify(config));
-    }, config);
+    await withDashboard(
+      async (get, send) => {
+        const now = Date.now();
+        const license = await send("POST", "/api/license", {
+          text: signer.sign({
+            install_id: readInstallId(getAppDb()),
+            modules: ["rbac", "audit"],
+            issued_at: iso(now - DAY),
+            not_before: iso(now - DAY),
+            expires_at: iso(now + 30 * DAY),
+          }),
+        });
+        assert.equal(license.status, 200, JSON.stringify(license.json));
+        assert.doesNotMatch(
+          (await get("/settings/audit")).html,
+          /closed on this server/,
+        );
+        activateRepo("acme/widgets", 1);
+        assert.deepEqual(await tooLong(get), [], JSON.stringify(config));
+      },
+      config,
+      { licenseKeys: signer.keys },
+    );
   }
 });
 
