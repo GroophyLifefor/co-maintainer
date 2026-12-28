@@ -28,7 +28,7 @@ import {
   type Revision,
   type RevisionFile,
 } from "../review/revision.ts";
-import { type PreviousRun, storedFindings } from "../cli/review_carry.ts";
+import { type PreviousRun, storedFindings } from "../review/review_carry.ts";
 import { writeTextFileAtomic } from "../util/atomic.ts";
 import { getEnv, isNotFound, mkdir, readTextFile } from "../util/runtime.ts";
 

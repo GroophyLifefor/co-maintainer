@@ -1,7 +1,7 @@
 /** Which paths a run saves as seen, for both local and pull request review. */
 import { test } from "node:test";
 import { finishCarryRun, startCarryRun } from "./review_carry.ts";
-import type { Revision, RevisionFile } from "../review/revision.ts";
+import type { Revision, RevisionFile } from "./revision.ts";
 
 function file(path: string, body: string, extra?: Partial<RevisionFile>) {
   return {

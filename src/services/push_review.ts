@@ -42,7 +42,7 @@ import {
   sortResolvedFindings,
   summaryCounts,
   toJsonFinding,
-} from "../cli/review_result.ts";
+} from "../review/review_result.ts";
 import { reviewBlockingFrom } from "../review/blocking.ts";
 import { withLogSink } from "../util/log.ts";
 import { redact } from "../util/redact.ts";

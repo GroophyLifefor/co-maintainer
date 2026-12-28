@@ -20,7 +20,7 @@ import {
   humanFindingsFromJson,
   type JsonReviewFinding,
   reviewExitCodeFromJsonFindings,
-} from "../cli/review_result.ts";
+} from "../review/review_result.ts";
 import { coverageFromResult, warningsFromJson } from "../review/coverage.ts";
 import {
   baseUrl,

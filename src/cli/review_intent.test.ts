@@ -8,7 +8,7 @@ import {
   buildPrReviewJson,
   formatHumanReview,
   INTENT_LINE,
-} from "./review_result.ts";
+} from "../review/review_result.ts";
 import { githubSummary } from "./review_github.ts";
 import { setCliInteractive } from "./args.ts";
 import { writeUserConfig } from "../config.ts";
