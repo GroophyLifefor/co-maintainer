@@ -7299,6 +7299,22 @@ The tools directory sits under the cache directory (see
 each version has its own folder, a change of version never overwrites a working
 install.
 
+## What it can see
+
+A codegraph process does not get the whole environment of co-maintainer, so
+tokens and model keys never reach it. It receives `PATH`, `HOME`, `TMPDIR`,
+`LANG` and these codegraph settings when they are set: `CODEGRAPH_DIR`
+(co-maintainer sets it for indexing and searches), `CODEGRAPH_TELEMETRY`,
+`DO_NOT_TRACK`, `CODEGRAPH_NO_DAEMON`, `CODEGRAPH_MCP_TOOLS`,
+`CODEGRAPH_WATCH_DEBOUNCE_MS`, `CODEGRAPH_NO_DOWNLOAD`,
+`CODEGRAPH_INSTALL_DIR` and `CODEGRAPH_DOWNLOAD_BASE`. On Windows it also
+receives the system variables needed to start a program, such as `SystemRoot`
+and `TEMP`. Proxy variables are not passed on.
+
+co-maintainer installs codegraph without running install scripts, so no package
+code runs with your environment during the install. The Docker image also
+installs it from a lockfile.
+
 ## When it installs
 
 | Command | Behavior |
@@ -7340,7 +7356,7 @@ Install the pinned build by hand if you prefer:
 
 ```sh
 npm install @colbymchenry/codegraph@1.7.0 \
-  --prefix "<tools dir>/codegraph/1.7.0" --no-audit --no-fund
+  --prefix "<tools dir>/codegraph/1.7.0" --ignore-scripts --no-audit --no-fund
 ```
 
 `co-maintainer config get codegraph-version` prints the configured value when
