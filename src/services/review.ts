@@ -136,7 +136,16 @@ import {
   type DifferenceReason,
 } from "../review/coverage_gaps.ts";
 import { applyExclude, excludeGlobsFor } from "../pr/exclude.ts";
-import { requestedReviewBlocked } from "./webhook.ts";
+import { requestedReviewBlocked } from "./review_gate.ts";
+import {
+  LARGE_PULL_FILES,
+  mostlyNew,
+  onlyText,
+  pullChanges,
+  smartScopeNote,
+  wholeReasonBefore,
+  type WholeReason,
+} from "../review/smart_scope.ts";
 export { clientFor, resolveInstallationId };
 import type { AiProvider, GitHubClient, Json, Options } from "../types.ts";
 import type { FindingRow, JobRow, ReviewRow } from "../store/rows.ts";
@@ -160,7 +169,7 @@ import {
   companionsChangedSince,
 } from "./review_companions.ts";
 import { storeRoundFindings } from "./review_findings.ts";
-import { rechecked } from "../cli/review_carry.ts";
+import { rechecked } from "../review/review_carry.ts";
 import type { ReviewCompanions } from "../pr/companion_tools.ts";
 
 const ACCESS_DENIED_BODY =
@@ -322,6 +331,31 @@ function checkOutcome(
   return openFindings === 0
     ? { conclusion: "success", title: "Review completed" }
     : { conclusion: "neutral", title: "Review findings" };
+}
+
+/** Why an approval was posted as a comment. The body says it, and a restart
+ * reads it back from the posted review to end the check run neutral. */
+const MOVED_HEAD_NOTE =
+  "A newer commit arrived while this one was being reviewed, so this review does not approve. The newer commit will be reviewed.";
+const UNREAD_HEAD_NOTE =
+  "The pull request could not be read again to check for a newer commit, so this review does not approve.";
+
+/** Why the reviewed commit must not be approved, read just before the review
+ * is posted: an approval posted for an old commit still counts unless the
+ * repository dismisses stale ones. Nothing when it is still the head. */
+async function headNote(
+  client: GitHubClient,
+  job: JobRow,
+  headSha: string,
+  log: LogFn,
+): Promise<string | undefined> {
+  try {
+    const pull = await getPull(client, job.repo, job.pr_number!);
+    return pull.head?.sha === headSha ? undefined : MOVED_HEAD_NOTE;
+  } catch (error) {
+    log("warn", `could not read the head again: ${redact(String(error))}`);
+    return UNREAD_HEAD_NOTE;
+  }
 }
 
 /** Whether this repository shows references in review comments. Off unless
@@ -658,7 +692,7 @@ async function publish(
   /** What no round has covered yet, after this round, and this round's
    * number. Anything on it keeps the approval back. */
   record: { gaps: CoverageGap[]; round: number } = { gaps: [], round: 0 },
-): Promise<void> {
+): Promise<{ approvalHeld: boolean }> {
   const stored = listFindingsForReview(reviewId);
   // GitHub wraps every `in_reply_to` comment in a review of its own, so a round
   // posts no replies. A repeat stays on its thread and in the summary, and a
@@ -799,6 +833,19 @@ async function publish(
       ? ("COMMENT" as const)
       : found;
   const payload = { commit_id: headSha, body, event, comments };
+  // Set once an approval was turned into a comment.
+  let held: string | undefined;
+  const send = async (reviews: string, review: typeof payload) => {
+    if (review.event === "APPROVE") {
+      held ??= await headNote(client, job, headSha, log);
+    }
+    if (!held) return await post(client, reviews, review);
+    return await post(client, reviews, {
+      ...review,
+      body: `${held}\n\n${review.body}`,
+      event: "COMMENT",
+    });
+  };
   // A failed review is posted and still counts as failed, so no later round
   // treats its commit as reviewed.
   const postedStatus = metadata.unreadable ? "failed" : "posted";
@@ -810,7 +857,7 @@ async function publish(
     const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
     let posted: Json;
     try {
-      posted = await post(client, reviews, payload);
+      posted = await send(reviews, payload);
     } catch (error) {
       if (!(error instanceof GitHubHttpError && error.status === 422)) {
         throw error;
@@ -824,7 +871,7 @@ async function publish(
         `review rejected, posting again with ${moved.length} comment(s) in the body`,
       );
       reposting = true;
-      posted = await post(client, reviews, {
+      posted = await send(reviews, {
         ...payload,
         body: bodyWithMovedComments(body, moved, undiffed.length > 0),
         comments: comments.filter((comment) => !moved.includes(comment)),
@@ -870,6 +917,7 @@ async function publish(
     setReviewStatus(reviewId, "failed");
     throw error;
   }
+  return { approvalHeld: held !== undefined };
 }
 
 /** True when this App's own review of this commit is among the reviews.
@@ -949,11 +997,14 @@ export async function reconcileReview(
       UNREADABLE_NOTE.exec(String(match.body ?? ""))?.[0],
       gaps.length ? coverageGapSummary(gaps) : undefined,
     );
+    const approvalHeld = [MOVED_HEAD_NOTE, UNREAD_HEAD_NOTE].some((note) =>
+      String(match.body ?? "").includes(note),
+    );
     await finishCheck(
       client,
       job,
       review.check_run_id ?? undefined,
-      unreadable ? "failure" : outcome.conclusion,
+      unreadable ? "failure" : approvalHeld ? "neutral" : outcome.conclusion,
       unreadable ? "Review failed." : outcome.title,
       findings,
       log,
@@ -1200,8 +1251,23 @@ async function runReviewJobCore(
       args.scope = "whole-pr";
       delete args.sinceCommit;
     }
+  } else if (
+    args.round === undefined &&
+    !args.full &&
+    getRepo(job.repo)?.review_scope === "smart"
+  ) {
+    // A job run again after a restart decides as its first run did. Its own
+    // review has not posted, so the last posted one is the round before.
+    Object.assign(
+      args,
+      roundArgs(job.repo, latestPostedReview(job.repo, job.pr_number)),
+    );
   }
-  let scope = args.scope === "incremental" ? "incremental" : "whole-pr";
+  // A `smart` repository decides for each round. It starts as incremental
+  // and widens below, once the reasons for a whole read are known.
+  const smart = args.scope === "smart";
+  let scope =
+    args.scope === "incremental" || smart ? "incremental" : "whole-pr";
   if (scope === "incremental" && !args.sinceCommit) {
     scope = "whole-pr";
   }
@@ -1293,6 +1359,22 @@ async function runReviewJobCore(
   const imported =
     subjectRevision !== undefined &&
     getReview(subjectRevision.review_id)?.trigger === IMPORT_TRIGGER;
+  let wholeReason: WholeReason | undefined;
+  // Why a smart round that read only the changes found that enough.
+  let changesReason: string | undefined;
+  if (smart) {
+    wholeReason = wholeReasonBefore({
+      sinceCommit: args.sinceCommit,
+      guideRebuilt: guideRebuilt && !imported,
+      companionChanged,
+      gaps: getCoverageGaps(subject.id),
+      blocked: standingFindings(job.repo, job.pr_number).blocks,
+    });
+    if (wholeReason) {
+      scope = "whole-pr";
+      reviewBase = mergeBase;
+    }
+  }
   const guideGap = scope === "incremental" && guideRebuilt && !imported;
   if (guideGap) {
     log(
@@ -1313,6 +1395,9 @@ async function runReviewJobCore(
   // Set when GitHub cannot give the changes since the last round. The round
   // then reviews nothing rather than the whole pull request.
   let unreadDifference: DifferenceReason | undefined;
+  // The head the last round read is no longer behind this one. The
+  // comparison then does not show what was taken back.
+  let rewritten = false;
   try {
     if (scope === "incremental" && args.sinceCommit) {
       try {
@@ -1320,6 +1405,8 @@ async function runReviewJobCore(
           `repos/${job.repo}/compare/${args.sinceCommit}...${headSha}`,
         );
         files = (compare.files as Json[]) ?? [];
+        rewritten =
+          compare.status === "diverged" || compare.status === "behind";
         // The compare endpoint lists at most 300 files and does not say
         // that it left some out, so a full answer may be a cut one.
         if (files.length >= COMPARE_FILE_CAP) {
@@ -1360,11 +1447,56 @@ async function runReviewJobCore(
         `repos/${job.repo}/pulls/${job.pr_number}/files`,
       );
     }
-    publishFiles = snapshot
-      ? await github.pages<Json>(
-          `repos/${job.repo}/pulls/${job.pr_number}/files`,
-        )
-      : files;
+    // A smart round whose changes cannot be read goes on to read the whole
+    // pull request, so it needs the file list too.
+    publishFiles =
+      snapshot || (smart && unreadDifference)
+        ? await github.pages<Json>(
+            `repos/${job.repo}/pulls/${job.pr_number}/files`,
+          )
+        : files;
+    // What the comparison shows can widen a smart round too: the changes
+    // cannot be read, or they are most of the pull request anyway.
+    if (smart && scope === "incremental" && args.sinceCommit) {
+      if (unreadDifference) {
+        wholeReason = {
+          difference: unreadDifference,
+          since: args.sinceCommit,
+        };
+      } else {
+        const pull = readableFiles(job.repo, publishFiles, options);
+        const now = githubPullRequestToRevision(publishFiles, pr, "");
+        const touched = pullChanges({
+          compared: files,
+          before: subjectRevision
+            ? restorePatches(parseRevisionFiles(subjectRevision), now)
+            : [],
+          now: now.files,
+        });
+        const changes = readableFiles(job.repo, touched, options);
+        if (mostlyNew(files, pull)) {
+          wholeReason = "half";
+        } else if (changes.length > 0) {
+          if (!rewritten && onlyText(changes)) {
+            changesReason = "only text and comments changed since then";
+          } else if (pull.length >= LARGE_PULL_FILES) {
+            wholeReason = { largePull: pull.length, rewritten };
+          } else {
+            changesReason = `the pull request has fewer than ${LARGE_PULL_FILES} files and less than half of its changed lines are new`;
+          }
+        } else if (touched.length > 0) {
+          changesReason =
+            "only files the repository's exclude setting leaves out changed since then";
+        }
+      }
+      if (wholeReason) {
+        scope = "whole-pr";
+        reviewBase = mergeBase;
+        files = publishFiles;
+        snapshot = undefined;
+        unreadDifference = undefined;
+      }
+    }
   } catch (error) {
     if (isAccessDenied(error)) {
       await denyAccess(github, job, reviewId, log, checkRunId);
@@ -1397,7 +1529,8 @@ async function runReviewJobCore(
     return;
   }
 
-  if (!existing) {
+  // A run again keeps the row, and a `smart` round may decide anew.
+  if (!existing || smart) {
     setReviewScope(reviewId, scope, reviewBase);
   }
 
@@ -1413,6 +1546,19 @@ async function runReviewJobCore(
       log,
     );
   }
+  // A whole review that was asked for decides nothing, and a `smart`
+  // repository still says what it read and why.
+  const askedWhole =
+    args.full === true && getRepo(job.repo)?.review_scope === "smart";
+  const scopeNote =
+    smart || askedWhole
+      ? smartScopeNote(
+          askedWhole ? "asked" : wholeReason,
+          args.sinceCommit,
+          changesReason,
+        )
+      : undefined;
+  if (scopeNote) log("info", scopeNote);
   log("info", `reviewing ${job.repo}#${job.pr_number}`);
   const baseLabel = `origin/${pr.base?.ref ?? "main"}`;
   const revision = githubPullRequestToRevision(publishFiles, pr, baseLabel);
@@ -1635,7 +1781,7 @@ async function runReviewJobCore(
       });
   if (!unreadable) setCoverageGaps(subject.id, gaps);
   log("info", `publishing ${totalFindings} finding(s) to GitHub`);
-  await publish(
+  const { approvalHeld } = await publish(
     github,
     job,
     reviewId,
@@ -1656,6 +1802,7 @@ async function runReviewJobCore(
       noTextChanges: response.noTextChanges,
       ...(unreadable ? { unreadable } : {}),
       ...(unreadableFindings ? { unreadableFindings } : {}),
+      ...(scopeNote ? { scopeNote } : {}),
     },
     options.reviewBlocking,
     extensions,
@@ -1690,12 +1837,50 @@ async function runReviewJobCore(
     github,
     job,
     checkRunId,
-    outcome.conclusion,
+    approvalHeld ? "neutral" : outcome.conclusion,
     outcome.title,
     listFindingsForReview(reviewId),
     log,
     outcome.summary,
   );
+}
+
+/** The pull request's files without the ones the exclude setting leaves
+ * out. */
+function readableFiles(repo: string, files: Json[], options: Options): Json[] {
+  const settings = readConfig().repos?.[repo];
+  return applyExclude(
+    files,
+    settings?.reviewExclude,
+    () => {},
+    excludeGlobsFor(settings?.reviewExcludeGlobs, options.reviewExcludeGlobs),
+  ).kept;
+}
+
+/** The findings the last review with findings left open, and whether they
+ * still block the pull request. */
+function standingFindings(
+  repo: string,
+  prNumber: number,
+): {
+  standing: ReviewRow | undefined;
+  openRows: FindingRow[];
+  blocks: boolean;
+} {
+  const standing = latestFindingsReview(repo, prNumber);
+  const openRows = standing
+    ? listFindingsForReview(standing.id).filter((row) => row.state !== "closed")
+    : [];
+  const blocks =
+    standing !== undefined &&
+    (appReviewEvent(
+      openRows,
+      reviewBlockingFrom(
+        resolveRepoSettings(readConfig(), repo).reviewBlocking.value,
+      ),
+    ) === "REQUEST_CHANGES" ||
+      extensionsBlock(loadExtensionReport(standing.id)));
+  return { standing, openRows, blocks };
 }
 
 /** The paths of the pull request a review is asked to read: not the files
@@ -1706,15 +1891,8 @@ function reviewablePaths(
   options: Options,
   response: { binaryFiles?: string[] },
 ): string[] {
-  const settings = readConfig().repos?.[repo];
-  const { kept } = applyExclude(
-    files,
-    settings?.reviewExclude,
-    () => {},
-    excludeGlobsFor(settings?.reviewExcludeGlobs, options.reviewExcludeGlobs),
-  );
   const binary = new Set(response.binaryFiles ?? []);
-  return kept
+  return readableFiles(repo, files, options)
     .map((file) => String(file.filename ?? ""))
     .filter((path) => path && !binary.has(path));
 }
@@ -1730,7 +1908,7 @@ function coveragePageLink(
   if (!withheld || prNumber === null) return undefined;
   const url = dashboardPrUrl(repo, prNumber);
   if (!url) return undefined;
-  return { url, button: getRepo(repo)?.review_scope === "incremental" };
+  return { url, button: getRepo(repo)?.review_scope !== "whole-pr" };
 }
 
 /** An incremental round whose changes GitHub could not give: the commit is
@@ -1759,10 +1937,11 @@ async function publishUnreadDifference(
   const { reviewId, headSha, since, round, log } = input;
   // This round stores no findings. The ones an earlier round left open are
   // still open, and still block, so the review and the check name them.
-  const standing = latestFindingsReview(job.repo, job.pr_number!);
-  const openRows = standing
-    ? listFindingsForReview(standing.id).filter((row) => row.state !== "closed")
-    : [];
+  const {
+    standing,
+    openRows,
+    blocks: stillBlocks,
+  } = standingFindings(job.repo, job.pr_number!);
   const stillOpen = openRows.map((row) => ({
     finding: rowFinding(row),
     since:
@@ -1771,13 +1950,6 @@ async function publishUnreadDifference(
         : standing?.head_sha) ?? undefined,
   }));
   const settings = resolveRepoSettings(readConfig(), job.repo);
-  const stillBlocks =
-    standing !== undefined &&
-    (appReviewEvent(
-      openRows,
-      reviewBlockingFrom(settings.reviewBlocking.value),
-    ) === "REQUEST_CHANGES" ||
-      extensionsBlock(loadExtensionReport(standing.id)));
   const gaps = nextCoverageGaps(getCoverageGaps(input.subjectId), {
     scope: "incremental",
     round,
@@ -1886,11 +2058,15 @@ export function roundArgs(
   repo: string,
   last: { head_sha: string | null; round: number } | undefined,
 ): { scope: string; sinceCommit?: string; round: number } {
-  const incremental =
-    getRepo(repo)?.review_scope === "incremental" && Boolean(last?.head_sha);
+  const setting = getRepo(repo)?.review_scope;
+  const since =
+    setting === "incremental" || setting === "smart"
+      ? (last?.head_sha ?? undefined)
+      : undefined;
   return {
-    scope: incremental ? "incremental" : "whole-pr",
-    sinceCommit: incremental ? last!.head_sha! : undefined,
+    // `smart` is decided by the round itself, the first one included.
+    scope: setting === "smart" ? "smart" : since ? "incremental" : "whole-pr",
+    sinceCommit: since,
     round: last ? last.round + 1 : 1,
   };
 }

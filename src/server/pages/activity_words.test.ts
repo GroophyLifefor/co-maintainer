@@ -64,6 +64,7 @@ test("every reason code the webhook and commit watch store has its own sentence"
   const missing: string[] = [];
   for (const file of [
     "src/services/webhook.ts",
+    "src/services/review_gate.ts",
     "src/services/push_review.ts",
     "src/services/review_policy.ts",
   ]) {
@@ -82,7 +83,7 @@ test("every job type the server queues has its own label", async () => {
   for (const [file, name] of [
     ["src/services/push_review.ts", "PUSH_JOB"],
     ["src/services/push_review.ts", "PUSH_CHECK_JOB"],
-    ["src/services/watch_comments.ts", "WATCH_COMMENT_JOB"],
+    ["src/services/job_types.ts", "WATCH_COMMENT_JOB"],
   ] as const) {
     const source = await readTextFile(join(root, file));
     const value = new RegExp(`${name} = "([a-z_]+)"`).exec(source)?.[1];

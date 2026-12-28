@@ -39,6 +39,7 @@ import {
   stateBadge,
   threadLink,
 } from "./finding_bits.ts";
+import { scriptJson } from "./script_json.ts";
 
 type Review = ReturnType<typeof prDetail>["reviews"][number];
 type Finding = Review["findings"][number];
@@ -288,13 +289,13 @@ export function renderPr(
 <script>
 var again = document.getElementById("again");
 if (again) again.addEventListener("click", function() {
-  postAndGo("/api/repos/" + ${JSON.stringify(
+  postAndGo("/api/repos/" + ${scriptJson(
     fullName,
   )} + "/pulls/${n}/review", {}, "/activity", this);
 });
 var whole = document.getElementById("again-whole");
 if (whole) whole.addEventListener("click", function() {
-  postAndGo("/api/repos/" + ${JSON.stringify(
+  postAndGo("/api/repos/" + ${scriptJson(
     fullName,
   )} + "/pulls/${n}/review", { scope: "whole-pr" }, "/activity", this);
 });

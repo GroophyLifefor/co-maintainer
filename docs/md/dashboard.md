@@ -98,7 +98,7 @@ so **Back** and **Next** are plain links.
 | ---- | --------- |
 | Models and API key | A provider and key are saved |
 | GitHub access | `gh` or a personal access token is set |
-| GitHub App and webhook | The App is saved and GitHub has delivered a webhook (see [Webhook reachability](#webhook-reachability)) |
+| GitHub App and webhook | The App is saved and GitHub has delivered a webhook. The step shows **Last webhook on YYYY-MM-DD**, also after old delivery records are deleted (see [Webhook reachability](#webhook-reachability)) |
 | First repository | A repository has its guides |
 | How reviews look (optional) | The blocking rule is saved |
 
@@ -198,8 +198,8 @@ posted links its GitHub review thread. **References (N)** counts the references 
 lists. Each row of the **Reviews** table opens that round's job log.
 
 **Review again** starts the next round with the repository's scope. On a
-repository with incremental scope a second button, **Review the whole pull
-request**, starts one review of the whole pull request at the current head.
+repository with incremental or [Smart](review.md#smart-scope) scope a second
+button, **Review the whole pull request**, starts one review of the whole pull request at the current head.
 The repository keeps its scope, so the next push is reviewed incrementally
 again. A whole review clears what earlier rounds left out, see [What an
 incremental App round does not

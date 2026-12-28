@@ -18,8 +18,7 @@ import { clientFor, resolveInstallationId } from "./review.ts";
 import { redact } from "../util/redact.ts";
 import { findFindingByPostedComment } from "../store/findings.ts";
 import { setFindingClosed } from "./finding_actions.ts";
-
-export const SKIP_JOB = "skip";
+import { SKIP_JOB } from "./job_types.ts";
 
 export type SkipJobArgs = {
   /** The two comment commands, `reviews-on` for a request that turned a

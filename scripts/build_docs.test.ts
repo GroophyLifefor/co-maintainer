@@ -352,6 +352,22 @@ test("no internal link in the built site is dead", async () => {
   }
 });
 
+test("the old #comment-only address still lands on how the review is posted", async () => {
+  const outDir = await buildInto();
+  try {
+    const html = await readTextFile(join(outDir, "docs", "review-policy.html"));
+    if (
+      !/<h3 [^>]*id="how-the-review-is-posted"><span id="comment-only"><\/span>/.test(
+        html,
+      )
+    ) {
+      throw new Error("review-policy.html lost the #comment-only anchor");
+    }
+  } finally {
+    await remove(outDir, { recursive: true });
+  }
+});
+
 test("the repository docs/ tree is the built layout, not the flat one", async () => {
   // The build overwrites a flat page with a stub, so a stale build is visible:
   // the new directory must exist, and the old address must be a refresh stub.
@@ -412,15 +428,22 @@ test("a source date is today when it has uncommitted changes, and none outside g
   }
 });
 
-test("robots.txt allows every crawler, AI crawlers named, and announces the sitemap", () => {
+test("robots.txt allows every crawler, AI crawlers named, and announces the docs sitemap", () => {
   const robots = robotsTxt();
   for (const want of [
     "User-agent: *\nAllow: /",
     "User-agent: GPTBot\nAllow: /",
     "User-agent: ClaudeBot\nAllow: /",
-    `Sitemap: ${SITE_ORIGIN}/sitemap.xml`,
   ]) {
     if (!robots.includes(want)) throw new Error(`missing ${want}\n${robots}`);
+  }
+  const sitemaps = robots.split("\n").filter((line) => /^sitemap:/i.test(line));
+  const want = `Sitemap: ${DOCS_ORIGIN}/sitemap.xml`;
+  if (sitemaps.length !== 1 || sitemaps[0] !== want) {
+    throw new Error(`expected only ${want}\n${robots}`);
+  }
+  if (robots.includes(`${SITE_ORIGIN}/sitemap.xml`)) {
+    throw new Error(`names the sitemap of ${SITE_ORIGIN}\n${robots}`);
   }
   if (/Disallow/.test(robots)) throw new Error("robots.txt disallows a path");
 });

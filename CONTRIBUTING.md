@@ -90,7 +90,8 @@ is what the package exports. Everything else is under `src/` and `ee/`.
   routes, `webhook/` receives the GitHub App webhook and checks its signature,
   `api/` is the dashboard's JSON API and `pages/` renders the dashboard.
 - **`src/services/`**: the work behind the server and the CLI. `webhook.ts`
-  decides what a GitHub event queues, `jobs.ts` is the job queue and worker
+  decides what a GitHub event queues, `review_gate.ts` says whether the
+  policy lets a pull request be reviewed, `jobs.ts` is the job queue and worker
   loop, `review.ts` runs a review job and posts it, `setup.ts` is `init` and
   `remake`.
 - **`src/review/`**: the core of the review pipeline. `engine.ts`
@@ -146,10 +147,16 @@ The CLI is on top, and library code is below it.
 | `ee/`                                                  | only `ee/` and Node built-ins (`pg` only in `ee/postgres/load_pg.ts`) |
 
 `scripts/ee_boundary.test.ts` enforces the `ee/` row.
+`src/services/no_cli_imports.test.ts` enforces it for `src/services/`: no
+non-test file there imports from `src/cli/`.
 
 Library code does not import from the CLI. Some older files still do, mainly
 for `CliError` (`src/cli/error.ts`), and for prompt, argument and review output
 helpers. Do not add a new one: put what both sides need in a library folder.
+
+`src/import_cycles.test.ts` fails on a new cycle of value imports in `src/`
+(`import type` does not count). Break the cycle instead of listing it. The list
+in the test holds the cycles that are left and only gets shorter.
 
 ## A feature brings its e2e:simulate checks
 

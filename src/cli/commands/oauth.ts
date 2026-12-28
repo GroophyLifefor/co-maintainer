@@ -3,6 +3,7 @@
  * The credential side of the experimental Sign in with ChatGPT support. Only
  * `login` starts a browser flow. The rest operate on an existing login and
  * fail clearly when there is none. See `docs/docs/providers.md`. */
+import { withoutValue } from "../../errors.ts";
 import { die } from "../error.ts";
 import {
   oauthOps,
@@ -36,7 +37,7 @@ export async function runOAuth(args: string[]): Promise<void> {
   }
   for (const arg of args.slice(1)) {
     if (!arg.startsWith("--provider=")) {
-      die(`Unknown option: ${arg}`);
+      die(`Unknown option: ${withoutValue(arg)}`);
     }
   }
   const provider = resolveOAuthProvider(text(args, "provider"));

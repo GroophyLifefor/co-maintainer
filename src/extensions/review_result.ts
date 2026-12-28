@@ -8,7 +8,7 @@ import {
   sortResolvedFindings,
   summaryCounts,
   toJsonFinding,
-} from "../cli/review_result.ts";
+} from "../review/review_result.ts";
 import type { ReviewBlocking } from "../review/blocking.ts";
 
 export function reviewResultJson(

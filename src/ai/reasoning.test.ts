@@ -12,7 +12,7 @@ import {
   isGlobalReasoningEffort,
   reasoningFields,
 } from "./reasoning.ts";
-import { chatBody, withoutRefusedPart } from "./provider.ts";
+import { chatBody, withoutRefusedPart } from "./shared.ts";
 import { OpenRouterProvider, type ChatHost } from "./openrouter.ts";
 import { AnthropicProvider } from "./anthropic.ts";
 import { OpenAiProvider } from "./openai.ts";

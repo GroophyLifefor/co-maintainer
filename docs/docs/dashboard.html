@@ -171,7 +171,7 @@ so <strong>Back</strong> and <strong>Next</strong> are plain links.</p>
 <div class="pg-tbl"><table aria-label="Get started (/setup)"><thead><tr><th scope="col">Step</th><th scope="col">Done when</th></tr></thead><tbody>
 <tr><td data-k="Step">Models and API key</td><td data-k="Done when">A provider and key are saved</td></tr>
 <tr><td data-k="Step">GitHub access</td><td data-k="Done when"><code>gh</code> or a personal access token is set</td></tr>
-<tr><td data-k="Step">GitHub App and webhook</td><td data-k="Done when">The App is saved and GitHub has delivered a webhook (see <a class="pg-a" href="#webhook-reachability">Webhook reachability</a>)</td></tr>
+<tr><td data-k="Step">GitHub App and webhook</td><td data-k="Done when">The App is saved and GitHub has delivered a webhook. The step shows <strong>Last webhook on YYYY-MM-DD</strong>, also after old delivery records are deleted (see <a class="pg-a" href="#webhook-reachability">Webhook reachability</a>)</td></tr>
 <tr><td data-k="Step">First repository</td><td data-k="Done when">A repository has its guides</td></tr>
 <tr><td data-k="Step">How reviews look (optional)</td><td data-k="Done when">The blocking rule is saved</td></tr>
 </tbody></table></div>
@@ -256,8 +256,8 @@ says how many are open and closed, and every finding carries its state badge.
 posted links its GitHub review thread. <strong>References (N)</strong> counts the references it
 lists. Each row of the <strong>Reviews</strong> table opens that round&#39;s job log.</p>
 <p class="pg-text"><strong>Review again</strong> starts the next round with the repository&#39;s scope. On a
-repository with incremental scope a second button, <strong>Review the whole pull
-request</strong>, starts one review of the whole pull request at the current head.
+repository with incremental or <a class="pg-a" href="review.html#smart-scope">Smart</a> scope a second
+button, <strong>Review the whole pull request</strong>, starts one review of the whole pull request at the current head.
 The repository keeps its scope, so the next push is reviewed incrementally
 again. A whole review clears what earlier rounds left out, see <a class="pg-a" href="review.html#what-an-incremental-app-round-does-not-cover">What an
 incremental App round does not
