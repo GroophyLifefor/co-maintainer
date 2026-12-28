@@ -603,4 +603,29 @@ export const migrations: string[][] = [
   // approve, also when a blocking finding is closed later. NULL on a row
   // written before this.
   [`ALTER TABLE reviews ADD COLUMN missing_files INTEGER`],
+  // 35: what no round of a pull request has covered yet (files the model
+  // never read, findings that could not be read, a guide rebuilt or a
+  // companion changed since the last full read, changes that could not be
+  // compared). While it holds anything, an incremental round does not
+  // approve. A whole-pr round that reads everything empties it. NULL reads
+  // as empty.
+  [`ALTER TABLE subjects ADD COLUMN coverage_gaps_json TEXT`],
+  // 36: whether a reviewed pull request comes from a fork, beside its title,
+  // so its dashboard page words what is not covered the way its review on
+  // GitHub does (a fork's review does not approve by default). NULL on a pull
+  // request not reviewed since, which reads as not from a fork.
+  [`ALTER TABLE pull_titles ADD COLUMN fork INTEGER`],
+  // 37: when GitHub last delivered a webhook to this server. Delivery rows
+  // are deleted after a while, so the time is kept on its own and a quiet
+  // server does not look as if its setup was never finished. Seeded from the
+  // newest delivery still kept.
+  [
+    `CREATE TABLE webhook_seen (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      received_at TEXT NOT NULL
+    )`,
+    `INSERT INTO webhook_seen (id, received_at)
+     SELECT 1, MAX(received_at) FROM deliveries
+     HAVING MAX(received_at) IS NOT NULL`,
+  ],
 ];

@@ -8,6 +8,7 @@
 import { errorResponse } from "../errors.ts";
 import {
   abortRunningReviews,
+  auditClear,
   cancelQueuedJobs,
   clearRepos,
   clearRepo,
@@ -80,6 +81,7 @@ export async function handleKnowledgeRoute(
   const conflict = negotiateJobs(repos, abort);
   if (conflict) return conflict;
   const result = await clearRepos(repos, { includeCache });
+  await auditClear({ count: result.repos.length }, { includeCache });
   return Response.json({ ok: true, ...result });
 }
 
@@ -92,5 +94,6 @@ export async function clearOneRepo(
   const conflict = negotiateJobs([fullName], abort);
   if (conflict) return conflict;
   const result = await clearRepo(fullName, { includeCache });
+  await auditClear({ repo: fullName }, { includeCache });
   return Response.json({ ok: true, ...result });
 }

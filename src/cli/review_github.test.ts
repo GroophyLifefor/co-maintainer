@@ -10,7 +10,7 @@ import {
   githubSummary,
   neutralizeCommands,
 } from "./review_github.ts";
-import type { HumanFinding } from "./review_result.ts";
+import type { HumanFinding } from "../review/review_result.ts";
 import type { Coverage } from "../review/coverage.ts";
 
 function finding(overrides: Partial<HumanFinding> = {}): HumanFinding {

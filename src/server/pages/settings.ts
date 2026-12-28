@@ -20,7 +20,13 @@ import {
   dsTable,
   dsTitleCell,
 } from "./ds.ts";
-import { fld, saveButton, settingsCard } from "./settings_ui.ts";
+import {
+  fld,
+  reviewEventHint,
+  reviewEventOptions,
+  saveButton,
+  settingsCard,
+} from "./settings_ui.ts";
 import { UPDATES_SCRIPT, updatesCard } from "./updates.ts";
 import {
   SECURITY_NOTICES_SCRIPT,
@@ -436,7 +442,7 @@ function defaultsCards(config: UserConfig): string {
         label: "Who gets a review",
         wide: true,
         control: `<select class="inp" id="def-policy">
-            <option value=""${config.reviewPolicy === undefined ? " selected" : ""}>Everyone except drafts and bots (the simple switches)</option>
+            <option value=""${config.reviewPolicy === undefined ? " selected" : ""}>Simple switches</option>
             ${TEMPLATE_INFO.map(
               (item) =>
                 `<option value="${text(item.name)}"${config.reviewPolicy === item.name ? " selected" : ""}>${text(item.label)}</option>`,
@@ -452,7 +458,7 @@ function defaultsCards(config: UserConfig): string {
             ? (TEMPLATE_INFO.find((item) => item.name === config.reviewPolicy)
                 ?.description ?? "")
             : "",
-        )}</span> Custom rules come from a file.`,
+        )}</span> Simple switches review everyone except drafts and bots. Custom rules come from a file.`,
       })}
       ${fld({
         id: "def-blocking",
@@ -473,11 +479,9 @@ function defaultsCards(config: UserConfig): string {
         id: "def-review-event",
         label: "How the review is posted",
         control: `<select class="inp" id="def-review-event">
-            <option value="auto"${config.reviewEvent === "comment" || config.reviewEvent === "auto-forks" ? "" : " selected"}>Approve, or request changes when a finding blocks (comment only on pull requests from forks)</option>
-            <option value="auto-forks"${config.reviewEvent === "auto-forks" ? " selected" : ""}>Approve, or request changes when a finding blocks, forks included</option>
-            <option value="comment"${config.reviewEvent === "comment" ? " selected" : ""}>Comment only, people decide the merge</option>
+            ${reviewEventOptions(config.reviewEvent ?? "auto")}
           </select>`,
-        hint: "Every repository uses this unless its own settings choose another.",
+        hint: `${reviewEventHint()} Every repository uses this unless its own settings choose another.`,
         cli: `--review-event=${text(config.reviewEvent ?? "auto")}`,
       })}
     </div>`,
@@ -634,7 +638,7 @@ function signInCards(config: UserConfig): string {
           }"><p class="hint" id="oauth-client-secret-h">${secretHint}</p></div>
         <div class="field"><label for="oauth-allowed-user">Allowed GitHub username</label>
           <input class="inp" id="oauth-allowed-user" value="${text(config.githubOAuthAllowedUser ?? "")}" autocomplete="off" spellcheck="false" aria-describedby="oauth-allowed-user-h"><p class="hint" id="oauth-allowed-user-h">Only this account can sign in through GitHub.</p></div>
-        <p class="hint body wide">Locked out? Run <code>co-maintainer login-link</code> on the server. It prints a link that signs in once, within 5 minutes.</p>
+        <p class="hint body wide">Locked out? Run <code>co-maintainer login-link</code> on the server. It prints a link that signs in once, within five minutes.</p>
       </div></div>
       <div class="card-foot"><span></span><button class="btn pri" id="save-access">Save</button></div>
     </section>

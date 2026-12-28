@@ -23,7 +23,7 @@ import {
   NO_DIAGRAM_RULES,
   reviewSystemPrompt,
 } from "./review_prompt.ts";
-import { formatHumanReview } from "../cli/review_result.ts";
+import { formatHumanReview } from "../review/review_result.ts";
 
 const srcRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -32,7 +32,7 @@ const srcRoot = dirname(dirname(fileURLToPath(import.meta.url)));
  * the doc + guard in `review_copy.ts`. Test files are skipped entirely. */
 const ALLOWED = new Set([
   "pr/findings.ts",
-  "cli/review_result.ts",
+  "review/review_result.ts",
   "pr/review_copy.ts",
 ]);
 
