@@ -69,25 +69,12 @@ export const saveButton = (id: string, label = "Save"): string =>
   `<button type="button" class="btn pri" id="${id}">${label}</button>`;
 
 /** How a review can be posted. Each label is short enough for the select to
- * show it whole on a phone, and `hint` is the sentence under the select that says
- * the rest. Repository settings and the server defaults both use these, so a
- * choice reads the same in both. */
-export const REVIEW_EVENTS: { value: string; label: string; hint: string }[] = [
-  {
-    value: "auto",
-    label: "Approve or request changes",
-    hint: "Approve or request changes: approves, or requests changes when a finding blocks, and only comments on pull requests from forks.",
-  },
-  {
-    value: "auto-forks",
-    label: "Approve or request, forks too",
-    hint: "Approve or request, forks too: the same, and pull requests from forks are approved or blocked too.",
-  },
-  {
-    value: "comment",
-    label: "Comment only",
-    hint: "Comment only: never approves and never blocks, so people decide the merge and the bot does not count toward required approvals.",
-  },
+ * show it whole on a phone. Repository settings and the server defaults both use
+ * these, so a choice reads the same in both. The docs page says what each does. */
+export const REVIEW_EVENTS: { value: string; label: string }[] = [
+  { value: "auto", label: "Approve or request changes" },
+  { value: "auto-forks", label: "Approve or request, forks too" },
+  { value: "comment", label: "Comment only" },
 ];
 
 /** The label of a review event, `auto` when it is not set. */
@@ -105,6 +92,12 @@ export function reviewEventOptions(selected: string): string {
   ).join("");
 }
 
-/** The hint under a review event select: one sentence per choice. */
-export const reviewEventHint = (): string =>
-  REVIEW_EVENTS.map((item) => text(item.hint)).join(" ");
+/** A "Learn more" link to a part of the docs. `page` is the page and anchor,
+ * pre-escaped. */
+export const docsLink = (page: string): string =>
+  `<a href="https://co-maintainer.com/docs/${page}" target="_blank" rel="noopener">Learn more</a>`;
+
+/** The hint under a review event select: one sentence, then where the choices
+ * are explained. */
+export const reviewEventHint = (sentence: string): string =>
+  `${text(sentence)} ${docsLink("review-policy.html#how-the-review-is-posted")}`;

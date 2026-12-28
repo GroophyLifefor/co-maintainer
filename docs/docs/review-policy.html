@@ -222,14 +222,15 @@ a withdrawn or dismissed finding was the last blocking one, the review asked for
 changes, and the pull request is still on the commit that review read, the bot
 approves that commit with a fixed text, without an AI call. Otherwise the next
 round decides.</p>
-<h3 class="dc-h3" id="comment-only">Comment only</h3>
+<h3 class="dc-h3" id="how-the-review-is-posted">How the review is posted</h3>
 <p class="pg-text"><strong>How the review is posted</strong> in a repository&#39;s settings, <code>--review-event</code> with
 <code>set --repo</code>, or the server default under <strong>Settings</strong>, <strong>Review defaults</strong>:</p>
-<div class="pg-tbl"><table aria-label="Asking for a review"><thead><tr><th scope="col">Value</th><th scope="col">What the App posts</th></tr></thead><tbody>
-<tr><td data-k="Value"><code>auto</code></td><td data-k="What the App posts">Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default</td></tr>
-<tr><td data-k="Value"><code>auto-forks</code></td><td data-k="What the App posts">Like <code>auto</code>, and a pull request from a fork is approved or blocked too</td></tr>
-<tr><td data-k="Value"><code>comment</code></td><td data-k="What the App posts">A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people</td></tr>
+<div class="pg-tbl"><table aria-label="Asking for a review"><thead><tr><th scope="col">In the dashboard</th><th scope="col">Value</th><th scope="col">What the App posts</th></tr></thead><tbody>
+<tr><td data-k="In the dashboard">Approve or request changes</td><td data-k="Value"><code>auto</code></td><td data-k="What the App posts">Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default</td></tr>
+<tr><td data-k="In the dashboard">Approve or request, forks too</td><td data-k="Value"><code>auto-forks</code></td><td data-k="What the App posts">Like <code>auto</code>, and a pull request from a fork is approved or blocked too</td></tr>
+<tr><td data-k="In the dashboard">Comment only</td><td data-k="Value"><code>comment</code></td><td data-k="What the App posts">A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people</td></tr>
 </tbody></table></div>
+<p class="pg-text">A repository set to <strong>Server default</strong> posts the way the server default says.</p>
 <p class="pg-text">A fork&#39;s author also writes what the change says about itself, which is why a fork is not approved unless you choose <code>auto-forks</code>. This holds on every path that approves, including the catch-up after the server was down.</p>
 <h3 class="dc-h3" id="round-limit">Round limit</h3>
 <p class="pg-text"><strong>Reviews per pull request</strong> stops the webhook after that many reviews. A request

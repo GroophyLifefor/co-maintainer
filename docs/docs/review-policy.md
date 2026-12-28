@@ -157,16 +157,18 @@ changes, and the pull request is still on the commit that review read, the bot
 approves that commit with a fixed text, without an AI call. Otherwise the next
 round decides.
 
-### Comment only
+### How the review is posted
 
 **How the review is posted** in a repository's settings, `--review-event` with
 `set --repo`, or the server default under **Settings**, **Review defaults**:
 
-| Value | What the App posts |
-| ----- | ------------------ |
-| `auto` | Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default |
-| `auto-forks` | Like `auto`, and a pull request from a fork is approved or blocked too |
-| `comment` | A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people |
+| In the dashboard | Value | What the App posts |
+| ---------------- | ----- | ------------------ |
+| Approve or request changes | `auto` | Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default |
+| Approve or request, forks too | `auto-forks` | Like `auto`, and a pull request from a fork is approved or blocked too |
+| Comment only | `comment` | A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people |
+
+A repository set to **Server default** posts the way the server default says.
 
 A fork's author also writes what the change says about itself, which is why a fork is not approved unless you choose `auto-forks`. This holds on every path that approves, including the catch-up after the server was down.
 
