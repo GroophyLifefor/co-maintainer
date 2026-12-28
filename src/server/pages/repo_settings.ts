@@ -5,6 +5,7 @@ import {
   cliFold,
   fld,
   reviewEventHint,
+  docsLink,
   reviewEventLabel,
   reviewEventOptions,
   saveButton,
@@ -77,6 +78,13 @@ const POLICY_CHOICES: { value: string; label: string; sub: string }[] = [
     sub: "",
   },
 ];
+
+/** What the line under "Policy" says for the two choices that are no template. */
+export const POLICY_NOTES = {
+  legacy:
+    "The three switches below decide: automatic review on or off, and skipping drafts and bots.",
+  custom: "Your own rules, edited below.",
+};
 
 /** "In use: X, from the account settings", so a blank field still says what
  * runs. */
@@ -184,6 +192,7 @@ export function renderRepoSettings(
     policy: source.legacy ? templates.everyone : source.policy,
     templates,
     info: TEMPLATE_INFO,
+    notes: POLICY_NOTES,
     associations: ASSOCIATIONS.map((value) => ({
       value,
       label: ASSOCIATION_LABEL[value],
@@ -347,7 +356,7 @@ export function renderRepoSettings(
               ${fld({ id: "p-command", label: "Request comment", control: `<input class="inp mono" id="p-command" autocomplete="off" spellcheck="false">` })}
               ${fld({ id: "p-max", label: "Reviews per pull request", control: `<input class="inp" id="p-max" placeholder="No limit" autocomplete="off">` })}
               <fieldset id="p-requesters" class="fieldset wide"><legend>Who can ask for a review</legend><div class="checks"></div></fieldset>
-              <p class="hint wide">The same people get an answer when they mention the App in a pull request comment or reply in a finding's thread. A thread reply is also answered for the pull request's author and for anyone who may dismiss findings. Both kinds of answer count toward these limits in any 60 minutes.</p>
+              <p class="hint wide">Answers mentions and thread replies from these people, and replies from the pull request author and anyone who can dismiss findings. Limits are per 60 minutes.${docsLink("review-policy.html#mentions")}</p>
               ${fld({ id: "p-mention-pr", label: "Mention answers per person on a pull request", control: `<input class="inp" id="p-mention-pr" inputmode="numeric" placeholder="5" autocomplete="off">` })}
               ${fld({ id: "p-mention-repo", label: "Mention answers in this repository", control: `<input class="inp" id="p-mention-repo" inputmode="numeric" placeholder="30" autocomplete="off">` })}
               <fieldset id="p-skippers" class="fieldset wide"><legend>Who else can skip a failed review or turn reviews off (the owner always can)</legend><div class="checks"></div></fieldset>
@@ -384,10 +393,11 @@ export function renderRepoSettings(
           id: "scope",
           label: "Review",
           control: `<select class="inp" id="scope">
-            <option value="whole-pr"${repo.review_scope !== "incremental" ? " selected" : ""}>The whole pull request every time</option>
+            <option value="whole-pr"${repo.review_scope === "whole-pr" ? " selected" : ""}>The whole pull request every time</option>
             <option value="incremental"${repo.review_scope === "incremental" ? " selected" : ""}>Only what changed since the last review</option>
+            <option value="smart"${repo.review_scope === "smart" ? " selected" : ""}>Smart: decided for each review</option>
           </select>`,
-          hint: "Reviewing only new changes costs less on long-running pull requests.",
+          hint: "Reviewing only new changes costs less on long-running pull requests. Smart picks between the two by fixed rules, and each review says why.",
         })}
         ${metadataField({
           id: "review-metadata",
@@ -421,7 +431,9 @@ export function renderRepoSettings(
             <option value=""${config.reviewEvent ? "" : " selected"}>Server default</option>
             ${reviewEventOptions(config.reviewEvent ?? "")}
           </select>`,
-          hint: `Server default: what the server settings choose, now ${text(reviewEventLabel(userConfig.reviewEvent))}. ${reviewEventHint()}`,
+          hint: reviewEventHint(
+            `What the App posts after a review. The server default is now ${reviewEventLabel(userConfig.reviewEvent)}.`,
+          ),
           cli: `set --repo=${text(name)} --review-event=auto|comment|auto-forks`,
         })}
         ${toggle({
@@ -778,8 +790,7 @@ function describe() {
   var value = document.getElementById("policy-template").value;
   syncPolicyRadios(value);
   var text = "";
-  if (value === "legacy") text = "The three switches below decide: automatic review on or off, and skipping drafts and bots.";
-  else if (value === "custom") text = "Your own rules, edited below.";
+  if (Object.prototype.hasOwnProperty.call(P.notes, value)) text = P.notes[value];
   else P.info.forEach(function(item) { if (item.name === value) text = item.description; });
   document.getElementById("policy-desc").textContent = text;
   document.getElementById("policy-body").hidden = value === "legacy";

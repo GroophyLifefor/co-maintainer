@@ -186,6 +186,8 @@ export interface ReviewMetadata {
    * offers one review of the whole pull request: the repository reviews only
    * what changed. */
   pageLink?: { url: string; button: boolean };
+  /** On a `smart` repository, what this round read and why. */
+  scopeNote?: string;
 }
 
 /** The line that sends a reader to the pull request's page, where the
@@ -349,14 +351,16 @@ export function reviewBody(
   const notRead = `${notReviewed}${binaryBlock(metadata)}${metadata.gaps ?? ""}${
     metadata.pageLink ? pageLinkLine(metadata.pageLink) : ""
   }`;
+  const scope = metadata.scopeNote ? `\n\n${metadata.scopeNote}` : "";
+  const footer = `${scope}${metadataBlock(metadata)}`;
   const failed = metadata.unreadable ? UNREADABLE_ANSWER_SUMMARY : "";
   const unread = metadata.unreadableFindings
     ? `\n\n${unreadableNote(metadata.unreadableFindings)}`
     : "";
   if (findings.length === 0 && stillOpen.length === 0) {
-    if (failed) return `${failed}${notRead}${metadataBlock(metadata)}`;
+    if (failed) return `${failed}${notRead}${footer}`;
     const none = noFindingsSentence(metadata, notReviewed !== "");
-    return `${none}${unread}${notRead}${metadataBlock(metadata)}`;
+    return `${none}${unread}${notRead}${footer}`;
   }
   const lines: string[] = failed ? [failed, ""] : [];
   lines.push("Review summary");
@@ -370,7 +374,7 @@ export function reviewBody(
       lines.push(summaryLine(finding, since));
     }
   }
-  return lines.join("\n") + unread + notRead + metadataBlock(metadata);
+  return lines.join("\n") + unread + notRead + footer;
 }
 
 /** The collapsed references block of a stored finding, or `""`. */
