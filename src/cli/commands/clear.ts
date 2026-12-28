@@ -14,6 +14,7 @@ import { canPrompt } from "../../tools/codegraph.ts";
 import { liveLockPid } from "../../store/app_db.ts";
 import { unknownOptionMessage } from "./registry.ts";
 import {
+  auditClear,
   cancelOrphanedJobs,
   cancelQueuedJobs,
   clearRepos,
@@ -172,8 +173,18 @@ export async function runClear(args: string[]): Promise<void> {
 
   // The snapshot the jobs were negotiated against is the one that gets
   // cleared, so the printed count matches what actually went.
-  if (all) printAll(await clearRepos(repos, { includeCache }));
-  else printRepo(await clearRepo(target, { includeCache }));
+  if (all) {
+    const result = await clearRepos(repos, { includeCache });
+    await auditClear(
+      { count: result.repos.length },
+      { includeCache, actor: "cli" },
+    );
+    printAll(result);
+  } else {
+    const result = await clearRepo(target, { includeCache });
+    await auditClear({ repo: target }, { includeCache, actor: "cli" });
+    printRepo(result);
+  }
   console.log(
     `Run co-maintainer init ${all ? "owner/repo" : target} to build the guides again.`,
   );

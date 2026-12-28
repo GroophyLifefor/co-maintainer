@@ -370,10 +370,76 @@ export function commandPipe(
   });
 }
 
+/** How long the pipes may stay open after a tree is killed. A process that
+ * left the group (`setsid`, a daemon), or on Windows one whose parent is
+ * already gone, cannot be reached, so its pipes are closed from this side. */
+const DRAIN_AFTER_KILL_MS = 1_000;
+
+function killTree(pid: number): void {
+  if (isWindows()) {
+    // Windows has no process groups to signal. taskkill /T walks the tree.
+    spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {
+      stdio: "ignore",
+    });
+    return;
+  }
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    // The group is already gone.
+  }
+}
+
+// A child in its own process group no longer gets the terminal's Ctrl-C, so
+// co-maintainer ends the running groups itself when it exits or dies.
+const liveGroups = new Set<number>();
+const END_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+
+function killLiveGroups(): void {
+  for (const pid of liveGroups) killTree(pid);
+}
+
+/** With another listener on the signal, that one decides how to shut down
+ * (`serve` waits for its jobs). With none, the signal would have ended the
+ * process, so the groups are killed and it is sent again. */
+function onEndSignal(signal: NodeJS.Signals): void {
+  if (process.listenerCount(signal) > 1) return;
+  killLiveGroups();
+  unhookEnd();
+  process.kill(process.pid, signal);
+}
+
+function unhookEnd(): void {
+  process.removeListener("exit", killLiveGroups);
+  for (const signal of END_SIGNALS) {
+    process.removeListener(signal, onEndSignal);
+  }
+}
+
+function trackGroup(pid: number): void {
+  if (liveGroups.size === 0) {
+    process.on("exit", killLiveGroups);
+    // First in line: a listener that removes itself when it runs must still
+    // be counted.
+    for (const signal of END_SIGNALS) {
+      process.prependListener(signal, onEndSignal);
+    }
+  }
+  liveGroups.add(pid);
+}
+
+function untrackGroup(pid: number): void {
+  if (liveGroups.delete(pid) && liveGroups.size === 0) unhookEnd();
+}
+
 /** A spawned process that can be killed on timeout. */
 export function commandSpawn(
   command: string,
-  options: CommandOptions = {},
+  options: CommandOptions & {
+    /** `kill` stops the process and everything it started, not only the
+     * direct child. It is always a hard kill. */
+    tree?: boolean;
+  } = {},
 ): {
   kill: (signal?: NodeJS.Signals) => void;
   /** With `maxStdoutBytes`, the process is stopped once its output passes
@@ -385,9 +451,25 @@ export function commandSpawn(
   const child = spawn(command, options.args ?? [], {
     ...baseSpawnOptions(options),
     stdio: [options.stdin === "piped" ? "pipe" : "ignore", "pipe", "pipe"],
+    detached: options.tree === true && !isWindows(),
   });
+  const group = options.tree && !isWindows() ? child.pid : undefined;
+  if (group !== undefined) {
+    trackGroup(group);
+    child.once("close", () => untrackGroup(group));
+  }
+  let drain: NodeJS.Timeout | undefined;
+  child.once("close", () => clearTimeout(drain));
   return {
     kill: (signal: NodeJS.Signals = "SIGTERM") => {
+      if (options.tree) {
+        if (child.pid !== undefined) killTree(child.pid);
+        drain = setTimeout(() => {
+          child.stdout?.destroy();
+          child.stderr?.destroy();
+        }, DRAIN_AFTER_KILL_MS);
+        return;
+      }
       try {
         child.kill(signal);
       } catch {

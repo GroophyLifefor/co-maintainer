@@ -203,6 +203,13 @@ A round with `whole-pr` scope reads everything again, so only what that round
 itself could not read stays on the list. Files the exclude setting leaves out
 and binary files are never on it.
 
+To clear the list without changing the scope, use **Review the whole pull
+request** on the pull request page of the dashboard. It starts one review of
+the whole pull request at the current head, and the next push is reviewed
+incrementally again. A review that does not approve for one of these reasons
+links to that page when the webhook URL is one GitHub can reach, since the
+dashboard is served at the same address.
+
 ### Where the result says it
 
 `--json` has `revision.truncated`, true when any file is not `full`, and
