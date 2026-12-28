@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A Smart review scope.** A repository can now let each round decide how much to read. **Smart**, on the repository's settings page or `co-maintainer set --repo owner/name --review-scope smart`, reads the whole pull request on the first review, after an open blocking finding, when something was left unread, when at least half of the changed lines are new, and when a pull request of 20 or more files gets a push that changes more than text and comments. In the other cases it reads only what changed. The rules are fixed and no model is asked. Every review says which it did and why. The scope of existing repositories does not change. See [Smart scope](https://docs.co-maintainer.com/docs/review#smart-scope).
 
+### Changed
+
+- **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
+
 ## [0.7.65] - 2026-12-27
 
 ### Added
