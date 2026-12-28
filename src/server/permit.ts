@@ -1,8 +1,8 @@
 /** The one middleware that asks `can()` before a handler runs, and the answer
  * pages read to show only the controls the user may use.
  *
- * Without the `rbac` module nothing is asked and everything works as before.
- * With it, every request of a signed in user is checked against the
+ * Without the `rbac` module nothing is asked. On a server that has users from
+ * it, only the sessions of admins last. With it, every request of a signed in user is checked against the
  * permission its route names (`./route_permissions.ts`):
  *
  * - a repository the user cannot see answers 404, the same as one that does
@@ -23,6 +23,7 @@ import {
 } from "../../ee/rbac/can.ts";
 import {
   findUser,
+  hasUsers,
   RBAC_MODULE,
   readRbacModel,
   signedInUser,
@@ -44,7 +45,7 @@ import { githubClient } from "../services/github_account.ts";
 import { renderAccessCheck } from "./pages/home.ts";
 import type { GithubClientCredentials } from "../github/oauth.ts";
 import { errorResponse } from "./errors.ts";
-import { endListOnlySession, readSessionToken, USERNAME } from "./auth.ts";
+import { logout, readSessionToken, USERNAME } from "./auth.ts";
 import { forbidden, notFound } from "./pages/layout.ts";
 import { OPEN, repoOfRoute, routeFor } from "./route_permissions.ts";
 import { setAnswers, setViewer, type Answers } from "./allows.ts";
@@ -153,8 +154,16 @@ export async function authorize(
   if (login === undefined) return undefined;
   const state = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
   if (!requireModule(state, RBAC_MODULE)) {
+    // The password sign-in is the way back in, so its sessions always last.
     const token = readSessionToken(request);
-    if (token) await endListOnlySession(token);
+    if (
+      token &&
+      login !== USERNAME &&
+      hasUsers() &&
+      !signedInUser(login, false)?.isAdmin
+    ) {
+      await logout(token);
+    }
     return undefined;
   }
 

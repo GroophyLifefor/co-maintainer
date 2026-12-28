@@ -11,7 +11,7 @@ import {
   saveLink,
   type UserTokens,
 } from "../../ee/rbac/github_link.ts";
-import { RBAC_MODULE, userIdOf } from "../../ee/rbac/users.ts";
+import { hasUsers, RBAC_MODULE, userIdOf } from "../../ee/rbac/users.ts";
 import { requireModule } from "../../ee/license/gate.ts";
 import { peekLicenseState } from "../../ee/license/bind.ts";
 import type { PublicKeys } from "../../ee/license/format.ts";
@@ -49,6 +49,12 @@ function refreshWith(
 export function rbacOpen(licenseKeys?: PublicKeys): boolean {
   const state = peekLicenseState(getAppDb(), Date.now(), licenseKeys);
   return requireModule(state, RBAC_MODULE);
+}
+
+/** Whether the server has users and teams from the `rbac` module and the
+ * license no longer opens it: only admins sign in then. */
+export function rolesOff(licenseKeys?: PublicKeys): boolean {
+  return !rbacOpen(licenseKeys) && hasUsers();
 }
 
 /** The id of the user a session belongs to, or `undefined` when the `rbac`

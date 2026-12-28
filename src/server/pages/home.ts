@@ -38,6 +38,8 @@ export function renderLogin(opts: {
   error?: string;
   showPassword: boolean;
   showGithub: boolean;
+  /** The server lost the `rbac` module, so GitHub lets in admins only. */
+  adminsOnly?: boolean;
   /** `CM_LOGIN_HINT`, for a deployment that hands out its own password (the
    * Cloud image seeds one), so this page can point at it instead of the
    * generic "printed when serve started". Falls back to the default line. */
@@ -79,7 +81,9 @@ export function renderLogin(opts: {
     : "Sign in with your GitHub account.";
   const note = `${
     opts.showGithub
-      ? "Only the one GitHub account this server allows can sign in this way. "
+      ? opts.adminsOnly
+        ? "Only admins can sign in this way. "
+        : "Only the one GitHub account this server allows can sign in this way. "
       : ""
   }Locked out? Run <code>co-maintainer login-link</code> on the server to get back in.`;
   return html(

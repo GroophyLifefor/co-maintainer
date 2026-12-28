@@ -78,6 +78,17 @@ If no admin can get in any more, run [`co-maintainer login-link`](serve.md#sign-
 
 Users of the dashboard are not license seats.
 
+## When roles are off
+
+A server that had the `rbac` module can lose it: the license ends and its days past the end run out, or a license without the module is loaded. Then only admins sign in:
+
+- The password sign-in, unless it is turned off in the settings. It is the way back in, so it works even if the password user was made a Member or removed from the list. A [`co-maintainer login-link`](serve.md#sign-in-to-the-dashboard) link also works.
+- With GitHub, the accounts of users who are admins.
+
+Anyone else is told "Roles need an Enterprise license. Ask an admin.", and a session they already have ends on its next request. Admins see on **Settings → License** that roles are off.
+
+No user, team, team repository or linked account is deleted. When a license with the module is loaded again, everyone signs in with the same teams and roles. Reviews, Sync and webhooks go on as before.
+
 ## Your MCP token
 
 **Settings → Account** also makes your own token for the
