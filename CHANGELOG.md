@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.66] - 2026-12-28
+
+### Changed
+
+- **The setup step remembers the last webhook.** `serve` deletes webhook delivery records after 30 days, and the setup checklist read the last delivery from them, so a server that got no webhook for a month showed its App step as waiting for the first delivery. The date of the last webhook is now kept on its own and the step shows **Last webhook on YYYY-MM-DD**. Upgrading takes the date from the newest delivery still kept.
+- **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
+- **An error about an unknown option no longer prints its value.** A mistyped `--tokn=<secret>` is reported as `Unknown option: --tokn`, so the secret does not reach the terminal or a CI log.
+- **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for it (a binary or a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either.
+- **A pull request review names the flags it ignores.** `review owner/repo N` with `--to-branch`, `--branch` or `--repo`, which only a local review uses, prints one line on stderr naming each of them, never its value, and reviews as before. With `--json` the names are in `ignoredFlags`, which is left out when there are none.
+
+### Fixed
+
+- **`search-non-code` accepts `| ^ < > & %` in its pattern.** A regex such as `(node|deno)` or `^FROM`, and literal text such as `a<b` or `100%`, now reach `git grep` unchanged instead of coming back as a tool error. The pattern still has to fit on one line, and the path and the codegraph tools keep their guards.
+- **A commit pushed during a review is not approved.** The App reads the pull request's head again just before it posts an approval. If the reviewed commit is no longer the head, or the head cannot be read, the review is posted as a comment that says so and the check run of that commit ends neutral. Before, the approval was posted for the old commit and still counted where stale approvals are not dismissed.
+- **Dashboard sentences no longer end with a short word alone on a line.** Hints, notices, choice descriptions and finding titles wrap more evenly, at phone and desktop widths. A few hints and the webhook notice were reworded for the same reason.
+- **The core v3 benchmark's second pass counts match its own tables.** 7 of 16 control pull requests came back with no P0-P2 finding and 6 with no finding at all, not 9 clean. The guide change removed 8 false positives (22 down to 14, 5 of them on control pull requests), not 11. Precision, recall and F1 are unchanged.
+
 ## [0.7.65] - 2026-12-27
 
 ### Added
@@ -22,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Clearing a repository's knowledge is written to the audit log.** Clear knowledge on the dashboard and `co-maintainer clear` add one Repositories row: Cleared the repository knowledge for one repository, or Cleared the knowledge of N repositories for all, with ", cache included" when the cache went too. The dashboard row names the signed-in user, the command line's row says `cli` and is written only when the server's database exists. A refused or failed clear writes nothing.
 - **A review GitHub refuses stays a review.** When GitHub answers 422 to a review, it is posted again with the same event on the same commit, so a request for changes still blocks. Comments on files without a diff move into the review body, or all inline comments when every file has one, and the body says how many. If GitHub refuses that too, the review is marked failed. No issue comment is posted in place of a review any more.
 - **Four safety checks have tests that fail without them.** They cover the sign-in return path staying on the dashboard, write access being refused when GitHub's permission call fails, secrets being masked in an inline comment, and no late approval after the pull request has new commits. Behavior is unchanged.
+- **Three settings selects show their whole value on a phone.** The **How the review is posted** select (repository settings and server defaults) and the **Who gets a review** default now use short labels: `Approve or request changes`, `Approve or request, forks too`, `Comment only`, `Server default` and `Simple switches`. The hint under each select says what every choice does, so nothing the longer labels said is lost. Saved values and the API are unchanged.
 
 ### Fixed
 
@@ -29,6 +47,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A large repository is no longer learned from part of its files without a word.** When GitHub cuts the file list off, `init` and `sync` read the rest one directory at a time. When part of it cannot be read, the run says the result is partial, and `--json` has `partial: true`.
 - **An answer that is not a list of facts no longer counts as an empty result.** An extraction answer such as `{"findings":[...]}` was cached and gave no facts, so later runs reused the empty result. It is now a failed unit: it is asked again, not cached, and the run fails as for any failed unit.
 - **`init` and `sync` say how many claims they dropped.** Claims that name an identifier or a path the repository does not have are counted next to the facts kept, and `--json` has `droppedClaims`.
+- **A push review says when GitHub cut the list of changed files at 300.** GitHub's compare answer lists at most 300 files, so a push that changes more was reviewed on the first 300 without a word. The review still reviews those files, and its result now says `GitHub listed only the first 300 changed files of this push; files after them were not reviewed` with the other warnings, and the job log has a warning line with the repository and the two commits. A push whose diff the CI step sent is not affected.
+- **A review builds its own codegraph index when the repository commits `.codegraph`.** A server review synced a `.codegraph` folder that came with the repository, so the answers of the codegraph tools could come from files the pull request's author wrote. Now the review removes that folder in its worktree, builds a new index and logs `the repository commits .codegraph, building a new index`. The folder counts as committed whatever its letter case, since a case-insensitive disk reads `.CodeGraph` as `.codegraph`. An index left by an earlier review of the same worktree is still synced, and the local CLI index folder is unchanged.
+- **A default branch with a slash in its name keeps its full name.** With a default branch such as `release/1.x`, a local review without `--to-branch` compared against `1.x`, a branch that does not exist. It now compares against `release/1.x`.
+- **A secondary GitHub rate limit no longer fails a call made through `gh`.** With `--auth=gh`, a read or a write that GitHub refuses with a secondary rate limit waits for `retry-after`, or about one minute and then two when there is none, and is tried three times in all.
 
 ## [0.7.64] - 2026-12-25
 

@@ -9,7 +9,7 @@ import {
   reviewMarkdown,
 } from "../pr/findings_json.ts";
 import type { Revision } from "../review/revision.ts";
-import { finishCarryRun, startCarryRun } from "./review_carry.ts";
+import { finishCarryRun, startCarryRun } from "../review/review_carry.ts";
 import { reviewExitCode } from "./review_output.ts";
 
 const review = reviewFromJson(

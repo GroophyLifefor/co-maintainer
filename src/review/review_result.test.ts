@@ -9,9 +9,9 @@ import {
   revisionStats,
   sortResolvedFindings,
 } from "./review_result.ts";
-import type { ResolvedFinding } from "../review/carry_over.ts";
-import { fullCoverage, type Coverage } from "../review/coverage.ts";
-import type { Revision } from "../review/revision.ts";
+import type { ResolvedFinding } from "./carry_over.ts";
+import { fullCoverage, type Coverage } from "./coverage.ts";
+import type { Revision } from "./revision.ts";
 import { test } from "node:test";
 
 function row(

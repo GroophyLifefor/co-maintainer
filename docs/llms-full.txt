@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.65, released 2026-12-27. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.66, released 2026-12-28. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `estimate`, `add`, `init`, `sync`, `import-state`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -1811,6 +1811,11 @@ non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier "changes
 requested" from the App, which a comment-only review could not.
 
+Just before posting an approval, the App reads the pull request's head again. If
+a newer commit arrived while the review ran, or the head cannot be read, the
+review is posted as a comment on the reviewed commit, its first sentence says
+why, and the check run of that commit ends as neutral.
+
 A finding with a file but no line is about the file as a whole. It is listed
 with its text in the review summary, gets no inline comment, and blocks like any
 other finding. A finding with no file or no title cannot be read. The review says
@@ -1890,7 +1895,9 @@ counts the files and says which of them the model received in full, see
 state. `usage.tools` counts the tool calls, see [Tool usage](#tool-usage). `extensions` is always an array, empty when nothing is registered, and
 every finding has `extensionId`, which is `null` for an AI finding, see
 [Extensions](#extensions). `subject.intent` is there only when the review was
-given an [intent](#intent). Errors with `--json` are JSON on stdout as well.
+given an [intent](#intent). A PR review given flags it does not use lists
+their names in `ignoredFlags`, see [PR review](local-pr-review.md). Errors with
+`--json` are JSON on stdout as well.
 
 Flag details per mode: [Local review](local-review.md), [Remote review](remote-review.md),
 [PR review](local-pr-review.md).
@@ -3397,6 +3404,10 @@ join the result. The extension makes its own checkout if it needs one.
 `--repo=`, `--sync-before-review`. Use
 [local review](local-review.md) for working-tree changes or
 [remote review](remote-review.md) for a local diff against shared server context.
+`--remote` and `--sync-before-review` stop the run with an error. `--to-branch`,
+`--branch` and `--repo=` are ignored: the review prints one line on stderr that
+names each of them, never its value, and goes on. With `--json` the names are in
+`ignoredFlags`, which is left out when there are none.
 
 PR review indexes the checked-out repository with codegraph when it is already
 installed, and installs the pinned version when you pass `--allow-tool-install`.
@@ -4367,8 +4378,10 @@ saved config override the default `http://localhost:<port>/github/webhook`.
 `serve` cleans its database once at start and then every 24 hours. It removes
 expired sessions, webhook delivery records older than 30 days and the log lines
 of jobs that finished more than 90 days ago. Jobs, reviews and findings are
-kept. Each run logs how many rows it removed. After 30 days with no delivery,
-the dashboard shows the webhook as not received until the next one arrives.
+kept. Each run logs how many rows it removed. The date of the last delivery is
+kept on its own, so after 30 days with no delivery the setup step still shows
+**Last webhook on YYYY-MM-DD**. A repository's **Overview** shows no delivery until
+the next one arrives.
 
 When a secret is configured, `serve` checks `x-hub-signature-256`. Duplicate
 delivery IDs are ignored. A delivery that fails while it is processed is
@@ -4621,7 +4634,7 @@ so **Back** and **Next** are plain links.
 | ---- | --------- |
 | Models and API key | A provider and key are saved |
 | GitHub access | `gh` or a personal access token is set |
-| GitHub App and webhook | The App is saved and GitHub has delivered a webhook (see [Webhook reachability](#webhook-reachability)) |
+| GitHub App and webhook | The App is saved and GitHub has delivered a webhook. The step shows **Last webhook on YYYY-MM-DD**, also after old delivery records are deleted (see [Webhook reachability](#webhook-reachability)) |
 | First repository | A repository has its guides |
 | How reviews look (optional) | The blocking rule is saved |
 
@@ -7757,7 +7770,7 @@ is the safe default.
 | `--auth=pat requires a GitHub token` | `--auth=pat` with no token anywhere | Pass `--github-pat=...`, set `GITHUB_TOKEN` or `GH_TOKEN`, or `co-maintainer set --github-pat=...` |
 | `Review guides are missing for owner/repo` | A review of a repository that has no guides. The code is `not_initialized`, in local, PR and remote review and in every output | Run [`init`](init.md) for that repo, or [`sync`](sync.md) if it was inited before. For `--remote` the text ends `on <host>` and the guides live on that server, so run `init` there. See [Errors](review.md#a-repository-without-guides) |
 | `The server at <host> does not have owner/repo available for review` | `review --remote` named a repository the server does not know, or one that is switched off. The code is `repo_unavailable` | Check the `owner/repo` name, or add the repository on that server first |
-| `GitHub rate limited this call` | A GitHub rate limit outlived the retries. A secondary limit is tried three times with its `retry-after` wait, a primary limit waits for its reset | It is temporary. Retry the review later from the dashboard. A rate limit never posts the "does not have access" comment |
+| `GitHub rate limited this call` | A GitHub rate limit outlived the retries. A secondary limit is tried three times, after its `retry-after` wait or, when GitHub gives none, after about one minute and then two. A primary limit waits for its reset | It is temporary. Retry the review later from the dashboard. A rate limit never posts the "does not have access" comment |
 | `No dashboard address is known` | `login-link` found no `CM_WEBHOOK_URL` and no saved webhook URL | Pass `--origin=` with the address you open the dashboard on, see [`serve`: Sign in](serve.md#sign-in-to-the-dashboard) |
 | `No co-maintainer serve is running on this data directory` | `login-link` ran where no `serve` holds the database | Start `serve`, or run the command as the user and with the data directory `serve` uses |
 | `This link does not work` on the sign-in link page | The link was used, is older than 5 minutes, was replaced by a newer one, or was made for another address | Run `co-maintainer login-link` again on the server |
