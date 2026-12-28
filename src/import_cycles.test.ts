@@ -9,19 +9,7 @@ const src = dirname(fileURLToPath(import.meta.url));
 
 /** The cycles src still has, each as its files in order. An entry is deleted
  * with the change that breaks its cycle. Do not add one: break the cycle. */
-const ALLOWED: string[][] = [
-  // The AI providers: the provider registry imports each client, and the
-  // clients and the ChatGPT sign-in import the registry's side back.
-  [
-    "ai/anthropic.ts",
-    "ai/oauth/registry.ts",
-    "ai/oauth/sign-in-with-chatgpt.ts",
-    "ai/openai.ts",
-    "ai/openai_compatible.ts",
-    "ai/openrouter.ts",
-    "ai/provider.ts",
-  ],
-];
+const ALLOWED: string[][] = [];
 
 /** The relative specifiers `text` imports or re-exports at run time. */
 function valueImports(text: string): string[] {

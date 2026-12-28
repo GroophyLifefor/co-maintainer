@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The AI provider modules no longer import each other in a circle.** What the provider clients share moved to its own module. The product is unchanged.
 - **Tests cover who may talk to commit watch.** A comment on a commit watch issue is heard from an owner, a member or a collaborator, and skipped from anyone else. The product is unchanged.
 - **Field descriptions in the dashboard are short again.** No description under a field is longer than 160 characters. **How the review is posted** says what it sets in one sentence, names the server default in the repository settings, and links to the docs page that explains each choice. The descriptions of the reasoning effort, queue age limit, OpenAI-compatible server address, mention limits and default review policy are shorter too.
 - **A finding without a `blocking` field is now counted in the review log.** The JSON schema sent with a review request lists `blocking` as required. A finding that still comes without `true` or `false` there is read as non-blocking as before (a P0 always blocks), and the log says how many came that way.

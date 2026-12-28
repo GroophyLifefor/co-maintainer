@@ -1,9 +1,9 @@
 import {
   AI_PROVIDERS,
   createAiProvider,
-  parseChatResponse,
   rejectRetiredProvider,
 } from "./provider.ts";
+import { parseChatResponse } from "./shared.ts";
 import { OpenRouterProvider } from "./openrouter.ts";
 import { OpenAiProvider, readResponsesStream } from "./openai.ts";
 import { AnthropicProvider, parseMessagesBody } from "./anthropic.ts";
