@@ -43,6 +43,7 @@ import { listTeams, type Team } from "../../../ee/rbac/teams.ts";
 import { repoView } from "../../util/repo_scope.ts";
 import { refreshRepoAccess } from "../../services/repo_access.ts";
 import { LINK_ERRORS, type LinkError, renderAccount } from "./account.ts";
+import { mcpTokenCreatedAt } from "../../../ee/rbac/mcp_token.ts";
 import { readBoundedUtf8 } from "../../remote/server/body.ts";
 import { handleClient, handleLogo, handleStyles } from "../assets.ts";
 import {
@@ -539,6 +540,10 @@ export async function handlePageRequest(
       const error = url.searchParams.get("error") ?? "";
       return renderAccount(username, await githubLinkOf(userId, client), {
         canLink: client !== undefined,
+        mcp: {
+          createdAt: mcpTokenCreatedAt(userId),
+          off: readConfig().coMaintainerMcpAccess !== true,
+        },
         error: Object.hasOwn(LINK_ERRORS, error)
           ? (error as LinkError)
           : undefined,

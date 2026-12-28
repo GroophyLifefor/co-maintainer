@@ -27,7 +27,7 @@ export function listTeams(): Team[] {
     .all() as { id: number; name: string }[];
   const repos = db
     .prepare(
-      `SELECT team, kind, value FROM team_repos ORDER BY kind, lower(value)`,
+      `SELECT team, kind, value FROM team_repos ORDER BY kind DESC, lower(value)`,
     )
     .all() as TeamRepo[];
   const people = db

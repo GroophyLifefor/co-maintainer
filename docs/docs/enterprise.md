@@ -86,6 +86,13 @@ On a team's page, **Add** under **Repositories** takes **One repository** or **A
 
 A repository and a person can be in several teams. Without a team nobody but an admin can change a repository. Every change applies on the next request and is written to the audit log.
 
+## Your MCP token
+
+**Settings → Account** also makes your own token for the
+[co-maintainer MCP](mcp.md#your-own-token). Your coding agent then reads the
+reviews of the repositories you see, and no others. If your GitHub link
+expires, it reads public repositories only until you link again.
+
 ## Linked GitHub account
 
 With the `rbac` module, every signed in user has **Settings → Account** and can link one GitHub account there with **Link GitHub account**. **Change** links another one and **Unlink** removes it. Signing in with GitHub links that account without a second step. One GitHub account can be linked to one user only. The link follows the account's numeric id, so a renamed login stays linked. Lists are not narrowed by the linked account yet.

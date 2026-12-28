@@ -11,7 +11,10 @@ const SHAPES: { kind: string; source: string }[] = [
   // OpenAI keys, old `sk-` and new `sk-proj-` alike
   { kind: "openai-key", source: String.raw`sk-[A-Za-z0-9_-]{20,}` },
   // remote review bearer tokens
-  { kind: "co-maintainer-token", source: String.raw`cmr_[A-Za-z0-9_-]{20,}` },
+  {
+    kind: "co-maintainer-token",
+    source: String.raw`cm[ru]_[A-Za-z0-9_-]{20,}`,
+  },
   {
     kind: "aws-access-key",
     source: String.raw`(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Z])`,
