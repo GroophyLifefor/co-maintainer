@@ -4,6 +4,8 @@ import { redact } from "../../util/redact.ts";
 import { getJob } from "../../store/jobs.ts";
 import { getReviewByJobId } from "../../store/reviews.ts";
 import { getPushResult } from "../../store/watch.ts";
+import { logsFor } from "../../services/cost_visibility.ts";
+import { seesCost } from "../../util/repo_scope.ts";
 import type { RemoteTokenRow } from "../../store/rows.ts";
 import { REMOTE_SCHEMA_VERSION } from "../schema.ts";
 import {
@@ -36,6 +38,38 @@ function jobToSyncStatus(
   }
 }
 
+/** A review billed to the client's own key keeps what that key paid: it is
+ * theirs. Extensions never run on that key (`docs/md/extensions.md`), so what
+ * they cost is the server's in both cases. */
+function withoutServerCost(result: RemoteSyncResult): RemoteSyncResult {
+  const hidden: RemoteSyncResult = { ...result };
+  const usage = result.usage as Record<string, unknown> | undefined;
+  if (usage) {
+    const kept = { ...usage };
+    delete kept.extensionsCostUsd;
+    if (kept.billedTo !== "byok") {
+      delete kept.costUsd;
+      delete kept.costNote;
+      delete kept.reviewCostUsd;
+    } else if (kept.reviewCostUsd !== undefined) {
+      // The total had the extensions' cost in it.
+      kept.costUsd = kept.reviewCostUsd;
+    }
+    hidden.usage = kept;
+  }
+  if (Array.isArray(result.extensions)) {
+    hidden.extensions = (result.extensions as Record<string, unknown>[]).map(
+      (entry) => {
+        if (!entry.usage) return entry;
+        const kept = { ...(entry.usage as Record<string, unknown>) };
+        delete kept.costUsd;
+        return { ...entry, usage: kept };
+      },
+    );
+  }
+  return hidden;
+}
+
 export function handleRemoteSync(
   jobId: string,
   token: RemoteTokenRow,
@@ -66,12 +100,14 @@ export function handleRemoteSync(
   }
 
   const afterLogSeq = Number(body.afterLogSeq);
-  const logs = getLogsSince(jobId, afterLogSeq).map((row) => ({
-    seq: row.seq,
-    at: row.at,
-    level: row.level,
-    message: row.message,
-  }));
+  const logs = logsFor(job.repo, getLogsSince(jobId, afterLogSeq)).map(
+    (row) => ({
+      seq: row.seq,
+      at: row.at,
+      level: row.level,
+      message: row.message,
+    }),
+  );
 
   const status = jobToSyncStatus(job.status);
   const statusErr = validateSyncResponseStatus(status);
@@ -105,6 +141,8 @@ export function handleRemoteSync(
       message: redact(job.error ?? "Review failed."),
     };
   }
+
+  if (result && !seesCost(job.repo)) result = withoutServerCost(result);
 
   const toolCalls = drainPendingToolCalls(jobId);
 

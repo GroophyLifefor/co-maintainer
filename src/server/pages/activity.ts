@@ -1,3 +1,5 @@
+import { seesCost } from "../../util/repo_scope.ts";
+import { logsFor } from "../../services/cost_visibility.ts";
 import { allows, allowsPage } from "../allows.ts";
 import { aiCostForJob } from "../../store/ai_costs.ts";
 import {
@@ -332,8 +334,9 @@ function runningBody(
   const spent = asNumber(args.spent);
   const estimate = runningEstimateUsd(args);
   const seconds = estimateSeconds(args);
+  const sees = seesCost(job.repo);
   const spentText =
-    spent === undefined
+    !sees || spent === undefined
       ? ""
       : `${money(spent)}${estimate === undefined ? "" : ` of ~${money(estimate)}`}`;
   const details = [
@@ -346,7 +349,10 @@ function runningBody(
   const progress = [
     stages ? dsCard({ title: "Progress", body: stages }) : "",
     details.length
-      ? dsCard({ title: "Cost and time", body: dsDl(details) })
+      ? dsCard({
+          title: sees ? "Cost and time" : "Time",
+          body: dsDl(details),
+        })
       : "",
   ].join("");
   return `<p class="hint warn" data-job-refresh-error hidden></p>
@@ -412,7 +418,8 @@ function doneBody(
   );
   const produced = producedOf(args, job, review);
   const durationMs = jobDurationMs(job, args, review);
-  const cost = jobCost(args, review, job.id);
+  const sees = seesCost(job.repo);
+  const cost = sees ? jobCost(args, review, job.id) : undefined;
   const seconds = estimateSeconds(args);
   const usd = estimateUsd(args);
   const tookDetail = seconds.length
@@ -451,13 +458,17 @@ function doneBody(
       sub: text(tookDetail),
       icon: "timer",
     }),
-    dsStat({
-      label: "Cost",
-      value: cost === undefined ? "unknown" : money(cost),
-      sub: text(costDetail),
-      icon: "wallet",
-    }),
-  ]).replace('class="stats"', 'class="grid-3"');
+    ...(sees
+      ? [
+          dsStat({
+            label: "Cost",
+            value: cost === undefined ? "unknown" : money(cost),
+            sub: text(costDetail),
+            icon: "wallet",
+          }),
+        ]
+      : []),
+  ]).replace('class="stats"', sees ? 'class="grid-3"' : 'class="grid-2"');
   const nextCard = dsCard({
     title: "Next",
     body: `<p>${text(next)}</p><div class="actions"><a class="btn pri" href="/repos/${text(
@@ -511,7 +522,7 @@ function failedBody(
   const model = failedModel(args, review);
   const note = noteStatus(review);
   const durationMs = jobDurationMs(job, args, review);
-  const cost = jobCost(args, review, job.id);
+  const cost = seesCost(job.repo) ? jobCost(args, review, job.id) : undefined;
   const explanation = failureExplanation(job.error);
   const rows = [
     provider ? { k: "Provider", v: text(provider) } : undefined,
@@ -548,7 +559,7 @@ function otherBody(job: JobRow, logs: JobLogRow[]): string {
 }
 
 export function liveCard(job: JobRow): string {
-  const logs = getLogsSince(job.id).slice(-24);
+  const logs = logsFor(job.repo, getLogsSince(job.id).slice(-24));
   const queued = job.status === "queued";
   return `<section class="card" data-async>
     ${skSlot()}
@@ -633,8 +644,9 @@ function warningBanners(warnings: JobWarning[]): string {
 export function renderJob(
   username: string,
   job: JobRow,
-  logs: JobLogRow[],
+  allLogs: JobLogRow[],
 ): Response {
+  const logs = logsFor(job.repo, allLogs);
   const args = parseJobArgs(job);
   const review = getReviewByJobId(job.id);
   const waits = listRateLimitWaits(job.id);

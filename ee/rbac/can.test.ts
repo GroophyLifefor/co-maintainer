@@ -34,6 +34,7 @@ const REPO = [
   "repo.sync",
   "repo.clear",
   "review.run",
+  "cost.view",
 ] as const;
 const SELF = ["self.account"] as const;
 const ALL = [...SERVER, ...TEAM, ...REPO, ...SELF];
@@ -75,14 +76,14 @@ const model = {
 
 const seesAll = () => true;
 
-test("the permission list holds the 16 permissions with their scopes", () => {
+test("the permission list holds the 17 permissions with their scopes", () => {
   const expected = [
     ...SERVER.map((name) => `${name} server`),
     ...TEAM.map((name) => `${name} team`),
     ...REPO.map((name) => `${name} repo`),
     ...SELF.map((name) => `${name} self`),
   ].sort();
-  assert.equal(expected.length, 16);
+  assert.equal(expected.length, 17);
   assert.deepEqual(
     PERMISSIONS.map((p) => `${p.name} ${p.scope}`).sort(),
     expected,

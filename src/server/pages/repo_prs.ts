@@ -10,6 +10,7 @@ import {
   dsTitleCell,
 } from "./ds.ts";
 import { formatCostCell } from "./cost.ts";
+import { seesCost } from "../../util/repo_scope.ts";
 import type { repoPulls } from "../../services/dashboard.ts";
 import type { OpenPull } from "../../github/app.ts";
 import { scriptJson } from "./script_json.ts";
@@ -50,7 +51,7 @@ export function renderRepoPulls(
             { label: "Pull request" },
             { label: "Last reviewed" },
             { label: "Findings", right: true },
-            { label: "Cost", right: true },
+            ...(seesCost(fullName) ? [{ label: "Cost", right: true }] : []),
           ],
           rows: data.items.map((item) => ({
             href: pullHref(item.pr_number),
@@ -58,7 +59,7 @@ export function renderRepoPulls(
               dsTitleCell(`#${item.pr_number}`, pullHref(item.pr_number)),
               `<span class="nowrap">${when(item.last_reviewed)}</span>`,
               String(item.findings),
-              formatCostCell(item),
+              ...(seesCost(fullName) ? [formatCostCell(item)] : []),
             ],
           })),
         });

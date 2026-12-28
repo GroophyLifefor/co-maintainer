@@ -25,6 +25,7 @@ import {
   dsStats,
 } from "./ds.ts";
 import { costTotalParts } from "./cost.ts";
+import { seesCost } from "../../util/repo_scope.ts";
 import { COMPARE_FILE_CAP, MAX_COMMITS_COUNTED } from "../../services/drift.ts";
 import type { repoOverview } from "../../services/dashboard.ts";
 import { describePolicy } from "../../services/review_policy.ts";
@@ -227,18 +228,25 @@ export function renderRepo(
       sub: severityHint(name, data.bySeverity) || undefined,
       icon: "flag",
     }),
-    dsStat({
-      label: "Cost (30d)",
-      value: costParts.value,
-      sub: costParts.note ? text(costParts.note) : undefined,
-      icon: "coins",
-    }),
+    ...(seesCost(name)
+      ? [
+          dsStat({
+            label: "Cost (30d)",
+            value: costParts.value,
+            sub: costParts.note ? text(costParts.note) : undefined,
+            icon: "coins",
+          }),
+        ]
+      : []),
     dsStat({
       label: "Avg. review",
       value: seconds(stats.avgDurationMs),
       icon: "timer",
     }),
-  ])}
+  ]).replace(
+    'class="stats"',
+    seesCost(name) ? 'class="stats"' : 'class="grid-3"',
+  )}
   <div class="grid-2">
     ${dsCard({
       title: "Recent pull requests",

@@ -34,7 +34,7 @@ import { peekLicenseState } from "../../ee/license/bind.ts";
 import type { PublicKeys } from "../../ee/license/format.ts";
 import { getAppDb } from "../store/app_db.ts";
 import { getRepo, listActiveRepos, listAllRepoRows } from "../store/repos.ts";
-import { setRepoView } from "../util/repo_scope.ts";
+import { hideCosts, seesAnyCost, setRepoView } from "../util/repo_scope.ts";
 import {
   refreshRepoAccess,
   repoAccessPending,
@@ -146,6 +146,11 @@ function isNavigation(request: Request): boolean {
   );
 }
 
+function rbacOpen(deps: PermitDeps): boolean {
+  const state = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
+  return requireModule(state, RBAC_MODULE);
+}
+
 /** The refusal of a request, or undefined to let its handler run. `session`
  * reads the signed in user's login. Without one the handlers answer (sign-in
  * page or 401). */
@@ -157,11 +162,15 @@ export async function authorize(
 ): Promise<Response | undefined> {
   if (OPEN.has(url.pathname)) return undefined;
   const route = routeFor(request.method, url.pathname);
-  if (route?.rule.token) return undefined;
+  if (route?.rule.token) {
+    // A remote token has no user behind it, so no cost goes out with a sync.
+    // Only the sync: a submit starts a job, which would carry this with it.
+    if (route.rule.path.endsWith("/sync") && rbacOpen(deps)) hideCosts();
+    return undefined;
+  }
   const login = await session();
   if (login === undefined) return undefined;
-  const state = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
-  if (!requireModule(state, RBAC_MODULE)) {
+  if (!rbacOpen(deps)) {
     const token = readSessionToken(request);
     if (token) await endListOnlySession(token);
     return undefined;
@@ -223,14 +232,19 @@ export async function authorize(
   if (user && !user.isAdmin && lists) {
     const visible = new Set<string>();
     const led = new Set<string>();
+    const costs = new Set<string>();
     for (const { full_name } of listAllRepoRows()) {
       if (!(await can(user, "repo.view", full_name))) continue;
       visible.add(full_name.toLowerCase());
       if (leadsRepo(model, user, full_name)) led.add(full_name.toLowerCase());
+      if (await can(user, "cost.view", full_name)) {
+        costs.add(full_name.toLowerCase());
+      }
     }
     setRepoView({
       visible,
       led,
+      costs,
       linked: github?.access.linked ?? true,
       failed: github?.access.failed ?? false,
       sso: github?.access.sso ?? false,
@@ -274,6 +288,11 @@ export async function authorize(
     return held ? undefined : refuse();
   }
   const asked = scopeOf(permission) === "repo" ? repo : undefined;
-  if (!(await can(user, permission, asked))) return refuse();
+  // A `cost.view` route that names no repository opens with any one of them.
+  const held =
+    permission === "cost.view" && repo === undefined
+      ? user.isAdmin || seesAnyCost()
+      : await can(user, permission, asked);
+  if (!held) return refuse();
   return undefined;
 }

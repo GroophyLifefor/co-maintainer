@@ -14,6 +14,7 @@ import {
   dsTable,
 } from "./ds.ts";
 import { formatCost } from "./cost.ts";
+import { seesCost } from "../../util/repo_scope.ts";
 import type { repoPushes } from "../../services/dashboard.ts";
 import type { WatchStatus } from "../../services/watch_status.ts";
 import type { PushSource } from "../../store/watch.ts";
@@ -176,7 +177,7 @@ export function renderRepoPushes(
             { label: "P2", right: true },
             { label: "P3", right: true },
             { label: "Issues opened", right: true },
-            { label: "Cost", right: true },
+            ...(seesCost(fullName) ? [{ label: "Cost", right: true }] : []),
             { label: "When" },
           ],
           rows: data.items.map((review) => ({
@@ -189,7 +190,7 @@ export function renderRepoPushes(
               String(review.p2),
               String(review.p3),
               String(review.issuesOpened),
-              formatCost(review),
+              ...(seesCost(fullName) ? [formatCost(review)] : []),
               `<span class="nowrap muted">${when(review.created_at)}</span>`,
             ],
           })),
