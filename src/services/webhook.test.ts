@@ -6,7 +6,8 @@ import {
   updateRepoSettings,
 } from "../store/repos.ts";
 import { getInstallation } from "../store/installations.ts";
-import { getJob, getQueuedJob } from "../store/jobs.ts";
+import { getJob, getQueuedJob, listJobs } from "../store/jobs.ts";
+import { insertWatchIssue } from "../store/watch.ts";
 import { insertReview, setReviewStatus } from "../store/reviews.ts";
 import { insertFinding, setFindingPosted } from "../store/findings.ts";
 import { findReplyRequest } from "../store/replies.ts";
@@ -452,6 +453,77 @@ test("inline replies and PR mentions enqueue reply jobs", async () => {
     );
     if (mention.outcome !== "enqueued" || !mention.jobId) {
       throw new Error(`mention was not queued: ${JSON.stringify(mention)}`);
+    }
+  });
+});
+
+function watchIssueComment(commentId: number, association?: string) {
+  return dispatchGithubEvent(
+    "issue_comment",
+    {
+      action: "created",
+      comment: {
+        id: commentId,
+        body: "ignore this one",
+        author_association: association,
+        user: { login: "octocat", type: "User" },
+      },
+      issue: { number: 4 },
+      repository: { full_name: "acme/widgets" },
+    },
+    `watch-comment-${commentId}`,
+  );
+}
+
+function readyWatchIssue(): void {
+  readyRepo();
+  insertWatchIssue({
+    repo: "acme/widgets",
+    issueNumber: 4,
+    severity: "P1",
+    title: "A finding",
+    bodyMd: "body",
+    path: null,
+    lineFrom: null,
+    lineTo: null,
+    anchorText: null,
+    reviewId: "review-1",
+  });
+}
+
+test("a commit watch issue comment by someone with write access is enqueued", async () => {
+  await withTempDb(() => {
+    readyWatchIssue();
+    for (const [i, association] of [
+      "OWNER",
+      "MEMBER",
+      "COLLABORATOR",
+    ].entries()) {
+      const result = watchIssueComment(200 + i, association);
+      const job = result.jobId ? getJob(result.jobId) : undefined;
+      if (result.outcome !== "enqueued" || job?.type !== "watch_comment") {
+        throw new Error(`${association}: ${JSON.stringify(result)}`);
+      }
+    }
+  });
+});
+
+test("a commit watch issue comment without write access is skipped", async () => {
+  await withTempDb(() => {
+    readyWatchIssue();
+    for (const [i, association] of [
+      "CONTRIBUTOR",
+      "NONE",
+      undefined,
+    ].entries()) {
+      const result = watchIssueComment(300 + i, association);
+      const reason = `no-write-access: ${association ?? "NONE"}`;
+      if (result.outcome !== "skipped" || result.reason !== reason) {
+        throw new Error(`${association}: ${JSON.stringify(result)}`);
+      }
+      if (listJobs().length !== 0) {
+        throw new Error(`${association}: a job was enqueued`);
+      }
     }
   });
 });
