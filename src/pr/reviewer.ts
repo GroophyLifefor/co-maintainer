@@ -84,6 +84,7 @@ import {
   type JsonReview,
   parsedFinding,
   reviewFromJson,
+  unreadableNote,
   reviewMarkdown,
 } from "./findings_json.ts";
 import type { ReviewAnswer } from "./answer.ts";
@@ -208,6 +209,12 @@ export type ReviewOutcome = AiResponse & {
   /** The files the repository's exclude pattern dropped before the diff was
    * built, for the Metadata block. Left out when it dropped none. */
   excluded?: { count: number; pattern: string };
+  /** A pull request's files with no line to read: binary, empty or
+   * permission-only. */
+  binaryFiles?: string[];
+  /** No file of the pull request has text changes to review: each one is
+   * binary, renamed without changes or excluded. */
+  noTextChanges?: boolean;
   /** `diff_dropped`, `diff_withheld`, `summary_failed`,
    * `tool_budget_spent`, the MCP warnings and `private_text_removed`. */
   warnings: CoverageWarning[];
@@ -335,6 +342,7 @@ function scrubReview(
     return {
       ...finding,
       path: scrubPath(finding.path),
+      title: scrub(finding.title),
       symbol: scrub(finding.symbol),
       body,
       suggestion,
@@ -346,7 +354,7 @@ function scrubReview(
     id: scrub(verdict.id),
     ...(verdict.path ? { path: scrubPath(verdict.path) } : {}),
   }));
-  return { review: { findings, previous }, removed };
+  return { review: { ...review, findings, previous }, removed };
 }
 
 /** {@link withoutPrivateText} for a JSON answer. */
@@ -408,14 +416,24 @@ function finishedAnswer(
       body: renderDiagrams(finding.body, options),
     })),
     previous: kept.review.previous,
+    unreadable: kept.review.unreadable,
   };
+  const unread = review.unreadable
+    ? [
+        {
+          code: "unreadable_findings",
+          message: unreadableNote(review.unreadable),
+        },
+      ]
+    : [];
   return {
     text: `${severitySection()}\n${reviewMarkdown(review)}`,
     structured: {
       findings: review.findings.map(parsedFinding),
       verdicts: review.previous,
+      ...(review.unreadable ? { unreadable: review.unreadable } : {}),
     },
-    warnings: kept.warnings,
+    warnings: [...kept.warnings, ...unread],
     companionFindings: moved.findings,
   };
 }
@@ -1030,6 +1048,7 @@ ${reviewText}`,
     extras,
     new Set(prepared.planned.map((file) => file.path)),
   );
+  const subjectFiles = named.map(({ file }) => diffFileFromGithub(file));
   return {
     ...response,
     text: finished.text,
@@ -1048,7 +1067,13 @@ ${reviewText}`,
     ],
     tools: gate.usage(),
     mcpServers: reviewTools.mcp.servers,
-    diffStats: diffStats(named.map(({ file }) => diffFileFromGithub(file))),
+    diffStats: diffStats(subjectFiles),
+    binaryFiles: subjectFiles
+      .filter((file) => file.empty === "binary")
+      .map((file) => file.path),
+    noTextChanges: subjectFiles.every(
+      (file) => file.empty === "binary" || file.empty === "renamed",
+    ),
     ...(finished.companionFindings.length
       ? { companionFindings: finished.companionFindings }
       : {}),

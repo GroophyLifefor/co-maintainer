@@ -77,7 +77,7 @@ import {
 import { applyWatchNotes, withMaintainerNotes } from "./watch_notes.ts";
 import { addResponseCost, emptyTally, type CostTally } from "../util/cost.ts";
 import { costLabel } from "../util/run_summary.ts";
-import { formatError } from "../errors.ts";
+import { ExtractionFailedError, formatError } from "../errors.ts";
 import { buildSetupJson } from "../cli/command_json.ts";
 import {
   buildInstructions,
@@ -208,6 +208,8 @@ async function writeReviewDocuments(
   if (!documents) {
     // `undefined` means two different things. Below the signal threshold there
     // is nothing to write, so the files are removed and the reason is one line.
+    // A run with a failed extraction unit never gets here, so a low count
+    // means every unit answered.
     // When the AI produced no usable guide, the existing files are kept: a
     // provider hiccup must not delete a guide the last run wrote.
     if (signalCount <= 2) {
@@ -677,12 +679,20 @@ async function initOrRemake(
   let unchangedSections = new Set<string>();
   let instructions: InstructionsOutcome = { status: "failed" };
   let rulesResult: RulesWriteResult | undefined;
+  let droppedClaims = 0;
   try {
     stopIfAsked(signal, "the AI extraction");
     log("ai", "starting extract_unit jobs");
-    facts = await timed("extract_unit AI", options.logTime, () =>
+    const extracted = await timed("extract_unit AI", options.logTime, () =>
       enrichFacts(lowAi, options.repo, facts, source, options, usage),
     );
+    // Before anything is synthesized or written: the guides of the last
+    // build stay, and the failed units, never cached, are sent again.
+    if (extracted.failed > 0) {
+      throw new ExtractionFailedError(extracted.failed, extracted.units);
+    }
+    facts = extracted.facts;
+    droppedClaims = extracted.droppedClaims;
     log("ai", `extract_unit complete · ${facts.length} facts`);
     const hashes = await factSectionHashes(facts);
     const dirtySections = dirtySectionKeys(
@@ -755,6 +765,7 @@ async function initOrRemake(
     instructions = await buildInstructions(highAi, options, source, usage);
   } catch (error) {
     if (error instanceof StoppedError) throw error;
+    if (error instanceof ExtractionFailedError) throw error;
     // Nothing is written on an AI failure. Fetching and extraction are cached,
     // so a rerun picks up where this stopped instead of starting over.
     throw new Error(
@@ -914,8 +925,18 @@ async function initOrRemake(
   );
   log(
     "done",
+    `${facts.length} facts kept · ${droppedClaims} claims dropped for naming an identifier or path the repository lacks`,
+  );
+  log(
+    "done",
     `${facts.length} facts · ${source.pullRequests.length} pull requests · ${source.commits.length} commits`,
   );
+  if (source.treePartial) {
+    log(
+      "done",
+      "partial result: GitHub truncated the file list, so some files of the repository were not seen",
+    );
+  }
   const summary = summaryFromMetrics(
     aiMetrics,
     performance.now() - operationStarted,
@@ -929,8 +950,10 @@ async function initOrRemake(
         skillPath: path,
         changed: result.changed,
         facts: facts.length,
+        droppedClaims,
         pullRequests: source.pullRequests.length,
         commits: source.commits.length,
+        partial: source.treePartial,
         reviewGuide: guideStatus.reviewGuide,
         validation: {
           errors: finalValidation.errors,

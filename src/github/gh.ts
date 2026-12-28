@@ -6,10 +6,12 @@ import {
   probeDelay,
   RATE_LIMIT_PROBE_MS,
   rateLimitError,
+  secondaryWaitSeconds,
   sleep,
   transientDelay,
   transientRetries,
   waitForRateLimit,
+  waitForSecondaryLimit,
 } from "./client.ts";
 import type { GitHubClient } from "../types.ts";
 import { log } from "../util/log.ts";
@@ -83,6 +85,50 @@ function runGh(args: string[], input?: string): Promise<CommandOutput> {
 type QuotaRow = { limit?: number; remaining?: number; reset?: number };
 type QuotaBody = { resources?: { core?: QuotaRow; search?: QuotaRow } };
 type Bucket = { remaining: number; resetAt: Date };
+
+/** Splits what `gh api --include` prints: the status line and the headers,
+ * a blank line, then the body. Output with no status line is all body. */
+function readAnswer(stdout: Uint8Array): { head: string; body: string } {
+  const text = new TextDecoder().decode(stdout);
+  const gap = text.startsWith("HTTP/") ? /\r?\n\r?\n/.exec(text) : null;
+  return gap
+    ? {
+        head: text.slice(0, gap.index),
+        body: text.slice(gap.index + gap[0].length),
+      }
+    : { head: "", body: text };
+}
+
+/** A secondary rate limit leaves requests in the primary bucket, so only the
+ * refusal itself shows it: its message, or a `retry-after` on a 403 or 429.
+ * `undefined` is any other failure. */
+function secondaryLimit(
+  head: string,
+  stderr: string,
+): { retryAfter?: number } | undefined {
+  const header = /^retry-after:\s*(\d+)\s*$/im.exec(head)?.[1];
+  const retryAfter =
+    header !== undefined && /^HTTP\/\S+ (403|429)\b/.test(head)
+      ? Number(header)
+      : undefined;
+  return retryAfter !== undefined ||
+    /secondary rate limit|abuse detection/i.test(stderr)
+    ? { retryAfter }
+    : undefined;
+}
+
+function secondaryLimitError(
+  method: string,
+  endpoint: string,
+  stderr: string,
+): CliError {
+  return new CliError(
+    "github_rate_limited",
+    `GitHub rate limited this call: ${method} ${endpoint}.`,
+    `It is temporary, try again later. gh said: ${stderr}`,
+    EXIT_RUNTIME,
+  );
+}
 
 /** Turns a failed `gh api` call into a message that says what broke, why, and
  * what to do next. The four shapes that came up in practice:
@@ -265,7 +311,9 @@ export class GhClient implements GitHubClient {
   }
 
   request<T>(endpoint: string): Promise<T> {
-    return this.call("GET", endpoint, () => runGh(["api", endpoint]));
+    return this.call("GET", endpoint, () =>
+      runGh(["api", endpoint, "--include"]),
+    );
   }
 
   write<T>(endpoint: string, body: unknown): Promise<T> {
@@ -295,7 +343,7 @@ export class GhClient implements GitHubClient {
   ): Promise<T> {
     return this.call(method, endpoint, () =>
       runGh(
-        ["api", "-X", method, endpoint, "--input", "-"],
+        ["api", "-X", method, endpoint, "--input", "-", "--include"],
         JSON.stringify(body),
       ),
     );
@@ -310,6 +358,7 @@ export class GhClient implements GitHubClient {
     const started = Date.now();
     let spun = false;
     let transient = 0;
+    let secondaryAttempt = 1;
     for (;;) {
       // A missing `gh` binary rejects the spawn instead of returning a failed
       // result, so the ENOENT case has to be caught here too.
@@ -328,9 +377,10 @@ export class GhClient implements GitHubClient {
         }
         throw error;
       }
+      const answer = readAnswer(result.stdout);
       if (result.success) {
         try {
-          return JSON.parse(new TextDecoder().decode(result.stdout)) as T;
+          return JSON.parse(answer.body) as T;
         } catch {
           throw new Error(`gh returned invalid JSON for ${endpoint}`);
         }
@@ -340,6 +390,28 @@ export class GhClient implements GitHubClient {
       const limited = bucket
         ? bucket.remaining === 0
         : /rate limit/i.test(error);
+      // A primary limit at zero keeps its own wait, further down.
+      const secondary =
+        bucket?.remaining === 0
+          ? undefined
+          : secondaryLimit(answer.head, error);
+      if (secondary) {
+        // Three attempts in all, as on the REST client. GitHub did not do a
+        // write it refused for this, so sending it again cannot post twice.
+        if (secondaryAttempt >= 3) {
+          throw secondaryLimitError(method, endpoint, error);
+        }
+        await waitForSecondaryLimit(
+          secondary.retryAfter ?? secondaryWaitSeconds(secondaryAttempt),
+          `secondary rate limit on ${endpoint} (attempt ${secondaryAttempt} of 3)`,
+        );
+        secondaryAttempt++;
+        // A Stop during the wait sends no retry.
+        if (interrupted()) {
+          throw secondaryLimitError(method, endpoint, error);
+        }
+        continue;
+      }
       const wait =
         !limited &&
         isRetryableRead(method, endpoint) &&

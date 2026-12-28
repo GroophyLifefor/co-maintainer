@@ -11,9 +11,10 @@ import { enqueueSetup } from "./setup.ts";
 import type { JobRow, ReviewRow } from "../store/rows.ts";
 
 /** What a retry starts: a new review of the same pull request with the same
- * model, or a sync of the repository. */
+ * model, or a sync of the repository. `full` keeps a review a person asked
+ * to read the whole pull request reading the whole pull request. */
 export type RetryTarget =
-  | { kind: "review"; repo: string; pr: number; model?: string }
+  | { kind: "review"; repo: string; pr: number; model?: string; full?: true }
   | { kind: "sync"; repo: string };
 
 /** The model a failed review ran with. A manual or webhook review does not
@@ -57,8 +58,15 @@ export function retryTarget(
   if (type === "init" || type === "remake") return { kind: "sync", repo };
   const pr = job?.pr_number ?? review?.pr_number;
   if (type === "review" && pr) {
-    const model = modelOf(argsOf(job), review);
-    return { kind: "review", repo, pr, ...(model ? { model } : {}) };
+    const args = argsOf(job);
+    const model = modelOf(args, review);
+    return {
+      kind: "review",
+      repo,
+      pr,
+      ...(model ? { model } : {}),
+      ...(args.full === true ? { full: true as const } : {}),
+    };
   }
   return undefined;
 }
@@ -92,7 +100,7 @@ export function retryRows(
   skipped: number;
 } {
   const jobIds: string[] = [];
-  const started = new Set<string>();
+  const targets = new Map<string, RetryTarget>();
   let skipped = 0;
   for (const key of keys) {
     const { job, review } = rowOfKey(key);
@@ -102,15 +110,28 @@ export function retryRows(
         ? `review:${target.repo}#${target.pr}`
         : `sync:${target.repo}`
       : "";
-    if (!target || started.has(once)) {
+    const first = targets.get(once);
+    if (!target || first) {
+      // Two rows of one pull request start one review, and it reads the
+      // whole pull request when either failed review was asked to.
+      if (
+        first?.kind === "review" &&
+        target?.kind === "review" &&
+        target.full
+      ) {
+        first.full = true;
+      }
       skipped++;
       continue;
     }
-    started.add(once);
+    targets.set(once, { ...target });
+  }
+  for (const target of targets.values()) {
     const { id } =
       target.kind === "review"
         ? enqueueManualReview(target.repo, target.pr, {
             model: options.defaultModel ? undefined : target.model,
+            full: target.full,
           })
         : enqueueSetup(target.repo, "remake");
     jobIds.push(id);

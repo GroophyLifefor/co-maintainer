@@ -4,6 +4,9 @@ import { SAVE_STATE, icon } from "./ui.ts";
 import {
   cliFold,
   fld,
+  reviewEventHint,
+  reviewEventLabel,
+  reviewEventOptions,
   saveButton,
   settingsCard,
   toggle,
@@ -420,12 +423,10 @@ export function renderRepoSettings(
           label: "How the review is posted",
           wide: true,
           control: `<select class="inp" id="review-event">
-            <option value=""${config.reviewEvent ? "" : " selected"}>Server default (${userConfig.reviewEvent === "comment" ? "comment only" : userConfig.reviewEvent === "auto-forks" ? "approve or request changes, forks included" : "approve or request changes, comment only on forks"})</option>
-            <option value="auto"${config.reviewEvent === "auto" ? " selected" : ""}>Approve, or request changes when a finding blocks (comment only on pull requests from forks)</option>
-            <option value="auto-forks"${config.reviewEvent === "auto-forks" ? " selected" : ""}>Approve, or request changes when a finding blocks, forks included</option>
-            <option value="comment"${config.reviewEvent === "comment" ? " selected" : ""}>Comment only, people decide the merge</option>
+            <option value=""${config.reviewEvent ? "" : " selected"}>Server default</option>
+            ${reviewEventOptions(config.reviewEvent ?? "")}
           </select>`,
-          hint: "Comment only never approves and never blocks, so the bot does not count toward required approvals.",
+          hint: `Server default: what the server settings choose, now ${text(reviewEventLabel(userConfig.reviewEvent))}. ${reviewEventHint()}`,
           cli: `set --repo=${text(name)} --review-event=auto|comment|auto-forks`,
         })}
         ${toggle({

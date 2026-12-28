@@ -40,12 +40,16 @@ function withCsrf(headers: Record<string, string> = {}) {
 }
 
 test("GET /api/health reports ok and a version, no auth needed", async () => {
-  const app = createApp({ password: PASSWORD });
-  const response = await app.fetch(new Request("http://localhost/api/health"));
-  if (response.status !== 200) throw new Error(`status ${response.status}`);
-  const body = await response.json();
-  if (body.ok !== true) throw new Error("health did not report ok");
-  if (!body.version) throw new Error("health did not report a version");
+  await withTempDb(async () => {
+    const app = createApp({ password: PASSWORD });
+    const response = await app.fetch(
+      new Request("http://localhost/api/health"),
+    );
+    if (response.status !== 200) throw new Error(`status ${response.status}`);
+    const body = await response.json();
+    if (body.ok !== true) throw new Error("health did not report ok");
+    if (!body.version) throw new Error("health did not report a version");
+  });
 });
 
 test("an unknown route returns the shared error envelope", async () => {

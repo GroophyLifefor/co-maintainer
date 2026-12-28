@@ -91,8 +91,8 @@ export function resolvedFromFirstReview(
       id: crypto.randomUUID(),
       state: "new",
       path: finding.path,
-      lineFrom: finding.from,
-      lineTo: finding.to,
+      lineFrom: finding.from || null,
+      lineTo: finding.to || null,
       title: finding.heading || finding.path,
       bodyMd: finding.excerpt,
       anchorText: anchor,
@@ -305,6 +305,7 @@ export function humanFindingsFromJson(
 
 function humanLocation(row: HumanFinding): string {
   if (!row.path) return row.title;
+  if (!row.lineFrom) return row.path;
   const from = row.lineFrom ?? 0;
   const to = row.lineTo ?? from;
   const span = from === to ? `${from}` : `${from}-${to}`;

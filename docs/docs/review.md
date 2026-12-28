@@ -130,9 +130,11 @@ have no patch text, so each shows one line instead:
 - `[<status>: binary file]`
 - `[renamed without changes from <old path>]`
 
-Both are `full`, and so is a pure rename on GitHub. The exception is PR review
-and push review, where GitHub sends no patch for a binary file and does not say
-why, so a binary file there is `withheld`.
+Both are `full`, and so is a pure rename on GitHub. In PR review, GitHub gives a
+binary file, an empty file and a permission-only change the same shape, no patch
+and no changed lines, so each shows as a binary file and is `full`. A file with
+changed lines and no patch is `withheld`. In push review a binary file is
+`withheld`, because GitHub does not say why it sends no patch.
 
 ### Reading the rest of a file
 
@@ -167,6 +169,46 @@ next one.
 | App review, whole-pr scope | Not covered, for the same reason |
 
 The warning in each result says which case it is.
+
+### What an incremental App round does not cover
+
+An App review with incremental scope (only what changed since the last review)
+never widens a round to the whole pull request by itself. The first review of
+a pull request reads the whole pull request. After that, what no round has
+covered is kept on the pull request:
+
+- files the model never received (`dropped` or `withheld`), until a round
+  reads them,
+- findings in the model's answer that could not be read,
+- a review guide rebuilt since the files before were read (not after an
+  imported round),
+- a companion pull request that changed,
+- changes GitHub could not give: the earlier commit is gone, access to the
+  comparison was refused, or the comparison lists 300 files, GitHub's limit.
+
+While anything is on that list, each incremental round reviews only what
+changed, does not approve and ends its check run neutral as `Review
+incomplete`. Its review names each reason with the round it comes from, under
+"This pull request is not approved until a review of the whole pull request
+reads what these rounds left out". A blocking finding still requests changes.
+Closing the last blocking finding does not approve either.
+
+When GitHub cannot give the changes, the round reviews nothing: it posts a
+comment that says the changes since the last review could not be read, and
+does not approve. Findings an earlier round left open stay open: the comment
+and the check run list them, a blocking one keeps the earlier request for
+changes in place, and the MCP `list_findings` tool still returns them.
+
+A round with `whole-pr` scope reads everything again, so only what that round
+itself could not read stays on the list. Files the exclude setting leaves out
+and binary files are never on it.
+
+To clear the list without changing the scope, use **Review the whole pull
+request** on the pull request page of the dashboard. It starts one review of
+the whole pull request at the current head, and the next push is reviewed
+incrementally again. A review that does not approve for one of these reasons
+links to that page when the webhook URL is one GitHub can reach, since the
+dashboard is served at the same address.
 
 ### Where the result says it
 
@@ -212,15 +254,37 @@ review: that file is `partial`.
   comment and says why, and one that requests changes still does. The check run
   ends neutral as `Review incomplete` and says how many files were not reviewed.
   Closing the last blocking finding of such a review does not approve either.
-  GitHub sends no diff for a binary file, so a pull request that adds or changes
-  one is not approved. Partial and summarized files do not count as missing.
-  Exit codes do not change.
+  Binary files, empty files and permission-only changes are listed as not read
+  and do not stop the approval. Partial and summarized files do not count as
+  missing. Exit codes do not change.
+- **Files GitHub sends no diff for** (the App). Each row shows the file's
+  added and removed lines, and one line under the list links to
+  [Files without a diff](#files-without-a-diff).
+- **Binary files** (the App). The summary lists them under
+  `Binary files, not read (N)`, at most 20 and then `- and N more`. A pull
+  request with no file with text changes to review says
+  `No text changes to review.`
 - **`--output=github`.** The job summary gets the coverage line and the list.
   Dropped files give one `::warning` that points at the job summary. Withheld
   files give no annotation.
 - **Remote review.** The server plans the diff. A newer client with an older
   server prints no coverage line, and an older client with a newer server gets
   the new fields in `--json` and ignores them elsewhere.
+
+### Files without a diff
+
+GitHub sends no diff for some text files, such as a very large one. In the App's
+review such a file stops the approval, because nobody read it. When the file is
+generated, leave it out of review:
+
+```sh
+co-maintainer set --repo owner/repo --review-exclude-glob=dist/**
+```
+
+A shell such as zsh reads `**` itself, so there put the option in quotes. You can
+also set a pattern under **Excluded files** in the repository settings
+of the [dashboard](dashboard.md). An excluded file is never reviewed, so exclude
+only generated files, never source code. Binary files do not stop the approval.
 
 ## Review tools
 
@@ -773,6 +837,18 @@ same rule as the exit code. With no open blocking finding it approves, and any
 non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier "changes
 requested" from the App, which a comment-only review could not.
+
+Just before posting an approval, the App reads the pull request's head again. If
+a newer commit arrived while the review ran, or the head cannot be read, the
+review is posted as a comment on the reviewed commit, its first sentence says
+why, and the check run of that commit ends as neutral.
+
+A finding with a file but no line is about the file as a whole. It is listed
+with its text in the review summary, gets no inline comment, and blocks like any
+other finding. A finding with no file or no title cannot be read. The review says
+how many there were, the App does not approve it (it comments, or still requests
+changes when another finding blocks) and its check run ends as neutral. The push
+review and the remote review report them the same way.
 
 A bot approval counts toward a repository's required approvals, so a pull
 request with open non-blocking comments can become mergeable on the App's

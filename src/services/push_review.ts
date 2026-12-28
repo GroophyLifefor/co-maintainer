@@ -14,9 +14,19 @@
 import { dropByokKey, getByokKey } from "../remote/server/byok_keys.ts";
 import { setGitHubAuth } from "../pr/git_auth.ts";
 import { withResolvedReferences } from "../review/references.ts";
-import { answerFindings, answerVerdicts } from "../pr/answer.ts";
+import {
+  answerFindings,
+  answerUnreadable,
+  logParsed,
+  answerVerdicts,
+} from "../pr/answer.ts";
 import type { ParsedFinding } from "../pr/findings.ts";
-import { githubFileToRevisionFile } from "../pr/github_revision.ts";
+import { unreadableNote } from "../pr/findings_json.ts";
+import { warningsFromJson } from "../review/coverage.ts";
+import {
+  COMPARE_FILE_CAP,
+  githubFileToRevisionFile,
+} from "../pr/github_revision.ts";
 import { reviewWorkspaceRevision } from "../pr/reviewer.ts";
 import { assertReadableAnswer } from "../review/failed_answer.ts";
 import { emptyToolUsage } from "../ai/tool_gate.ts";
@@ -57,6 +67,7 @@ import {
   setReviewStatus,
 } from "../store/reviews.ts";
 import {
+  getPushResult,
   addPushSource,
   deletePushInput,
   getOrCreatePushSubject,
@@ -348,24 +359,33 @@ export function queuePush(req: PushRequest): PushOutcome {
   return { kind: "enqueued", jobId, reviewId };
 }
 
+/** The notice a push review carries when GitHub's compare answer is at its
+ * file cap. */
+// punctuation: code, the notice is one sentence in two parts, as the result shows it
+export const COMPARE_CAP_NOTICE = `GitHub listed only the first ${COMPARE_FILE_CAP} changed files of this push; files after them were not reviewed`;
+
 /** The diff of `before..after`, from the CI step when it sent one, otherwise
- * from GitHub's compare API. */
+ * from GitHub's compare API. `capped` says the compare answer is at GitHub's
+ * file cap, so files after the listed ones may be missing. */
 async function pushRevision(
   job: JobRow,
   client: GitHubClient | undefined,
   before: string,
   after: string,
   branch: string,
-): Promise<Revision> {
+): Promise<{ revision: Revision; capped: boolean }> {
   const input = getPushInput(job.id);
   if (input) {
     const revision = revisionFromSubmitJson(JSON.parse(input));
     // This review takes no intent, so a description a client sent with the
     // diff never reaches the prompt.
     return {
-      ...revision,
-      description: "",
-      baseLabel: revision.baseLabel || branch,
+      revision: {
+        ...revision,
+        description: "",
+        baseLabel: revision.baseLabel || branch,
+      },
+      capped: false,
     };
   }
   if (!client) {
@@ -378,11 +398,16 @@ async function pushRevision(
   );
   const files = Array.isArray(compare.files) ? (compare.files as Json[]) : [];
   return {
-    files: files.map((file) => githubFileToRevisionFile(file)),
-    title: "",
-    description: "",
-    baseLabel: branch,
-    producer: "github",
+    revision: {
+      files: files.map((file) => githubFileToRevisionFile(file)),
+      title: "",
+      description: "",
+      baseLabel: branch,
+      producer: "github",
+    },
+    // The compare endpoint lists at most 300 files and does not say that it
+    // left some out, so a full answer may be a cut one.
+    capped: files.length >= COMPARE_FILE_CAP,
   };
 }
 
@@ -482,21 +507,26 @@ function knownPrompt(checks: KnownCheck[]): string {
   if (checks.length === 0) return "";
   const entries = checks.map((check) => {
     const { content, issue } = check;
+    const wholeFile = issue.line_from === null;
     const where = check.at
       ? `${issue.path}:${check.at.from}-${check.at.to}`
-      : `${issue.path} (the recorded code is no longer where it was)`;
+      : wholeFile
+        ? `${issue.path} (about the file as a whole)`
+        : `${issue.path} (the recorded code is no longer where it was)`;
     // A deleted file is not by itself a fix: the code may have moved. The
     // model decides, from the DIFF.
     const code =
       content === undefined
         ? "This file no longer exists at this commit. If this code moved to another place in the DIFF, answer open with that path:from-to. If it is gone, answer closed."
-        : check.at
-          ? excerpt(content, check.at.from, check.at.to)
-          : excerpt(
-              content,
-              issue.line_from ?? 1,
-              issue.line_to ?? issue.line_from ?? 1,
-            );
+        : wholeFile
+          ? content.slice(0, 2000)
+          : check.at
+            ? excerpt(content, check.at.from, check.at.to)
+            : excerpt(
+                content,
+                issue.line_from ?? 1,
+                issue.line_to ?? issue.line_from ?? 1,
+              );
     return [
       `${check.promptId} · known issue #${issue.issue_number} · ${where}`,
       issue.title,
@@ -523,6 +553,10 @@ function knownPrompt(checks: KnownCheck[]): string {
 
 function sameFinding(issue: WatchIssueRow, finding: ResolvedFinding): boolean {
   if (!samePath(issue.path, finding.path)) return false;
+  // A file-level finding has only its path and title to go by.
+  if (finding.lineFrom === null && issue.line_from === null) {
+    return issue.title === findingSummary(finding.title, finding.bodyMd);
+  }
   if (issue.anchor_text && finding.anchorText) {
     return (
       normalizeAnchor(issue.anchor_text) === normalizeAnchor(finding.anchorText)
@@ -547,8 +581,8 @@ function resolvedNew(
       id: crypto.randomUUID(),
       state: "new" as const,
       path: finding.path,
-      lineFrom: finding.from,
-      lineTo: finding.to,
+      lineFrom: finding.from || null,
+      lineTo: finding.to || null,
       title: finding.heading || finding.path,
       bodyMd: finding.excerpt,
       anchorText:
@@ -619,13 +653,15 @@ async function completeCheckRun(
     title: string;
     summary: string;
     findings: CheckFinding[];
+    /** Part of the answer could not be read. */
+    unreadable?: boolean;
   },
   log: LogFn,
 ): Promise<void> {
   const body = {
     status: "completed",
     // Commit watch reports, it never blocks: the push is already in.
-    conclusion: "success",
+    conclusion: input.unreadable ? "neutral" : "success",
     completed_at: new Date().toISOString(),
     output: {
       title: humanCopy(input.title),
@@ -919,13 +955,19 @@ async function runPushReview(
       client && sources.includes("app")
         ? await startCheckRun(client, job.repo, args.after, review.id, log)
         : undefined;
-    const revision = await pushRevision(
+    const { revision, capped } = await pushRevision(
       job,
       client,
       args.before,
       args.after,
       args.branch,
     );
+    const capWarnings = capped
+      ? [{ code: "compare_capped", message: `${COMPARE_CAP_NOTICE}.` }]
+      : [];
+    if (capped) {
+      log("warn", `${COMPARE_CAP_NOTICE}: ${job.repo} ${range}`);
+    }
 
     const checks = client
       ? await knownChecks(client, job.repo, revision, args.after, log)
@@ -979,9 +1021,11 @@ async function runPushReview(
     if (response) assertReadableAnswer(response);
 
     const answer = response ?? { text: "" };
+    const unreadable = answerUnreadable(answer);
     const verdicts = new Map(
       answerVerdicts(answer).map((v) => [v.id, v] as const),
     );
+    logParsed(log, answerFindings(answer), unreadable);
     const found = sortResolvedFindings(
       withResolvedReferences(
         resolvedNew(answerFindings(answer), revision),
@@ -1037,6 +1081,7 @@ async function runPushReview(
     const covered = reviewCoverageFields(
       revision,
       response?.coverage,
+      capWarnings,
       response?.warnings ?? [],
     );
     const result = {
@@ -1089,7 +1134,7 @@ async function runPushReview(
           after: args.after,
           reviewId: review.id,
           checkRunId,
-          ...resultCheckText(report.length, range),
+          ...resultCheckText(report.length, range, unreadable),
           findings: report,
         },
         log,
@@ -1139,13 +1184,31 @@ function stoppedCheckText(
 function resultCheckText(
   count: number,
   range: string,
-): { title: string; summary: string } {
-  return count === 0
-    ? { title: `No findings in ${range}`, summary: "No actionable findings." }
-    : {
-        title: `${count} finding${count === 1 ? "" : "s"} in ${range}`,
-        summary: `${count} finding(s) reported.`,
-      };
+  /** Findings of the answer that could not be read. */
+  unread = 0,
+): { title: string; summary: string; unreadable?: boolean } {
+  const text =
+    count === 0
+      ? { title: `No findings in ${range}`, summary: "No actionable findings." }
+      : {
+          title: `${count} finding${count === 1 ? "" : "s"} in ${range}`,
+          summary: `${count} finding(s) reported.`,
+        };
+  return unread
+    ? {
+        title: text.title,
+        summary: `${text.summary} ${unreadableNote(unread)}`,
+        unreadable: true,
+      }
+    : text;
+}
+
+/** How many findings a finished review said it could not read. */
+function storedUnreadable(reviewId: string): number {
+  const warning = warningsFromJson(getPushResult(reviewId)?.warnings).find(
+    (item) => item.code === "unreadable_findings",
+  );
+  return warning ? Number.parseInt(warning.message, 10) || 0 : 0;
 }
 
 /** The App's check for a review that finished before the App's delivery
@@ -1178,6 +1241,7 @@ async function publishLateCheck(
       ...resultCheckText(
         findings.length,
         pushRange(review.base_sha ?? after, after),
+        storedUnreadable(reviewId),
       ),
       findings,
     },

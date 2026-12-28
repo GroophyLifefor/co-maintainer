@@ -1,5 +1,12 @@
 import type { Json, Options } from "../types.ts";
 
+/** Who wrote a comment or review, as GitHub says it. */
+export type CommentAuthor = {
+  login: string;
+  /** `author_association`, upper case. */
+  association: string;
+};
+
 export type PullRequest = {
   number: number;
   title: string;
@@ -27,6 +34,12 @@ export type PullRequest = {
   commentUrls?: string[];
   reviewCommentUrls?: string[];
   reviewUrls?: string[];
+  /** The author of each entry in `comments`, `reviewComments` and `reviews`,
+   * at the same index. Missing on rows cached before authors were kept, and
+   * such a row is read again. */
+  commentAuthors?: CommentAuthor[];
+  reviewCommentAuthors?: CommentAuthor[];
+  reviewAuthors?: CommentAuthor[];
   /** Set once reviews have been read. Missing means an older checkpoint
    * never stored the review state. */
   changesRequested?: boolean;
@@ -43,6 +56,9 @@ export type Source = {
    * full and kept apart from `files` so the codebase extraction does not read
    * them a second time. Missing on states written before the field existed. */
   instructionFiles?: Record<string, string>;
+  /** GitHub cut the file list off and part of it could not be read, so `tree`
+   * is not the whole repository. */
+  treePartial?: boolean;
   /** Pull requests selected for facts and the skill. Every decided pull
    * request, including ones left out of the skill, is kept per pull request in
    * cache.db, so a `changesRequested: false` result is not downloaded again. */
