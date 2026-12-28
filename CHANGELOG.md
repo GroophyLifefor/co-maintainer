@@ -14,12 +14,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Only admins sign in when the license loses `rbac`.** On a server with users, a license that ends or no longer lists the module leaves sign-in open to the password and to the GitHub accounts of admins. Other sessions end, users and teams are kept, and reviews go on. See [When roles are off](https://docs.co-maintainer.com/docs/enterprise#when-roles-are-off).
 - **Your own MCP token.** With the `rbac` module, **Settings → Account** makes a token for the co-maintainer MCP that reads only the repositories you see on the dashboard. It is shown once, **New token** replaces it and **Revoke** or removing the user stops it at once. See [Your own token](https://docs.co-maintainer.com/docs/mcp#your-own-token).
 - **Admins manage who can sign in.** With the `rbac` module, **Settings → Users** adds a GitHub account as a Member, makes or removes an admin, unlinks a GitHub account and removes a user, which ends their sessions at once. GitHub sign-in is open only to the listed accounts, and at least one admin who can sign in is always kept. A `co-maintainer login-link` sign-in makes the password sign-in an admin again if it was removed or lost admin.
+- **Teams decide what a team lead can change.** With the `rbac` module, **Settings → Teams** makes and deletes teams, gives each one single repositories or all repositories of an organization, including ones added to the server later, and adds users as Lead or Member. Every change applies on the next request and is written to the audit log. See [Teams](https://docs.co-maintainer.com/docs/enterprise#teams).
 
 ### Changed
 
+- **The `set` command is split into one step per group of settings.** Flags, messages and saved files are the same. The product is unchanged.
 - **A new repository starts with the Smart review scope.** The default changed from the whole pull request every time to **Smart**, for a repository added from this release on, however it is added. Repositories added earlier keep their setting. To go back, choose **The whole pull request every time** on the repository's settings page or run `co-maintainer set --repo owner/name --review-scope whole-pr`. See [Smart scope](https://docs.co-maintainer.com/docs/review#smart-scope).
 - **The review job is split into named steps.** Skipping, reading the pull request and its changes, running the model and posting each have a function of their own. The product is unchanged.
 - **The App token checkout tests pass on a machine that sets `GIT_CONFIG_*`.** They find the token header by its key instead of reading the first entry, and one test covers an entry the environment already holds. The product is unchanged.
+
+### Fixed
+
+- **The buttons of a pull request page no longer break unevenly on a phone.** With **Review the whole pull request** shown, **Review again**, it and **Open on GitHub** each take a full line.
 
 ## [0.7.66] - 2026-12-28
 

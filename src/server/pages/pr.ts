@@ -260,6 +260,8 @@ export function renderPr(
           title: heading,
           deeper: [{ label: `#${n}` }],
           lead: `${plural(data.reviews.length, "review")} on record`,
+          // Three buttons do not fit one line on a phone.
+          actionsFull: data.incremental && allows("review.run", fullName),
           actions: `${
             allows("review.run", fullName)
               ? `<button type="button" class="btn" id="again">Review again</button>${

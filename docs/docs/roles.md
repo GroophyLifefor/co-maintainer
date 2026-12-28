@@ -45,7 +45,7 @@ With the module, every signed in user has **Settings → Roles**, which shows th
 
 A team has people and repositories. Each person in it is a member or a lead. A repository row names either one repository, `owner/name`, or an org, which covers every repository of that owner on the server.
 
-A team never hides a repository. It only decides which repositories its leads can change.
+A team never hides a repository. It only decides which repositories its leads can change. An admin manages teams on [Settings → Teams](enterprise.md#teams).
 
 ## What a member sees
 

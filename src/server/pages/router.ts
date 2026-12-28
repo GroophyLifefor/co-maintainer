@@ -36,10 +36,13 @@ import {
   hasUsers,
   isAdminAccount,
   listUserDetails,
+  type ListedUser,
   restorePasswordAdmin,
 } from "../../../ee/rbac/users.ts";
 import { deleteSessionsOf } from "../../store/sessions.ts";
 import { renderUsers } from "./users.ts";
+import { renderTeam, renderTeams } from "./teams.ts";
+import { listTeams, type Team } from "../../../ee/rbac/teams.ts";
 import { repoView } from "../../util/repo_scope.ts";
 import { refreshRepoAccess } from "../../services/repo_access.ts";
 import { LINK_ERRORS, type LinkError, renderAccount } from "./account.ts";
@@ -140,7 +143,11 @@ import { usageCsv } from "./usage_csv.ts";
 import { renderSettings, renderSettingsPage } from "./settings.ts";
 import type { SettingsSection } from "./settings.ts";
 import { renderCatalog } from "./catalog.ts";
-import { getRepo, listVisibleRepos } from "../../store/repos.ts";
+import {
+  getRepo,
+  listActiveRepos,
+  listVisibleRepos,
+} from "../../store/repos.ts";
 import { activityStamp } from "../../store/activity.ts";
 import { cacheGet } from "../../store/cache_db.ts";
 import { getJob } from "../../store/jobs.ts";
@@ -526,6 +533,10 @@ export async function handlePageRequest(
       }
       return renderUsers(username, users, auth);
     }
+    const teamPath = /^\/settings\/teams(?:\/(\d+))?$/.exec(url.pathname);
+    if (teamPath && request.method === "GET") {
+      return teamsPage(username, url.pathname, teamPath[1], deps.licenseKeys);
+    }
     if (url.pathname === "/settings/account" && request.method === "GET") {
       const userId = linkingUser(username, deps.licenseKeys);
       if (userId === undefined) {
@@ -731,6 +742,36 @@ function toHomeRow(
     failed: item.openFailures,
     cost: formatCostTotal(item.stats),
   };
+}
+
+function teamsPage(
+  username: string,
+  pathname: string,
+  id: string | undefined,
+  licenseKeys: PageDeps["licenseKeys"],
+): Response {
+  const missing = () =>
+    notFound(username, `Nothing is at ${pathname}.`, undefined);
+  if (!rbacOpen(licenseKeys)) return missing();
+  let data: { teams: Team[]; users: ListedUser[] } | undefined;
+  try {
+    data = { teams: listTeams(), users: listUserDetails() };
+  } catch (error) {
+    console.error(
+      "[teams] Could not load the teams:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+  if (id === undefined || !data) return renderTeams(username, data?.teams);
+  const team = data.teams.find((row) => row.id === Number(id));
+  if (!team) return missing();
+  return renderTeam(username, team, {
+    repos: listActiveRepos().map((row) => row.full_name),
+    users: data.users.map((user) => ({
+      id: user.id,
+      login: user.githubLogin,
+    })),
+  });
 }
 
 function requireRepo(fullName: string) {

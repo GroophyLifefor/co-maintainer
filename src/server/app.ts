@@ -46,6 +46,7 @@ import { handleKnowledgeRoute } from "./api/knowledge.ts";
 import { handleInstallationsRoute } from "./api/installations.ts";
 import { handleSettingsRoute } from "./api/settings.ts";
 import { handleUsersRoute } from "./api/users.ts";
+import { handleTeamsRoute } from "./api/teams.ts";
 import { handleMcpTokenRoute } from "./api/mcp_token.ts";
 import { rbacOpen } from "../services/github_account.ts";
 import { handleActivityRoute } from "./api/activity.ts";
@@ -376,6 +377,13 @@ export function createApp(deps: AppDeps): App {
             url,
             liveAuth(deps).auth,
           );
+          if (handled) return handled;
+        }
+        if (
+          url.pathname.startsWith("/api/teams") &&
+          rbacOpen(deps.licenseKeys)
+        ) {
+          const handled = await handleTeamsRoute(request, url);
           if (handled) return handled;
         }
         if (url.pathname === "/api/search" && request.method === "GET") {
