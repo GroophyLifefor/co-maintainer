@@ -615,7 +615,20 @@ export const migrations: string[][] = [
   // GitHub does (a fork's review does not approve by default). NULL on a pull
   // request not reviewed since, which reads as not from a fork.
   [`ALTER TABLE pull_titles ADD COLUMN fork INTEGER`],
-  // 37: when a user of the `rbac` module was last on the dashboard. Sessions
+  // 37: when GitHub last delivered a webhook to this server. Delivery rows
+  // are deleted after a while, so the time is kept on its own and a quiet
+  // server does not look as if its setup was never finished. Seeded from the
+  // newest delivery still kept.
+  [
+    `CREATE TABLE webhook_seen (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      received_at TEXT NOT NULL
+    )`,
+    `INSERT INTO webhook_seen (id, received_at)
+     SELECT 1, MAX(received_at) FROM deliveries
+     HAVING MAX(received_at) IS NOT NULL`,
+  ],
+  // 38: when a user of the `rbac` module was last on the dashboard. Sessions
   // end and are removed, so the time is kept on the user. A session that only
   // the list of users allowed is marked, so it ends with the module.
   [

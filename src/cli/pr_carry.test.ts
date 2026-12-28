@@ -23,7 +23,7 @@ import {
   tryLoadPrCarry,
 } from "../local/carry_over_store.ts";
 import { cacheGet, cacheSet } from "../store/cache_db.ts";
-import { summaryCounts } from "./review_result.ts";
+import { summaryCounts } from "../review/review_result.ts";
 import type {
   AiProvider,
   AiRequest,
