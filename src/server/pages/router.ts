@@ -37,6 +37,7 @@ import {
   restorePasswordAdmin,
 } from "../../../ee/rbac/users.ts";
 import { deleteSessionsOf } from "../../store/sessions.ts";
+import { allows } from "../allows.ts";
 import { renderUsers } from "./users.ts";
 import { renderTeam, renderTeams } from "./teams.ts";
 import { listTeams, type Team } from "../../../ee/rbac/teams.ts";
@@ -755,16 +756,27 @@ function teamsPage(
       error instanceof Error ? error.message : String(error),
     );
   }
-  if (id === undefined || !data) return renderTeams(username, data?.teams);
+  const manage = allows("teams.manage");
+  if (id === undefined || !data) {
+    const teams = data?.teams.filter((row) =>
+      allows("team.members", undefined, row.id),
+    );
+    return renderTeams(username, teams, manage);
+  }
   const team = data.teams.find((row) => row.id === Number(id));
   if (!team) return missing();
-  return renderTeam(username, team, {
-    repos: listActiveRepos().map((row) => row.full_name),
-    users: data.users.map((user) => ({
-      id: user.id,
-      login: user.githubLogin,
-    })),
-  });
+  return renderTeam(
+    username,
+    team,
+    {
+      repos: listActiveRepos().map((row) => row.full_name),
+      users: data.users.map((user) => ({
+        id: user.id,
+        login: user.githubLogin,
+      })),
+    },
+    manage,
+  );
 }
 
 function requireRepo(fullName: string) {
