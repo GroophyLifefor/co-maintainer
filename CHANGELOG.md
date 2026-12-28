@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The setup step remembers the last webhook.** `serve` deletes webhook delivery records after 30 days, and the setup checklist read the last delivery from them, so a server that got no webhook for a month showed its App step as waiting for the first delivery. The date of the last webhook is now kept on its own and the step shows **Last webhook on YYYY-MM-DD**. Upgrading takes the date from the newest delivery still kept.
 - **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
 - **An error about an unknown option no longer prints its value.** A mistyped `--tokn=<secret>` is reported as `Unknown option: --tokn`, so the secret does not reach the terminal or a CI log.
 - **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for it (a binary or a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either.
