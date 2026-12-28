@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.64, released 2026-12-25. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.65, released 2026-12-27. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `estimate`, `add`, `init`, `sync`, `import-state`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -341,6 +341,13 @@ its rules shape the new guide. To start without them, run
 
 Limits and include defaults can also come from [per-repo config](configuration.md#per-repo-memory) after the first successful run.
 
+### Large repositories
+
+GitHub cuts the file list of a large repository off. `init` and
+[`sync`](sync.md) then read the rest one directory at a time, which takes more
+calls. When part of it still cannot be read, the run goes on with the files it
+has and says `partial result: GitHub truncated the file list`.
+
 ## What it writes
 
 Under `<config dir>/repos/owner/repo/` (see [Caching](caching.md)):
@@ -389,7 +396,7 @@ threshold itself does not change.
 
 Evidence and AI job results go into `cache.db` for faster [`sync`](sync.md). A
 provider call is retried three times. An extraction unit that still fails, or
-whose answer never matches its shape, fails the run: `init` and `sync` print
+whose answer is never a list of facts, fails the run: `init` and `sync` print
 `2 of 40 AI extraction units failed, the existing guides were kept`, exit with
 code 3, and leave the review guides, `RULES.json` and `SKILL.md` of the last
 run as they are. With `--json`, `ok` is `false` and `error` has `units` and
@@ -397,6 +404,11 @@ run as they are. With `--json`, `ok` is `false` and `error` has `units` and
 what was fetched and answered is not asked for twice. A failed synthesis call
 does not fail the run: a guide the last run wrote is kept. After `init`
 succeeds, run [`review`](review.md) on a PR or local changes.
+
+An extracted claim that names an identifier or a path the repository does not
+have is left out of the guides. `init` and [`sync`](sync.md) say how many:
+
+    [done] 41 facts kept · 3 claims dropped for naming an identifier or path the repository lacks
 
 ## Agent instruction files
 
@@ -523,7 +535,9 @@ with `0 in, 0 out tokens`. stdout is unchanged, so piped output stays clean.
 With `--json`, stdout is a single JSON object (`schemaVersion` `1`) and every
 progress line goes to stderr. Fields: `command` (`init` or `sync`), `repo`,
 `skillPath`, `changed[]` (the sections this run rewrote, empty when the guide
-was already current), `facts`, `pullRequests`, `commits`, `reviewGuide`
+was already current), `facts`, `droppedClaims` (extracted claims left out for
+naming an identifier or path the repository lacks), `pullRequests`, `commits`,
+`reviewGuide`
 (`detailed`, `single`, `kept`, or `skipped`), `validation` (`errors[]` and
 `warnings[]`), `usage` (`tokensIn`, `tokensOut`, `costUsd`, `costNote`), and
 `durationMs`. `costUsd` is `null` when the provider did not report a price.
@@ -536,6 +550,9 @@ was already current), `facts`, `pullRequests`, `commits`, `reviewGuide`
 | `single` | This run wrote `PR_REVIEW_GUIDE.md` only |
 | `kept` | This run had 3 or more review signals but got no usable guide from the AI. The guide files the last run wrote are kept, and `SKILL.md` still links them |
 | `skipped` | No guide was written and none is kept. With fewer than 3 review signals, the guide files are removed |
+
+`partial` is `true`, and present only then, when GitHub truncated the file
+list and part of it could not be read (see [Large repositories](#large-repositories)).
 
 Two more fields appear only when the instruction files did something, see
 [Agent instruction files](#agent-instruction-files). `instructions` is
@@ -7724,7 +7741,7 @@ is the safe default.
 | `--auth=pat requires a GitHub token` | `--auth=pat` with no token anywhere | Pass `--github-pat=...`, set `GITHUB_TOKEN` or `GH_TOKEN`, or `co-maintainer set --github-pat=...` |
 | `Review guides are missing for owner/repo` | A review of a repository that has no guides. The code is `not_initialized`, in local, PR and remote review and in every output | Run [`init`](init.md) for that repo, or [`sync`](sync.md) if it was inited before. For `--remote` the text ends `on <host>` and the guides live on that server, so run `init` there. See [Errors](review.md#a-repository-without-guides) |
 | `The server at <host> does not have owner/repo available for review` | `review --remote` named a repository the server does not know, or one that is switched off. The code is `repo_unavailable` | Check the `owner/repo` name, or add the repository on that server first |
-| `GitHub rate limited this call` | A GitHub rate limit outlived the retries. A secondary limit is tried three times with its `retry-after` wait, a primary limit waits for its reset | It is temporary. Retry the review later from the dashboard. A rate limit never posts the "does not have access" comment |
+| `GitHub rate limited this call` | A GitHub rate limit outlived the retries. A secondary limit is tried three times, after its `retry-after` wait or, when GitHub gives none, after about one minute and then two. A primary limit waits for its reset | It is temporary. Retry the review later from the dashboard. A rate limit never posts the "does not have access" comment |
 | `No dashboard address is known` | `login-link` found no `CM_WEBHOOK_URL` and no saved webhook URL | Pass `--origin=` with the address you open the dashboard on, see [`serve`: Sign in](serve.md#sign-in-to-the-dashboard) |
 | `No co-maintainer serve is running on this data directory` | `login-link` ran where no `serve` holds the database | Start `serve`, or run the command as the user and with the data directory `serve` uses |
 | `This link does not work` on the sign-in link page | The link was used, is older than 5 minutes, was replaced by a newer one, or was made for another address | Run `co-maintainer login-link` again on the server |
@@ -7940,6 +7957,8 @@ Each row has four columns:
 
 The kinds are Settings, Repository settings, Remote tokens, Repositories, Sign-ins, Reviews started, Dismissed failures, Updates and License.
 
+Clearing knowledge is recorded under Repositories, from the dashboard and from `co-maintainer clear`. One repository's clear says Cleared the repository knowledge with the repository as target. Clearing every repository says Cleared the knowledge of N repositories. Both end with ", cache included" when the cache went too. A clear that was refused or failed is not recorded. The command line writes the row only when the server's database already exists on that machine.
+
 Two filters narrow the list: one by kind and one by person. They apply as soon as you change them and live in the page address, so a filtered list can be shared. Show all clears them. The list shows 50 rows a page, with Previous and Next and the range, for example 1-50 of 120. A list with nothing in it says Nothing yet, or Nothing fits this filter when a filter is on.
 
 While the module is closed, because there is no license or it ended, the page says so. Changes are still recorded and show again when a license that includes the audit log is loaded. Reviews are not affected.
@@ -7960,7 +7979,7 @@ Source: https://co-maintainer.com/docs/roles.md
 
 Who can do what on a self-hosted server with the Enterprise `rbac` module: the three roles, teams, and what a member sees.
 
-Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins.
+Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins. When you later change the allowed GitHub account, in Settings or with `co-maintainer set --github-oauth-allowed-user=`, the new account becomes an admin too, so the dashboard always keeps one. The old account stays on the list. If the new account cannot be added, the setting is not changed and you get an error.
 
 ## The three roles
 

@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.65] - 2026-12-27
+
+### Added
+
+- **A newly allowed GitHub account becomes an admin while roles are on.** With the `rbac` module, changing the allowed GitHub account in Settings or with `set --github-oauth-allowed-user=` adds the new account as an admin in the same step, or makes a listed account an admin. Before, the new account was refused on every page and nobody could reach the dashboard once password sign-in was off. If the account cannot be added, the setting stays as it was and the call returns an error. A server whose roles are on with an empty user list sets up its first admins again on the next change.
+
+### Changed
+
+- **Clearing a repository's knowledge is written to the audit log.** Clear knowledge on the dashboard and `co-maintainer clear` add one Repositories row: Cleared the repository knowledge for one repository, or Cleared the knowledge of N repositories for all, with ", cache included" when the cache went too. The dashboard row names the signed-in user, the command line's row says `cli` and is written only when the server's database exists. A refused or failed clear writes nothing.
+- **A review GitHub refuses stays a review.** When GitHub answers 422 to a review, it is posted again with the same event on the same commit, so a request for changes still blocks. Comments on files without a diff move into the review body, or all inline comments when every file has one, and the body says how many. If GitHub refuses that too, the review is marked failed. No issue comment is posted in place of a review any more.
+- **Four safety checks have tests that fail without them.** They cover the sign-in return path staying on the dashboard, write access being refused when GitHub's permission call fails, secrets being masked in an inline comment, and no late approval after the pull request has new commits. Behavior is unchanged.
+- **Three settings selects show their whole value on a phone.** The **How the review is posted** select (repository settings and server defaults) and the **Who gets a review** default now use short labels: `Approve or request changes`, `Approve or request, forks too`, `Comment only`, `Server default` and `Simple switches`. The hint under each select says what every choice does, so nothing the longer labels said is lost. Saved values and the API are unchanged.
+
+### Fixed
+
+- **A codegraph call that times out stops everything it started.** Only the direct process was killed, so one it had started could keep the review waiting past the limit and keep running after it.
+- **A large repository is no longer learned from part of its files without a word.** When GitHub cuts the file list off, `init` and `sync` read the rest one directory at a time. When part of it cannot be read, the run says the result is partial, and `--json` has `partial: true`.
+- **An answer that is not a list of facts no longer counts as an empty result.** An extraction answer such as `{"findings":[...]}` was cached and gave no facts, so later runs reused the empty result. It is now a failed unit: it is asked again, not cached, and the run fails as for any failed unit.
+- **`init` and `sync` say how many claims they dropped.** Claims that name an identifier or a path the repository does not have are counted next to the facts kept, and `--json` has `droppedClaims`.
+- **A push review says when GitHub cut the list of changed files at 300.** GitHub's compare answer lists at most 300 files, so a push that changes more was reviewed on the first 300 without a word. The review still reviews those files, and its result now says `GitHub listed only the first 300 changed files of this push; files after them were not reviewed` with the other warnings, and the job log has a warning line with the repository and the two commits. A push whose diff the CI step sent is not affected.
+- **A review builds its own codegraph index when the repository commits `.codegraph`.** A server review synced a `.codegraph` folder that came with the repository, so the answers of the codegraph tools could come from files the pull request's author wrote. Now the review removes that folder in its worktree, builds a new index and logs `the repository commits .codegraph, building a new index`. The folder counts as committed whatever its letter case, since a case-insensitive disk reads `.CodeGraph` as `.codegraph`. An index left by an earlier review of the same worktree is still synced, and the local CLI index folder is unchanged.
+- **A default branch with a slash in its name keeps its full name.** With a default branch such as `release/1.x`, a local review without `--to-branch` compared against `1.x`, a branch that does not exist. It now compares against `release/1.x`.
+- **A secondary GitHub rate limit no longer fails a call made through `gh`.** With `--auth=gh`, a read or a write that GitHub refuses with a secondary rate limit waits for `retry-after`, or about one minute and then two when there is none, and is tried three times in all.
+
 ## [0.7.64] - 2026-12-25
 
 ### Changed

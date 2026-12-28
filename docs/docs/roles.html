@@ -100,7 +100,7 @@
     <div class="pg-top"><h1 class="pg-h1">Roles</h1>
 <p class="pg-lede">Who can do what on a self-hosted server with the Enterprise <code>rbac</code> module: the three roles, teams, and what a member sees.</p>
 </div>
-    <section class="pg-sec tight"><p class="pg-text">Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins.</p></section>
+    <section class="pg-sec tight"><p class="pg-text">Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins. When you later change the allowed GitHub account, in Settings or with <code class="copy-val">co-maintainer set --github-oauth-allowed-user=<wbr></code>, the new account becomes an admin too, so the dashboard always keeps one. The old account stays on the list. If the new account cannot be added, the setting is not changed and you get an error.</p></section>
     <section class="pg-sec tight" aria-labelledby="the-three-roles"><h2 class="pg-h3" id="the-three-roles">The three roles</h2>
 <p class="pg-text">The roles are fixed. There is no custom role.</p>
 <ul class="dc-list">
