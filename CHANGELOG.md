@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The review job is split into named steps.** Skipping, reading the pull request and its changes, running the model and posting each have a function of their own. The product is unchanged.
+- **The App token checkout tests pass on a machine that sets `GIT_CONFIG_*`.** They find the token header by its key instead of reading the first entry, and one test covers an entry the environment already holds. The product is unchanged.
 
 ## [0.7.66] - 2026-12-28
 
