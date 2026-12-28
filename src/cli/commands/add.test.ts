@@ -122,6 +122,13 @@ test("by default only the active repositories are estimated and added, --yes wit
   assert.deepEqual(await queuedInits(), ["acme/web", "acme/api"]);
 });
 
+test("a repository added with `add --org` starts with Smart", async () => {
+  const scopes = await stored(() =>
+    listActiveRepos().map((repo) => repo.review_scope),
+  );
+  assert.deepEqual(scopes, ["smart", "smart"]);
+});
+
 test("--all adds every repository and counts the ones already added", async () => {
   const { output, questions } = await add(["--all"], true);
   assert.deepEqual(questions, ["Add 2 and queue their init?"]);
