@@ -5,7 +5,7 @@ import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { type ChatHost, OpenRouterProvider } from "./openrouter.ts";
-import { parseChatResponse } from "./provider.ts";
+import { parseChatResponse } from "./shared.ts";
 import { CliError } from "../cli/error.ts";
 import { isolateTestFile } from "../testing/locations.ts";
 

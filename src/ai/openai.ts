@@ -39,7 +39,7 @@ import {
   noteReasoningDropped,
   outputLimitError,
   withoutRefusedPart,
-} from "./provider.ts";
+} from "./shared.ts";
 import { interruptSignal } from "../util/interrupt.ts";
 import { aiTimeoutInit } from "./timeout.ts";
 import { callModel } from "./retry.ts";

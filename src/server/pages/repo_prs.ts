@@ -12,6 +12,7 @@ import {
 import { formatCostCell } from "./cost.ts";
 import type { repoPulls } from "../../services/dashboard.ts";
 import type { OpenPull } from "../../github/app.ts";
+import { scriptJson } from "./script_json.ts";
 
 export function renderRepoPulls(
   username: string,
@@ -169,13 +170,13 @@ if (manual) manual.addEventListener("submit", function(event) {
   }
   err.hidden = true;
   input.removeAttribute("aria-invalid");
-  postAndGo(${JSON.stringify(
+  postAndGo(${scriptJson(
     reviewBase,
   )} + number + "/review", {}, "/activity", this.querySelector("button"));
 });
 document.querySelectorAll("[data-review-pr]").forEach(function(btn) {
   btn.addEventListener("click", function() {
-    postAndGo(${JSON.stringify(
+    postAndGo(${scriptJson(
       reviewBase,
     )} + btn.getAttribute("data-review-pr") + "/review", {}, "/activity", btn);
   });

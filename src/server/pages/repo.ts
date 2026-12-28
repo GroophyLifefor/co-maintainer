@@ -28,7 +28,7 @@ import { costTotalParts } from "./cost.ts";
 import { COMPARE_FILE_CAP, MAX_COMMITS_COUNTED } from "../../services/drift.ts";
 import type { repoOverview } from "../../services/dashboard.ts";
 import { describePolicy } from "../../services/review_policy.ts";
-import { policyForRepo } from "../../services/webhook.ts";
+import { policyForRepo } from "../../services/review_gate.ts";
 import { reviewBlockingFrom } from "../../review/blocking.ts";
 import { SEVERITY_LEGEND } from "../../pr/review_copy.ts";
 import { severityMark, severityName } from "./finding_bits.ts";
@@ -37,6 +37,7 @@ import { readConfig } from "../../config.ts";
 import { webhookReachabilityProblem } from "../../util/webhook_reachability.ts";
 import { lastDeliveryForRepo } from "../../store/deliveries.ts";
 import { openFailuresHref } from "../../services/open_failures.ts";
+import { scriptJson } from "./script_json.ts";
 
 /** "1 high · 1 low", most severe first, each a link to the findings list
  * filtered to that severity, so the number opens exactly those findings. */
@@ -160,7 +161,9 @@ export function renderRepo(
       v:
         data.repo.review_scope === "incremental"
           ? "Only what changed since the last review"
-          : "The whole pull request every time",
+          : data.repo.review_scope === "smart"
+            ? "Smart: decided for each review"
+            : "The whole pull request every time",
     },
     { k: "Blocking", v: blocking },
     { k: "Webhook", v: webhookRow },
@@ -252,7 +255,7 @@ export function renderRepo(
   ${ruleEventsCard(data.ruleEvents)}
   ${commitWatch}`)}
 <script>
-var repo = ${JSON.stringify(name)};
+var repo = ${scriptJson(name)};
 var remake = document.getElementById("remake");
 if (remake) remake.addEventListener("click", function() {
   postAndGo("/api/repos/" + repo + "/remake", {}, "/activity", remake);

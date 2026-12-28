@@ -3,7 +3,7 @@
  * lists. Class names come from the `.ds` block of `styles.css`. Callers pass
  * pre-escaped HTML for markup and plain strings to the `text`-taking
  * arguments. A page built with these needs no rule of its own. */
-import { escapeHtml, text } from "./layout.ts";
+import { escapeHtml, text } from "./escape.ts";
 import { icon } from "./ui.ts";
 
 export type DsTone = "ok" | "warn" | "danger" | "info" | "";

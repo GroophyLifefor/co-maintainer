@@ -61,7 +61,14 @@ type ReviewFlags = {
 };
 
 export type ReviewCliArgs =
-  | ({ mode: "pr"; options: Options; intentLoad?: IntentLoad } & ReviewFlags)
+  | ({
+      mode: "pr";
+      options: Options;
+      intentLoad?: IntentLoad;
+      /** The local-review flags given and not used, by name and in argument
+       * order, never with their values. */
+      ignoredFlags: string[];
+    } & ReviewFlags)
   | ({ mode: "local"; rawArgs: string[] } & ReviewFlags)
   | ({ mode: "remote"; rawArgs: string[] } & ReviewFlags);
 
@@ -167,6 +174,21 @@ const LOCAL_ONLY_FLAGS = new Set([
   "--no-remote-byok",
   "--include-extension-markdowns",
 ]);
+
+/** The flags a local review reads and a PR review does not, by name. */
+const PR_IGNORED_FLAGS = ["--to-branch", "--branch", "--repo"];
+
+/** Each flag in `args` that a PR review takes and does not use, once, by name
+ * only: its value may be private (a branch or a repository name). */
+export function prIgnoredFlags(args: string[]): string[] {
+  const names: string[] = [];
+  for (const arg of args) {
+    const name = arg.split("=")[0]!;
+    if (!arg.includes("=") || !PR_IGNORED_FLAGS.includes(name)) continue;
+    if (!names.includes(name)) names.push(name);
+  }
+  return names;
+}
 
 /** Strip local-only flags before `parseArgs` for PR-style options. */
 export function filterReviewConfigArgs(raw: string[]): string[] {
@@ -374,8 +396,18 @@ export async function parseReviewArgs(args: string[]): Promise<ReviewCliArgs> {
       flags.intentFile,
       reviewSystemPromptLimitFor(options.repo),
     );
+    // These were dropped without a word, so the user believed they took
+    // effect. The review goes on, and the line goes to stderr so `--json`
+    // stdout stays one object.
+    const ignoredFlags = prIgnoredFlags(args);
+    if (ignoredFlags.length) {
+      console.error(
+        `A pull request review ignores ${ignoredFlags.join(", ")}: only a local review uses ${ignoredFlags.length === 1 ? "it" : "them"}.`,
+      );
+    }
     return {
       mode: "pr",
+      ignoredFlags,
       options: {
         ...options,
         useCodegraph: flags.disableCodegraph ? false : true,

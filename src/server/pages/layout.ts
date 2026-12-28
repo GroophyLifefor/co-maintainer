@@ -9,24 +9,10 @@ import { SETTINGS_INDEX } from "./settings_index.ts";
 import { allowsPage } from "../allows.ts";
 import { dsHead, dsPage } from "./ds.ts";
 import { flowchartSvg } from "./flowchart.ts";
+import { escapeHtml, text } from "./escape.ts";
+import { scriptJson } from "./script_json.ts";
 
-export function escapeHtml(value: unknown): string {
-  return String(value ?? "").replace(
-    /[&<>"']/g,
-    (char) =>
-      ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-      })[char] ?? char,
-  );
-}
-
-export function text(value: unknown): string {
-  return escapeHtml(safeCopy(String(value ?? "")));
-}
+export { escapeHtml, text };
 
 function markdownInline(value: string): string {
   const slots: string[] = [];
@@ -421,9 +407,7 @@ const WHATS_NEW_DIALOG = `<dialog class="dlg ds" id="wn" aria-labelledby="wn-tit
 function settingsSearch(): string {
   const entries = SETTINGS_INDEX.filter((entry) => allowsPage(entry.href));
   if (entries.length === 0) return "";
-  return `<div class="set-search"><input class="inp" type="search" data-settings-search placeholder="Search settings" aria-label="Search settings" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="set-results"><div class="set-results" id="set-results" role="listbox" aria-label="Settings" hidden></div><script type="application/json" id="settings-index">${JSON.stringify(
-    entries,
-  ).replace(/</g, "\\u003c")}</script></div>`;
+  return `<div class="set-search"><input class="inp" type="search" data-settings-search placeholder="Search settings" aria-label="Search settings" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="set-results"><div class="set-results" id="set-results" role="listbox" aria-label="Settings" hidden></div><script type="application/json" id="settings-index">${scriptJson(entries)}</script></div>`;
 }
 
 function navHtml(active: string | undefined): string {
@@ -637,33 +621,6 @@ export function html(
     status,
     headers: { "content-type": "text/html; charset=utf-8", ...headers },
   });
-}
-
-/** The repository tabs shared by every repo page. They replace the old second
- * sidebar. The shell owns the only left menu. */
-export function repoTabs(fullName: string, on: string): string {
-  const href = `/repos/${fullName}`;
-  const items = [
-    { id: "overview", label: "Overview", path: href },
-    { id: "pulls", label: "Pull requests", path: `${href}/pulls` },
-    { id: "findings", label: "Findings", path: `${href}/findings` },
-    { id: "knowledge", label: "Knowledge", path: `${href}/knowledge` },
-    { id: "remote", label: "Remote reviews", path: `${href}/remote` },
-    { id: "pushes", label: "Pushes", path: `${href}/pushes` },
-    {
-      id: "settings",
-      label: "Repository settings",
-      path: `${href}/settings`,
-    },
-  ];
-  return `<nav class="tabs">${items
-    .map(
-      (item) =>
-        `<a href="${item.path}"${on === item.id ? ` class="on"` : ""}>${text(
-          item.label,
-        )}</a>`,
-    )
-    .join("")}</nav>`;
 }
 
 /** An empty state. A lead that names a place passes `{ html }` with a link

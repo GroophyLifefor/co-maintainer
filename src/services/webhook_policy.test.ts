@@ -10,7 +10,8 @@ import {
 import { getJob, listJobs } from "../store/jobs.ts";
 import { prReviewsOff, setPrReviewsOff } from "../store/subjects.ts";
 import { insertReview, setReviewStatus } from "../store/reviews.ts";
-import { dispatchGithubEvent, requestedReviewBlocked } from "./webhook.ts";
+import { dispatchGithubEvent } from "./webhook.ts";
+import { requestedReviewBlocked } from "./review_gate.ts";
 import { deleteEnv, getEnv, setEnv, tempDirSync } from "../testing/runtime.ts";
 import { test } from "node:test";
 import { isolateTestFile } from "../testing/locations.ts";

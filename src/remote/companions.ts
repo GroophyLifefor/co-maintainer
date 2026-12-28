@@ -11,7 +11,7 @@ import {
   MAX_COMPANIONS,
 } from "../review/companions.ts";
 import type { CoverageWarning } from "../review/coverage.ts";
-import { validateBranch, validateRevisionFile } from "./validate.ts";
+import { validateBranch, validateRevisionFile } from "./validate_fields.ts";
 
 /** The handshake feature a server lists when it reads companions. */
 export const COMPANIONS_FEATURE = "companions";

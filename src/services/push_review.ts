@@ -118,21 +118,11 @@ import {
 } from "./watch_issues.ts";
 import type { GitHubClient, Json } from "../types.ts";
 import type { JobRow } from "../store/rows.ts";
+import { isZeroSha } from "../util/sha.ts";
 
 export const PUSH_JOB = "push_review";
 export const PUSH_CHECK_JOB = "push_check";
 export const CHECK_NAME = "co-maintainer commit watch";
-
-const SHA = /^[0-9a-f]{40}$/;
-const ZERO = /^0{40}$/;
-
-export function isSha(value: unknown): value is string {
-  return typeof value === "string" && SHA.test(value);
-}
-
-export function isZeroSha(value: string): boolean {
-  return ZERO.test(value);
-}
 
 export type PushRequest = {
   repo: string;

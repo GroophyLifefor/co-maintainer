@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.7.66] - 2026-12-28
+## [0.7.67] - 2026-12-28
 
 ### Added
 
@@ -15,16 +15,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The review job is split into named steps.** Skipping, reading the pull request and its changes, running the model and posting each have a function of their own. The product is unchanged.
+
+## [0.7.66] - 2026-12-28
+
+### Added
+
+- **A Smart review scope.** A repository can now let each round decide how much to read. **Smart**, on the repository's settings page or `co-maintainer set --repo owner/name --review-scope smart`, reads the whole pull request on the first review, after an open blocking finding, when something was left unread, when at least half of the changed lines are new, and when a pull request of 20 or more files gets a push that changes more than text and comments. In the other cases it reads only what changed. The rules are fixed and no model is asked. Every review says which it did and why. The scope of existing repositories does not change. See [Smart scope](https://docs.co-maintainer.com/docs/review#smart-scope).
+
+### Changed
+
+- **The AI provider modules no longer import each other in a circle.** What the provider clients share moved to its own module. The product is unchanged.
+- **Tests cover who may talk to commit watch.** A comment on a commit watch issue is heard from an owner, a member or a collaborator, and skipped from anyone else. The product is unchanged.
+- **Field descriptions in the dashboard are short again.** No description under a field is longer than 160 characters. **How the review is posted** says what it sets in one sentence, names the server default in the repository settings, and links to the docs page that explains each choice. The descriptions of the reasoning effort, queue age limit, OpenAI-compatible server address, mention limits and default review policy are shorter too.
+- **A finding without a `blocking` field is now counted in the review log.** The JSON schema sent with a review request lists `blocking` as required. A finding that still comes without `true` or `false` there is read as non-blocking as before (a P0 always blocks), and the log says how many came that way.
 - **The setup step remembers the last webhook.** `serve` deletes webhook delivery records after 30 days, and the setup checklist read the last delivery from them, so a server that got no webhook for a month showed its App step as waiting for the first delivery. The date of the last webhook is now kept on its own and the step shows **Last webhook on YYYY-MM-DD**. Upgrading takes the date from the newest delivery still kept.
 - **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
 - **An error about an unknown option no longer prints its value.** A mistyped `--tokn=<secret>` is reported as `Unknown option: --tokn`, so the secret does not reach the terminal or a CI log.
 - **A pull request with files the model never saw is not approved.** When a file was dropped by the diff budget, or GitHub sent no diff for it (a binary or a very large file), the GitHub App posts a comment instead of an approval, or requests changes as before. The check run ends neutral as `Review incomplete`. Closing the last blocking finding of such a review does not approve it either.
+- **A pull request review names the flags it ignores.** `review owner/repo N` with `--to-branch`, `--branch` or `--repo`, which only a local review uses, prints one line on stderr naming each of them, never its value, and reviews as before. With `--json` the names are in `ignoredFlags`, which is left out when there are none.
+- **codegraph no longer sees your tokens and keys.** It now gets only `PATH`, `HOME`, `TMPDIR`, `LANG`, its own documented settings and, on Windows, the system variables needed to start a program. A proxy variable or any other setting it used to inherit is no longer passed on. The list is in [What it can see](https://docs.co-maintainer.com/docs/codegraph#what-it-can-see). When co-maintainer installs codegraph, package install scripts no longer run.
+- **The Docker images are built from pinned inputs.** The base image is named by digest, and codegraph and `pg` are installed from lockfiles without running install scripts.
+- **The webhook and review services no longer import each other in a circle.** The policy check they share and the job type names they need have files of their own. The product is unchanged.
+- **A test stops new import cycles.** It fails when files under `src/` start to import each other in a circle. The two small circles, in the remote review validation and the dashboard page helpers, are gone. The product is unchanged.
+- **Values in dashboard page scripts are escaped the same way everywhere.** `<`, `>`, `&` and the two Unicode line separators are written as `\u` escapes, so a value such as a repository name or a saved schedule cannot end the script it sits in. What the pages read is unchanged.
 
 ### Fixed
 
+- **The docs site's `robots.txt` announces its own sitemap.** It named `https://co-maintainer.com/sitemap.xml`, which lists no docs pages. It now names `https://docs.co-maintainer.com/sitemap.xml`.
 - **`search-non-code` accepts `| ^ < > & %` in its pattern.** A regex such as `(node|deno)` or `^FROM`, and literal text such as `a<b` or `100%`, now reach `git grep` unchanged instead of coming back as a tool error. The pattern still has to fit on one line, and the path and the codegraph tools keep their guards.
 - **A commit pushed during a review is not approved.** The App reads the pull request's head again just before it posts an approval. If the reviewed commit is no longer the head, or the head cannot be read, the review is posted as a comment that says so and the check run of that commit ends neutral. Before, the approval was posted for the old commit and still counted where stale approvals are not dismissed.
 - **Dashboard sentences no longer end with a short word alone on a line.** Hints, notices, choice descriptions and finding titles wrap more evenly, at phone and desktop widths. A few hints and the webhook notice were reworded for the same reason.
+- **The core v3 benchmark's second pass counts match its own tables.** 7 of 16 control pull requests came back with no P0-P2 finding and 6 with no finding at all, not 9 clean. The guide change removed 8 false positives (22 down to 14, 5 of them on control pull requests), not 11. Precision, recall and F1 are unchanged.
 
 ## [0.7.65] - 2026-12-27
 

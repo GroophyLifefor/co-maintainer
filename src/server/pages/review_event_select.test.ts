@@ -1,6 +1,6 @@
 /** The review event and default policy selects: short labels that fit a
  * phone, the same label for the same choice on the repository and server
- * pages, the old values, and a hint that says what every choice does. */
+ * pages, the old values, and a hint that links to what every choice does. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { withDashboard } from "../../testing/dashboard_pages.ts";
@@ -48,10 +48,11 @@ test("review event selects keep their values and read the same on every page", a
           policy.hint,
           /Simple switches review everyone except drafts and bots\./,
         );
-        for (const item of REVIEW_EVENTS) {
-          assert.ok(event.hint.includes(item.hint), `${page}: ${item.value}`);
-          assert.ok(repo.hint.includes(item.hint), item.value);
-        }
+        for (const hint of [event.hint, repo.hint])
+          assert.match(
+            hint,
+            /href="https:\/\/co-maintainer\.com\/docs\/review-policy\.html#how-the-review-is-posted"[^>]*>Learn more</,
+          );
       }
     },
     { reviewEvent: "comment" },

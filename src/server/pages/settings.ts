@@ -52,6 +52,7 @@ import {
   defaultAppName,
   manifestBlockedReason,
 } from "../../github/app_manifest.ts";
+import { scriptJson } from "./script_json.ts";
 
 const SOURCE_URL = "https://github.com/GroophyLifefor/co-maintainer";
 
@@ -209,7 +210,7 @@ function aiCards(config: UserConfig): string {
         label: "Base URL",
         wide: true,
         control: `<input class="inp mono" id="ai-base-url" type="url" value="${text(config.aiBaseUrl ?? "")}" placeholder="https://your-resource.openai.azure.com/openai/v1" autocomplete="off" spellcheck="false">`,
-        hint: "For an OpenAI-compatible server: Azure OpenAI, Amazon Bedrock, Gemini or a local server such as Ollama. A new address drops the saved key unless you enter one with it.",
+        hint: "For an OpenAI-compatible server, such as Azure OpenAI, Bedrock, Gemini or Ollama. A new address drops the saved key unless you enter one with it.",
         cli: "--ai-base-url=URL",
       })}
     </div>`,
@@ -243,7 +244,7 @@ function aiCards(config: UserConfig): string {
               level === globalReasoningEffort(config) ? " selected" : ""
             }>${level}</option>`,
         ).join("")}</select>`,
-        hint: `How much the model reasons in every AI job: reviews, replies, guides and fact extraction. Unset means ${DEFAULT_GLOBAL_REASONING_EFFORT}. "default" sends no reasoning field and leaves it to the provider, for a model that refuses the field. A provider that refuses a level gets one retry without it.`,
+        hint: `How much the model reasons in every AI job. Unset means ${DEFAULT_GLOBAL_REASONING_EFFORT}. "default" sends no reasoning field, for a model that refuses it.`,
         cli: "--global-reasoning-effort=…",
       })}
       ${fld({
@@ -430,6 +431,16 @@ function extensionsCard(config: UserConfig): string {
   return `<div class="cards">${registered}${register}</div>`;
 }
 
+const SIMPLE_SWITCHES_NOTE =
+  "Simple switches review everyone except drafts and bots.";
+
+/** What the line under the default policy says about the choice made. */
+function policyNote(policy: UserConfig["reviewPolicy"]): string {
+  if (policy === undefined) return SIMPLE_SWITCHES_NOTE;
+  if (typeof policy !== "string") return "Custom rules come from a file.";
+  return TEMPLATE_INFO.find((item) => item.name === policy)?.description ?? "";
+}
+
 function defaultsCards(config: UserConfig): string {
   const blockLock = envLockOf(config, "reviewBlocking");
   const policy = settingsCard({
@@ -454,11 +465,8 @@ function defaultsCards(config: UserConfig): string {
             }
           </select>${dsCode("co-maintainer set --review-policy-file=policy.json")}`,
         hint: `<span id="def-policy-desc">${text(
-          typeof config.reviewPolicy === "string"
-            ? (TEMPLATE_INFO.find((item) => item.name === config.reviewPolicy)
-                ?.description ?? "")
-            : "",
-        )}</span> Simple switches review everyone except drafts and bots. Custom rules come from a file.`,
+          policyNote(config.reviewPolicy),
+        )}</span>`,
       })}
       ${fld({
         id: "def-blocking",
@@ -481,7 +489,9 @@ function defaultsCards(config: UserConfig): string {
         control: `<select class="inp" id="def-review-event">
             ${reviewEventOptions(config.reviewEvent ?? "auto")}
           </select>`,
-        hint: `${reviewEventHint()} Every repository uses this unless its own settings choose another.`,
+        hint: reviewEventHint(
+          "What the App posts after a review, unless a repository chooses its own.",
+        ),
         cli: `--review-event=${text(config.reviewEvent ?? "auto")}`,
       })}
     </div>`,
@@ -528,7 +538,7 @@ function serverCards(config: UserConfig, runtime: RuntimeInfo): string {
     lead: "How much background work runs at once, and how fast it writes to GitHub.",
     body: `<div class="fields">
       ${fld({ id: "max-jobs", label: "Max concurrent jobs", control: `<input class="inp" id="max-jobs" value="${text(config.maxConcurrentJobs ?? "")}" placeholder="No limit" autocomplete="off" spellcheck="false">`, hint: "Setup, sync and review jobs at once, across all repositories. Leave blank for no limit." })}
-      ${fld({ id: "queue-age", label: `Queue age limit <span class="dim">(minutes)</span>`, control: `<input class="inp" id="queue-age" value="${text(config.queueMaxAgeMinutes ?? "")}" placeholder="1440" autocomplete="off" spellcheck="false">`, hint: "A review that waited in the queue longer than this is skipped, and the pull request gets a note saying so. Leave blank for 1440 (24 hours). Values under 60 count as 60." })}
+      ${fld({ id: "queue-age", label: `Queue age limit <span class="dim">(minutes)</span>`, control: `<input class="inp" id="queue-age" value="${text(config.queueMaxAgeMinutes ?? "")}" placeholder="1440" autocomplete="off" spellcheck="false">`, hint: "A review that waited longer than this is skipped, with a note on the pull request. Leave blank for 1440 (24 hours). Values under 60 count as 60." })}
       ${fld({ id: "content-writes", label: "Content writes per hour", control: `<input class="inp" id="content-writes" value="${text(config.contentWritesPerHour ?? "")}" placeholder="450" autocomplete="off" spellcheck="false">`, hint: "How many reviews and comments one GitHub installation may post in an hour. GitHub allows 500, so more than 500 counts as 500. Leave blank for 450." })}
       ${fld({ id: "remote-tool-chars", label: `Max tool output <span class="dim">(characters)</span>`, control: `<input class="inp" id="remote-tool-chars" value="${text(config.remoteToolOutputMaxChars ?? "")}" placeholder="500000" autocomplete="off" spellcheck="false">`, hint: "What one tool call of a remote review may return. Leave blank for 500000." })}
     </div>`,
@@ -889,10 +899,10 @@ document.getElementById("create-app").addEventListener("click", function() {
 
 const SCRIPT_DEFAULTS = `
 ${METADATA_SCRIPT}
-var POLICY_INFO = ${JSON.stringify(TEMPLATE_INFO)};
+var POLICY_INFO = ${scriptJson(TEMPLATE_INFO)};
 document.getElementById("def-policy").addEventListener("change", function() {
   var value = this.value;
-  var text = "";
+  var text = value === "__custom" ? "Custom rules come from a file." : "${SIMPLE_SWITCHES_NOTE}";
   POLICY_INFO.forEach(function(item) { if (item.name === value) text = item.description; });
   document.getElementById("def-policy-desc").textContent = text;
 });

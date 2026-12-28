@@ -93,7 +93,7 @@ async function runReviewPr(
     | "fresh"
     | "includeExtensionMarkdowns"
     | "with"
-  > & { intentLoad?: IntentLoad },
+  > & { intentLoad?: IntentLoad; ignoredFlags?: string[] },
 ): Promise<void> {
   setCliInteractive(!cli.json);
   await withCliLogsToStderr(async () => {
@@ -226,6 +226,7 @@ async function runReviewPr(
             extensions,
             includeExtensionMarkdowns: cli.includeExtensionMarkdowns,
             intent: intentRecord(intent),
+            ignoredFlags: cli.ignoredFlags,
             ...companionJson,
           }),
         );

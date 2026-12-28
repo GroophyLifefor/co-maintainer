@@ -599,6 +599,9 @@ export type PrReviewJsonInput = {
   /** `companions`: the `--with` companions. Left out of the result when none
    * was given. */
   companions?: CompanionJson[];
+  /** `ignoredFlags`: the local-review flags given and not used, by name.
+   * Left out of the result when there are none. */
+  ignoredFlags?: string[];
 };
 
 /** The review JSON with the extensions joined in, serialised. */
@@ -640,6 +643,7 @@ export function buildPrReviewJson(input: PrReviewJsonInput): string {
       ...(input.intent ? { intent: input.intent } : {}),
     },
     ...(input.companions ? { companions: input.companions } : {}),
+    ...(input.ignoredFlags?.length ? { ignoredFlags: input.ignoredFlags } : {}),
     revision,
     guide: { builtAt: input.guideBuiltAt },
     codegraph: {

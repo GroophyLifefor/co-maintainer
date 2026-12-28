@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:26-slim AS build
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -15,15 +15,18 @@ RUN --mount=type=secret,id=cm_manifest_key \
     fi; \
     npm run build && npm prune --omit=dev
 
-FROM node:26-slim AS tools
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS tools
 COPY src/tools/codegraph.ts /tmp/codegraph.ts
+COPY docker/codegraph/package.json docker/codegraph/package-lock.json /tmp/codegraph-lock/
 # punctuation: code, the sed script ends its substitution with a semicolon
 RUN version="$(sed -n 's/^export const CODEGRAPH_VERSION = "\(.*\)";/\1/p' /tmp/codegraph.ts)" \
  && test -n "$version" \
- && npm install "@colbymchenry/codegraph@$version" \
-      --prefix "/opt/cm-tools/codegraph/$version" --no-audit --no-fund
+ && test "$(node -p "require('/tmp/codegraph-lock/package.json').dependencies['@colbymchenry/codegraph']")" = "$version" \
+ && mkdir -p "/opt/cm-tools/codegraph/$version" \
+ && cp /tmp/codegraph-lock/package*.json "/opt/cm-tools/codegraph/$version/" \
+ && npm ci --ignore-scripts --no-audit --no-fund --prefix "/opt/cm-tools/codegraph/$version"
 
-FROM node:26-slim AS runtime
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS runtime
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates tini \
  && rm -rf /var/lib/apt/lists/*
@@ -48,15 +51,12 @@ CMD ["serve", "--port=5000"]
 
 # Enterprise target: the same image plus the optional pg peer. npm skips an
 # optional peer of the root package, so pg is installed in its own stage from
-# an empty package and copied over. The version is the peer range in
-# package.json, so the two never drift. The free target never sees this stage.
-FROM node:26-slim AS pg-deps
+# its own lockfile and copied over. A test keeps the locked version inside the
+# peer range in package.json. The free target never sees this stage.
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS pg-deps
 WORKDIR /pg
-COPY package.json /tmp/app-package.json
-RUN version="$(node -p "require('/tmp/app-package.json').peerDependencies.pg")" \
- && test -n "$version" \
- && echo '{"private":true}' > package.json \
- && npm install "pg@$version" --omit=dev --no-audit --no-fund
+COPY docker/pg/package.json docker/pg/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 FROM runtime AS ee
 COPY --from=pg-deps --chown=node:node /pg/node_modules /app/node_modules
