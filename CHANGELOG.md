@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The webhook and review services no longer import each other in a circle.** The policy check they share and the job type names they need have files of their own. The product is unchanged.
 - **A test stops new import cycles.** It fails when files under `src/` start to import each other in a circle. The two small circles, in the remote review validation and the dashboard page helpers, are gone. The product is unchanged.
 - **Values in dashboard page scripts are escaped the same way everywhere.** `<`, `>`, `&` and the two Unicode line separators are written as `\u` escapes, so a value such as a repository name or a saved schedule cannot end the script it sits in. What the pages read is unchanged.
+- **The App token checkout tests pass on a machine that sets `GIT_CONFIG_*`.** They find the token header by its key instead of reading the first entry, and one test covers an entry the environment already holds. The product is unchanged.
 
 ### Fixed
 
