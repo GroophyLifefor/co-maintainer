@@ -639,7 +639,7 @@ function signInCards(config: UserConfig): string {
           }"><p class="hint" id="oauth-client-secret-h">${secretHint}</p></div>
         <div class="field"><label for="oauth-allowed-user">Allowed GitHub username</label>
           <input class="inp" id="oauth-allowed-user" value="${text(config.githubOAuthAllowedUser ?? "")}" autocomplete="off" spellcheck="false" aria-describedby="oauth-allowed-user-h"><p class="hint" id="oauth-allowed-user-h">Only this account can sign in through GitHub.</p></div>
-        <p class="hint body wide">Locked out? Run <code>co-maintainer login-link</code> on the server. It prints a link that signs in once, within 5 minutes.</p>
+        <p class="hint body wide">Locked out? Run <code>co-maintainer login-link</code> on the server. It prints a link that signs in once, within five minutes.</p>
       </div></div>
       <div class="card-foot"><span></span><button class="btn pri" id="save-access">Save</button></div>
     </section>

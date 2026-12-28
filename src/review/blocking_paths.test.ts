@@ -13,7 +13,7 @@ import {
   isBlockingFinding,
   reviewExitCodeFromResolved,
   toJsonFinding,
-} from "../cli/review_result.ts";
+} from "./review_result.ts";
 import { reviewExitCode } from "../cli/review_output.ts";
 import { appReviewEvent } from "../services/review.ts";
 import { reviewBlockingFrom } from "../review/blocking.ts";

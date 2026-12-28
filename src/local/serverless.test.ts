@@ -4,7 +4,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { githubSummary } from "../cli/review_github.ts";
-import type { HumanFinding } from "../cli/review_result.ts";
+import type { HumanFinding } from "../review/review_result.ts";
 import { runCommand } from "../pr/checkout.ts";
 import type { ResolvedFinding } from "../review/carry_over.ts";
 import type { RevisionFile } from "../review/revision.ts";

@@ -81,7 +81,7 @@ export function renderLogin(opts: {
     opts.showGithub
       ? "Only the one GitHub account this server allows can sign in this way. "
       : ""
-  }Locked out? Run <code>co-maintainer login-link</code> on the server.`;
+  }Locked out? Run <code>co-maintainer login-link</code> on the server to get back in.`;
   return html(
     layoutFocus({
       title: "Sign in · co-maintainer",

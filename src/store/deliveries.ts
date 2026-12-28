@@ -13,24 +13,30 @@ export function recordDelivery(row: {
   outcome: string;
   reason?: string;
 }): void {
+  const receivedAt = nowIso();
+  const db = getAppDb();
   // A delivery that failed can be sent again under the same id, so its error
   // row gives way to what happened this time.
-  getAppDb()
-    .prepare(
-      `INSERT OR REPLACE INTO deliveries
+  db.prepare(
+    `INSERT OR REPLACE INTO deliveries
        (delivery_id, event, action, repo, pr_number, received_at, outcome, reason)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      row.deliveryId,
-      row.event,
-      row.action ?? null,
-      row.repo ?? null,
-      row.prNumber ?? null,
-      nowIso(),
-      row.outcome,
-      row.reason ?? null,
-    );
+  ).run(
+    row.deliveryId,
+    row.event,
+    row.action ?? null,
+    row.repo ?? null,
+    row.prNumber ?? null,
+    receivedAt,
+    row.outcome,
+    row.reason ?? null,
+  );
+  // Kept apart from the rows, which the cleanup deletes after a while.
+  db.prepare(
+    `INSERT INTO webhook_seen (id, received_at) VALUES (1, ?)
+     ON CONFLICT (id) DO UPDATE
+     SET received_at = max(received_at, excluded.received_at)`,
+  ).run(receivedAt);
 }
 
 /** Whether this delivery is already dealt with. One whose dispatch failed is
@@ -73,13 +79,13 @@ export function lastDeliveryForRepo(repo: string): DeliveryRow | undefined {
     .get(repo);
 }
 
-/** The newest delivery of any kind, for the setup checklist's webhook step:
- * it answers "has GitHub ever reached this server" rather than "for which
- * repo". */
-export function lastDelivery(): DeliveryRow | undefined {
+/** When GitHub last delivered a webhook to this server, of any kind and for
+ * any repo, for the setup checklist's webhook step. It outlives the delivery
+ * rows, which the cleanup deletes after a while. */
+export function lastWebhookAt(): string | undefined {
   return getAppDb()
-    .prepare<DeliveryRow>(
-      `SELECT * FROM deliveries ORDER BY received_at DESC LIMIT 1`,
+    .prepare<{ received_at: string }>(
+      `SELECT received_at FROM webhook_seen WHERE id = 1`,
     )
-    .get();
+    .get()?.received_at;
 }

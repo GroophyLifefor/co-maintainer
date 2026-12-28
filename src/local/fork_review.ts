@@ -13,7 +13,7 @@ import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "../cli/args.ts";
 import { filterReviewConfigArgs } from "../cli/review_args.ts";
-import { finishCarryRun, startCarryRun } from "../cli/review_carry.ts";
+import { finishCarryRun, startCarryRun } from "../review/review_carry.ts";
 import {
   appendStepSummary,
   emitGithubFailure,
@@ -25,7 +25,7 @@ import {
   humanShortTitle,
   sortHumanFindings,
   type HumanFinding,
-} from "../cli/review_result.ts";
+} from "../review/review_result.ts";
 import { reposDir } from "../config.ts";
 import { CliError, EXIT_RUNTIME, EXIT_USAGE, exitWith } from "../errors.ts";
 import { GitHubHttpError } from "../github/client.ts";

@@ -74,7 +74,7 @@ export function renderAddRepo(
         <label for="repo">Repository</label>
         <div class="row">${select}<button type="button" class="btn" id="preview"${canAdd ? "" : " disabled"}>Show the plan</button></div>
         <p class="err" id="repo-err" hidden>Choose a repository first.</p>
-        <p class="hint">Not listed? <a href="/settings/github">Install the GitHub App on it</a>, then reload this page.</p>
+        <p class="hint">Not listed? <a href="/settings/github">Install the GitHub App on it</a> and reload this page to see it.</p>
       </div>
       <details class="plain" id="cli-equivalent"><summary>${icon("chevron-right")}CLI equivalent</summary><code>co-maintainer init owner/repo</code></details></div>`;
   return html(
