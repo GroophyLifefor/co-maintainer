@@ -5,6 +5,7 @@ import {
   cliFold,
   fld,
   reviewEventHint,
+  docsLink,
   reviewEventLabel,
   reviewEventOptions,
   saveButton,
@@ -42,6 +43,7 @@ import {
   storedPolicyValue,
   withDefaults,
 } from "../../services/review_policy.ts";
+import { scriptJson } from "./script_json.ts";
 
 /** The environment variable that overrides the repository's Metadata
  * setting, if one does. */
@@ -77,8 +79,13 @@ const POLICY_CHOICES: { value: string; label: string; sub: string }[] = [
   },
 ];
 
-/** JSON for an inline script: `<` is escaped so a rule name can never close
- * the script tag. */
+/** What the line under "Policy" says for the two choices that are no template. */
+export const POLICY_NOTES = {
+  legacy:
+    "The three switches below decide: automatic review on or off, and skipping drafts and bots.",
+  custom: "Your own rules, edited below.",
+};
+
 /** "In use: X, from the account settings", so a blank field still says what
  * runs. */
 function effectiveNote(setting: ResolvedSetting<string | undefined>): string {
@@ -90,10 +97,6 @@ function effectiveNote(setting: ResolvedSetting<string | undefined>): string {
     default: "the default",
   }[setting.source];
   return `<div class="hint">In use: <span>${text(setting.value ?? "not set")}</span>, from ${text(from)}</div>`;
-}
-
-function scriptJson(value: unknown): string {
-  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
 function cronHint(repo: RepoRow, expression: string | undefined): string {
@@ -189,6 +192,7 @@ export function renderRepoSettings(
     policy: source.legacy ? templates.everyone : source.policy,
     templates,
     info: TEMPLATE_INFO,
+    notes: POLICY_NOTES,
     associations: ASSOCIATIONS.map((value) => ({
       value,
       label: ASSOCIATION_LABEL[value],
@@ -207,7 +211,7 @@ export function renderRepoSettings(
     const checked = current === choice.value;
     const sub =
       choice.value === "on-request-only"
-        ? `Label <code>co-maintainer:review</code> or comment <code>/co-maintainer review</code>`
+        ? `Add the <code>co-maintainer:review</code> label or comment <code>/co-maintainer review</code>`
         : text(choice.sub);
     return `<label class="choice"><input type="radio" name="policy-choice" value="${choice.value}"${checked ? " checked" : ""}><b>${text(choice.label)}</b><span>${sub}</span></label>`;
   }).join("");
@@ -352,7 +356,7 @@ export function renderRepoSettings(
               ${fld({ id: "p-command", label: "Request comment", control: `<input class="inp mono" id="p-command" autocomplete="off" spellcheck="false">` })}
               ${fld({ id: "p-max", label: "Reviews per pull request", control: `<input class="inp" id="p-max" placeholder="No limit" autocomplete="off">` })}
               <fieldset id="p-requesters" class="fieldset wide"><legend>Who can ask for a review</legend><div class="checks"></div></fieldset>
-              <p class="hint wide">The same people get an answer when they mention the App in a pull request comment or reply in a finding's thread. A thread reply is also answered for the pull request's author and for anyone who may dismiss findings. Both kinds of answer count toward these limits in any 60 minutes.</p>
+              <p class="hint wide">Answers mentions and thread replies from these people, and replies from the pull request author and anyone who can dismiss findings. Limits are per 60 minutes.${docsLink("review-policy.html#mentions")}</p>
               ${fld({ id: "p-mention-pr", label: "Mention answers per person on a pull request", control: `<input class="inp" id="p-mention-pr" inputmode="numeric" placeholder="5" autocomplete="off">` })}
               ${fld({ id: "p-mention-repo", label: "Mention answers in this repository", control: `<input class="inp" id="p-mention-repo" inputmode="numeric" placeholder="30" autocomplete="off">` })}
               <fieldset id="p-skippers" class="fieldset wide"><legend>Who else can skip a failed review or turn reviews off (the owner always can)</legend><div class="checks"></div></fieldset>
@@ -427,7 +431,9 @@ export function renderRepoSettings(
             <option value=""${config.reviewEvent ? "" : " selected"}>Server default</option>
             ${reviewEventOptions(config.reviewEvent ?? "")}
           </select>`,
-          hint: `Server default: what the server settings choose, now ${text(reviewEventLabel(userConfig.reviewEvent))}. ${reviewEventHint()}`,
+          hint: reviewEventHint(
+            `What the App posts after a review. The server default is now ${reviewEventLabel(userConfig.reviewEvent)}.`,
+          ),
           cli: `set --repo=${text(name)} --review-event=auto|comment|auto-forks`,
         })}
         ${toggle({
@@ -672,7 +678,7 @@ export function renderRepoSettings(
     }
     </div>`)}
 <script>
-var repo = ${JSON.stringify(name)};
+var repo = ${scriptJson(name)};
 // A control the role may not use is not on the page.
 function onClick(id, fn) {
   var node = document.getElementById(id);
@@ -700,8 +706,8 @@ var state = null;
 var previewTimer = null;
 var previewRun = 0;
 var speedOverridden = { gh: S.ghOverride, ai: S.aiOverride };
-var DAILY = ${JSON.stringify(DAILY_CRON)};
-var WEEKLY = ${JSON.stringify(WEEKLY_CRON)};
+var DAILY = ${scriptJson(DAILY_CRON)};
+var WEEKLY = ${scriptJson(WEEKLY_CRON)};
 function el(tag, props, kids) {
   var node = document.createElement(tag);
   Object.keys(props || {}).forEach(function(key) {
@@ -784,8 +790,7 @@ function describe() {
   var value = document.getElementById("policy-template").value;
   syncPolicyRadios(value);
   var text = "";
-  if (value === "legacy") text = "The three switches below decide: automatic review on or off, and skipping drafts and bots.";
-  else if (value === "custom") text = "Your own rules, edited below.";
+  if (Object.prototype.hasOwnProperty.call(P.notes, value)) text = P.notes[value];
   else P.info.forEach(function(item) { if (item.name === value) text = item.description; });
   document.getElementById("policy-desc").textContent = text;
   document.getElementById("policy-body").hidden = value === "legacy";

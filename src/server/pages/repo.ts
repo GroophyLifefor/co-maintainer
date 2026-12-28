@@ -37,6 +37,7 @@ import { readConfig } from "../../config.ts";
 import { webhookReachabilityProblem } from "../../util/webhook_reachability.ts";
 import { lastDeliveryForRepo } from "../../store/deliveries.ts";
 import { openFailuresHref } from "../../services/open_failures.ts";
+import { scriptJson } from "./script_json.ts";
 
 /** "1 high · 1 low", most severe first, each a link to the findings list
  * filtered to that severity, so the number opens exactly those findings. */
@@ -128,7 +129,7 @@ export function renderRepo(
           "GitHub cannot reach this address, so automatic reviews will not arrive.",
         body: `${text(reach)} The webhook URL is <code>${text(
           webhookUrl,
-        )}</code>. Change it in <a href="/settings">Settings</a>. Last webhook delivery: ${delivery}.`,
+        )}</code>. Last webhook delivery: ${delivery}. Change the URL in <a href="/settings">Settings</a>.`,
       })
     : !last
       ? dsNotice("info", {
@@ -254,7 +255,7 @@ export function renderRepo(
   ${ruleEventsCard(data.ruleEvents)}
   ${commitWatch}`)}
 <script>
-var repo = ${JSON.stringify(name)};
+var repo = ${scriptJson(name)};
 var remake = document.getElementById("remake");
 if (remake) remake.addEventListener("click", function() {
   postAndGo("/api/repos/" + repo + "/remake", {}, "/activity", remake);

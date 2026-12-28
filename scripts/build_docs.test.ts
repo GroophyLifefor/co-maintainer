@@ -352,6 +352,22 @@ test("no internal link in the built site is dead", async () => {
   }
 });
 
+test("the old #comment-only address still lands on how the review is posted", async () => {
+  const outDir = await buildInto();
+  try {
+    const html = await readTextFile(join(outDir, "docs", "review-policy.html"));
+    if (
+      !/<h3 [^>]*id="how-the-review-is-posted"><span id="comment-only"><\/span>/.test(
+        html,
+      )
+    ) {
+      throw new Error("review-policy.html lost the #comment-only anchor");
+    }
+  } finally {
+    await remove(outDir, { recursive: true });
+  }
+});
+
 test("the repository docs/ tree is the built layout, not the flat one", async () => {
   // The build overwrites a flat page with a stub, so a stale build is visible:
   // the new directory must exist, and the old address must be a refresh stub.

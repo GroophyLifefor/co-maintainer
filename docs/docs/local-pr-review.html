@@ -135,7 +135,11 @@ join the result. The extension makes its own checkout if it needs one.</p>
 <p class="pg-text"><strong>Not supported for PR review:</strong> <code>--remote</code>, <code>--to-branch</code>, <code>--branch</code>,
 <code>--repo=</code>, <code>--sync-before-review</code>. Use
 <a class="pg-a" href="local-review.html">local review</a> for working-tree changes or
-<a class="pg-a" href="remote-review.html">remote review</a> for a local diff against shared server context.</p>
+<a class="pg-a" href="remote-review.html">remote review</a> for a local diff against shared server context.
+<code>--remote</code> and <code>--sync-before-review</code> stop the run with an error. <code>--to-branch</code>,
+<code>--branch</code> and <code>--repo=</code> are ignored: the review prints one line on stderr that
+names each of them, never its value, and goes on. With <code>--json</code> the names are in
+<code>ignoredFlags</code>, which is left out when there are none.</p>
 <p class="pg-text">PR review indexes the checked-out repository with codegraph when it is already
 installed, and installs the pinned version when you pass <code>--allow-tool-install</code>.
 It never prompts: a PR review runs unattended. The question and its rules are in

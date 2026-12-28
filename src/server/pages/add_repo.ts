@@ -3,6 +3,7 @@ import { dsCard, dsHead, dsNotice, dsPage } from "./ds.ts";
 import { icon } from "./ui.ts";
 import { readConfig } from "../../config.ts";
 import { TEMPLATE_INFO } from "../../services/review_policy.ts";
+import { scriptJson } from "./script_json.ts";
 
 export type RepoChoice = {
   fullName: string;
@@ -73,7 +74,7 @@ export function renderAddRepo(
         <label for="repo">Repository</label>
         <div class="row">${select}<button type="button" class="btn" id="preview"${canAdd ? "" : " disabled"}>Show the plan</button></div>
         <p class="err" id="repo-err" hidden>Choose a repository first.</p>
-        <p class="hint">Not listed? <a href="/settings/github">Install the GitHub App on it</a>, then reload this page.</p>
+        <p class="hint">Not listed? <a href="/settings/github">Install the GitHub App on it</a> and reload this page to see it.</p>
       </div>
       <details class="plain" id="cli-equivalent"><summary>${icon("chevron-right")}CLI equivalent</summary><code>co-maintainer init owner/repo</code></details></div>`;
   return html(
@@ -97,7 +98,7 @@ export function renderAddRepo(
   <section class="card" id="plan" aria-live="polite" hidden></section>`)}
 <script>
 var plan = null;
-var POLICY = ${JSON.stringify({ choices, initial }).replace(/</g, "\\u003c")};
+var POLICY = ${scriptJson({ choices, initial })};
 function el(tag, cls, content) {
   var node = document.createElement(tag);
   if (cls) node.className = cls;

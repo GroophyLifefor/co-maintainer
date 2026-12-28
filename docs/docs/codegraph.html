@@ -111,6 +111,19 @@ it is <strong>never added to your <code>PATH</code></strong>. The CLI runs the b
 <a class="pg-a" href="caching.html#tools-directory">Caching</a>). <code>CM_TOOLS_DIR</code> overrides it. Because
 each version has its own folder, a change of version never overwrites a working
 install.</p></section>
+    <section class="pg-sec tight" aria-labelledby="what-it-can-see"><h2 class="pg-h3" id="what-it-can-see">What it can see</h2>
+<p class="pg-text">A codegraph process does not get the whole environment of co-maintainer, so
+tokens and model keys never reach it. It receives <code>PATH</code>, <code>HOME</code>, <code>TMPDIR</code>,
+<code>LANG</code> and these codegraph settings when they are set: <code>CODEGRAPH_DIR</code>
+(co-maintainer sets it for indexing and searches), <code>CODEGRAPH_TELEMETRY</code>,
+<code>DO_NOT_TRACK</code>, <code>CODEGRAPH_NO_DAEMON</code>, <code>CODEGRAPH_MCP_TOOLS</code>,
+<code>CODEGRAPH_WATCH_DEBOUNCE_MS</code>, <code>CODEGRAPH_NO_DOWNLOAD</code>,
+<code>CODEGRAPH_INSTALL_DIR</code> and <code>CODEGRAPH_DOWNLOAD_BASE</code>. On Windows it also
+receives the system variables needed to start a program, such as <code>SystemRoot</code>
+and <code>TEMP</code>. Proxy variables are not passed on.</p>
+<p class="pg-text">co-maintainer installs codegraph without running install scripts, so no package
+code runs with your environment during the install. The Docker image also
+installs it from a lockfile.</p></section>
     <section class="pg-sec tight" aria-labelledby="when-it-installs"><h2 class="pg-h3" id="when-it-installs">When it installs</h2>
 <div class="pg-tbl"><table aria-label="When it installs"><thead><tr><th scope="col">Command</th><th scope="col">Behavior</th></tr></thead><tbody>
 <tr><td data-k="Command"><a class="pg-a" href="local-review.html#codegraph">Local review</a></td><td data-k="Behavior">Asks before installing on an interactive terminal, <code class="copy-val">--allow-tool-install</code> installs without a prompt</td></tr>
@@ -141,7 +154,7 @@ local review or <code>--allow-tool-install</code> on PR review. An existing olde
 stays on disk.</p>
 <p class="pg-text">Install the pinned build by hand if you prefer:</p>
 <div class="dc-code"><pre><code><span class="dc-ln">npm install @colbymchenry/codegraph@1.7.0 \
-</span><span class="dc-ln">  <span class="sh-flag">--prefix</span> &quot;&lt;tools dir&gt;/codegraph/1.7.0&quot; <span class="sh-flag">--no-audit</span> <span class="sh-flag">--no-fund</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+</span><span class="dc-ln">  <span class="sh-flag">--prefix</span> &quot;&lt;tools dir&gt;/codegraph/1.7.0&quot; <span class="sh-flag">--ignore-scripts</span> <span class="sh-flag">--no-audit</span> <span class="sh-flag">--no-fund</span></span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
 <p class="pg-text"><code class="copy-val">co-maintainer config get codegraph-version</code> prints the configured value when
 one is set, and <code>co-maintainer config list</code> shows whether the value comes from
 the environment, the file, or nothing.</p></section>
@@ -155,7 +168,7 @@ the environment, the file, or nothing.</p></section>
 <p class="pg-text">See <a class="pg-a" href="local-review.html#codegraph">Local review: Codegraph</a> for the prompt text and
 <a class="pg-a" href="caching.html#tools-directory">Caching</a> for the directory layout.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#why-a-pinned-version">Why a pinned version</a></li><li><a href="#where-it-lives">Where it lives</a></li><li><a href="#when-it-installs">When it installs</a></li><li><a href="#changing-the-pinned-version">Changing the pinned version</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#why-a-pinned-version">Why a pinned version</a></li><li><a href="#where-it-lives">Where it lives</a></li><li><a href="#what-it-can-see">What it can see</a></li><li><a href="#when-it-installs">When it installs</a></li><li><a href="#changing-the-pinned-version">Changing the pinned version</a></li><li><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
   </div>
 </div>
 </main>

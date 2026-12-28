@@ -32,6 +32,7 @@ import {
 import { findingsHref } from "./findings.ts";
 import { severityName } from "./finding_bits.ts";
 import { usageHref, type UsageQuery } from "./usage_query.ts";
+import { scriptJson } from "./script_json.ts";
 
 /** The Usage filters: a repository and an author beside the range. Each
  * select submits on change, and the form works without the script too. */
@@ -557,7 +558,7 @@ document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
 (function() {
   // Dismissing here is the same dismiss the Activity list does, so the
   // failure leaves the menu badge and the failed list too.
-  var emptyHtml = ${JSON.stringify(emptyLooks).replace(/</g, "\\u003c")};
+  var emptyHtml = ${scriptJson(emptyLooks)};
   document.addEventListener("click", async function(event) {
     var button = event.target.closest("[data-dismiss-worth]");
     if (!button) return;

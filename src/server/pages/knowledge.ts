@@ -22,6 +22,7 @@ import {
   dsTitleCell,
 } from "./ds.ts";
 import { icon } from "./ui.ts";
+import { scriptJson } from "./script_json.ts";
 
 function sizeLabel(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -133,7 +134,7 @@ export function renderKnowledge(
 // A control the role may not use is not on the page.
 var update = document.getElementById("update");
 if (update) update.addEventListener("click", function() {
-  postAndGo("/api/repos/" + ${JSON.stringify(name)} + "/remake", {}, "/activity", this);
+  postAndGo("/api/repos/" + ${scriptJson(name)} + "/remake", {}, "/activity", this);
 });
 var clear = document.getElementById("clear");
 if (clear) clear.addEventListener("click", function() {
@@ -141,7 +142,7 @@ if (clear) clear.addEventListener("click", function() {
   var includeCache = document.getElementById("clear-cache").checked;
   var btn = this;
   run(btn, btn.closest("[data-async]"), async function() {
-    var done = await clearKnowledge(${JSON.stringify(`/api/repos/${name}/knowledge`)}, includeCache);
+    var done = await clearKnowledge(${scriptJson(`/api/repos/${name}/knowledge`)}, includeCache);
     if (done !== false) location.reload();
   });
 });

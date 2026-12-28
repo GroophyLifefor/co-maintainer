@@ -94,7 +94,7 @@ export default defineFlow({
       name: STEP.exitRule,
       async run(sim) {
         const { reviewExitCodeFromJsonFindings } =
-          await import("../../../cli/review_result.ts");
+          await import("../../../review/review_result.ts");
         const finding = (state: string, blocking: boolean) =>
           ({ state, blocking }) as unknown as Parameters<
             typeof reviewExitCodeFromJsonFindings

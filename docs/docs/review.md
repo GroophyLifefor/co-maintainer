@@ -889,6 +889,11 @@ local, PR, remote and the automatic GitHub App reviews.
 | `model` (default) | The model says so. A P0 always blocks, even if the model labeled it otherwise. |
 | `severity`        | Its severity is P0 or P1. P2 and P3 never block, whatever the model said.      |
 
+The model is asked to say for every finding whether it blocks, in a `blocking`
+field of its JSON answer. A finding without `true` or `false` there is read as
+non-blocking, so in `model` mode only a P0 still blocks. The review log then has
+one line with the number of such findings in that answer.
+
 The default keeps the 0.4.13 behavior. `severity` exists because the model's
 own label can move between two reviews of the same code, which flipped the exit
 code for the same finding. With `severity` the same finding set always yields
@@ -907,6 +912,11 @@ same rule as the exit code. With no open blocking finding it approves, and any
 non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier "changes
 requested" from the App, which a comment-only review could not.
+
+Just before posting an approval, the App reads the pull request's head again. If
+a newer commit arrived while the review ran, or the head cannot be read, the
+review is posted as a comment on the reviewed commit, its first sentence says
+why, and the check run of that commit ends as neutral.
 
 A finding with a file but no line is about the file as a whole. It is listed
 with its text in the review summary, gets no inline comment, and blocks like any
@@ -987,7 +997,9 @@ counts the files and says which of them the model received in full, see
 state. `usage.tools` counts the tool calls, see [Tool usage](#tool-usage). `extensions` is always an array, empty when nothing is registered, and
 every finding has `extensionId`, which is `null` for an AI finding, see
 [Extensions](#extensions). `subject.intent` is there only when the review was
-given an [intent](#intent). Errors with `--json` are JSON on stdout as well.
+given an [intent](#intent). A PR review given flags it does not use lists
+their names in `ignoredFlags`, see [PR review](local-pr-review.md). Errors with
+`--json` are JSON on stdout as well.
 
 Flag details per mode: [Local review](local-review.md), [Remote review](remote-review.md),
 [PR review](local-pr-review.md).

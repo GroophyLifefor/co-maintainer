@@ -169,7 +169,7 @@ import {
   companionsChangedSince,
 } from "./review_companions.ts";
 import { storeRoundFindings } from "./review_findings.ts";
-import { rechecked } from "../cli/review_carry.ts";
+import { rechecked } from "../review/review_carry.ts";
 import type { ReviewCompanions } from "../pr/companion_tools.ts";
 
 const ACCESS_DENIED_BODY =
@@ -331,6 +331,31 @@ function checkOutcome(
   return openFindings === 0
     ? { conclusion: "success", title: "Review completed" }
     : { conclusion: "neutral", title: "Review findings" };
+}
+
+/** Why an approval was posted as a comment. The body says it, and a restart
+ * reads it back from the posted review to end the check run neutral. */
+const MOVED_HEAD_NOTE =
+  "A newer commit arrived while this one was being reviewed, so this review does not approve. The newer commit will be reviewed.";
+const UNREAD_HEAD_NOTE =
+  "The pull request could not be read again to check for a newer commit, so this review does not approve.";
+
+/** Why the reviewed commit must not be approved, read just before the review
+ * is posted: an approval posted for an old commit still counts unless the
+ * repository dismisses stale ones. Nothing when it is still the head. */
+async function headNote(
+  client: GitHubClient,
+  job: JobRow,
+  headSha: string,
+  log: LogFn,
+): Promise<string | undefined> {
+  try {
+    const pull = await getPull(client, job.repo, job.pr_number!);
+    return pull.head?.sha === headSha ? undefined : MOVED_HEAD_NOTE;
+  } catch (error) {
+    log("warn", `could not read the head again: ${redact(String(error))}`);
+    return UNREAD_HEAD_NOTE;
+  }
 }
 
 /** Whether this repository shows references in review comments. Off unless
@@ -667,7 +692,7 @@ async function publish(
   /** What no round has covered yet, after this round, and this round's
    * number. Anything on it keeps the approval back. */
   record: { gaps: CoverageGap[]; round: number } = { gaps: [], round: 0 },
-): Promise<void> {
+): Promise<{ approvalHeld: boolean }> {
   const stored = listFindingsForReview(reviewId);
   // GitHub wraps every `in_reply_to` comment in a review of its own, so a round
   // posts no replies. A repeat stays on its thread and in the summary, and a
@@ -808,6 +833,19 @@ async function publish(
       ? ("COMMENT" as const)
       : found;
   const payload = { commit_id: headSha, body, event, comments };
+  // Set once an approval was turned into a comment.
+  let held: string | undefined;
+  const send = async (reviews: string, review: typeof payload) => {
+    if (review.event === "APPROVE") {
+      held ??= await headNote(client, job, headSha, log);
+    }
+    if (!held) return await post(client, reviews, review);
+    return await post(client, reviews, {
+      ...review,
+      body: `${held}\n\n${review.body}`,
+      event: "COMMENT",
+    });
+  };
   // A failed review is posted and still counts as failed, so no later round
   // treats its commit as reviewed.
   const postedStatus = metadata.unreadable ? "failed" : "posted";
@@ -819,7 +857,7 @@ async function publish(
     const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
     let posted: Json;
     try {
-      posted = await post(client, reviews, payload);
+      posted = await send(reviews, payload);
     } catch (error) {
       if (!(error instanceof GitHubHttpError && error.status === 422)) {
         throw error;
@@ -833,7 +871,7 @@ async function publish(
         `review rejected, posting again with ${moved.length} comment(s) in the body`,
       );
       reposting = true;
-      posted = await post(client, reviews, {
+      posted = await send(reviews, {
         ...payload,
         body: bodyWithMovedComments(body, moved, undiffed.length > 0),
         comments: comments.filter((comment) => !moved.includes(comment)),
@@ -879,6 +917,7 @@ async function publish(
     setReviewStatus(reviewId, "failed");
     throw error;
   }
+  return { approvalHeld: held !== undefined };
 }
 
 /** True when this App's own review of this commit is among the reviews.
@@ -958,11 +997,14 @@ export async function reconcileReview(
       UNREADABLE_NOTE.exec(String(match.body ?? ""))?.[0],
       gaps.length ? coverageGapSummary(gaps) : undefined,
     );
+    const approvalHeld = [MOVED_HEAD_NOTE, UNREAD_HEAD_NOTE].some((note) =>
+      String(match.body ?? "").includes(note),
+    );
     await finishCheck(
       client,
       job,
       review.check_run_id ?? undefined,
-      unreadable ? "failure" : outcome.conclusion,
+      unreadable ? "failure" : approvalHeld ? "neutral" : outcome.conclusion,
       unreadable ? "Review failed." : outcome.title,
       findings,
       log,
@@ -1739,7 +1781,7 @@ async function runReviewJobCore(
       });
   if (!unreadable) setCoverageGaps(subject.id, gaps);
   log("info", `publishing ${totalFindings} finding(s) to GitHub`);
-  await publish(
+  const { approvalHeld } = await publish(
     github,
     job,
     reviewId,
@@ -1795,7 +1837,7 @@ async function runReviewJobCore(
     github,
     job,
     checkRunId,
-    outcome.conclusion,
+    approvalHeld ? "neutral" : outcome.conclusion,
     outcome.title,
     listFindingsForReview(reviewId),
     log,

@@ -7,7 +7,7 @@
  * dropped at that size would be lost. The job summary's own 1 MiB limit does,
  * and the longest `markdown` goes first. */
 import { stripControlChars } from "../util/sanitize.ts";
-import type { HumanFinding } from "../cli/review_result.ts";
+import type { HumanFinding } from "../review/review_result.ts";
 import {
   effectiveBlocking,
   extensionLabel,

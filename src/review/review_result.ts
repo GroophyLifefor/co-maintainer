@@ -1,26 +1,23 @@
-import { referenceLine, type ResolvedReference } from "../review/references.ts";
+import { referenceLine, type ResolvedReference } from "./references.ts";
 import { parseFindings, type ParsedFinding } from "../pr/findings.ts";
 import { readSuggestion, stripSuggestion } from "../pr/suggestion.ts";
 import { stripControlChars } from "../util/sanitize.ts";
-import {
-  anchorTextFromPatch,
-  type ResolvedFinding,
-} from "../review/carry_over.ts";
+import { anchorTextFromPatch, type ResolvedFinding } from "./carry_over.ts";
 import {
   DEFAULT_REVIEW_BLOCKING,
   isBlocking,
   type ReviewBlocking,
-} from "../review/blocking.ts";
-import type { Revision } from "../review/revision.ts";
-import type { IntentRecord } from "../review/intent.ts";
-import { type CompanionJson, companionsLine } from "../review/companions.ts";
+} from "./blocking.ts";
+import type { Revision } from "./revision.ts";
+import type { IntentRecord } from "./intent.ts";
+import { type CompanionJson, companionsLine } from "./companions.ts";
 import {
   coverageLine,
   coverageMissing,
   coverageTruncated,
   fullCoverage,
   type Coverage,
-} from "../review/coverage.ts";
+} from "./coverage.ts";
 import { humanCopy } from "../services/review_text.ts";
 import type { BilledTo, CostReason, CostStatus } from "../util/cost.ts";
 import type { ExtensionReport } from "../extensions/report.ts";
@@ -602,6 +599,9 @@ export type PrReviewJsonInput = {
   /** `companions`: the `--with` companions. Left out of the result when none
    * was given. */
   companions?: CompanionJson[];
+  /** `ignoredFlags`: the local-review flags given and not used, by name.
+   * Left out of the result when there are none. */
+  ignoredFlags?: string[];
 };
 
 /** The review JSON with the extensions joined in, serialised. */
@@ -643,6 +643,7 @@ export function buildPrReviewJson(input: PrReviewJsonInput): string {
       ...(input.intent ? { intent: input.intent } : {}),
     },
     ...(input.companions ? { companions: input.companions } : {}),
+    ...(input.ignoredFlags?.length ? { ignoredFlags: input.ignoredFlags } : {}),
     revision,
     guide: { builtAt: input.guideBuiltAt },
     codegraph: {

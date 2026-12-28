@@ -1862,6 +1862,11 @@ local, PR, remote and the automatic GitHub App reviews.
 | `model` (default) | The model says so. A P0 always blocks, even if the model labeled it otherwise. |
 | `severity`        | Its severity is P0 or P1. P2 and P3 never block, whatever the model said.      |
 
+The model is asked to say for every finding whether it blocks, in a `blocking`
+field of its JSON answer. A finding without `true` or `false` there is read as
+non-blocking, so in `model` mode only a P0 still blocks. The review log then has
+one line with the number of such findings in that answer.
+
 The default keeps the 0.4.13 behavior. `severity` exists because the model's
 own label can move between two reviews of the same code, which flipped the exit
 code for the same finding. With `severity` the same finding set always yields
@@ -1880,6 +1885,11 @@ same rule as the exit code. With no open blocking finding it approves, and any
 non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier "changes
 requested" from the App, which a comment-only review could not.
+
+Just before posting an approval, the App reads the pull request's head again. If
+a newer commit arrived while the review ran, or the head cannot be read, the
+review is posted as a comment on the reviewed commit, its first sentence says
+why, and the check run of that commit ends as neutral.
 
 A finding with a file but no line is about the file as a whole. It is listed
 with its text in the review summary, gets no inline comment, and blocks like any
@@ -1960,7 +1970,9 @@ counts the files and says which of them the model received in full, see
 state. `usage.tools` counts the tool calls, see [Tool usage](#tool-usage). `extensions` is always an array, empty when nothing is registered, and
 every finding has `extensionId`, which is `null` for an AI finding, see
 [Extensions](#extensions). `subject.intent` is there only when the review was
-given an [intent](#intent). Errors with `--json` are JSON on stdout as well.
+given an [intent](#intent). A PR review given flags it does not use lists
+their names in `ignoredFlags`, see [PR review](local-pr-review.md). Errors with
+`--json` are JSON on stdout as well.
 
 Flag details per mode: [Local review](local-review.md), [Remote review](remote-review.md),
 [PR review](local-pr-review.md).
@@ -3274,16 +3286,18 @@ changes, and the pull request is still on the commit that review read, the bot
 approves that commit with a fixed text, without an AI call. Otherwise the next
 round decides.
 
-### Comment only
+### <span id="comment-only"></span>How the review is posted
 
 **How the review is posted** in a repository's settings, `--review-event` with
 `set --repo`, or the server default under **Settings**, **Review defaults**:
 
-| Value | What the App posts |
-| ----- | ------------------ |
-| `auto` | Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default |
-| `auto-forks` | Like `auto`, and a pull request from a fork is approved or blocked too |
-| `comment` | A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people |
+| In the dashboard | Value | What the App posts |
+| ---------------- | ----- | ------------------ |
+| Approve or request changes | `auto` | Approve, or request changes when a finding blocks, on pull requests from the repository itself. A pull request from a fork gets a plain comment with the same findings and is never approved. The default |
+| Approve or request, forks too | `auto-forks` | Like `auto`, and a pull request from a fork is approved or blocked too |
+| Comment only | `comment` | A plain comment with the same findings. The bot never approves and never blocks, so it does not count toward required approvals and the merge is left to people |
+
+A repository set to **Server default** posts the way the server default says.
 
 A fork's author also writes what the change says about itself, which is why a fork is not approved unless you choose `auto-forks`. This holds on every path that approves, including the catch-up after the server was down.
 
@@ -3467,6 +3481,10 @@ join the result. The extension makes its own checkout if it needs one.
 `--repo=`, `--sync-before-review`. Use
 [local review](local-review.md) for working-tree changes or
 [remote review](remote-review.md) for a local diff against shared server context.
+`--remote` and `--sync-before-review` stop the run with an error. `--to-branch`,
+`--branch` and `--repo=` are ignored: the review prints one line on stderr that
+names each of them, never its value, and goes on. With `--json` the names are in
+`ignoredFlags`, which is left out when there are none.
 
 PR review indexes the checked-out repository with codegraph when it is already
 installed, and installs the pinned version when you pass `--allow-tool-install`.
@@ -4437,8 +4455,10 @@ saved config override the default `http://localhost:<port>/github/webhook`.
 `serve` cleans its database once at start and then every 24 hours. It removes
 expired sessions, webhook delivery records older than 30 days and the log lines
 of jobs that finished more than 90 days ago. Jobs, reviews and findings are
-kept. Each run logs how many rows it removed. After 30 days with no delivery,
-the dashboard shows the webhook as not received until the next one arrives.
+kept. Each run logs how many rows it removed. The date of the last delivery is
+kept on its own, so after 30 days with no delivery the setup step still shows
+**Last webhook on YYYY-MM-DD**. A repository's **Overview** shows no delivery until
+the next one arrives.
 
 When a secret is configured, `serve` checks `x-hub-signature-256`. Duplicate
 delivery IDs are ignored. A delivery that fails while it is processed is
@@ -4691,7 +4711,7 @@ so **Back** and **Next** are plain links.
 | ---- | --------- |
 | Models and API key | A provider and key are saved |
 | GitHub access | `gh` or a personal access token is set |
-| GitHub App and webhook | The App is saved and GitHub has delivered a webhook (see [Webhook reachability](#webhook-reachability)) |
+| GitHub App and webhook | The App is saved and GitHub has delivered a webhook. The step shows **Last webhook on YYYY-MM-DD**, also after old delivery records are deleted (see [Webhook reachability](#webhook-reachability)) |
 | First repository | A repository has its guides |
 | How reviews look (optional) | The blocking rule is saved |
 
@@ -6303,7 +6323,7 @@ provider, so both models are saved the first time. See
 | `--review-search-max-context-lines=N` | `repos[owner/repo].reviewSearchMaxContextLines` | Most context lines `search-non-code` returns around a match. Needs `--repo`. `0` or `-1` means no limit. Default `3` |
 | `--review-diff-max-chars=N` | `repos[owner/repo].reviewDiffMaxChars` | Most characters of the DIFF section a review prompt carries. Raise it for a model with a large context. Needs `--repo`. `0` or `-1` means no limit. Default `240000` |
 | `--review-file-patch-max-chars=N` | `repos[owner/repo].reviewFilePatchMaxChars` | Where one file's patch is cut and marked partial. Needs `--repo`. `0` or `-1` means no limit. Default `12000` |
-| `--review-event=auto\|comment\|auto-forks` | `reviewEvent`, `repos[owner/repo].reviewEvent` | How the App posts a review, see [Comment only](review-policy.md#comment-only). `auto` only comments on pull requests from forks, `auto-forks` approves them too. With `--repo`, for that repository. Default `auto` |
+| `--review-event=auto\|comment\|auto-forks` | `reviewEvent`, `repos[owner/repo].reviewEvent` | How the App posts a review, see [How the review is posted](review-policy.md#how-the-review-is-posted). `auto` only comments on pull requests from forks, `auto-forks` approves them too. With `--repo`, for that repository. Default `auto` |
 | `--mcp-config=PATH` | `repos[owner/repo].mcpServers` | Reads the repository's [Review tools MCP](#review-tools-mcp) servers from a JSON file and stores them. Needs `--repo`. Refused when `CM_MCP_DISABLED=1` |
 | `--mcp-allow-forks=true\|false` | `repos[owner/repo].mcpAllowForks` | Offers Review tools MCP in `serve` reviews of pull requests from forks. Needs `--repo`. Default `false` |
 | `--companions=owner/repo,...` | `repos[owner/repo].companions` | Repositories whose pull requests a review may read as [companions](companions.md#companion-pull-requests), up to 5. Needs `--repo`. A blank value clears it |
@@ -7354,6 +7374,22 @@ The tools directory sits under the cache directory (see
 each version has its own folder, a change of version never overwrites a working
 install.
 
+## What it can see
+
+A codegraph process does not get the whole environment of co-maintainer, so
+tokens and model keys never reach it. It receives `PATH`, `HOME`, `TMPDIR`,
+`LANG` and these codegraph settings when they are set: `CODEGRAPH_DIR`
+(co-maintainer sets it for indexing and searches), `CODEGRAPH_TELEMETRY`,
+`DO_NOT_TRACK`, `CODEGRAPH_NO_DAEMON`, `CODEGRAPH_MCP_TOOLS`,
+`CODEGRAPH_WATCH_DEBOUNCE_MS`, `CODEGRAPH_NO_DOWNLOAD`,
+`CODEGRAPH_INSTALL_DIR` and `CODEGRAPH_DOWNLOAD_BASE`. On Windows it also
+receives the system variables needed to start a program, such as `SystemRoot`
+and `TEMP`. Proxy variables are not passed on.
+
+co-maintainer installs codegraph without running install scripts, so no package
+code runs with your environment during the install. The Docker image also
+installs it from a lockfile.
+
 ## When it installs
 
 | Command | Behavior |
@@ -7395,7 +7431,7 @@ Install the pinned build by hand if you prefer:
 
 ```sh
 npm install @colbymchenry/codegraph@1.7.0 \
-  --prefix "<tools dir>/codegraph/1.7.0" --no-audit --no-fund
+  --prefix "<tools dir>/codegraph/1.7.0" --ignore-scripts --no-audit --no-fund
 ```
 
 `co-maintainer config get codegraph-version` prints the configured value when

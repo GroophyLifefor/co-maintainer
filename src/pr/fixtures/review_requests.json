@@ -54,7 +54,14 @@
                       }
                     }
                   },
-                  "required": ["severity", "path", "lineFrom", "title", "body"]
+                  "required": [
+                    "severity",
+                    "blocking",
+                    "path",
+                    "lineFrom",
+                    "title",
+                    "body"
+                  ]
                 }
               },
               "previousFindings": {
@@ -222,7 +229,14 @@
                       }
                     }
                   },
-                  "required": ["severity", "path", "lineFrom", "title", "body"]
+                  "required": [
+                    "severity",
+                    "blocking",
+                    "path",
+                    "lineFrom",
+                    "title",
+                    "body"
+                  ]
                 }
               },
               "previousFindings": {
@@ -412,7 +426,14 @@
                       }
                     }
                   },
-                  "required": ["severity", "path", "lineFrom", "title", "body"]
+                  "required": [
+                    "severity",
+                    "blocking",
+                    "path",
+                    "lineFrom",
+                    "title",
+                    "body"
+                  ]
                 }
               },
               "previousFindings": {
@@ -550,7 +571,14 @@
                       }
                     }
                   },
-                  "required": ["severity", "path", "lineFrom", "title", "body"]
+                  "required": [
+                    "severity",
+                    "blocking",
+                    "path",
+                    "lineFrom",
+                    "title",
+                    "body"
+                  ]
                 }
               },
               "previousFindings": {

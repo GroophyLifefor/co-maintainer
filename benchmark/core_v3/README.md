@@ -122,7 +122,7 @@ in the ledger can't be told apart from a false positive by this scoring alone.
 | 46     | 1                 | 0                 | 15.3s | 7094   | $0.0029 |
 | 50     | 0                 | 0                 | 53.2s | 11289  | $0.0073 |
 
-4 of 16 control PRs (21, 28, 39, 50, 25%) came back genuinely clean. The rest
+4 of 16 control PRs (21, 28, 39, 50, 25%) came back with no finding at all. The rest
 average just over 1 severe finding, topping out at 2 on PRs 35, 41, 42, 45.
 
 ## What this run does and doesn't show
@@ -303,7 +303,9 @@ model got right, it got right _cleanly_ this time. Only PR 49 still over-flags
 | 48     | D20 off-by-one threshold           | diff_local     | 1     | 0     | 0     | $0.0032 |
 | 49     | D21 schema/return type mismatch    | repo_wide      | 1     | 3     | 0     | $0.0136 |
 
-**Control (16 PRs):** 9 of 16 (56%, up from 25%) came back fully clean.
+**Control (16 PRs):** 7 of 16 (44%, up from 25%) came back with no P0-P2
+finding (23, 25, 29, 31, 38, 45 and 21, which has one P3). 6 of 16 (38%, up
+from 25%) came back with no finding at all.
 
 | PR     | severe FP (P0-P2) | nice-to-have (P3) | cost    |
 | ------ | ----------------- | ----------------- | ------- |
@@ -326,23 +328,26 @@ model got right, it got right _cleanly_ this time. Only PR 49 still over-flags
 
 ### What changed vs. the first `luna` pass (same reviewer, `guide_v1`)
 
-| metric                    | `guide_v1` | `guide_v2` (glm-5.3) |
-| ------------------------- | ---------- | -------------------- |
-| Precision                 | 0.353      | **0.462**            |
-| F1                        | 0.500      | **0.600**            |
-| Recall                    | 0.857      | 0.857 (unchanged)    |
-| Control fp / PR           | 1.00       | **0.69**             |
-| Control PRs fully clean   | 4/16 (25%) | **9/16 (56%)**       |
-| Defective PRs with any fp | 3/14       | **1/14**             |
-| Total cost                | $0.134     | **$0.121**           |
+| metric                             | `guide_v1` | `guide_v2` (glm-5.3) |
+| ---------------------------------- | ---------- | -------------------- |
+| Precision                          | 0.353      | **0.462**            |
+| F1                                 | 0.500      | **0.600**            |
+| Recall                             | 0.857      | 0.857 (unchanged)    |
+| Control fp / PR                    | 1.00       | **0.69**             |
+| Control PRs with no P0-P2 finding  | 4/16 (25%) | **7/16 (44%)**       |
+| Control PRs with no finding at all | 4/16 (25%) | **6/16 (38%)**       |
+| Defective PRs with any fp          | 3/14       | **1/14**             |
+| Total cost                         | $0.134     | **$0.121**           |
 
 Same reviewer model, same ledger, same PRs, the only variable was which model
-synthesized the guide. Precision moved almost entirely on the control side
-(fewer false alarms on clean code), recall didn't move at all (the two genuine
-misses, PR 33 and PR 40, recur identically in both passes). At `n=30` PRs this
-isn't a controlled ablation, no repeat runs to estimate variance, but the
-direction and size of the shift (11 fewer false positives, cost going _down_ not
-up) is large enough to be worth taking seriously rather than filing as noise.
+synthesized the guide. Precision moved mostly on the control side (fewer false
+alarms on clean code), recall didn't move at all (the two genuine misses, PR 33
+and PR 40, recur identically in both passes). At `n=30` PRs this isn't a
+controlled ablation, no repeat runs to estimate variance, but the direction and
+size of the shift (8 fewer false positives, 22 down to 14: 5 fewer on control
+PRs, 16 down to 11, and 3 fewer on defective PRs, 6 down to 3, and cost going _down_
+not up) is large enough to be worth taking seriously rather than filing as
+noise.
 
 For comparison, `deepseek/deepseek-v4.1-flash` was also tried as the reviewer
 against both guides and was strictly worse on every axis that matters

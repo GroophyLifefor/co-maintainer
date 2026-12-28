@@ -70,6 +70,9 @@ test("install targets the version directory, never the global prefix", () => {
     "prefix target",
   );
   if (!args[1].endsWith("@1.6.0")) throw new Error("expected a pinned spec");
+  if (!args.includes("--ignore-scripts")) {
+    throw new Error("package scripts would see the environment");
+  }
 });
 
 test("detect reports missing when the binary is not there", async () => {
