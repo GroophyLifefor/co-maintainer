@@ -40,7 +40,11 @@ import { testAppAccess, testGithubAccess } from "../../services/credentials.ts";
 import { die } from "../error.ts";
 import { appDbPath, getAppDb, withAppDb } from "../../store/app_db.ts";
 import { bindLicense, peekLicenseState } from "../../../ee/license/bind.ts";
-import { admitAllowedLogin } from "../../../ee/rbac/users.ts";
+import {
+  admitAllowedLogin,
+  allowedAdmin,
+  type AllowedAdmin,
+} from "../../../ee/rbac/users.ts";
 import { describeReduction } from "../../../ee/license/reduction.ts";
 import { audit } from "../../services/audit.ts";
 import { getRepo, updateRepoSettings } from "../../store/repos.ts";
@@ -741,8 +745,11 @@ async function saveAllowingLogin(patch: Partial<UserConfig>): Promise<void> {
   }
   const done = await withAppDb(async () => {
     let undo: (() => void) | undefined;
+    let admitted: AllowedAdmin | undefined;
     try {
-      undo = admitAllowedLogin(peekLicenseState(getAppDb(), Date.now()), login);
+      const state = peekLicenseState(getAppDb(), Date.now());
+      admitted = allowedAdmin(state, login);
+      undo = admitAllowedLogin(state, login);
     } catch (error) {
       die(
         `${error instanceof Error ? error.message : String(error)}. The allowed GitHub user was not changed.`,
@@ -754,6 +761,12 @@ async function saveAllowingLogin(patch: Partial<UserConfig>): Promise<void> {
     } catch (error) {
       undo?.();
       throw error;
+    }
+    if (admitted) {
+      audit("user", admitted.summary, {
+        target: admitted.target,
+        actor: "cli",
+      });
     }
   });
   if (!done.ok) {

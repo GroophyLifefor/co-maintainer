@@ -117,3 +117,28 @@ export async function githubUserFromCode(
   if (!user?.login) return undefined;
   return { login: user.login, id: user.id, tokens };
 }
+
+/** The GitHub user with this name, or `undefined` when there is none. An
+ * organization is not a user. Throws when GitHub gives no usable answer. */
+export async function githubAccountNamed(
+  name: string,
+  token?: string,
+): Promise<{ id: number; login: string } | undefined> {
+  if (!/^[a-z\d](?:[a-z\d-]{0,38})$/i.test(name)) return undefined;
+  const response = await githubFetch(`${githubApiUrl()}/users/${name}`, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+  });
+  if (response.status === 404) return undefined;
+  if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+  const user = (await response.json()) as {
+    id?: number;
+    login?: string;
+    type?: string;
+  };
+  if (!user.id || !user.login || user.type !== "User") return undefined;
+  return { id: user.id, login: user.login };
+}
