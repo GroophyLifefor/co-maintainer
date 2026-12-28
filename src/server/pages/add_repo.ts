@@ -3,6 +3,7 @@ import { dsCard, dsHead, dsNotice, dsPage } from "./ds.ts";
 import { icon } from "./ui.ts";
 import { readConfig } from "../../config.ts";
 import { TEMPLATE_INFO } from "../../services/review_policy.ts";
+import { scriptJson } from "./script_json.ts";
 
 export type RepoChoice = {
   fullName: string;
@@ -97,7 +98,7 @@ export function renderAddRepo(
   <section class="card" id="plan" aria-live="polite" hidden></section>`)}
 <script>
 var plan = null;
-var POLICY = ${JSON.stringify({ choices, initial }).replace(/</g, "\\u003c")};
+var POLICY = ${scriptJson({ choices, initial })};
 function el(tag, cls, content) {
   var node = document.createElement(tag);
   if (cls) node.className = cls;
