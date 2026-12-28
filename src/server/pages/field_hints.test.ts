@@ -52,6 +52,7 @@ const ENTITIES: Record<string, string> = {
   "&gt;": ">",
   "&quot;": '"',
   "&#39;": "'",
+  "&nbsp;": " ",
 };
 
 /** What a person reads: no links, no tags, one space between words. */
@@ -59,7 +60,7 @@ function visible(html: string): string {
   return html
     .replace(/<a [\s\S]*?<\/a>/g, "")
     .replace(/<[^>]*>/g, "")
-    .replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]!)
+    .replace(/&(amp|lt|gt|quot|nbsp|#39);/g, (entity) => ENTITIES[entity]!)
     .replace(/\s+/g, " ")
     .trim();
 }
