@@ -265,6 +265,15 @@ async function read(response: Response): Promise<string> {
   return body;
 }
 
+/** Ids of the seeded rows of a table: the team `lee` leads and the one they
+ * are a member of, or the two people. */
+const ids = (table: "teams" | "users"): string[] =>
+  (
+    getAppDb().prepare(`SELECT id FROM ${table} ORDER BY id`).all() as {
+      id: number;
+    }[]
+  ).map((found) => String(found.id));
+
 function allPaths(jobs: string[]): string[] {
   const values: Record<string, string[]> = {
     ":job": jobs,
@@ -275,6 +284,8 @@ function allPaths(jobs: string[]): string[] {
     ),
     ":token": ["token-1"],
     ":extension": ["lint"],
+    ":team": ids("teams"),
+    ":user": ids("users"),
   };
   const paths: string[] = [];
   for (const rule of ROUTES) {
