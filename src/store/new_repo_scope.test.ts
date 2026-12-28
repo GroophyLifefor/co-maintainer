@@ -23,7 +23,7 @@ import { isolateTestFile } from "../testing/locations.ts";
 
 isolateTestFile();
 
-/** `fn` gets the path `app.db` is read from; it opens the database itself
+/** `fn` gets the path `app.db` is read from. It opens the database itself
  * when it has to prepare the file first. */
 async function withDb(
   fn: (path: string) => void | Promise<void>,
