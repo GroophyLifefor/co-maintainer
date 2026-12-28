@@ -17,6 +17,7 @@ import { CODEGRAPH_EXTENSIONS } from "./codegraph.ts";
 import {
   guardToolArgs,
   rejectEscapingPath,
+  rejectUnknownKeys,
   toolError,
 } from "../pr/codegraph_tool_args.ts";
 
@@ -203,10 +204,15 @@ export async function searchNonCode(
   options: SearchOptions,
 ): Promise<string> {
   const a = (args ?? {}) as Record<string, unknown>;
-  const guard = guardToolArgs(
-    a,
-    new Set(["pattern", "regex", "path", "context"]),
+  // git is spawned without a shell (`runGit`), so the pattern may carry
+  // `| ^ < > & %`: the shell metacharacter guard is for codegraph's `cmd /c`.
+  // Every other argument keeps it.
+  const others = Object.fromEntries(
+    Object.entries(a).filter(([key]) => key !== "pattern"),
   );
+  const guard =
+    rejectUnknownKeys(a, new Set(["pattern", "regex", "path", "context"])) ??
+    guardToolArgs(others, new Set(["regex", "path", "context"]));
   if (guard) return guard;
   const pattern = typeof a.pattern === "string" ? a.pattern : "";
   if (pattern === "") return toolError(`${SEARCH_NON_CODE} requires 'pattern'`);
