@@ -9,8 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.66] - 2026-12-28
 
+### Added
+
+- **A Smart review scope.** A repository can now let each round decide how much to read. **Smart**, on the repository's settings page or `co-maintainer set --repo owner/name --review-scope smart`, reads the whole pull request on the first review, after an open blocking finding, when something was left unread, when at least half of the changed lines are new, and when a pull request of 20 or more files gets a push that changes more than text and comments. In the other cases it reads only what changed. The rules are fixed and no model is asked. Every review says which it did and why. The scope of existing repositories does not change. See [Smart scope](https://docs.co-maintainer.com/docs/review#smart-scope).
+
 ### Changed
 
+- **Tests cover who may talk to commit watch.** A comment on a commit watch issue is heard from an owner, a member or a collaborator, and skipped from anyone else. The product is unchanged.
+- **Field descriptions in the dashboard are short again.** No description under a field is longer than 160 characters. **How the review is posted** says what it sets in one sentence, names the server default in the repository settings, and links to the docs page that explains each choice. The descriptions of the reasoning effort, queue age limit, OpenAI-compatible server address, mention limits and default review policy are shorter too.
+- **A finding without a `blocking` field is now counted in the review log.** The JSON schema sent with a review request lists `blocking` as required. A finding that still comes without `true` or `false` there is read as non-blocking as before (a P0 always blocks), and the log says how many came that way.
 - **The setup step remembers the last webhook.** `serve` deletes webhook delivery records after 30 days, and the setup checklist read the last delivery from them, so a server that got no webhook for a month showed its App step as waiting for the first delivery. The date of the last webhook is now kept on its own and the step shows **Last webhook on YYYY-MM-DD**. Upgrading takes the date from the newest delivery still kept.
 - **The simulation checks the dashboard's CSRF protection.** Its flows send the header the dashboard sends today, and one step confirms that a change sent without it is refused. The product is unchanged.
 - **An error about an unknown option no longer prints its value.** A mistyped `--tokn=<secret>` is reported as `Unknown option: --tokn`, so the secret does not reach the terminal or a CI log.
@@ -23,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The docs site's `robots.txt` announces its own sitemap.** It named `https://co-maintainer.com/sitemap.xml`, which lists no docs pages. It now names `https://docs.co-maintainer.com/sitemap.xml`.
 - **`search-non-code` accepts `| ^ < > & %` in its pattern.** A regex such as `(node|deno)` or `^FROM`, and literal text such as `a<b` or `100%`, now reach `git grep` unchanged instead of coming back as a tool error. The pattern still has to fit on one line, and the path and the codegraph tools keep their guards.
 - **A commit pushed during a review is not approved.** The App reads the pull request's head again just before it posts an approval. If the reviewed commit is no longer the head, or the head cannot be read, the review is posted as a comment that says so and the check run of that commit ends neutral. Before, the approval was posted for the old commit and still counted where stale approvals are not dismissed.
 - **Dashboard sentences no longer end with a short word alone on a line.** Hints, notices, choice descriptions and finding titles wrap more evenly, at phone and desktop widths. A few hints and the webhook notice were reworded for the same reason.

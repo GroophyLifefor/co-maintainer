@@ -22,4 +22,4 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://co-maintainer.com/sitemap.xml
+Sitemap: https://docs.co-maintainer.com/sitemap.xml

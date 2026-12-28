@@ -198,8 +198,8 @@ posted links its GitHub review thread. **References (N)** counts the references 
 lists. Each row of the **Reviews** table opens that round's job log.
 
 **Review again** starts the next round with the repository's scope. On a
-repository with incremental scope a second button, **Review the whole pull
-request**, starts one review of the whole pull request at the current head.
+repository with incremental or [Smart](review.md#smart-scope) scope a second
+button, **Review the whole pull request**, starts one review of the whole pull request at the current head.
 The repository keeps its scope, so the next push is reviewed incrementally
 again. A whole review clears what earlier rounds left out, see [What an
 incremental App round does not

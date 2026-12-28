@@ -1009,7 +1009,7 @@ export function gitLastModified(
 }
 
 /** robots.txt: every crawler may read the whole site, AI crawlers named
- * too, and the sitemap is announced. */
+ * too, and the docs site's own sitemap is announced. */
 export function robotsTxt(): string {
   const groups = [
     "*",
@@ -1021,7 +1021,7 @@ export function robotsTxt(): string {
     "PerplexityBot",
     "Google-Extended",
   ].map((agent) => `User-agent: ${agent}\nAllow: /\n`);
-  return `${groups.join("\n")}\nSitemap: ${SITE_ORIGIN}/sitemap.xml\n`;
+  return `${groups.join("\n")}\nSitemap: ${DOCS_ORIGIN}/sitemap.xml\n`;
 }
 
 /** The marked block in the landing page that the build fills: canonical,
