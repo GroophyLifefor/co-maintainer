@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.67] - 2026-12-28
+
+### Changed
+
+- **The review job is split into named steps.** Skipping, reading the pull request and its changes, running the model and posting each have a function of their own. The product is unchanged.
+
 ## [0.7.66] - 2026-12-28
 
 ### Added
