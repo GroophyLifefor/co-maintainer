@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A new repository starts with the Smart review scope.** The default changed from the whole pull request every time to **Smart**, for a repository added from this release on, however it is added. Repositories added earlier keep their setting. To go back, choose **The whole pull request every time** on the repository's settings page or run `co-maintainer set --repo owner/name --review-scope whole-pr`. See [Smart scope](https://docs.co-maintainer.com/docs/review#smart-scope).
 - **The review job is split into named steps.** Skipping, reading the pull request and its changes, running the model and posting each have a function of their own. The product is unchanged.
 - **The App token checkout tests pass on a machine that sets `GIT_CONFIG_*`.** They find the token header by its key instead of reading the first entry, and one test covers an entry the environment already holds. The product is unchanged.
 

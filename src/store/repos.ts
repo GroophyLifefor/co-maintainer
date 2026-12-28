@@ -4,19 +4,24 @@ import { deleteDrift } from "./drift.ts";
 import { nowIso } from "../util/time.ts";
 import type { RepoRow } from "./rows.ts";
 
+/** The review scope a repository starts with, however it is added. Both
+ * inserts below name it, so the column default in the schema is never used and
+ * a repository already stored keeps its own. */
+const NEW_REPO_REVIEW_SCOPE = "smart";
+
 export function activateRepo(
   fullName: string,
   installationId: number | undefined,
 ): void {
   getAppDb()
     .prepare(
-      `INSERT INTO repos (full_name, installation_id, active, auto_review, created_at)
-     VALUES (?, ?, 1, 1, ?)
+      `INSERT INTO repos (full_name, installation_id, active, auto_review, review_scope, created_at)
+     VALUES (?, ?, 1, 1, ?, ?)
      ON CONFLICT(full_name) DO UPDATE SET
        installation_id = excluded.installation_id, active = 1,
        removed_by_github_at = NULL, returned_at = NULL`,
     )
-    .run(fullName, installationId ?? null, nowIso());
+    .run(fullName, installationId ?? null, NEW_REPO_REVIEW_SCOPE, nowIso());
 }
 
 /** Adds a repository a CLI init built, unless it is already known (active,
@@ -29,11 +34,11 @@ export function registerCliRepo(
 ): boolean {
   const result = getAppDb()
     .prepare(
-      `INSERT INTO repos (full_name, installation_id, active, auto_review, created_at, added_from, knowledge_built_at)
-     VALUES (?, NULL, 1, 0, ?, 'cli', ?)
+      `INSERT INTO repos (full_name, installation_id, active, auto_review, review_scope, created_at, added_from, knowledge_built_at)
+     VALUES (?, NULL, 1, 0, ?, ?, 'cli', ?)
      ON CONFLICT(full_name) DO NOTHING`,
     )
-    .run(fullName, nowIso(), knowledgeBuiltAt ?? null);
+    .run(fullName, NEW_REPO_REVIEW_SCOPE, nowIso(), knowledgeBuiltAt ?? null);
   return Number(result.changes) > 0;
 }
 

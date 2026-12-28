@@ -290,6 +290,12 @@ changed since the last review.</li>
 </ul>
 <p class="pg-text">In every other case it reads only what changed, and behaves like an incremental
 round.</p>
+<p class="pg-text">A repository added from 0.7.67 on starts with Smart, whether it is added in the
+dashboard, with the CLI, through the GitHub App installation or in setup. A
+repository added earlier keeps the value it has. To read the whole pull request
+every time, choose <strong>The whole pull request every time</strong> on the repository&#39;s
+settings page, or run
+<code class="copy-val">co-maintainer set --repo owner/<wbr>name --review-scope whole-pr</code>.</p>
 <p class="pg-text">Text and comments means prose files (<code>.md</code>, <code>.mdx</code>, <code>.markdown</code>, <code>.rst</code>,
 <code>.adoc</code>) and blank or comment lines in common programming languages. A line
 that opens or closes a block comment does not count as a comment, since it can
