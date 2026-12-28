@@ -1,5 +1,6 @@
 /** Settings > Teams: which repositories a team's leads can change, and who is
- * in the team. */
+ * in the team. An admin (`manage`) changes all of it. A Team lead gets the
+ * teams they lead and only their people: no repositories, no roles. */
 import { ownerOf, type Team } from "../../../ee/rbac/teams.ts";
 import { escapeHtml, html, layout, text } from "./layout.ts";
 import {
@@ -108,6 +109,8 @@ document.querySelectorAll("[data-remove]").forEach(function (button) {
 });
 `;
 
+const ROLE_LABELS = { lead: "Lead", member: "Member" } as const;
+
 const personName = (login: string | null) => login ?? "admin";
 
 function dialog(opts: {
@@ -168,18 +171,23 @@ function repoSummary(repos: Team["repos"]): string {
   );
 }
 
-/** `teams` is undefined when they could not be read. */
+/** `teams` is undefined when they could not be read. A Team lead's list
+ * leaves the repositories out: they may not see all of them. */
 export function renderTeams(
   username: string,
   teams: Team[] | undefined,
+  manage: boolean,
 ): Response {
   const head = dsHead({
     title: "Teams",
-    lead: "Which repositories a team lead can change.",
+    lead: manage
+      ? "Which repositories a team lead can change."
+      : "The teams you lead.",
     crumbs: [{ label: "Settings" }, { label: "Teams" }],
-    actions: teams
-      ? `<button type="button" class="btn pri" data-open="team-new">New team</button>`
-      : "",
+    actions:
+      teams && manage
+        ? `<button type="button" class="btn pri" data-open="team-new">New team</button>`
+        : "",
   });
   if (!teams) {
     return page(
@@ -201,7 +209,7 @@ export function renderTeams(
           id: "teams-table",
           columns: [
             { label: "Team" },
-            { label: "Repositories" },
+            ...(manage ? [{ label: "Repositories" }] : []),
             { label: "People" },
             { label: "Leads" },
           ],
@@ -213,7 +221,7 @@ export function renderTeams(
               href: `/settings/teams/${team.id}`,
               cells: [
                 dsTitleCell(text(team.name), `/settings/teams/${team.id}`),
-                repoSummary(team.repos),
+                ...(manage ? [repoSummary(team.repos)] : []),
                 String(team.people.length),
                 leads.length
                   ? text(leads.join(", "))
@@ -224,18 +232,20 @@ export function renderTeams(
         }),
       })
     : `<p class="muted">${EMPTY}</p>`;
-  const add = dialog({
-    id: "team-new",
-    title: "New team",
-    form: "team",
-    path: "/api/teams",
-    submit: "Create team",
-    body: fld({
-      id: "team-name",
-      label: "Name",
-      control: `<input class="inp" id="team-name" name="name" maxlength="64" autocomplete="off" autofocus>`,
-    }),
-  });
+  const add = !manage
+    ? ""
+    : dialog({
+        id: "team-new",
+        title: "New team",
+        form: "team",
+        path: "/api/teams",
+        submit: "Create team",
+        body: fld({
+          id: "team-name",
+          label: "Name",
+          control: `<input class="inp" id="team-name" name="name" maxlength="64" autocomplete="off" autofocus>`,
+        }),
+      });
   return page(
     username,
     "Teams",
@@ -280,19 +290,20 @@ function reposCard(team: Team, onServer: string[]): string {
   });
 }
 
-function peopleCard(team: Team): string {
+function peopleCard(team: Team, manage: boolean): string {
   const api = `/api/teams/${team.id}/people`;
   const rows = team.people.map((person) => {
     const name = personName(person.login);
     const option = (value: "lead" | "member", label: string) =>
       `<option value="${value}"${person.role === value ? " selected" : ""}>${label}</option>`;
-    return {
-      cells: [
-        text(name),
-        `<select class="inp" data-role-of="${api}/${person.user}" aria-label="Role of ${escapeHtml(name)}">${option("lead", "Lead")}${option("member", "Member")}</select>`,
-        `<div class="row-acts"><button type="button" class="btn sm" data-remove="${api}/${person.user}" aria-label="Remove ${escapeHtml(name)}">Remove</button></div>`,
-      ],
-    };
+    const role = manage
+      ? `<select class="inp" data-role-of="${api}/${person.user}" aria-label="Role of ${escapeHtml(name)}">${option("lead", "Lead")}${option("member", "Member")}</select>`
+      : ROLE_LABELS[person.role];
+    const remove =
+      manage || person.role === "member"
+        ? `<div class="row-acts"><button type="button" class="btn sm" data-remove="${api}/${person.user}" aria-label="Remove ${escapeHtml(name)}">Remove</button></div>`
+        : "";
+    return { cells: [text(name), role, remove] };
   });
   return dsCard({
     id: "team-people",
@@ -346,7 +357,13 @@ function repoDialog(team: Team, onServer: string[]): string {
   });
 }
 
-function personDialog(team: Team, users: TeamChoices["users"]): string {
+/** A Team lead cannot open Users, so their dialog names it without a link and
+ * adds a Member without asking for a role. */
+function personDialog(
+  team: Team,
+  users: TeamChoices["users"],
+  manage: boolean,
+): string {
   const held = new Set(team.people.map((person) => person.user));
   const free = users
     .filter((user) => !held.has(user.id))
@@ -365,40 +382,58 @@ function personDialog(team: Team, users: TeamChoices["users"]): string {
       id: "person-add-user",
       label: "User",
       control: select("person-add-user", "user", free),
-      hint: free.length
-        ? `People come from <a href="/settings/users">Users</a>.`
-        : `Every user is in the team. Add more in <a href="/settings/users">Users</a>.`,
-    })}${fld({
-      id: "person-add-role",
-      label: "Role",
-      control: select("person-add-role", "role", [
-        { value: "member", label: "Member" },
-        { value: "lead", label: "Lead" },
-      ]),
-    })}`,
+      hint: personHint(free.length > 0, manage),
+    })}${
+      manage
+        ? fld({
+            id: "person-add-role",
+            label: "Role",
+            control: select("person-add-role", "role", [
+              { value: "member", label: ROLE_LABELS.member },
+              { value: "lead", label: ROLE_LABELS.lead },
+            ]),
+          })
+        : `<input type="hidden" name="role" value="member">`
+    }`,
   });
+}
+
+function personHint(anyFree: boolean, manage: boolean): string {
+  if (!manage) {
+    return anyFree
+      ? "You add a Member. People come from the Users list, which admins manage."
+      : "Every user is in the team. An admin adds more users.";
+  }
+  return anyFree
+    ? `People come from <a href="/settings/users">Users</a>.`
+    : `Every user is in the team. Add more in <a href="/settings/users">Users</a>.`;
 }
 
 export function renderTeam(
   username: string,
   team: Team,
   choices: TeamChoices,
+  manage: boolean,
 ): Response {
   const head = dsHead({
     title: team.name,
-    lead: "Leads of this team can change these repositories.",
+    lead: manage
+      ? "Leads of this team can change these repositories."
+      : "Add and remove the members of this team.",
     crumbs: [
       { label: "Settings" },
       { label: "Teams", href: "/settings/teams" },
       { label: team.name },
     ],
-    actions: `<button type="button" class="btn danger" data-remove="/api/teams/${team.id}" data-next="/settings/teams" data-ask="${escapeHtml(
-      `Delete the team ${team.name}? Users and repositories stay. Its leads lose their rights on them.`,
-    )}">Delete team</button>`,
+    actions: manage
+      ? `<button type="button" class="btn danger" data-remove="/api/teams/${team.id}" data-next="/settings/teams" data-ask="${escapeHtml(
+          `Delete the team ${team.name}? Users and repositories stay. Its leads lose their rights on them.`,
+        )}">Delete team</button>`
+      : "",
   });
   return page(
     username,
     team.name,
-    `${dsPage(`${head}${reposCard(team, choices.repos)}${peopleCard(team)}`)}${repoDialog(team, choices.repos)}${personDialog(team, choices.users)}<script>${SCRIPT}</script>`,
+    `${dsPage(`${head}${manage ? reposCard(team, choices.repos) : ""}${peopleCard(team, manage)}`)}${manage ? repoDialog(team, choices.repos) : ""}${personDialog(team, choices.users, manage)}<script>${SCRIPT}</script>`,
   );
 }

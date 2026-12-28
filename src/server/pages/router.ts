@@ -28,7 +28,9 @@ import {
   githubLinkOf,
   linkGithub,
   linkingUser,
+  passwordRefused,
   rbacOpen,
+  ROLES_REFUSAL,
   rolesOff,
 } from "../../services/github_account.ts";
 import {
@@ -40,6 +42,7 @@ import {
   restorePasswordAdmin,
 } from "../../../ee/rbac/users.ts";
 import { deleteSessionsOf } from "../../store/sessions.ts";
+import { allows } from "../allows.ts";
 import { renderUsers } from "./users.ts";
 import { renderTeam, renderTeams } from "./teams.ts";
 import { listTeams, type Team } from "../../../ee/rbac/teams.ts";
@@ -762,16 +765,27 @@ function teamsPage(
       error instanceof Error ? error.message : String(error),
     );
   }
-  if (id === undefined || !data) return renderTeams(username, data?.teams);
+  const manage = allows("teams.manage");
+  if (id === undefined || !data) {
+    const teams = data?.teams.filter((row) =>
+      allows("team.members", undefined, row.id),
+    );
+    return renderTeams(username, teams, manage);
+  }
   const team = data.teams.find((row) => row.id === Number(id));
   if (!team) return missing();
-  return renderTeam(username, team, {
-    repos: listActiveRepos().map((row) => row.full_name),
-    users: data.users.map((user) => ({
-      id: user.id,
-      login: user.githubLogin,
-    })),
-  });
+  return renderTeam(
+    username,
+    team,
+    {
+      repos: listActiveRepos().map((row) => row.full_name),
+      users: data.users.map((user) => ({
+        id: user.id,
+        login: user.githubLogin,
+      })),
+    },
+    manage,
+  );
 }
 
 function requireRepo(fullName: string) {
@@ -1062,6 +1076,18 @@ async function handleLoginForm(
       hint: deps.loginHint,
     });
   }
+  if (passwordRefused(deps.licenseKeys)) {
+    await logout(result.token);
+    return renderLogin({
+      next,
+      error: ROLES_REFUSAL,
+      status: 403,
+      showPassword: auth.password,
+      showGithub: auth.github,
+      adminsOnly: true,
+      hint: deps.loginHint,
+    });
+  }
   audit("sign-in", "Signed in with the password", { actor: result.username });
   return new Response(null, {
     status: 303,
@@ -1103,7 +1129,8 @@ async function handleLoginLink(
   audit("sign-in", "Signed in with a sign-in link", {
     actor: result.username,
   });
-  if (rbacOpen(deps.licenseKeys) && restorePasswordAdmin()) {
+  // With roles off too: the password user must be an admin to get in.
+  if ((rbacOpen(deps.licenseKeys) || hasUsers()) && restorePasswordAdmin()) {
     audit("user", "Restored the password sign-in as an admin", {
       actor: result.username,
       target: result.username,
@@ -1264,7 +1291,7 @@ async function handleGithubCallback(
       return fail(
         listed
           ? "Your GitHub account is not on this server. Ask an admin."
-          : "Roles need an Enterprise license. Ask an admin.",
+          : ROLES_REFUSAL,
       );
     }
     if (admitted.renamedFrom) deleteSessionsOf(admitted.renamedFrom);

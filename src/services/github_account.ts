@@ -11,7 +11,12 @@ import {
   saveLink,
   type UserTokens,
 } from "../../ee/rbac/github_link.ts";
-import { hasUsers, RBAC_MODULE, userIdOf } from "../../ee/rbac/users.ts";
+import {
+  hasUsers,
+  RBAC_MODULE,
+  signedInUser,
+  userIdOf,
+} from "../../ee/rbac/users.ts";
 import { requireModule } from "../../ee/license/gate.ts";
 import { peekLicenseState } from "../../ee/license/bind.ts";
 import type { PublicKeys } from "../../ee/license/format.ts";
@@ -55,6 +60,15 @@ export function rbacOpen(licenseKeys?: PublicKeys): boolean {
  * license no longer opens it: only admins sign in then. */
 export function rolesOff(licenseKeys?: PublicKeys): boolean {
   return !rbacOpen(licenseKeys) && hasUsers();
+}
+
+/** What someone who is not an admin reads while roles are off. */
+export const ROLES_REFUSAL = "Roles need an Enterprise license. Ask an admin.";
+
+/** Whether the password sign-in is refused: roles are off and its user is no
+ * admin, or not on the list. A `login-link` sign-in is the way back. */
+export function passwordRefused(licenseKeys?: PublicKeys): boolean {
+  return rolesOff(licenseKeys) && !signedInUser("", true)?.isAdmin;
 }
 
 /** The id of the user a session belongs to, or `undefined` when the `rbac`

@@ -11,10 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Only admins sign in when the license loses `rbac`.** On a server with users, a license that ends or no longer lists the module leaves sign-in open to the password and to the GitHub accounts of admins. Other sessions end, users and teams are kept, and reviews go on. See [When roles are off](https://docs.co-maintainer.com/docs/enterprise#when-roles-are-off).
+- **Only admins sign in when the license loses `rbac`.** On a server with users, a license that ends or no longer lists the module leaves sign-in open to admins only, with the password or GitHub. `co-maintainer login-link` is the way back in. Other sessions end, users and teams are kept, and reviews go on. See [When roles are off](https://docs.co-maintainer.com/docs/enterprise#when-roles-are-off).
 - **Your own MCP token.** With the `rbac` module, **Settings → Account** makes a token for the co-maintainer MCP that reads only the repositories you see on the dashboard. It is shown once, **New token** replaces it and **Revoke** or removing the user stops it at once. See [Your own token](https://docs.co-maintainer.com/docs/mcp#your-own-token).
 - **Admins manage who can sign in.** With the `rbac` module, **Settings → Users** adds a GitHub account as a Member, makes or removes an admin, unlinks a GitHub account and removes a user, which ends their sessions at once. GitHub sign-in is open only to the listed accounts, and at least one admin who can sign in is always kept. A `co-maintainer login-link` sign-in makes the password sign-in an admin again if it was removed or lost admin.
 - **Teams decide what a team lead can change.** With the `rbac` module, **Settings → Teams** makes and deletes teams, gives each one single repositories or all repositories of an organization, including ones added to the server later, and adds users as Lead or Member. Every change applies on the next request and is written to the audit log. See [Teams](https://docs.co-maintainer.com/docs/enterprise#teams).
+- **Team leads add and remove their own members.** A lead sees **Settings → Teams** with only the teams they lead, and adds a listed user as Member or removes a Member. They cannot change repositories, roles or other teams, and each change is written to the audit log in their name. See [Team leads](https://docs.co-maintainer.com/docs/enterprise#team-leads).
 
 ### Changed
 

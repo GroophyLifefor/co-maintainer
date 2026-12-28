@@ -1,7 +1,9 @@
 /** Teams (the enterprise `rbac` module): `POST /api/teams`,
  * `DELETE /api/teams/:id`, `POST` and `DELETE /api/teams/:id/repos`,
  * `POST /api/teams/:id/people` and `PATCH` and `DELETE` on one person.
- * `./../permit.ts` asks `teams.manage` before any of them runs. */
+ * `./../permit.ts` asks `teams.manage` before any of them runs, except adding
+ * and removing a person, which asks `team.members` on the team: a Team lead
+ * passes it, and may only add and remove Members. */
 import {
   addTeam,
   addTeamPerson,
@@ -19,12 +21,17 @@ import { readBoundedJson } from "../../remote/server/body.ts";
 import { audit } from "../../services/audit.ts";
 import { listActiveRepos } from "../../store/repos.ts";
 import { USERNAME } from "../auth.ts";
+import { allows } from "../allows.ts";
 import { errorResponse } from "../errors.ts";
+import { REFUSAL } from "../permit.ts";
 
 const NAME_MAX = 64;
 const ROLE_WORDS = { lead: "Lead", member: "Member" } as const;
 
 type Body = Record<string, unknown>;
+
+/** What a Team lead is refused: anything about a Lead. */
+const refused = () => errorResponse(403, "forbidden", REFUSAL);
 
 const done = () => new Response(null, { status: 204 });
 const invalid = (message: string) => errorResponse(400, "invalid", message);
@@ -117,6 +124,7 @@ async function addPerson(request: Request, team: Team): Promise<Response> {
   if (!Number.isInteger(user) || !isRole(role)) {
     return invalid("Pick a user and a role.");
   }
+  if (role !== "member" && !allows("teams.manage")) return refused();
   const listed = findUser(user as number);
   if (!listed) return missing("That user is not on this server.");
   if (!addTeamPerson(team.id, listed.id, role)) {
@@ -185,6 +193,7 @@ export async function handleTeamsRoute(
   if (!person) return missing("That user is not in the team.");
   if (method === "PATCH") return await changePerson(request, team, person);
   if (method !== "DELETE") return undefined;
+  if (person.role !== "member" && !allows("teams.manage")) return refused();
   removeTeamPerson(team.id, person.user);
   audit("team", "Removed a person from a team", {
     target: `${team.name}: ${personName(person.login)}`,
