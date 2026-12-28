@@ -40,7 +40,11 @@ test("a job log line loses its cost and keeps the rest", () => {
   assert.equal(logMessageWithoutCost(other), other);
 });
 
-async function sync(modules: string[], billedTo: "server" | "byok") {
+async function sync(
+  modules: string[],
+  billedTo: "server" | "byok",
+  extensionUsd?: number,
+) {
   return withIsolatedHome(async () => {
     await openAppDb();
     try {
@@ -100,9 +104,23 @@ async function sync(modules: string[], billedTo: "server" | "byok") {
         scope: "full",
         model: "config/high",
       });
-      setRemoteSyncResult("job-1", {
-        usage: { tokensIn: 10, costUsd: 0.5, billedTo },
-      });
+      const usage = { tokensIn: 10, costUsd: 0.5, billedTo };
+      setRemoteSyncResult(
+        "job-1",
+        extensionUsd === undefined
+          ? { usage }
+          : {
+              usage: {
+                ...usage,
+                costUsd: 0.5 + extensionUsd,
+                reviewCostUsd: 0.5,
+                extensionsCostUsd: extensionUsd,
+              },
+              extensions: [
+                { id: "lint", usage: { tokensIn: 3, costUsd: extensionUsd } },
+              ],
+            },
+      );
       const answer = await post(
         "/api/remote/reviews/job-1/sync",
         { schemaVersion: REMOTE_SCHEMA_VERSION, afterLogSeq: 0 },
@@ -111,6 +129,7 @@ async function sync(modules: string[], billedTo: "server" | "byok") {
       assert.equal(answer.status, 200);
       return {
         usage: answer.body.result.usage,
+        extensions: answer.body.result.extensions,
         log: answer.body.logs[0].message,
       };
     } finally {
@@ -125,4 +144,23 @@ test("with roles on, a remote sync carries no cost billed to the server", async 
   assert.equal(hidden.log, "AI total · calls=1");
   assert.equal((await sync(["rbac"], "byok")).usage.costUsd, 0.5);
   assert.equal((await sync([], "server")).usage.costUsd, 0.5);
+});
+
+test("with roles on, a remote sync carries no extension cost either", async () => {
+  const unpriced = [{ id: "lint", usage: { tokensIn: 3 } }];
+  const hidden = await sync(["rbac"], "server", 0.25);
+  assert.deepEqual(hidden.usage, { tokensIn: 10, billedTo: "server" });
+  assert.deepEqual(hidden.extensions, unpriced);
+  // Extensions run on the server, never on the key of the person who asked.
+  const own = await sync(["rbac"], "byok", 0.25);
+  assert.deepEqual(own.usage, {
+    tokensIn: 10,
+    billedTo: "byok",
+    costUsd: 0.5,
+    reviewCostUsd: 0.5,
+  });
+  assert.deepEqual(own.extensions, unpriced);
+  const open = await sync([], "server", 0.25);
+  assert.equal(open.usage.costUsd, 0.75);
+  assert.equal(open.extensions[0].usage.costUsd, 0.25);
 });

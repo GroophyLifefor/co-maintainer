@@ -2387,7 +2387,9 @@ sign. See [Cost](cost.md).
 A remote review runs the [extensions](extensions.md) registered on `serve`, as
 review type `remote`, and the registrations on your own machine do not run. The
 extension has no working directory with your checkout, because the checkout is
-on your machine. Its findings, verdict and cost come back in the result.
+on your machine. Its findings, verdict and cost come back in the result. When the
+server has roles on, no cost the server pays comes back: not the review's when it
+runs on the server's key, and not an extension's, also with your own key.
 
 ## Review tools MCP
 
