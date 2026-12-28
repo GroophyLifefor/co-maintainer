@@ -1,7 +1,7 @@
 /** Measures the GitHub calls one App review makes, for the load test design.
  * It runs only when named: `--flow=gh-calls`. It reports what it counted in
- * the check's detail and fails when the smallest review makes more than 9
- * calls, the count 0.7.31 reached. */
+ * the check's detail and fails when the smallest review makes more than 10
+ * calls: the 9 that 0.7.31 reached, and the head read before an approval. */
 import type { AiRule } from "../fake_ai.ts";
 import { finding } from "../fake_ai.ts";
 import { check, defineFlow, type CheckResult, type Sim } from "../flow.ts";
@@ -50,8 +50,8 @@ function checks(sim: Sim): CheckResult[] {
   const order = calls.map((c, i) => `${i + 1}. ${c.method} ${shape(c.url)}`);
   return [
     check(
-      "a small App review makes at most 9 GitHub calls (0.7.31 took it from 12)",
-      calls.length > 0 && calls.length <= 9,
+      "a small App review makes at most 10 GitHub calls (0.7.31 took it from 12)",
+      calls.length > 0 && calls.length <= 10,
       `${calls.length} calls, ${writes.length} writes\n${lines.join("\n")}\n--- order\n${order.join("\n")}`,
     ),
   ];
