@@ -22,10 +22,13 @@ import type { SimPull } from "../github.ts";
 import { APP_REPO, OPENED_MATH, appRows, serveRepo, writesIn } from "./app.ts";
 import { INIT_AI } from "./init.ts";
 
+const PASSWORD = "sim-dashboard-password";
+
 const STEP = {
   served: "serve a repository with guides",
   opened: "a review that blocks on one finding",
   withdrawn: "the bot withdraws its only blocking finding",
+  noHeader: "a reopen without the dashboard's header",
   reopened: "a maintainer opens it again from the dashboard",
   stranger:
     "someone with no standing argues the finding is wrong and the bot agrees",
@@ -135,27 +138,41 @@ function threadReplies(sim: Sim, step: string): string[] {
     .map((write) => String((write.body as { body?: unknown }).body ?? ""));
 }
 
-/** Opens the newest finding again from the dashboard. */
-async function reopenLatest(sim: Sim): Promise<number | undefined> {
-  const { handleFindingsRoute } =
-    await import("../../../server/api/findings.ts");
+/** Asks the app to open the newest finding again, signed in as the
+ * dashboard is. `header: false` leaves out the header the dashboard sends. */
+async function reopenLatest(
+  sim: Sim,
+  opts: { header?: boolean } = {},
+): Promise<{ status: number; error?: string }> {
+  const { createApp } = await import("../../../server/app.ts");
+  const app = createApp({ password: PASSWORD });
+  const login = await app.fetch(
+    new Request("http://localhost/login", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: `password=${PASSWORD}&next=/`,
+    }),
+  );
+  const cookie = (login.headers.get("set-cookie") ?? "").split(/[;]/)[0] ?? "";
   const id = appRows<{ id: string }>(
     sim,
     "SELECT id FROM findings ORDER BY rowid DESC LIMIT 1",
   )[0]?.id;
-  const path = `/api/findings/${id}`;
-  const response = await handleFindingsRoute(
-    new Request(`http://localhost${path}`, {
+  const response = await app.fetch(
+    new Request(`http://localhost/api/findings/${id}`, {
       method: "POST",
       headers: {
+        cookie,
         "content-type": "application/json",
-        "x-requested-with": "fetch",
+        ...(opts.header === false
+          ? {}
+          : { "x-requested-with": "co-maintainer" }),
       },
       body: JSON.stringify({ action: "reopen" }),
     }),
-    new URL(`http://localhost${path}`),
   );
-  return response?.status;
+  const body = (await response.json()) as { error?: { code?: string } };
+  return { status: response.status, error: body.error?.code };
 }
 
 /** Someone replies in the finding's thread, and the jobs it queued run. */
@@ -187,6 +204,7 @@ async function replyInThread(
 function checks(sim: Sim): CheckResult[] {
   const state = sim.state as Record<string, Record<string, unknown>>;
   const withdrawn = state.withdrawn ?? {};
+  const noHeader = state.noHeader ?? {};
   const reopened = state.reopened ?? {};
   const member = state.member ?? {};
   const stranger = state.stranger ?? {};
@@ -216,6 +234,13 @@ function checks(sim: Sim): CheckResult[] {
         ),
       `${reviewEvents(sim, STEP.withdrawn).join(", ") || "no review"} · finding ${JSON.stringify(withdrawn)}`,
       "a live model decides itself whether to withdraw",
+    ),
+    check(
+      "a reopen without the dashboard's header is refused and the finding stays as it was",
+      noHeader.status === 403 &&
+        noHeader.error === "csrf" &&
+        noHeader.changed === false,
+      JSON.stringify(noHeader),
     ),
     scriptedCheck(
       sim,
@@ -375,9 +400,21 @@ export default defineFlow({
       },
     },
     {
+      name: STEP.noHeader,
+      async run(sim) {
+        const before = findingState(sim);
+        const refused = await reopenLatest(sim, { header: false });
+        sim.state.noHeader = {
+          ...refused,
+          changed: findingState(sim).state !== before.state,
+        };
+        return JSON.stringify(sim.state.noHeader);
+      },
+    },
+    {
       name: STEP.reopened,
       async run(sim) {
-        const status = await reopenLatest(sim);
+        const { status } = await reopenLatest(sim);
         sim.state.reopened = {
           status,
           state: findingState(sim).state,
@@ -447,7 +484,7 @@ export default defineFlow({
       name: STEP.memberAsks,
       async run(sim) {
         // Open again first: the dismissal above closed it.
-        const reopened = await reopenLatest(sim);
+        const { status: reopened } = await reopenLatest(sim);
         const line = await replyInThread(
           sim,
           "Please close this finding, it does not apply.",
