@@ -262,6 +262,12 @@ changes in place, and the MCP <code>list_findings</code> tool still returns them
 <p class="pg-text">A round with <code>whole-pr</code> scope reads everything again, so only what that round
 itself could not read stays on the list. Files the exclude setting leaves out
 and binary files are never on it.</p>
+<p class="pg-text">To clear the list without changing the scope, use <strong>Review the whole pull
+request</strong> on the pull request page of the dashboard. It starts one review of
+the whole pull request at the current head, and the next push is reviewed
+incrementally again. A review that does not approve for one of these reasons
+links to that page when the webhook URL is one GitHub can reach, since the
+dashboard is served at the same address.</p>
 <h3 class="dc-h3" id="where-the-result-says-it">Where the result says it</h3>
 <p class="pg-text"><code>--json</code> has <code>revision.truncated</code>, true when any file is not <code>full</code>, and
 <code>revision.coverage</code> in every mode:</p>
@@ -760,6 +766,10 @@ same rule as the exit code. With no open blocking finding it approves, and any
 non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier &quot;changes
 requested&quot; from the App, which a comment-only review could not.</p>
+<p class="pg-text">Just before posting an approval, the App reads the pull request&#39;s head again. If
+a newer commit arrived while the review ran, or the head cannot be read, the
+review is posted as a comment on the reviewed commit, its first sentence says
+why, and the check run of that commit ends as neutral.</p>
 <p class="pg-text">A finding with a file but no line is about the file as a whole. It is listed
 with its text in the review summary, gets no inline comment, and blocks like any
 other finding. A finding with no file or no title cannot be read. The review says
@@ -824,7 +834,9 @@ counts the files and says which of them the model received in full, see
 state. <code>usage.tools</code> counts the tool calls, see <a class="pg-a" href="#tool-usage">Tool usage</a>. <code>extensions</code> is always an array, empty when nothing is registered, and
 every finding has <code>extensionId</code>, which is <code>null</code> for an AI finding, see
 <a class="pg-a" href="#extensions">Extensions</a>. <code>subject.intent</code> is there only when the review was
-given an <a class="pg-a" href="#intent">intent</a>. Errors with <code>--json</code> are JSON on stdout as well.</p>
+given an <a class="pg-a" href="#intent">intent</a>. A PR review given flags it does not use lists
+their names in <code>ignoredFlags</code>, see <a class="pg-a" href="local-pr-review.html">PR review</a>. Errors with
+<code>--json</code> are JSON on stdout as well.</p>
 <p class="pg-text">Flag details per mode: <a class="pg-a" href="local-review.html">Local review</a>, <a class="pg-a" href="remote-review.html">Remote review</a>,
 <a class="pg-a" href="local-pr-review.html">PR review</a>.</p></section>
     <section class="pg-sec tight" aria-labelledby="github-output"><h2 class="pg-h3" id="github-output">GitHub output</h2>

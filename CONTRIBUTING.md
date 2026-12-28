@@ -146,6 +146,8 @@ The CLI is on top, and library code is below it.
 | `ee/`                                                  | only `ee/` and Node built-ins (`pg` only in `ee/postgres/load_pg.ts`) |
 
 `scripts/ee_boundary.test.ts` enforces the `ee/` row.
+`src/services/no_cli_imports.test.ts` enforces it for `src/services/`: no
+non-test file there imports from `src/cli/`.
 
 Library code does not import from the CLI. Some older files still do, mainly
 for `CliError` (`src/cli/error.ts`), and for prompt, argument and review output

@@ -13,7 +13,7 @@ import {
   humanFindingsFromResolved,
   reviewExitCodeFromResolved,
   type ReviewWarning,
-} from "../cli/review_result.ts";
+} from "../review/review_result.ts";
 import {
   addAiMetrics,
   clientFor,
@@ -30,7 +30,7 @@ import {
   type PreviousRun,
   startCarryRun,
   storedFindings,
-} from "../cli/review_carry.ts";
+} from "../review/review_carry.ts";
 import { revisionHash } from "../review/revision.ts";
 import { intentRecord, loadIntentFlag } from "../cli/review_intent.ts";
 import {

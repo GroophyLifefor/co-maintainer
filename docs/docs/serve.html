@@ -244,8 +244,10 @@ saved config override the default <code class="copy-val">http:/<wbr>/<wbr>localh
 <p class="pg-text"><code>serve</code> cleans its database once at start and then every 24 hours. It removes
 expired sessions, webhook delivery records older than 30 days and the log lines
 of jobs that finished more than 90 days ago. Jobs, reviews and findings are
-kept. Each run logs how many rows it removed. After 30 days with no delivery,
-the dashboard shows the webhook as not received until the next one arrives.</p>
+kept. Each run logs how many rows it removed. The date of the last delivery is
+kept on its own, so after 30 days with no delivery the setup step still shows
+<strong>Last webhook on YYYY-MM-DD</strong>. A repository&#39;s <strong>Overview</strong> shows no delivery until
+the next one arrives.</p>
 <p class="pg-text">When a secret is configured, <code>serve</code> checks <code>x-hub-signature-256</code>. Duplicate
 delivery IDs are ignored. A delivery that fails while it is processed is
 answered with status 500 and listed as <code>error</code> among the skipped deliveries.

@@ -29,7 +29,7 @@ import { reviewExitCode } from "../review_output.ts";
 import {
   buildPrReviewJson,
   reviewExitCodeFromResolved,
-} from "../review_result.ts";
+} from "../../review/review_result.ts";
 import { intentRecord, type IntentLoad } from "../review_intent.ts";
 import { prReviewCompanions } from "../review_pr_companions.ts";
 import {
@@ -43,7 +43,7 @@ import { emitGithubOutput } from "../review_github.ts";
 import {
   formatHumanReview,
   humanFindingsFromResolved,
-} from "../review_result.ts";
+} from "../../review/review_result.ts";
 import { withExtensions } from "../../extensions/session.ts";
 import { cliPrContext } from "../../extensions/contexts.ts";
 import { reviewResultJson } from "../../extensions/review_result.ts";
@@ -93,7 +93,7 @@ async function runReviewPr(
     | "fresh"
     | "includeExtensionMarkdowns"
     | "with"
-  > & { intentLoad?: IntentLoad },
+  > & { intentLoad?: IntentLoad; ignoredFlags?: string[] },
 ): Promise<void> {
   setCliInteractive(!cli.json);
   await withCliLogsToStderr(async () => {
@@ -226,6 +226,7 @@ async function runReviewPr(
             extensions,
             includeExtensionMarkdowns: cli.includeExtensionMarkdowns,
             intent: intentRecord(intent),
+            ignoredFlags: cli.ignoredFlags,
             ...companionJson,
           }),
         );

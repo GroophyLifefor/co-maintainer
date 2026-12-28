@@ -98,7 +98,7 @@ so **Back** and **Next** are plain links.
 | ---- | --------- |
 | Models and API key | A provider and key are saved |
 | GitHub access | `gh` or a personal access token is set |
-| GitHub App and webhook | The App is saved and GitHub has delivered a webhook (see [Webhook reachability](#webhook-reachability)) |
+| GitHub App and webhook | The App is saved and GitHub has delivered a webhook. The step shows **Last webhook on YYYY-MM-DD**, also after old delivery records are deleted (see [Webhook reachability](#webhook-reachability)) |
 | First repository | A repository has its guides |
 | How reviews look (optional) | The blocking rule is saved |
 
@@ -197,6 +197,20 @@ says how many are open and closed, and every finding carries its state badge.
 posted links its GitHub review thread. **References (N)** counts the references it
 lists. Each row of the **Reviews** table opens that round's job log.
 
+**Review again** starts the next round with the repository's scope. On a
+repository with incremental scope a second button, **Review the whole pull
+request**, starts one review of the whole pull request at the current head.
+The repository keeps its scope, so the next push is reviewed incrementally
+again. A whole review clears what earlier rounds left out, see [What an
+incremental App round does not
+cover](review.md#what-an-incremental-app-round-does-not-cover). With
+`whole-pr` scope the second button is not shown, because **Review again**
+already reads everything.
+
+When something on the pull request is not covered, a **Not covered** card
+above the findings names each reason with the same words as the review on
+GitHub.
+
 ## Activity
 
 Activity shows one row per review: the pull request, the result, the cost, the
@@ -230,7 +244,9 @@ Each failed row shows its reason with **Retry** and **Dismiss**. **Dismiss**
 marks the failure as seen and keeps it in the history. **Dismiss all** does it
 for every failure the list shows. A later successful review of the same pull
 request resolves its earlier failures by itself. The failed list leaves out
-dismissed and resolved failures and links to them in one click.
+dismissed and resolved failures and links to them in one click. **Retry** on a
+failed review of the whole pull request, here and on its job page, starts
+another review of the whole pull request.
 
 ### Bulk select
 

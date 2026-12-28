@@ -29,6 +29,7 @@ import { EXTENSION_COMMAND } from "./registry/extension.ts";
 import { ROLLBACK_COMMAND } from "./registry/rollback.ts";
 import { LOGIN_LINK_COMMAND } from "./registry/login_link.ts";
 import { VERSION_COMMAND } from "./registry/version.ts";
+import { withoutValue } from "../../errors.ts";
 
 export type FlagSpec = {
   /** Without the leading dashes, e.g. `include-codebase`. */
@@ -153,8 +154,8 @@ export function closest(
 export function unknownCommandMessage(input: string): string {
   const suggestion = closest(input, allNames());
   return suggestion
-    ? `Unknown command: ${input}. Did you mean ${suggestion}?`
-    : `Unknown command: ${input}`;
+    ? `Unknown command: ${withoutValue(input)}. Did you mean ${suggestion}?`
+    : `Unknown command: ${withoutValue(input)}`;
 }
 
 /** `--jsno` becomes `Unknown option: --jsno. Did you mean --json?`.
@@ -173,8 +174,8 @@ export function unknownOptionMessage(input: string, command?: string): string {
       );
   const suggestion = closest(flag, [...new Set(candidates)]);
   return suggestion
-    ? `Unknown option: ${input}. Did you mean --${suggestion}?`
-    : `Unknown option: ${input}`;
+    ? `Unknown option: ${withoutValue(input)}. Did you mean --${suggestion}?`
+    : `Unknown option: ${withoutValue(input)}`;
 }
 
 function renderFlags(groups: FlagGroup[], lines: string[]): void {

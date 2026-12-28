@@ -171,7 +171,7 @@ so <strong>Back</strong> and <strong>Next</strong> are plain links.</p>
 <div class="pg-tbl"><table aria-label="Get started (/setup)"><thead><tr><th scope="col">Step</th><th scope="col">Done when</th></tr></thead><tbody>
 <tr><td data-k="Step">Models and API key</td><td data-k="Done when">A provider and key are saved</td></tr>
 <tr><td data-k="Step">GitHub access</td><td data-k="Done when"><code>gh</code> or a personal access token is set</td></tr>
-<tr><td data-k="Step">GitHub App and webhook</td><td data-k="Done when">The App is saved and GitHub has delivered a webhook (see <a class="pg-a" href="#webhook-reachability">Webhook reachability</a>)</td></tr>
+<tr><td data-k="Step">GitHub App and webhook</td><td data-k="Done when">The App is saved and GitHub has delivered a webhook. The step shows <strong>Last webhook on YYYY-MM-DD</strong>, also after old delivery records are deleted (see <a class="pg-a" href="#webhook-reachability">Webhook reachability</a>)</td></tr>
 <tr><td data-k="Step">First repository</td><td data-k="Done when">A repository has its guides</td></tr>
 <tr><td data-k="Step">How reviews look (optional)</td><td data-k="Done when">The blocking rule is saved</td></tr>
 </tbody></table></div>
@@ -254,7 +254,19 @@ and each finding one too, which the counts elsewhere link to. The findings heade
 says how many are open and closed, and every finding carries its state badge.
 <code>file:line</code> opens the line on GitHub at the round&#39;s commit, and a finding that was
 posted links its GitHub review thread. <strong>References (N)</strong> counts the references it
-lists. Each row of the <strong>Reviews</strong> table opens that round&#39;s job log.</p></section>
+lists. Each row of the <strong>Reviews</strong> table opens that round&#39;s job log.</p>
+<p class="pg-text"><strong>Review again</strong> starts the next round with the repository&#39;s scope. On a
+repository with incremental scope a second button, <strong>Review the whole pull
+request</strong>, starts one review of the whole pull request at the current head.
+The repository keeps its scope, so the next push is reviewed incrementally
+again. A whole review clears what earlier rounds left out, see <a class="pg-a" href="review.html#what-an-incremental-app-round-does-not-cover">What an
+incremental App round does not
+cover</a>. With
+<code>whole-pr</code> scope the second button is not shown, because <strong>Review again</strong>
+already reads everything.</p>
+<p class="pg-text">When something on the pull request is not covered, a <strong>Not covered</strong> card
+above the findings names each reason with the same words as the review on
+GitHub.</p></section>
     <section class="pg-sec tight" aria-labelledby="activity"><h2 class="pg-h3" id="activity">Activity</h2>
 <p class="pg-text">Activity shows one row per review: the pull request, the result, the cost, the
 time and the status. Every row opens its log. Other jobs, such as init, sync,
@@ -281,7 +293,9 @@ is the number of rows it opens.</p>
 marks the failure as seen and keeps it in the history. <strong>Dismiss all</strong> does it
 for every failure the list shows. A later successful review of the same pull
 request resolves its earlier failures by itself. The failed list leaves out
-dismissed and resolved failures and links to them in one click.</p>
+dismissed and resolved failures and links to them in one click. <strong>Retry</strong> on a
+failed review of the whole pull request, here and on its job page, starts
+another review of the whole pull request.</p>
 <h3 class="dc-h3" id="bulk-select">Bulk select</h3>
 <p class="pg-text">Rows have checkboxes, and the header box selects every row on the page. The bar
 above the list offers <strong>Retry</strong> and <strong>Dismiss</strong> for the selection, each enabled
