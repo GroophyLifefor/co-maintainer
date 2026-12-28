@@ -357,7 +357,7 @@ test("the old #comment-only address still lands on how the review is posted", as
   try {
     const html = await readTextFile(join(outDir, "docs", "review-policy.html"));
     if (
-      !/<h3 [^>]*id="how-the-review-is-posted"><a id="comment-only"><\/a>/.test(
+      !/<h3 [^>]*id="how-the-review-is-posted"><span id="comment-only"><\/span>/.test(
         html,
       )
     ) {
