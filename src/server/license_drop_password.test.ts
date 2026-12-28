@@ -73,10 +73,13 @@ async function withRolesOff(
     assert.equal(await status(app, before), 401, "the old session ends");
     await fn(app);
   } finally {
-    await closeAppDb();
-    if (previous === undefined) deleteEnv("CM_APP_DB");
-    else setEnv("CM_APP_DB", previous);
-    rmSync(dir, { recursive: true, force: true });
+    try {
+      await closeAppDb();
+    } finally {
+      if (previous === undefined) deleteEnv("CM_APP_DB");
+      else setEnv("CM_APP_DB", previous);
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 }
 
