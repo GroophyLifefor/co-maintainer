@@ -223,6 +223,11 @@ async function serverReview(
           base: { sha: "base1", ref: "main" },
         } as T);
       }
+      // The imported repository starts with Smart, which reads the changes
+      // since the imported round: the file did not change between the two.
+      if (endpoint.endsWith("/compare/head0...head1")) {
+        return Promise.resolve({ status: "ahead", files: [] } as T);
+      }
       return Promise.reject(new Error(`unexpected request ${endpoint}`));
     },
     pages<T>(endpoint: string): Promise<T[]> {
@@ -255,6 +260,13 @@ async function serverReview(
   });
   return { posted: posted.join("\n"), asked: asked.join("\n") };
 }
+
+test("a repository added by importing state starts with Smart", async () => {
+  await withStore(async () => {
+    await importState(github(BRANCH), REPO);
+    assert.equal(getRepo(REPO)?.review_scope, "smart");
+  });
+});
 
 test("the first server review labels an imported open finding still open", async () => {
   await withStore(async () => {

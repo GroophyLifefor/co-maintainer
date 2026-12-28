@@ -3,6 +3,7 @@
  * existed (an upgrade from an older version) when it starts. Either way it is
  * added once, marked as added from the CLI, and never switched to automatic
  * review on its own. */
+import assert from "node:assert/strict";
 import { writeUserConfig } from "../config.ts";
 import { closeAppDb, openAppDb } from "../store/app_db.ts";
 import {
@@ -110,6 +111,14 @@ test("serve finds built repos on disk once, and skips folders with no guide", as
     const second = await discoverCliRepos();
     if (second.length !== 0)
       throw new Error(`second run added ${second.join(",")}`);
+  });
+});
+
+test("a repository serve finds on disk starts with Smart", async () => {
+  await withEnv(async (root) => {
+    await guide(root, "acme/built");
+    await discoverCliRepos();
+    assert.equal(getRepo("acme/built")?.review_scope, "smart");
   });
 });
 
@@ -225,6 +234,8 @@ test("a real CLI init registers its repo in app.db", async () => {
       if (!row || row.added_from !== "cli" || !row.knowledge_built_at) {
         throw new Error(`init left no CLI repo row: ${JSON.stringify(row)}`);
       }
+      // The repository setup adds starts with Smart.
+      assert.equal(row.review_scope, "smart");
     } finally {
       globalThis.fetch = previousFetch;
       await cacheDelete("state", repo);

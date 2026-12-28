@@ -234,6 +234,13 @@ whole pull request when:
 In every other case it reads only what changed, and behaves like an incremental
 round.
 
+A repository added from 0.7.67 on starts with Smart, whether it is added in the
+dashboard, with the CLI, through the GitHub App installation or in setup. A
+repository added earlier keeps the value it has. To read the whole pull request
+every time, choose **The whole pull request every time** on the repository's
+settings page, or run
+`co-maintainer set --repo owner/name --review-scope whole-pr`.
+
 Text and comments means prose files (`.md`, `.mdx`, `.markdown`, `.rst`,
 `.adoc`) and blank or comment lines in common programming languages. A line
 that opens or closes a block comment does not count as a comment, since it can
