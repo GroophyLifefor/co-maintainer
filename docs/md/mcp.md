@@ -86,9 +86,23 @@ the message `co-maintainer MCP is turned off on this server.`
 A token with `mcp:read` can read **every active repository** of the server, and
 it can still run [remote reviews](remote-review.md). Delete one that leaks.
 
+### Your own token
+
+With the [`rbac` module](enterprise.md) of co-maintainer Enterprise, every user
+can make a token of their own on **Settings → Account** with **New token**. It
+is shown once. A user has one token at a time: **New token** replaces it,
+**Revoke** removes it, and removing the user removes it too.
+
+The token only reads, and reads the repositories its user sees on the dashboard.
+Another repository answers `404`, the same as one that is not on the server. It
+cannot start reviews. **co-maintainer MCP access** has to be on here too.
+
+On the computer with your coding agent, save it with
+`co-maintainer set --remote-host=https://review.example.com --remote-token=cmu_…`.
+
 ## Read endpoints
 
-Send the token as `Authorization: Bearer cmr_…`.
+Send the token as `Authorization: Bearer cmr_…`, or your own `cmu_…` token.
 
 | Request                                             | Returns                                                                                        |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |

@@ -89,6 +89,17 @@ export const ROUTES: readonly RouteRule[] = [
     path: "/api/account/github",
     permission: "self.account",
   },
+  // A user's own MCP token.
+  {
+    method: "POST",
+    path: "/api/account/mcp-token",
+    permission: "self.account",
+  },
+  {
+    method: "DELETE",
+    path: "/api/account/mcp-token",
+    permission: "self.account",
+  },
   { method: "GET", path: "/settings/users", permission: "users.manage" },
   { method: "POST", path: "/api/users", permission: "users.manage" },
   { method: "PATCH", path: "/api/users/:user", permission: "users.manage" },
@@ -97,6 +108,35 @@ export const ROUTES: readonly RouteRule[] = [
     method: "DELETE",
     path: "/api/users/:user/github",
     permission: "users.manage",
+  },
+  { method: "GET", path: "/settings/teams", permission: "team.members" },
+  { method: "GET", path: "/settings/teams/:team", permission: "team.members" },
+  { method: "POST", path: "/api/teams", permission: "teams.manage" },
+  { method: "DELETE", path: "/api/teams/:team", permission: "teams.manage" },
+  {
+    method: "POST",
+    path: "/api/teams/:team/repos",
+    permission: "teams.manage",
+  },
+  {
+    method: "DELETE",
+    path: "/api/teams/:team/repos",
+    permission: "teams.manage",
+  },
+  {
+    method: "POST",
+    path: "/api/teams/:team/people",
+    permission: "team.members",
+  },
+  {
+    method: "PATCH",
+    path: "/api/teams/:team/people/:user",
+    permission: "teams.manage",
+  },
+  {
+    method: "DELETE",
+    path: "/api/teams/:team/people/:user",
+    permission: "team.members",
   },
   { method: "GET", path: "/settings/license", permission: "license.manage" },
   { method: "GET", path: "/settings/audit", permission: "audit.view" },

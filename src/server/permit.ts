@@ -22,11 +22,13 @@ import {
   type Sees,
 } from "../../ee/rbac/can.ts";
 import {
+  findUser,
   RBAC_MODULE,
   readRbacModel,
   signedInUser,
   touchUser,
 } from "../../ee/rbac/users.ts";
+import { listTeams } from "../../ee/rbac/teams.ts";
 import { requireModule } from "../../ee/license/gate.ts";
 import { peekLicenseState } from "../../ee/license/bind.ts";
 import type { PublicKeys } from "../../ee/license/format.ts";
@@ -46,7 +48,7 @@ import { errorResponse } from "./errors.ts";
 import { endListOnlySession, readSessionToken, USERNAME } from "./auth.ts";
 import { forbidden, notFound } from "./pages/layout.ts";
 import { OPEN, repoOfRoute, routeFor } from "./route_permissions.ts";
-import { setAnswers, setViewer, type Answers } from "./allows.ts";
+import { allows, setAnswers, setViewer, type Answers } from "./allows.ts";
 
 export const REFUSAL = "Your role does not allow this.";
 
@@ -60,10 +62,18 @@ async function answer(
   can: ReturnType<typeof createCan>,
   user: RbacUser,
   repos: string[],
+  teamIds: number[],
 ): Promise<Answers> {
   const plain = new Set<Permission>();
-  for (const { name } of PERMISSIONS) {
+  const teams = new Set<number>();
+  for (const { name, scope } of PERMISSIONS) {
     if (await can(user, name)) plain.add(name);
+    if (scope !== "team") continue;
+    for (const team of teamIds) {
+      if (!(await can(user, name, undefined, team))) continue;
+      teams.add(team);
+      plain.add(name);
+    }
   }
   const byRepo = new Map<string, Set<Permission>>();
   for (const repo of repos) {
@@ -75,7 +85,7 @@ async function answer(
     }
     byRepo.set(key, held);
   }
-  return { plain, repos: byRepo };
+  return { plain, repos: byRepo, teams };
 }
 
 export type PermitDeps = {
@@ -109,6 +119,21 @@ async function githubView(
       return row !== undefined && (asRead || row.active === 1);
     };
   return { sees: view(reading), reads: view(true), access };
+}
+
+/** Whether the user can see the repository on their dashboard, asked for a
+ * request with no session: their own MCP token. */
+export async function userSeesRepo(
+  userId: number,
+  repo: string,
+  deps: PermitDeps,
+): Promise<boolean> {
+  const row = findUser(userId);
+  if (!row) return false;
+  const sees: Sees = row.isAdmin
+    ? () => false
+    : (deps.sees ?? (await githubView(userId, deps, true)).sees);
+  return await createCan(readRbacModel(), sees)(row, "repo.view", repo);
 }
 
 /** Whether a browser is opening the page, not a script asking for it. A
@@ -226,14 +251,18 @@ export async function authorize(
     });
   }
   // A page's menu and controls read the answers, the refusal pages too, and
-  // so does the Ctrl K palette.
-  if (page || url.pathname === "/api/search") {
+  // so does the Ctrl K palette. A team request reads them too: what it may
+  // change depends on who asks (`./api/teams.ts`).
+  const teamIds = listTeams().map((team) => team.id);
+  const onTeam =
+    route !== undefined && scopeOf(route.rule.permission) === "team";
+  if (page || onTeam || url.pathname === "/api/search") {
     const repos = listActiveRepos().map((row) => row.full_name);
     if (route?.repo !== undefined) repos.push(route.repo);
     setAnswers(
       user
-        ? await answer(can, user, repos)
-        : { plain: new Set(), repos: new Map() },
+        ? await answer(can, user, repos, teamIds)
+        : { plain: new Set(), repos: new Map(), teams: new Set() },
     );
   }
 
@@ -247,6 +276,16 @@ export async function authorize(
   const repo = repoOfRoute(route);
   if (repo !== undefined && !(await can(user, "repo.view", repo))) {
     return missing(REPO_MISSING);
+  }
+  // A team permission is asked on the team the path names. The list of teams
+  // names none: any team the user holds it on opens it.
+  if (scopeOf(permission) === "team") {
+    const { team } = route.params;
+    const held =
+      team === undefined
+        ? allows(permission)
+        : await can(user, permission, undefined, Number(team));
+    return held ? undefined : refuse();
   }
   const asked = scopeOf(permission) === "repo" ? repo : undefined;
   // A `cost.view` route that names no repository opens with any one of them.

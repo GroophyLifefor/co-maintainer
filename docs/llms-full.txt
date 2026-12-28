@@ -1207,6 +1207,13 @@ whole pull request when:
 In every other case it reads only what changed, and behaves like an incremental
 round.
 
+A repository added from 0.7.67 on starts with Smart, whether it is added in the
+dashboard, with the CLI, through the GitHub App installation or in setup. A
+repository added earlier keeps the value it has. To read the whole pull request
+every time, choose **The whole pull request every time** on the repository's
+settings page, or run
+`co-maintainer set --repo owner/name --review-scope whole-pr`.
+
 Text and comments means prose files (`.md`, `.mdx`, `.markdown`, `.rst`,
 `.adoc`) and blank or comment lines in common programming languages. A line
 that opens or closes a block comment does not count as a comment, since it can
@@ -2595,9 +2602,23 @@ the message `co-maintainer MCP is turned off on this server.`
 A token with `mcp:read` can read **every active repository** of the server, and
 it can still run [remote reviews](remote-review.md). Delete one that leaks.
 
+### Your own token
+
+With the [`rbac` module](enterprise.md) of co-maintainer Enterprise, every user
+can make a token of their own on **Settings → Account** with **New token**. It
+is shown once. A user has one token at a time: **New token** replaces it,
+**Revoke** removes it, and removing the user removes it too.
+
+The token only reads, and reads the repositories its user sees on the dashboard.
+Another repository answers `404`, the same as one that is not on the server. It
+cannot start reviews. **co-maintainer MCP access** has to be on here too.
+
+On the computer with your coding agent, save it with
+`co-maintainer set --remote-host=https://review.example.com --remote-token=cmu_…`.
+
 ## Read endpoints
 
-Send the token as `Authorization: Bearer cmr_…`.
+Send the token as `Authorization: Bearer cmr_…`, or your own `cmu_…` token.
 
 | Request                                             | Returns                                                                                        |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -8048,6 +8069,29 @@ If no admin can get in any more, run [`co-maintainer login-link`](serve.md#sign-
 
 Users of the dashboard are not license seats.
 
+## Teams
+
+**Settings → Teams** needs the `rbac` module. It is for admins, and [team leads](#team-leads) open it for their own teams. A team decides which repositories its leads can change. The list shows each team with its repositories, the number of people and its leads, and **New team** asks for a name.
+
+On a team's page, **Add** under **Repositories** takes **One repository** or **All repositories in an organization**. Only repositories and organizations on this server are offered. An organization row shows how many repositories it covers now, such as `All repositories in acme (12)`, and also covers each repository of that organization added to the server later. **Add** under **People** picks a user from **Users** as **Lead** or **Member**. **Remove** takes a row out of the team. **Delete team** removes the team: users and repositories stay, and only the rights its leads and members got from it go.
+
+A repository and a person can be in several teams. Without a team nobody but an admin can change a repository. Every change applies on the next request and is written to the audit log.
+
+### Team leads
+
+A team lead also has **Settings → Teams**. The list shows only the teams they lead, without their repositories, and a team's page shows **People** only. **Add** picks a user from the Users list and adds them as **Member**. **Remove** takes a Member out of the team.
+
+A lead cannot create a user, make anyone Lead or admin, or remove a Lead, themselves included. Repositories, **New team**, **Delete team** and other teams stay with admins, and the server refuses such a request with 403. Each add and remove is written to the audit log in the lead's name.
+
+Adding a Member gives no new access to repositories: GitHub decides what a member sees.
+
+## Your MCP token
+
+**Settings → Account** also makes your own token for the
+[co-maintainer MCP](mcp.md#your-own-token). Your coding agent then reads the
+reviews of the repositories you see, and no others. If your GitHub link
+expires, it reads public repositories only until you link again.
+
 ## Linked GitHub account
 
 With the `rbac` module, every signed in user has **Settings → Account** and can link one GitHub account there with **Link GitHub account**. **Change** links another one and **Unlink** removes it. Signing in with GitHub links that account without a second step. One GitHub account can be linked to one user only. The link follows the account's numeric id, so a renamed login stays linked. Lists are not narrowed by the linked account yet.
@@ -8149,7 +8193,7 @@ A remote access token has no user behind it, so `co-maintainer review --remote` 
 
 A team has people and repositories. Each person in it is a member or a lead. A repository row names either one repository, `owner/name`, or an org, which covers every repository of that owner on the server.
 
-A team never hides a repository. It only decides which repositories its leads can change.
+A team never hides a repository. It only decides which repositories its leads can change. An admin manages teams on [Settings → Teams](enterprise.md#teams), and a team lead [adds and removes the Members](enterprise.md#team-leads) of their own team.
 
 ## What a member sees
 

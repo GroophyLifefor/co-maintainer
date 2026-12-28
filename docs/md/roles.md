@@ -54,7 +54,7 @@ A remote access token has no user behind it, so `co-maintainer review --remote` 
 
 A team has people and repositories. Each person in it is a member or a lead. A repository row names either one repository, `owner/name`, or an org, which covers every repository of that owner on the server.
 
-A team never hides a repository. It only decides which repositories its leads can change.
+A team never hides a repository. It only decides which repositories its leads can change. An admin manages teams on [Settings → Teams](enterprise.md#teams), and a team lead [adds and removes the Members](enterprise.md#team-leads) of their own team.
 
 ## What a member sees
 

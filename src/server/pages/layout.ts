@@ -257,6 +257,12 @@ const NAV_GROUPS: {
         module: "rbac",
       },
       {
+        href: "/settings/teams",
+        label: "Teams",
+        icon: "users",
+        module: "rbac",
+      },
+      {
         href: "/settings/roles",
         label: "Roles",
         icon: "list-checks",

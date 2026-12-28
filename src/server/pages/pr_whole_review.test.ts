@@ -98,6 +98,8 @@ test("incremental scope: the button sits next to Review again and starts one who
         html,
         /id="again">Review again<\/button><button[^>]* id="again-whole">/,
       );
+      // Each of the three buttons takes the whole line on a phone.
+      assert.match(html, /<div class="actions full"><button[^>]* id="again">/);
       // Review again is unchanged: it asks for no full review.
       const again = click(html, "again");
       assert.deepEqual(again[0]![1], {});
@@ -132,6 +134,8 @@ test("whole-pr scope: no button, Review again already reads everything", async (
     assert.match(html, /id="again">Review again<\/button>/);
     assert.doesNotMatch(html, WHOLE);
     assert.doesNotMatch(html, /<button[^>]* id="again-whole"/);
+    // Two buttons fit one line.
+    assert.match(html, /<div class="actions"><button[^>]* id="again">/);
   });
 });
 

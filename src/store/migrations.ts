@@ -635,4 +635,13 @@ export const migrations: string[][] = [
     `ALTER TABLE users ADD COLUMN last_seen_at TEXT`,
     `ALTER TABLE sessions ADD COLUMN needs_rbac INTEGER NOT NULL DEFAULT 0`,
   ],
+  // 39: the MCP token a user of the `rbac` module makes on the Account page,
+  // one per user. Only its hash is kept.
+  [
+    `CREATE TABLE user_mcp_tokens (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE,
+      created_at TEXT NOT NULL
+    )`,
+  ],
 ];

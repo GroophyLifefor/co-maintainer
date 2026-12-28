@@ -321,6 +321,7 @@ export function dsRepoHead(opts: {
   lead?: string;
   leadHtml?: string;
   actions?: string;
+  actionsFull?: boolean;
 }): string {
   const base = `/repos/${opts.fullName}`;
   const tab = REPO_TABS.find((item) => item.id === opts.tab) ?? REPO_TABS[0]!;
@@ -345,6 +346,7 @@ export function dsRepoHead(opts: {
     lead: opts.lead,
     leadHtml: opts.leadHtml,
     actions: opts.actions,
+    actionsFull: opts.actionsFull,
     tabs: dsTabs(
       opts.fullName,
       REPO_TABS.map((item) => ({

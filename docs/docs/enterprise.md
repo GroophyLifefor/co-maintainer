@@ -78,6 +78,29 @@ If no admin can get in any more, run [`co-maintainer login-link`](serve.md#sign-
 
 Users of the dashboard are not license seats.
 
+## Teams
+
+**Settings → Teams** needs the `rbac` module. It is for admins, and [team leads](#team-leads) open it for their own teams. A team decides which repositories its leads can change. The list shows each team with its repositories, the number of people and its leads, and **New team** asks for a name.
+
+On a team's page, **Add** under **Repositories** takes **One repository** or **All repositories in an organization**. Only repositories and organizations on this server are offered. An organization row shows how many repositories it covers now, such as `All repositories in acme (12)`, and also covers each repository of that organization added to the server later. **Add** under **People** picks a user from **Users** as **Lead** or **Member**. **Remove** takes a row out of the team. **Delete team** removes the team: users and repositories stay, and only the rights its leads and members got from it go.
+
+A repository and a person can be in several teams. Without a team nobody but an admin can change a repository. Every change applies on the next request and is written to the audit log.
+
+### Team leads
+
+A team lead also has **Settings → Teams**. The list shows only the teams they lead, without their repositories, and a team's page shows **People** only. **Add** picks a user from the Users list and adds them as **Member**. **Remove** takes a Member out of the team.
+
+A lead cannot create a user, make anyone Lead or admin, or remove a Lead, themselves included. Repositories, **New team**, **Delete team** and other teams stay with admins, and the server refuses such a request with 403. Each add and remove is written to the audit log in the lead's name.
+
+Adding a Member gives no new access to repositories: GitHub decides what a member sees.
+
+## Your MCP token
+
+**Settings → Account** also makes your own token for the
+[co-maintainer MCP](mcp.md#your-own-token). Your coding agent then reads the
+reviews of the repositories you see, and no others. If your GitHub link
+expires, it reads public repositories only until you link again.
+
 ## Linked GitHub account
 
 With the `rbac` module, every signed in user has **Settings → Account** and can link one GitHub account there with **Link GitHub account**. **Change** links another one and **Unlink** removes it. Signing in with GitHub links that account without a second step. One GitHub account can be linked to one user only. The link follows the account's numeric id, so a renamed login stays linked. Lists are not narrowed by the linked account yet.
