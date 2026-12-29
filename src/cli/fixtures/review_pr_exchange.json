@@ -1,0 +1,259 @@
+{
+  "outputs": [
+    {
+      "code": 1,
+      "calls": [
+        "gh api repos/acme/widgets/pulls/7 --include",
+        "gh api repos/acme/library/pulls?state=open&per_page=100&page=1 --include",
+        "gh api rate_limit",
+        "gh api repos/acme/widgets/pulls/7 --include",
+        "gh api repos/acme/widgets/pulls/7/files?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/issues/7/comments?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/pulls/7/reviews?per_page=100&page=1 --include",
+        "model"
+      ],
+      "stdout": "{\"schemaVersion\":1,\"ok\":true,\"mode\":\"pr\",\"subject\":{\"repo\":\"acme/widgets\",\"branch\":null,\"prNumber\":7,\"intent\":{\"source\":\"file\",\"chars\":11}},\"companions\":[{\"repo\":\"acme/library\",\"branch\":null,\"source\":\"branch-name\",\"pr\":null,\"files\":0,\"status\":\"unreachable\"}],\"ignoredFlags\":[\"--branch\"],\"revision\":{\"files\":1,\"additions\":2,\"deletions\":0,\"truncated\":false,\"coverage\":{\"full\":1,\"partial\":[],\"summarized\":[],\"dropped\":[],\"withheld\":[]}},\"guide\":{\"builtAt\":\"<time>\"},\"codegraph\":{\"state\":\"disabled\",\"reason\":null},\"summary\":{\"new\":1,\"open\":0,\"closed\":0,\"blocking\":1},\"findings\":[{\"id\":\"<id>\",\"state\":\"new\",\"closeReason\":null,\"severity\":\"P1\",\"blocking\":true,\"path\":\"a.ts\",\"lineFrom\":2,\"lineTo\":2,\"title\":\"[P1 · blocking] `a.ts`\",\"body\":\"The value is used before it is checked.\",\"suggestion\":null,\"references\":[{\"kind\":\"system\"}],\"extensionId\":null}],\"warnings\":[{\"code\":\"companion_unreachable\",\"message\":\"The companion acme/library could not be read, so the review ran without it.\"}],\"usage\":{\"tokensIn\":10,\"tokensOut\":5,\"costUsd\":0,\"costStatus\":\"known\",\"costNote\":null,\"billedTo\":\"server\",\"tools\":{\"rounds\":0,\"calls\":0,\"resultChars\":0,\"budgetSpent\":false,\"byTool\":{}}},\"durationMs\":0,\"extensions\":[]}\n",
+      "stderr": "A pull request review ignores --branch: only a local review uses it.\n[review] reading PR #7 in acme/widgets via gh\n[review] companion acme/library: could not be read · CliError: acme/library was not found, or your GitHub account cannot read it.\n[review] models · provider=openrouter · low=fake/model · high=fake/model\n[review] loading PR context for acme/widgets#7\n[review] context loaded · comments=0 · reviews=0 · guide=33 chars · codebase=0 chars\n[review] diff files loaded · 1 files\n[review] scope skipped · --review-upstream\n[checkout] cloning acme/widgets into <clone>\n[checkout] search unavailable · <git error>\n[review] tool rounds · 4 (own diff 2 changed lines)\n[review] diff prepared · 72 chars\n[review] AI request · openrouter · model=fake/model · prompt=5960 chars · maxTokens=24000\n[review] AI response · input=10 tokens · output=5 tokens\n",
+      "rows": [
+        {
+          "kind": "cli_pr",
+          "status": "done",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 1,
+          "tokens_in": 10,
+          "tokens_out": 5,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": null
+        }
+      ]
+    },
+    {
+      "code": 1,
+      "calls": [
+        "gh api repos/acme/widgets/pulls/7 --include",
+        "gh api repos/acme/library/pulls?state=open&per_page=100&page=1 --include",
+        "gh api rate_limit",
+        "gh api repos/acme/widgets/pulls/7 --include",
+        "gh api repos/acme/widgets/pulls/7/files?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/issues/7/comments?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/pulls/7/reviews?per_page=100&page=1 --include",
+        "model"
+      ],
+      "stdout": "\nco-maintainer review · acme/widgets · PR #7\nguide built <date> · codegraph disabled\nCompanions: acme/library (unreachable)\n\nStill open (1)\n  • a.ts:2  [P1 · blocking]\n    The value is used before it is checked.\n\nSummary: 0 new · 1 open · 0 closed · 1 blocking\nWarnings:\n  - The companion acme/library could not be read, so the review ran without it.\n\n",
+      "stderr": "[review] reading PR #7 in acme/widgets via gh\n[review] companion acme/library: could not be read · CliError: acme/library was not found, or your GitHub account cannot read it.\n[review] models · provider=openrouter · low=fake/model · high=fake/model\n[review] loading PR context for acme/widgets#7\n[review] context loaded · comments=0 · reviews=0 · guide=33 chars · codebase=0 chars\n[review] diff files loaded · 1 files\n[review] scope skipped · --review-upstream\n[checkout] cloning acme/widgets into <clone>\n[checkout] search unavailable · <git error>\n[review] tool rounds · 4 (own diff 0 changed lines)\n[review] diff prepared · 0 chars\n[review] AI request · openrouter · model=fake/model · prompt=6792 chars · maxTokens=24000\n[review] AI response · input=10 tokens · output=5 tokens\n[time] review GitHub collection and AI · <time>\nDone in <time> · 10 in, 5 out tokens · $0.0000\n[time] AI total · calls=1 · input=10 tokens · output=5 tokens · cost=0.0000\n[time] total review · <time>\n",
+      "rows": [
+        {
+          "kind": "cli_pr",
+          "status": "done",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 1,
+          "tokens_in": 10,
+          "tokens_out": 5,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": null
+        },
+        {
+          "kind": "cli_pr",
+          "status": "done",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 1,
+          "tokens_in": 10,
+          "tokens_out": 5,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": null
+        }
+      ]
+    },
+    {
+      "code": 1,
+      "calls": [
+        "gh api repos/acme/widgets/pulls/7 --include",
+        "gh api repos/acme/library/pulls?state=open&per_page=100&page=1 --include",
+        "gh api rate_limit",
+        "gh api repos/acme/widgets/pulls/7 --include",
+        "gh api repos/acme/widgets/pulls/7/files?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/issues/7/comments?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/pulls/7/reviews?per_page=100&page=1 --include",
+        "model"
+      ],
+      "stdout": "::error file=a.ts,line=2,title=P1 finding::The value is used before it is checked.\n",
+      "stderr": "[review] reading PR #7 in acme/widgets via gh\n[review] companion acme/library: could not be read · CliError: acme/library was not found, or your GitHub account cannot read it.\n[review] models · provider=openrouter · low=fake/model · high=fake/model\n[review] loading PR context for acme/widgets#7\n[review] context loaded · comments=0 · reviews=0 · guide=33 chars · codebase=0 chars\n[review] diff files loaded · 1 files\n[review] scope skipped · --review-upstream\n[checkout] cloning acme/widgets into <clone>\n[checkout] search unavailable · <git error>\n[review] tool rounds · 4 (own diff 0 changed lines)\n[review] diff prepared · 0 chars\n[review] AI request · openrouter · model=fake/model · prompt=6792 chars · maxTokens=24000\n[review] AI response · input=10 tokens · output=5 tokens\n",
+      "rows": [
+        {
+          "kind": "cli_pr",
+          "status": "done",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 1,
+          "tokens_in": 10,
+          "tokens_out": 5,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": null
+        },
+        {
+          "kind": "cli_pr",
+          "status": "done",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 1,
+          "tokens_in": 10,
+          "tokens_out": 5,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": null
+        },
+        {
+          "kind": "cli_pr",
+          "status": "done",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 1,
+          "tokens_in": 10,
+          "tokens_out": 5,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": null
+        }
+      ],
+      "summary": "## co-maintainer review\n\nacme/widgets · PR #7\n\nCompanions: acme/library (unreachable)\n\n| Severity | State | Where | Finding |\n|---|---|---|---|\n| P1 (blocking) | open | a.ts:2 | The value is used before it is checked. |\n\n**Summary:** 0 new · 1 open · 0 closed · 1 blocking\n\nCodegraph: off for this review.\n\n**Warnings**\n- The companion acme/library could not be read, so the review ran without it.\n\nDone in <time> · 10 in, 5 out tokens · $0.0000\n"
+    }
+  ],
+  "extensions": [
+    {
+      "code": 0,
+      "calls": [
+        "gh api repos/acme/widgets/pulls/7 --include",
+        "gh api repos/acme/widgets/pulls/7/files?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/issues/7/comments?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/pulls/7/reviews?per_page=100&page=1 --include",
+        "model"
+      ],
+      "stdout": "{\"schemaVersion\":1,\"ok\":true,\"mode\":\"pr\",\"subject\":{\"repo\":\"acme/widgets\",\"branch\":null,\"prNumber\":7},\"revision\":{\"files\":1,\"additions\":2,\"deletions\":0,\"truncated\":false,\"coverage\":{\"full\":1,\"partial\":[],\"summarized\":[],\"dropped\":[],\"withheld\":[]}},\"guide\":{\"builtAt\":\"<time>\"},\"codegraph\":{\"state\":\"disabled\",\"reason\":null},\"summary\":{\"new\":0,\"open\":0,\"closed\":0,\"blocking\":0},\"findings\":[],\"warnings\":[],\"usage\":{\"tokensIn\":10,\"tokensOut\":5,\"costUsd\":0,\"costStatus\":\"known\",\"costNote\":null,\"billedTo\":\"server\",\"tools\":{\"rounds\":0,\"calls\":0,\"resultChars\":0,\"budgetSpent\":false,\"byTool\":{}},\"reviewCostUsd\":0,\"extensionsCostUsd\":0},\"durationMs\":0,\"extensions\":[{\"id\":\"probe\",\"status\":\"failed\",\"verdict\":null,\"reason\":\"the command exited with code 1 and printed no response\",\"markdown\":\"\",\"data\":{\"media\":[],\"metrics\":[]},\"extraData\":null,\"usage\":null,\"durationMs\":0}]}\n",
+      "stderr": "[review] reading PR #7 in acme/widgets via gh\n[review] models · provider=openrouter · low=fake/model · high=fake/model\n[review] loading PR context for acme/widgets#7\n[review] context loaded · comments=0 · reviews=0 · guide=33 chars · codebase=0 chars\n[review] diff files loaded · 1 files\n[review] scope skipped · --review-upstream\n[checkout] cloning acme/widgets into <clone>\n[checkout] search unavailable · <git error>\n[review] tool rounds · 4 (own diff 2 changed lines)\n[review] diff prepared · 72 chars\n[review] AI request · openrouter · model=fake/model · prompt=5693 chars · maxTokens=24000\n[review] AI response · input=10 tokens · output=5 tokens\n",
+      "rows": [
+        {
+          "kind": "cli_pr",
+          "status": "done",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 0,
+          "tokens_in": 10,
+          "tokens_out": 5,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": null
+        }
+      ]
+    },
+    {
+      "code": 0,
+      "calls": [
+        "gh api repos/acme/widgets/pulls/7 --include",
+        "gh api repos/acme/widgets/pulls/7/files?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/issues/7/comments?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/pulls/7/reviews?per_page=100&page=1 --include",
+        "model"
+      ],
+      "stdout": "\nco-maintainer review · acme/widgets · PR #7\nguide built <date> · codegraph disabled\n\nNo actionable findings.\n\nExtensions\n  probe · failed: the command exited with code 1 and printed no response\n\nSummary: 0 new · 0 open · 0 closed · 0 blocking\nExtensions: none · Failed: probe\n\n",
+      "stderr": "[review] reading PR #7 in acme/widgets via gh\n[review] models · provider=openrouter · low=fake/model · high=fake/model\n[review] loading PR context for acme/widgets#7\n[review] context loaded · comments=0 · reviews=0 · guide=33 chars · codebase=0 chars\n[review] diff files loaded · 1 files\n[review] scope skipped · --review-upstream\n[checkout] cloning acme/widgets into <clone>\n[checkout] search unavailable · <git error>\n[review] tool rounds · 4 (own diff 0 changed lines)\n[review] diff prepared · 0 chars\n[review] AI request · openrouter · model=fake/model · prompt=5702 chars · maxTokens=24000\n[review] AI response · input=10 tokens · output=5 tokens\nDone in <time> · 10 in, 5 out tokens · $0.0000\n",
+      "rows": [
+        {
+          "kind": "cli_pr",
+          "status": "done",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 0,
+          "tokens_in": 10,
+          "tokens_out": 5,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": null
+        },
+        {
+          "kind": "cli_pr",
+          "status": "done",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 0,
+          "tokens_in": 10,
+          "tokens_out": 5,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": null
+        }
+      ]
+    }
+  ],
+  "failures": [
+    {
+      "code": 3,
+      "calls": [
+        "gh api repos/acme/widgets/pulls/7 --include",
+        "gh api repos/acme/widgets/pulls/7/files?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/issues/7/comments?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/pulls/7/reviews?per_page=100&page=1 --include",
+        "model",
+        "model"
+      ],
+      "stdout": "{\"schemaVersion\":1,\"ok\":false,\"error\":{\"code\":\"model_answer_invalid_json\",\"message\":\"model answer was not valid JSON\",\"hint\":\"Nothing was approved. Re-run the review.\"},\"exitCode\":3}\n",
+      "stderr": "[review] reading PR #7 in acme/widgets via gh\n[review] models · provider=openrouter · low=fake/model · high=fake/model\n[review] loading PR context for acme/widgets#7\n[review] context loaded · comments=0 · reviews=0 · guide=33 chars · codebase=0 chars\n[review] diff files loaded · 1 files\n[review] scope skipped · --review-upstream\n[checkout] cloning acme/widgets into <clone>\n[checkout] search unavailable · <git error>\n[review] tool rounds · 4 (own diff 2 changed lines)\n[review] diff prepared · 72 chars\n[review] AI request · openrouter · model=fake/model · prompt=5693 chars · maxTokens=24000\n[review] AI response · input=10 tokens · output=5 tokens\n[review] AI response was not valid JSON, asking once more\n[review] AI response was still not JSON, the review failed\n[error] model answer was not valid JSON\n",
+      "rows": [
+        {
+          "kind": "cli_pr",
+          "status": "failed",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 0,
+          "tokens_in": 20,
+          "tokens_out": 10,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": "model answer was not valid JSON"
+        }
+      ]
+    },
+    {
+      "code": 2,
+      "calls": [
+        "gh api rate_limit",
+        "gh api repos/acme/widgets",
+        "gh api repos/acme/widgets/issues/7/comments?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/pulls/7 --include",
+        "gh api repos/acme/widgets/pulls/7/files?per_page=100&page=1 --include",
+        "gh api repos/acme/widgets/pulls/7/reviews?per_page=100&page=1 --include"
+      ],
+      "stdout": "{\"schemaVersion\":1,\"ok\":false,\"error\":{\"code\":\"repo_not_found\",\"message\":\"acme/widgets was not found, or your GitHub account cannot read it.\",\"hint\":\"Check the name and run gh auth status.\"},\"exitCode\":2}\n",
+      "stderr": "[review] reading PR #7 in acme/widgets via gh\n[review] models · provider=openrouter · low=fake/model · high=fake/model\n[review] loading PR context for acme/widgets#7\n",
+      "rows": [
+        {
+          "kind": "cli_pr",
+          "status": "failed",
+          "pr_number": 7,
+          "model": "fake/model",
+          "findings_count": 0,
+          "tokens_in": 20,
+          "tokens_out": 10,
+          "cost_status": "known",
+          "type": "review_cli",
+          "error": "model answer was not valid JSON"
+        }
+      ]
+    }
+  ],
+  "auth": [
+    {
+      "code": 3,
+      "calls": [],
+      "stdout": "{\"schemaVersion\":1,\"ok\":false,\"error\":{\"code\":\"runtime\",\"message\":\"review supports gh authentication only\"},\"exitCode\":3}\n",
+      "stderr": "",
+      "rows": []
+    }
+  ]
+}
