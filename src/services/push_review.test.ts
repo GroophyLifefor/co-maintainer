@@ -597,7 +597,19 @@ test("a push review result carries the coverage and warnings of its diff plan", 
 
 test("a push review that fails after its model call keeps the cost and closes the check run", async () => {
   const repos = tempDirSync();
-  const fakes = tempDirSync();
+  try {
+    const fakes = tempDirSync();
+    try {
+      await failedPushReview(repos, fakes);
+    } finally {
+      await removePath(fakes, { recursive: true });
+    }
+  } finally {
+    await removePath(repos, { recursive: true });
+  }
+});
+
+async function failedPushReview(repos: string, fakes: string): Promise<void> {
   const originals = new Map(
     ["CM_FAKE_AI", "CM_FAKE_AI_DIR", "CM_REPOS_DIR"].map((name) => [
       name,
@@ -706,8 +718,5 @@ test("a push review that fails after its model call keeps the cost and closes th
       if (value === undefined) deleteEnv(name);
       else setEnv(name, value);
     }
-    for (const dir of [repos, fakes]) {
-      await removePath(dir, { recursive: true }).catch(() => {});
-    }
   }
-});
+}
