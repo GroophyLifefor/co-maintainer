@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The repository Settings page is built by one function per card, and its script by one per part.** The page it serves is the same, byte for byte. The product is unchanged.
 - **The dashboard settings API is split into one handler per route.** Saving is divided into named steps. Responses and saved settings are the same. The product is unchanged.
 - **The review job is split into named steps.** Skipping, reading the pull request and its changes, running the model and posting each have a function of their own. The product is unchanged.
+- **The push review job is split into named steps.** Reading the push, reviewing the range and posting and recording the result each have a function of their own, and check runs, comments and stored results are the same. The product is unchanged.
 - **The repository API has one handler per route.** Status codes, answers, permission checks and audit records are the same. The product is unchanged.
 - **Dashboard pages have one handler each.** Status codes, pages, redirects, cookies and permission checks are the same. The product is unchanged.
 - **The App token checkout tests pass on a machine that sets `GIT_CONFIG_*`.** They find the token header by its key instead of reading the first entry, and one test covers an entry the environment already holds. The product is unchanged.
