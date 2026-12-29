@@ -86,34 +86,28 @@ function change(
   return `<span${cls ? ` class="${cls}"` : ""}>${value > 0 ? "+" : ""}${value}% vs previous ${days} days</span>`;
 }
 
-export function renderAnalytics(
-  username: string,
-  query: UsageQuery,
-  data: ReturnType<typeof statsForRange>,
-): Response {
-  // The same open failures the menu badge counts: in the same window, and
-  // without the ones someone dismissed or a later review resolved.
-  const failed = withinCosts(() =>
+type Stats = ReturnType<typeof statsForRange>;
+
+/** The same open failures the menu badge counts: in the same window, and
+ * without the ones someone dismissed or a later review resolved. */
+function openFailures(repo: string | undefined) {
+  return withinCosts(() =>
     listActivity(
       {
         state: "failed",
         sinceIso: openFailureWindow().sinceIso,
-        repo: query.repo,
+        repo,
       },
       5,
       0,
     ),
   ).items.flatMap((row) => (row.job ? [{ ...row.job, key: row.key }] : []));
-  const current = query.range;
-  // The day the range starts on, for links to lists that filter by day.
-  const fromDay = data.since.slice(0, 10);
-  const kind = (name: (typeof data.byKind)[number]["kind"]) =>
-    data.byKind.find((row) => row.kind === name)!;
-  const aiKind = (name: "knowledge" | "reply" | "watch") =>
-    data.aiByKind?.find((row) => row.kind === name);
-  // Every review kind costs money, and so do knowledge builds, replies and
-  // watch comments, so Spent sums all of them.
-  const spent = [...data.byKind, ...(data.aiByKind ?? [])].reduce(
+}
+
+/** Every review kind costs money, and so do knowledge builds, replies and
+ * watch comments, so Spent sums all of them. */
+function spendTotals(data: Stats) {
+  return [...data.byKind, ...(data.aiByKind ?? [])].reduce(
     (sum, row) => ({
       cost: sum.cost + row.cost,
       knownCount: sum.knownCount + row.knownCount,
@@ -131,7 +125,17 @@ export function renderAnalytics(
       byokUnknownCount: 0,
     },
   );
-  const spentParts = costTotalParts(spent);
+}
+
+function kind(data: Stats, name: Stats["byKind"][number]["kind"]) {
+  return data.byKind.find((row) => row.kind === name)!;
+}
+
+function aiKind(data: Stats, name: "knowledge" | "reply" | "watch") {
+  return data.aiByKind?.find((row) => row.kind === name);
+}
+
+function kindTable(data: Stats): string {
   const kindRows: [string, string, string][] = [
     ...(data.setupRuns === undefined
       ? []
@@ -139,61 +143,65 @@ export function renderAnalytics(
           [
             "init / sync",
             String(data.setupRuns),
-            formatCostCell(aiKind("knowledge")!),
+            formatCostCell(aiKind(data, "knowledge")!),
           ] as [string, string, string],
           [
             "Replies to comments",
-            String(aiKind("reply")?.runs ?? 0),
-            formatCostCell(aiKind("reply")!),
+            String(aiKind(data, "reply")?.runs ?? 0),
+            formatCostCell(aiKind(data, "reply")!),
           ] as [string, string, string],
           [
             "Watch comments",
-            String(aiKind("watch")?.runs ?? 0),
-            formatCostCell(aiKind("watch")!),
+            String(aiKind(data, "watch")?.runs ?? 0),
+            formatCostCell(aiKind(data, "watch")!),
           ] as [string, string, string],
         ]),
     [
       "Pull request reviews",
-      String(kind("posted").runs),
-      formatCostCell(kind("posted")),
+      String(kind(data, "posted").runs),
+      formatCostCell(kind(data, "posted")),
     ],
     [
       "Not posted reviews",
-      String(kind("not_posted").runs),
-      formatCostCell(kind("not_posted")),
+      String(kind(data, "not_posted").runs),
+      formatCostCell(kind(data, "not_posted")),
     ],
     [
       "Failed review attempts",
-      String(kind("failed").runs),
-      formatCostCell(kind("failed")),
+      String(kind(data, "failed").runs),
+      formatCostCell(kind(data, "failed")),
     ],
     [
       "Stopped reviews",
-      String(kind("canceled").runs),
-      formatCostCell(kind("canceled")),
+      String(kind(data, "canceled").runs),
+      formatCostCell(kind(data, "canceled")),
     ],
-    ...(kind("running").runs > 0
+    ...(kind(data, "running").runs > 0
       ? [
           [
             "Running now",
-            String(kind("running").runs),
-            formatCostCell(kind("running")),
+            String(kind(data, "running").runs),
+            formatCostCell(kind(data, "running")),
           ] as [string, string, string],
         ]
       : []),
-    ["Push reviews", String(kind("push").runs), formatCostCell(kind("push"))],
+    [
+      "Push reviews",
+      String(kind(data, "push").runs),
+      formatCostCell(kind(data, "push")),
+    ],
     [
       "Remote reviews from the CLI",
-      String(kind("cli").runs),
-      formatCostCell(kind("cli")),
+      String(kind(data, "cli").runs),
+      formatCostCell(kind(data, "cli")),
     ],
     [
       "Local and pull request reviews from the CLI",
-      String(kind("local").runs),
-      formatCostCell(kind("local")),
+      String(kind(data, "local").runs),
+      formatCostCell(kind(data, "local")),
     ],
   ];
-  const byKind = dsTable({
+  return dsTable({
     id: "u-kind",
     columns: [
       { label: "Kind" },
@@ -208,155 +216,178 @@ export function renderAnalytics(
       ],
     })),
   });
-  const totalFindings = data.bySeverity.reduce(
-    (sum, row) => sum + row.findings,
-    0,
+}
+
+function repoName(repo: string): string {
+  const known = getRepo(repo);
+  if (known?.active === 1) return dsTitleCell(text(repo), `/repos/${repo}`);
+  return dsTitleCell(
+    text(repo),
+    undefined,
+    known ? "Removed" : "Not on the dashboard",
   );
-  const repoName = (repo: string) => {
-    const known = getRepo(repo);
-    if (known?.active === 1) return dsTitleCell(text(repo), `/repos/${repo}`);
-    return dsTitleCell(
-      text(repo),
-      undefined,
-      known ? "Removed" : "Not on the dashboard",
-    );
-  };
-  const byRepo =
-    data.byRepo.length === 0
-      ? dsEmpty({
-          title: "No usage yet",
-          lead: "Cost and findings show up after reviews run.",
-          icon: "inbox",
-        })
-      : dsTable({
-          id: "u-repo",
-          columns: [
-            { label: "Repository" },
-            { label: "Pull requests", right: true },
-            { label: "Findings", right: true },
-            { label: "Per pull request", right: true },
-            { label: "Tokens", right: true },
-            { label: "Average review", right: true },
-            { label: "Cost", right: true },
+}
+
+function repoTable(data: Stats): string {
+  return data.byRepo.length === 0
+    ? dsEmpty({
+        title: "No usage yet",
+        lead: "Cost and findings show up after reviews run.",
+        icon: "inbox",
+      })
+    : dsTable({
+        id: "u-repo",
+        columns: [
+          { label: "Repository" },
+          { label: "Pull requests", right: true },
+          { label: "Findings", right: true },
+          { label: "Per pull request", right: true },
+          { label: "Tokens", right: true },
+          { label: "Average review", right: true },
+          { label: "Cost", right: true },
+        ],
+        rows: data.byRepo.map((row) => ({
+          href:
+            getRepo(row.repo)?.active === 1 ? `/repos/${row.repo}` : undefined,
+          cells: [
+            repoName(row.repo),
+            `<span class="num">${row.pullRequests}</span>`,
+            `<span class="num">${row.findings}</span>`,
+            `<span class="num">${
+              row.pullRequests
+                ? (row.findings / row.pullRequests).toFixed(1)
+                : "0"
+            }</span>`,
+            `<span class="num">${count(row.tokensIn + row.tokensOut)}</span>`,
+            `<span class="num">${duration(row.avgDurationMs)}</span>`,
+            `<span class="num">${formatCostCell(row)}</span>`,
           ],
-          rows: data.byRepo.map((row) => ({
-            href:
-              getRepo(row.repo)?.active === 1
-                ? `/repos/${row.repo}`
-                : undefined,
-            cells: [
-              repoName(row.repo),
-              `<span class="num">${row.pullRequests}</span>`,
-              `<span class="num">${row.findings}</span>`,
-              `<span class="num">${
-                row.pullRequests
-                  ? (row.findings / row.pullRequests).toFixed(1)
-                  : "0"
-              }</span>`,
-              `<span class="num">${count(row.tokensIn + row.tokensOut)}</span>`,
-              `<span class="num">${duration(row.avgDurationMs)}</span>`,
-              `<span class="num">${formatCostCell(row)}</span>`,
-            ],
-          })),
-        });
-  const perReview = (row: (typeof data.byModel)[number]) =>
-    row.knownCount
-      ? `${money(row.cost / row.knownCount)} per review`
-      : row.unknownCount
-        ? "unknown per review"
-        : `${money(0)} per review`;
-  const byModel =
-    data.byModel.length === 0
-      ? dsEmpty({
-          title: "No models yet",
-          lead: "Each review records the model that wrote it.",
-          icon: "inbox",
-        })
-      : dsTable({
-          id: "u-model",
-          columns: [
-            { label: "Model" },
-            { label: "Reviews", right: true },
-            { label: "Tokens", right: true },
-            { label: "Cost", right: true },
-          ],
-          rows: data.byModel.map((row) => ({
-            cells: [
-              dsTitleCell(
-                `<code>${text(row.model)}</code>`,
-                undefined,
-                text(
-                  `${duration(row.avgDurationMs)} average · ${perReview(row)}`,
-                ),
+        })),
+      });
+}
+
+function perReview(row: Stats["byModel"][number]): string {
+  return row.knownCount
+    ? `${money(row.cost / row.knownCount)} per review`
+    : row.unknownCount
+      ? "unknown per review"
+      : `${money(0)} per review`;
+}
+
+function modelTable(data: Stats): string {
+  return data.byModel.length === 0
+    ? dsEmpty({
+        title: "No models yet",
+        lead: "Each review records the model that wrote it.",
+        icon: "inbox",
+      })
+    : dsTable({
+        id: "u-model",
+        columns: [
+          { label: "Model" },
+          { label: "Reviews", right: true },
+          { label: "Tokens", right: true },
+          { label: "Cost", right: true },
+        ],
+        rows: data.byModel.map((row) => ({
+          cells: [
+            dsTitleCell(
+              `<code>${text(row.model)}</code>`,
+              undefined,
+              text(
+                `${duration(row.avgDurationMs)} average · ${perReview(row)}`,
               ),
-              `<span class="num">${row.reviews}</span>`,
-              `<span class="num">${count(row.tokensIn)} in<span class="sub">${count(row.tokensOut)} out</span></span>`,
-              `<span class="num">${formatCostCell(row)}<span class="sub">${text(perReview(row))}</span></span>`,
-            ],
-          })),
-        });
-  const byRemoteToken =
-    (data.byRemoteToken ?? []).length === 0
-      ? dsEmpty({
-          title: "No remote reviews yet",
-          leadHtml: `Usage from <a href="/settings/remote">CLI tokens</a> appears here.`,
-          icon: "inbox",
-        })
-      : dsTable({
-          id: "u-tok",
-          columns: [
-            { label: "Token" },
-            { label: "Reviews", right: true },
-            { label: "Findings", right: true },
-            { label: "Cost", right: true },
+            ),
+            `<span class="num">${row.reviews}</span>`,
+            `<span class="num">${count(row.tokensIn)} in<span class="sub">${count(row.tokensOut)} out</span></span>`,
+            `<span class="num">${formatCostCell(row)}<span class="sub">${text(perReview(row))}</span></span>`,
           ],
-          rows: (data.byRemoteToken ?? []).map((row) => ({
+        })),
+      });
+}
+
+function remoteTokenTable(data: Stats): string {
+  return (data.byRemoteToken ?? []).length === 0
+    ? dsEmpty({
+        title: "No remote reviews yet",
+        leadHtml: `Usage from <a href="/settings/remote">CLI tokens</a> appears here.`,
+        icon: "inbox",
+      })
+    : dsTable({
+        id: "u-tok",
+        columns: [
+          { label: "Token" },
+          { label: "Reviews", right: true },
+          { label: "Findings", right: true },
+          { label: "Cost", right: true },
+        ],
+        rows: (data.byRemoteToken ?? []).map((row) => ({
+          cells: [
+            text(row.tokenName),
+            `<span class="num">${row.reviews}</span>`,
+            `<span class="num">${row.findings}</span>`,
+            `<span class="num">${formatCostCell(row)}</span>`,
+          ],
+        })),
+      });
+}
+
+function severityTable(
+  query: UsageQuery,
+  data: Stats,
+  totalFindings: number,
+): string {
+  return data.bySeverity.length === 0
+    ? dsEmpty({
+        title: "No findings yet",
+        lead: "Severity shows how much of the noise matters.",
+        icon: "inbox",
+      })
+    : dsTable({
+        id: "u-sev",
+        columns: [
+          { label: "Severity" },
+          { label: "Findings", right: true },
+          { label: "Share", right: true },
+          { label: "Posted", right: true },
+          { label: "Raised again", right: true },
+        ],
+        rows: data.bySeverity.map((row) => {
+          const href = findingsHref(query.repo, {
+            severity: row.severity,
+            state: "all",
+            days: data.days,
+            author: query.author,
+          });
+          return {
             cells: [
-              text(row.tokenName),
-              `<span class="num">${row.reviews}</span>`,
-              `<span class="num">${row.findings}</span>`,
-              `<span class="num">${formatCostCell(row)}</span>`,
+              `<a href="${escapeHtml(href)}">${dsSeverity(row.severity, severityName(row.severity))}</a>`,
+              `<a class="num" href="${escapeHtml(href)}">${row.findings}</a>`,
+              `<span class="num">${
+                totalFindings
+                  ? Math.round((row.findings / totalFindings) * 100)
+                  : 0
+              }%</span>`,
+              `<span class="num">${row.posted}</span>`,
+              `<span class="num">${row.repeats}</span>`,
             ],
-          })),
-        });
-  const bySeverity =
-    data.bySeverity.length === 0
-      ? dsEmpty({
-          title: "No findings yet",
-          lead: "Severity shows how much of the noise matters.",
-          icon: "inbox",
-        })
-      : dsTable({
-          id: "u-sev",
-          columns: [
-            { label: "Severity" },
-            { label: "Findings", right: true },
-            { label: "Share", right: true },
-            { label: "Posted", right: true },
-            { label: "Raised again", right: true },
-          ],
-          rows: data.bySeverity.map((row) => {
-            const href = findingsHref(query.repo, {
-              severity: row.severity,
-              state: "all",
-              days: data.days,
-              author: query.author,
-            });
-            return {
-              cells: [
-                `<a href="${escapeHtml(href)}">${dsSeverity(row.severity, severityName(row.severity))}</a>`,
-                `<a class="num" href="${escapeHtml(href)}">${row.findings}</a>`,
-                `<span class="num">${
-                  totalFindings
-                    ? Math.round((row.findings / totalFindings) * 100)
-                    : 0
-                }%</span>`,
-                `<span class="num">${row.posted}</span>`,
-                `<span class="num">${row.repeats}</span>`,
-              ],
-            };
-          }),
-        });
+          };
+        }),
+      });
+}
+
+/** An ISO day as the page words it: Nov 23. */
+function dayLabel(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** The Cost per day card: the line that names the busiest day, then the
+ * chart and the list of days with a cost. */
+function perDaySection(data: Stats): { lead: string; body: string } {
   const busiest = data.byDay.reduce(
     (best, row) => (row.cost > best.cost ? row : best),
     {
@@ -371,13 +402,6 @@ export function renderAnalytics(
       byokUnknownCount: 0,
     },
   );
-  /** An ISO day as the page words it: Nov 23. */
-  const dayLabel = (day: string) =>
-    new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
   const maxCost = Math.max(...data.byDay.map((row) => row.cost), 0);
   const perDay =
     data.byDay.length === 0
@@ -412,6 +436,18 @@ export function renderAnalytics(
         )
         .join("")}</ul></details>`
     : "";
+  return {
+    lead:
+      busiest.cost > 0 || busiest.unknownCount > 0
+        ? `Busiest day was ${dayLabel(busiest.day)} at ${formatCostTotal(busiest)}. Days without a job show no bar.`
+        : "No spend in this range",
+    body: `${perDay}${dayList}`,
+  };
+}
+
+/** Worth a look, and the empty block the page script puts back once the
+ * last failure is dismissed. */
+function worthALook(failed: ReturnType<typeof openFailures>) {
   const emptyLooks = dsEmpty({
     title: "Nothing stands out",
     lead: "Failed jobs will be listed here.",
@@ -434,6 +470,17 @@ export function renderAnalytics(
             }`,
           })),
         );
+  return { emptyLooks, looks };
+}
+
+/** The line under the title, and the hints under Reviews and Spent. */
+function summaryLines(
+  query: UsageQuery,
+  data: Stats,
+  spentNote: ReturnType<typeof costTotalParts>["note"],
+) {
+  // The day the range starts on, for links to lists that filter by day.
+  const fromDay = data.since.slice(0, 10);
   const lead = [
     `Last ${data.days} days`,
     query.repo ? query.repo : "",
@@ -462,7 +509,7 @@ export function renderAnalytics(
     .filter(Boolean)
     .join(" · ");
   const spentSub = [
-    spentParts.note ? text(spentParts.note) : "",
+    spentNote ? text(spentNote) : "",
     `${plural(count(data.totals.tokensIn + data.totals.tokensOut), "token")} · ${count(
       data.totals.tokensIn,
     )} in and ${count(data.totals.tokensOut)} out`,
@@ -470,6 +517,30 @@ export function renderAnalytics(
   ]
     .filter(Boolean)
     .join(" · ");
+  return { lead, reviewsSub, spentSub };
+}
+
+function usagePage(
+  username: string,
+  query: UsageQuery,
+  data: Stats,
+  parts: {
+    totalFindings: number;
+    spent: string;
+    byKind: string;
+    byRepo: string;
+    byModel: string;
+    byRemoteToken: string;
+    bySeverity: string;
+    perDay: ReturnType<typeof perDaySection>;
+    worth: ReturnType<typeof worthALook>;
+    summary: ReturnType<typeof summaryLines>;
+  },
+): Response {
+  const { totalFindings, byKind, byRepo, byModel, byRemoteToken } = parts;
+  const { bySeverity, perDay } = parts;
+  const { emptyLooks, looks } = parts.worth;
+  const { lead, reviewsSub, spentSub } = parts.summary;
   return html(
     layout({
       title: "Usage · co-maintainer",
@@ -484,13 +555,13 @@ export function renderAnalytics(
             (["7d", "30d", "90d"] as const).map((value) => ({
               label: `${value.slice(0, -1)} days`,
               href: usageHref(query, { range: value }),
-              on: value === current,
+              on: value === query.range,
             })),
           ),
         })}${usageFilters(query, data.choices)}${dsStats([
           dsStat({
             label: "Spent",
-            value: spentParts.value,
+            value: parts.spent,
             sub: spentSub,
             icon: "coins",
           }),
@@ -520,11 +591,8 @@ export function renderAnalytics(
           }),
         ])}${dsCard({
           title: "Cost per day",
-          lead:
-            busiest.cost > 0 || busiest.unknownCount > 0
-              ? `Busiest day was ${dayLabel(busiest.day)} at ${formatCostTotal(busiest)}. Days without a job show no bar.`
-              : "No spend in this range",
-          body: `${perDay}${dayList}`,
+          lead: perDay.lead,
+          body: perDay.body,
         })}<div class="grid-2 usage-pair">${dsCard({
           title: "By model",
           body: byModel,
@@ -589,4 +657,30 @@ document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
 </script>`,
     }),
   );
+}
+
+export function renderAnalytics(
+  username: string,
+  query: UsageQuery,
+  data: Stats,
+): Response {
+  const failed = openFailures(query.repo);
+  const spentParts = costTotalParts(spendTotals(data));
+  const byKind = kindTable(data);
+  const totalFindings = data.bySeverity.reduce(
+    (sum, row) => sum + row.findings,
+    0,
+  );
+  return usagePage(username, query, data, {
+    totalFindings,
+    spent: spentParts.value,
+    byKind,
+    byRepo: repoTable(data),
+    byModel: modelTable(data),
+    byRemoteToken: remoteTokenTable(data),
+    bySeverity: severityTable(query, data, totalFindings),
+    perDay: perDaySection(data),
+    worth: worthALook(failed),
+    summary: summaryLines(query, data, spentParts.note),
+  });
 }
