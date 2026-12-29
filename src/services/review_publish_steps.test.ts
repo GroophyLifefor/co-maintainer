@@ -18,7 +18,6 @@ import {
   getEnv,
   mkdirPath,
   readTextFile,
-  tempDirSync,
   writeTextFile,
 } from "../testing/runtime.ts";
 import type { GitHubClient, Json } from "../types.ts";
@@ -206,8 +205,8 @@ async function round(
 /** Runs `rounds` of one pull request in a fresh home with no network. */
 async function exchange(rounds: [unknown[], Plan?][]): Promise<unknown[]> {
   const seen: unknown[] = [];
-  await withIsolatedHome(async () => {
-    const offline = offlineEnv(tempDirSync());
+  await withIsolatedHome(async (root) => {
+    const offline = offlineEnv(root);
     try {
       await openAppDb();
       await mkdirPath(`${reposDir()}/${REPO}`, { recursive: true });
@@ -222,8 +221,11 @@ async function exchange(rounds: [unknown[], Plan?][]): Promise<unknown[]> {
         seen.push(await round(github, `job-${index + 1}`, findings, plan));
       }
     } finally {
-      await closeAppDb();
-      offline.restore();
+      try {
+        await closeAppDb();
+      } finally {
+        offline.restore();
+      }
     }
   });
   return seen;
