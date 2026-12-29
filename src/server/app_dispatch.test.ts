@@ -40,9 +40,11 @@ function send(app: App, path: string, sent: Sent = {}) {
 
 /** The answer as text, with what differs on every run replaced. */
 async function answer(response: Response): Promise<unknown> {
+  // Each header is split into its parts, so the expected file holds no
+  // semicolon, which the punctuation check refuses in a JSON string.
   const headers = [...response.headers].map(([name, value]) => [
     name,
-    value.replace(/cm=[^;]+/, "cm=<token>"),
+    ...value.replace(/cm=[^;]+/, "cm=<token>").split(/;/),
   ]);
   const body = (await response.text())
     .replace(/"requestId":"[^"]+"/g, '"requestId":"<id>"')
@@ -69,8 +71,8 @@ async function withApp(
   fn: (app: App) => Promise<void>,
 ): Promise<void> {
   setEnv("CM_APP_DB", `${tempDirSync()}/app.db`);
-  await openAppDb();
   try {
+    await openAppDb();
     await fn(createApp({ password: PASSWORD, ...deps }));
   } finally {
     await closeAppDb();

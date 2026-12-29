@@ -4,7 +4,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -17,7 +19,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -30,7 +34,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -43,7 +49,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -56,7 +64,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -69,7 +79,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -82,7 +94,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -95,7 +109,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -108,7 +124,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -121,7 +139,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -134,7 +154,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -147,12 +169,18 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       [
         "set-cookie",
-        "cm=<token>; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800"
+        "cm=<token>",
+        " HttpOnly",
+        " SameSite=Lax",
+        " Path=/",
+        " Max-Age=604800"
       ],
       ["x-content-type-options", "nosniff"],
       ["x-frame-options", "DENY"]
@@ -164,7 +192,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -177,7 +207,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -190,7 +222,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -203,7 +237,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -216,7 +252,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -229,7 +267,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -242,7 +282,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -255,7 +297,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -268,7 +312,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -281,7 +327,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -294,7 +342,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -307,7 +357,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -320,7 +372,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -333,7 +387,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -346,7 +402,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -359,7 +417,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -372,7 +432,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -385,7 +447,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -398,7 +462,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -411,7 +477,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -424,7 +492,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -437,7 +507,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["x-content-type-options", "nosniff"],
       ["x-frame-options", "DENY"]
@@ -449,7 +521,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -462,12 +536,18 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       [
         "set-cookie",
-        "cm=<token>; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800"
+        "cm=<token>",
+        " HttpOnly",
+        " SameSite=Lax",
+        " Path=/",
+        " Max-Age=604800"
       ],
       ["x-content-type-options", "nosniff"],
       ["x-frame-options", "DENY"]
@@ -479,7 +559,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -492,7 +574,9 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       ["x-content-type-options", "nosniff"],
@@ -505,12 +589,19 @@
     "headers": [
       [
         "content-security-policy",
-        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
       ],
       ["content-type", "application/json"],
       [
         "set-cookie",
-        "cm=<token>; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800; Secure"
+        "cm=<token>",
+        " HttpOnly",
+        " SameSite=Lax",
+        " Path=/",
+        " Max-Age=604800",
+        " Secure"
       ],
       ["x-content-type-options", "nosniff"],
       ["x-frame-options", "DENY"]
