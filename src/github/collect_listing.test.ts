@@ -248,6 +248,91 @@ test("a GraphQL listing that fails drops what it read and asks REST", async () =
   deepStrictEqual(numbers, [9]);
 });
 
+/** Answers the count, then one listing page per call from `page`. */
+function graphqlPages(page: (call: number) => unknown): {
+  answer: (query: string) => unknown;
+  calls: () => number;
+} {
+  let calls = 0;
+  return {
+    answer: (query) =>
+      query.includes("issueCount")
+        ? { data: { c0: { issueCount: 1234 } } }
+        : page(++calls),
+    calls: () => calls,
+  };
+}
+
+function graphqlPage(nodes: Json[]): Json {
+  return {
+    data: {
+      repository: {
+        pullRequests: {
+          pageInfo: { hasNextPage: true, endCursor: "c1" },
+          nodes,
+        },
+      },
+    },
+  };
+}
+
+function node(number: number, updatedAt = NOW): Json {
+  return { number, updatedAt, state: "OPEN" };
+}
+
+test("a GraphQL listing stops at the window without asking further", async () => {
+  const graphql = graphqlPages(() =>
+    graphqlPage([node(2), node(3, OLD), node(4)]),
+  );
+  const { events, numbers } = await list(
+    "fixture/graphql-window",
+    [],
+    { maxPrMonths: 1 },
+    graphql.answer,
+  );
+  deepStrictEqual(events, [
+    "fetch pull request listing · states all · window last 1 month · concurrency=1",
+    "fetch pull request listing · page 1 · fetched 1 / 1,234 · window reached",
+  ]);
+  deepStrictEqual(graphql.calls(), 1);
+  deepStrictEqual(numbers, [2]);
+});
+
+test("the REST fallback reads in batches and keeps nothing from GraphQL", async () => {
+  const graphql = graphqlPages((call) =>
+    call === 1
+      ? graphqlPage([node(2)])
+      : { errors: [{ message: "server busy" }] },
+  );
+  const { events, numbers } = await list(
+    "fixture/fallback-batches",
+    [full(101), full(201), full(301), [pull(401)]],
+    { ghConcurrent: 2 },
+    graphql.answer,
+  );
+  deepStrictEqual(
+    events.map((line) => line.replace(/(REST:).*/, "$1")),
+    [
+      "fetch pull request listing · states all · window any age · concurrency=2",
+      "fetch pull request listing · page 1 · fetched 1 / 1,234 · listing",
+      "github listing pull requests with GraphQL failed, reading it with REST:",
+      url("all", 1),
+      "fetch pull request listing · page 1 · fetched 100 / 1,234 · listing",
+      url("all", 2),
+      url("all", 3),
+      "fetch pull request listing · page 2 · fetched 200 / 1,234 · listing",
+      "fetch pull request listing · page 3 · fetched 300 / 1,234 · listing",
+      url("all", 4),
+      url("all", 5),
+      "fetch pull request listing · page 4 · fetched 301 / 1,234 · listing",
+    ],
+  );
+  deepStrictEqual(
+    numbers,
+    Array.from({ length: 301 }, (_, index) => 101 + index),
+  );
+});
+
 test("a failed REST page stops the run and saves no listing", async () => {
   const repo = "fixture/broken";
   const pages = [full(1)];
