@@ -43,6 +43,7 @@ import {
   deleteEnv,
   getEnv,
   mkdirPath,
+  removePath,
   setEnv,
   tempDirSync,
   writeTextFile,
@@ -704,6 +705,9 @@ test("a push review that fails after its model call keeps the cost and closes th
     for (const [name, value] of originals) {
       if (value === undefined) deleteEnv(name);
       else setEnv(name, value);
+    }
+    for (const dir of [repos, fakes]) {
+      await removePath(dir, { recursive: true }).catch(() => {});
     }
   }
 });
