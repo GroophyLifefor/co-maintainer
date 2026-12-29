@@ -51,11 +51,12 @@ async function withTempDb(fn: () => void): Promise<void> {
     await openAppDb();
     fn();
   } finally {
-    await closeAppDb();
+    // Put the paths back before closing, so a failed close cannot leak them.
     if (original === undefined) deleteEnv("CM_APP_DB");
     else setEnv("CM_APP_DB", original);
     if (originalConfig === undefined) deleteEnv("CM_CONFIG_PATH");
     else setEnv("CM_CONFIG_PATH", originalConfig);
+    await closeAppDb();
   }
 }
 
