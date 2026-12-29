@@ -133,9 +133,20 @@ async function ask(
   return value;
 }
 
-export async function parseArgs(args: string[]): Promise<Options> {
-  const [command, repo, ...tail] = args;
-  let rest = tail;
+type Config = ReturnType<typeof prepareConfig>["config"];
+type RepoConfig = NonNullable<Config["repos"]>[string];
+type PrState = "open" | "closed" | "merged";
+
+function env(name: string): string | undefined {
+  return getEnv(name);
+}
+
+/** Prints the help, or stops on an unknown command. */
+function checkCommand(
+  command: string | undefined,
+  repo: string | undefined,
+  rest: string[],
+): asserts command is string {
   if (
     !command ||
     command === "help" ||
@@ -158,9 +169,18 @@ export async function parseArgs(args: string[]): Promise<Options> {
     console.log(renderCommandHelp(command) ?? renderGlobalHelp());
     process.exit(0);
   }
+}
+
+/** The repository or organisation the command runs on, and the arguments that
+ * are left after it. */
+async function resolveRepository(
+  command: string,
+  args: string[],
+): Promise<{ repoName: string; org: string | undefined; rest: string[] }> {
+  let repoName: string | undefined = args[1];
+  let rest = args.slice(2);
   // `probe` (and only probe, for now) may omit the repo and let the current
   // directory's git remote name it.
-  let repoName = repo;
   let org: string | undefined;
   if (command === "estimate" || command === "add") {
     ({ org, rest } = orgArgs(command, args.slice(1)));
@@ -174,28 +194,36 @@ export async function parseArgs(args: string[]): Promise<Options> {
     die("Repository must look like owner/repo");
   }
   if (!org) repoName = canonicalRepoName(repoName);
+  return { repoName, org, rest };
+}
 
+/** The saved config, and the defaults remembered for this repository. */
+function readDefaults(args: string[], repoName: string) {
   const { config, envPath } = prepareConfig(args);
-  const env = (name: string): string | undefined => getEnv(name);
   const configDefault = config.defaults ?? {};
   // Remembered from a prior `init`/`remake` on this exact repo, never a
   // secret, so it can safely fill in everything except the API token.
-  const repoConfig = config.repos?.[repoName] ?? {};
+  const repoConfig: RepoConfig = config.repos?.[repoName] ?? {};
   const reviewBlocking = reviewBlockingFrom(
     env("CO_MAINTAINER_REVIEW_BLOCKING") ??
       repoConfig.reviewBlocking ??
       config.reviewBlocking,
   );
+  return { config, envPath, configDefault, repoConfig, reviewBlocking };
+}
 
-  let prNumber: number | undefined;
-  if (command === "review") {
-    const rawNumber = rest[0];
-    if (rawNumber && /^\d+$/.test(rawNumber)) {
-      rest.shift();
-      prNumber = Number(rawNumber);
-    }
-  }
+/** `review` may name a pull request before its flags. It is taken off `rest`. */
+function takePrNumber(command: string, rest: string[]): number | undefined {
+  if (command !== "review") return undefined;
+  const rawNumber = rest[0];
+  if (!rawNumber || !/^\d+$/.test(rawNumber)) return undefined;
+  rest.shift();
+  return Number(rawNumber);
+}
 
+/** Naming any include flag turns the others off. Naming none keeps the saved
+ * choice, which is on by default. */
+function includeFlags(rest: string[], repoConfig: RepoConfig) {
   const includeNames = [
     "include-codebase",
     "include-pull-requests",
@@ -217,111 +245,132 @@ export async function parseArgs(args: string[]): Promise<Options> {
     explicitlyIncluded
       ? rest.includes(`--${name}`)
       : (repoConfig[includeKeys[name]] ?? true);
-  const value = (name: string): number | undefined => {
-    const arg = rest.find((item) => item.startsWith(`--${name}=`));
-    return arg
-      ? numberOption(arg.slice(name.length + 3), `--${name}`)
-      : undefined;
+  return {
+    includeCodebase: enabled("include-codebase"),
+    includePullRequests: enabled("include-pull-requests"),
+    includePullRequestChanges: enabled("include-pull-request-changes"),
+    includeCommitHistory: enabled("include-commit-history"),
+    includeHowRepoWorks: enabled("include-how-repo-works"),
   };
-  const concurrencyValue = (name: string, fallback: number): number => {
-    const arg = rest.find((item) => item.startsWith(`--${name}=`));
-    if (!arg) return fallback;
-    const raw = arg.slice(name.length + 3);
-    const number = Number(raw);
-    if (
-      raw.trim() === "" ||
-      !Number.isInteger(number) ||
-      number < MIN_CONCURRENCY ||
-      number > MAX_CONCURRENCY
-    ) {
-      die(
-        `--${name} must be an integer between ${MIN_CONCURRENCY} and ${MAX_CONCURRENCY}`,
-      );
-    }
-    return number;
-  };
-  const text = (name: string): string | undefined =>
-    rest.find((item) => item.startsWith(`--${name}=`))?.slice(name.length + 3);
-  const prStateOption = (
-    args: string[],
-    saved: ("open" | "closed" | "merged")[] | undefined,
-  ): ("open" | "closed" | "merged")[] | undefined => {
-    const prefix = "--pr-state=";
-    const raw = args
-      .find((arg) => arg.startsWith(prefix))
-      ?.slice(prefix.length);
-    if (raw === undefined) return saved && saved.length > 0 ? saved : undefined;
-    const allowed = ["open", "closed", "merged"] as const;
-    const parts = raw
-      .split(",")
-      .map((part) => part.trim())
-      .filter(Boolean);
-    if (
-      parts.length === 0 ||
-      parts.some((part) => !allowed.includes(part as (typeof allowed)[number]))
-    ) {
-      die("pr-state must be a comma-separated list of: open, closed, merged");
-    }
-    return [...new Set(parts)] as ("open" | "closed" | "merged")[];
-  };
-  const excludePrsOption = (): number[] | undefined => {
-    const raw = text("exclude-pr");
-    if (raw === undefined) return undefined;
-    const parts = raw
-      .split(",")
-      .map((part) => part.trim())
-      .filter(Boolean);
-    if (parts.length === 0 || parts.some((part) => !/^[1-9]\d*$/.test(part))) {
-      die(
-        "--exclude-pr must be a comma-separated list of pull request numbers",
-      );
-    }
-    return [...new Set(parts.map(Number))].sort((a, b) => a - b);
-  };
-  const choice = <T extends string>(
-    name: string,
-    allowed: readonly T[],
-    fallback: T,
-  ): T => {
-    const prefix = `--${name}=`;
-    const raw = rest
-      .find((arg) => arg.startsWith(prefix))
-      ?.slice(prefix.length);
-    if (!raw) return fallback;
-    if (!allowed.includes(raw as T)) {
-      die(`${name} must be one of: ${allowed.join(", ")}`);
-    }
-    return raw as T;
-  };
+}
 
+function text(rest: string[], name: string): string | undefined {
+  return rest
+    .find((item) => item.startsWith(`--${name}=`))
+    ?.slice(name.length + 3);
+}
+
+function value(rest: string[], name: string): number | undefined {
+  const arg = rest.find((item) => item.startsWith(`--${name}=`));
+  return arg
+    ? numberOption(arg.slice(name.length + 3), `--${name}`)
+    : undefined;
+}
+
+function concurrencyValue(
+  rest: string[],
+  name: string,
+  fallback: number,
+): number {
+  const raw = text(rest, name);
+  if (raw === undefined) return fallback;
+  const number = Number(raw);
+  if (
+    raw.trim() === "" ||
+    !Number.isInteger(number) ||
+    number < MIN_CONCURRENCY ||
+    number > MAX_CONCURRENCY
+  ) {
+    die(
+      `--${name} must be an integer between ${MIN_CONCURRENCY} and ${MAX_CONCURRENCY}`,
+    );
+  }
+  return number;
+}
+
+function prStateOption(
+  rest: string[],
+  saved: PrState[] | undefined,
+): PrState[] | undefined {
+  const raw = text(rest, "pr-state");
+  if (raw === undefined) return saved && saved.length > 0 ? saved : undefined;
+  const allowed = ["open", "closed", "merged"] as const;
+  const parts = raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (
+    parts.length === 0 ||
+    parts.some((part) => !allowed.includes(part as (typeof allowed)[number]))
+  ) {
+    die("pr-state must be a comma-separated list of: open, closed, merged");
+  }
+  return [...new Set(parts)] as PrState[];
+}
+
+function excludePrsOption(rest: string[]): number[] | undefined {
+  const raw = text(rest, "exclude-pr");
+  if (raw === undefined) return undefined;
+  const parts = raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length === 0 || parts.some((part) => !/^[1-9]\d*$/.test(part))) {
+    die("--exclude-pr must be a comma-separated list of pull request numbers");
+  }
+  return [...new Set(parts.map(Number))].sort((a, b) => a - b);
+}
+
+function choice<T extends string>(
+  rest: string[],
+  name: string,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  const raw = text(rest, name);
+  if (!raw) return fallback;
+  if (!allowed.includes(raw as T)) {
+    die(`${name} must be one of: ${allowed.join(", ")}`);
+  }
+  return raw as T;
+}
+
+function rejectUnknownFlags(command: string, rest: string[]): void {
   for (const arg of rest) {
     if (arg.startsWith("--") && !accepts(command, arg)) {
       die(unknownOptionMessage(arg, command));
     }
   }
-  // Only `init` lists `--exclude-pr`, so the loop above stops it elsewhere.
-  const excludePrs = excludePrsOption();
-  // Only `review` takes the diagram flags. The repository's stored choice is
-  // read the same way, so a bad stored value stops the run and names itself.
-  let diagram: ReturnType<typeof diagramOptionsFrom> = {};
-  if (command === "review") {
-    try {
-      diagram = diagramOptionsFrom(
-        {
-          runtime: text("diagram-runtime"),
-          server: text("plantuml-server"),
-          format: text("plantuml-output-format"),
-        },
-        repoConfig,
-        repoName,
-      );
-    } catch (error) {
-      if (error instanceof DiagramSettingError) die(error.message);
-      throw error;
-    }
+}
+
+/** Only `review` takes the diagram flags. The repository's stored choice is
+ * read the same way, so a bad stored value stops the run and names itself. */
+function diagramFlags(
+  command: string,
+  rest: string[],
+  repoConfig: RepoConfig,
+  repoName: string,
+): ReturnType<typeof diagramOptionsFrom> {
+  if (command !== "review") return {};
+  try {
+    return diagramOptionsFrom(
+      {
+        runtime: text(rest, "diagram-runtime"),
+        server: text(rest, "plantuml-server"),
+        format: text(rest, "plantuml-output-format"),
+      },
+      repoConfig,
+      repoName,
+    );
+  } catch (error) {
+    if (error instanceof DiagramSettingError) die(error.message);
+    throw error;
   }
-  // `--json` must not prompt. `review` strips the flag before this parse and
-  // sets the same switch itself.
+}
+
+/** `--json` must not prompt. `review` strips the flag before this parse and
+ * sets the same switch itself. */
+function jsonFlag(rest: string[]): boolean {
   const json = rest.includes("--json");
   if (json) setCliInteractive(false);
   // `probe --run` would print the probe and then the init on one stdout, which
@@ -329,7 +378,15 @@ export async function parseArgs(args: string[]): Promise<Options> {
   if (json && rest.includes("--run")) {
     die("--run cannot be used with --json");
   }
+  return json;
+}
 
+/** The provider asked for on the command line, and the saved one. */
+function configuredProvider(
+  rest: string[],
+  config: Config,
+  repoConfig: RepoConfig,
+) {
   const explicitAi = rest.some((arg) => arg.startsWith("--ai="));
   const experimentalSiwc = rest.includes("--experimental-siwc");
   if (experimentalSiwc && explicitAi) {
@@ -349,16 +406,23 @@ export async function parseArgs(args: string[]): Promise<Options> {
       `CO_MAINTAINER_AI/config.ai must be one of: ${AI_PROVIDERS.join(", ")}`,
     );
   }
-  // These never ask for a key or a model: two only read, and `add` takes the
-  // saved ones.
-  const readOnly =
-    command === "probe" || command === "estimate" || command === "add";
   const configuredAi = configuredAiRaw as Options["ai"] | undefined;
+  return { explicitAi, experimentalSiwc, lastInit, configuredAi };
+}
+
+/** How GitHub is read, and the token for it. */
+function githubAccess(
+  command: string,
+  prNumber: number | undefined,
+  rest: string[],
+  config: Config,
+  repoConfig: RepoConfig,
+) {
   const configuredAuthRaw =
     env("CO_MAINTAINER_AUTH") ??
     repoConfig.auth ??
     config.auth ??
-    lastInit.auth;
+    repoConfig.initFallback?.auth;
   if (configuredAuthRaw && !["gh", "pat"].includes(configuredAuthRaw)) {
     die("CO_MAINTAINER_AUTH/config.auth must be gh or pat");
   }
@@ -370,9 +434,9 @@ export async function parseArgs(args: string[]): Promise<Options> {
       ? undefined
       : configuredAuthRaw
   ) as Options["auth"] | undefined;
-  const auth = choice("auth", ["gh", "pat"], configuredAuth ?? "gh");
+  const auth = choice(rest, "auth", ["gh", "pat"], configuredAuth ?? "gh");
   const githubPat =
-    text("github-pat") ??
+    text(rest, "github-pat") ??
     env("GITHUB_TOKEN") ??
     env("GH_TOKEN") ??
     config.githubPat;
@@ -382,37 +446,63 @@ export async function parseArgs(args: string[]): Promise<Options> {
         "or run: co-maintainer set --github-pat=...",
     );
   }
-  rejectRetiredProvider(text("ai"));
-  let ai = choice("ai", AI_PROVIDERS, configuredAi ?? "none");
-  if (!experimentalSiwc) {
-    if (command === "review") {
-      // Review was pinned to OpenRouter only so Hetzner never wrote one.
-      // Hetzner is gone, so review follows the configured provider. With none
-      // set it stays on OpenRouter, which every review before this one used.
-      if (ai === "none") {
-        if (explicitAi) {
-          die(
-            `review needs an AI provider. Pass --ai=${AI_PROVIDERS.filter((p) => p !== "none").join("|")}`,
-          );
-        }
-        ai = "openrouter";
-      }
-    } else if (!explicitAi && !configuredAi && !readOnly) {
-      const selected = await ask(
-        `AI provider (${AI_PROVIDERS.filter((p) => p !== "none").join("|")})`,
-        "openrouter",
+  return { auth, githubPat };
+}
+
+// These never ask for a key or a model: two only read, and `add` takes the
+// saved ones.
+const isReadOnly = (command: string) =>
+  command === "probe" || command === "estimate" || command === "add";
+
+/** The provider this run uses, asked for when nothing names one. */
+async function chooseProvider(
+  command: string,
+  rest: string[],
+  provider: ReturnType<typeof configuredProvider>,
+): Promise<NonNullable<Options["ai"]>> {
+  const { explicitAi, experimentalSiwc, configuredAi } = provider;
+  rejectRetiredProvider(text(rest, "ai"));
+  const ai = choice(rest, "ai", AI_PROVIDERS, configuredAi ?? "none");
+  if (experimentalSiwc) return ai;
+  if (command === "review") {
+    // Review was pinned to OpenRouter only so Hetzner never wrote one.
+    // Hetzner is gone, so review follows the configured provider. With none
+    // set it stays on OpenRouter, which every review before this one used.
+    if (ai !== "none") return ai;
+    if (explicitAi) {
+      die(
+        `review needs an AI provider. Pass --ai=${AI_PROVIDERS.filter((p) => p !== "none").join("|")}`,
       );
-      rejectRetiredProvider(selected);
-      if (!(AI_PROVIDERS as readonly string[]).includes(selected)) {
-        die(`AI provider must be one of: ${AI_PROVIDERS.join(", ")}`);
-      }
-      ai = selected as Options["ai"];
     }
+    return "openrouter";
   }
+  if (explicitAi || configuredAi || isReadOnly(command)) return ai;
+  const selected = await ask(
+    `AI provider (${AI_PROVIDERS.filter((p) => p !== "none").join("|")})`,
+    "openrouter",
+  );
+  rejectRetiredProvider(selected);
+  if (!(AI_PROVIDERS as readonly string[]).includes(selected)) {
+    die(`AI provider must be one of: ${AI_PROVIDERS.join(", ")}`);
+  }
+  return selected as NonNullable<Options["ai"]>;
+}
+
+/** The key and the two models, from the flags, the environment and the saved
+ * settings, then asked for where the command needs them. */
+async function aiSettings(
+  command: string,
+  rest: string[],
+  ai: NonNullable<Options["ai"]>,
+  provider: ReturnType<typeof configuredProvider>,
+  config: Config,
+  repoConfig: RepoConfig,
+) {
+  const { experimentalSiwc, lastInit } = provider;
   let aiToken =
-    text("token") ??
+    text(rest, "token") ??
     // `--ai-key` is the same key under its own name, as `set` takes it.
-    text("ai-key") ??
+    text(rest, "ai-key") ??
     env("CO_MAINTAINER_TOKEN") ??
     providerKeyEnv(ai, env) ??
     savedTokenFor(config, ai);
@@ -421,14 +511,14 @@ export async function parseArgs(args: string[]): Promise<Options> {
   const openRouterModelEnv = (name: string): string | undefined =>
     ai === "openrouter" ? env(name) : undefined;
   let lowModel =
-    text("low-model") ??
+    text(rest, "low-model") ??
     openRouterModelEnv("OPENROUTER_LOW_MODEL") ??
     env("LOW_MODEL") ??
     repoConfig.lowModel ??
     config.lowModel ??
     (ai === lastInit.ai ? lastInit.lowModel : undefined);
   let highModel =
-    text("high-model") ??
+    text(rest, "high-model") ??
     openRouterModelEnv("OPENROUTER_HIGH_MODEL") ??
     env("HIGH_MODEL") ??
     repoConfig.highModel ??
@@ -453,7 +543,7 @@ export async function parseArgs(args: string[]): Promise<Options> {
     // as init and sync do. Without a default to fall back on, ask here too.
     lowModel ??= await ask("low model", undefined, true);
     highModel ??= await ask("high model", undefined, true);
-  } else if (ai !== "none" && !readOnly) {
+  } else if (ai !== "none" && !isReadOnly(command)) {
     // No house pick for any provider: models go stale and a shipped build
     // cannot fetch a fresher one, so the model to use is the user's call,
     // set once in config or passed every time (Murat, 2026-09-28).
@@ -473,10 +563,15 @@ export async function parseArgs(args: string[]): Promise<Options> {
       "--token, --low-model, and --high-model are required when AI is enabled",
     );
   }
+  return { aiToken, lowModel, highModel };
+}
 
+/** The agent instructions pattern and size limit, checked when a flag sets
+ * them. */
+function agentInstructionSettings(rest: string[], repoConfig: RepoConfig) {
   // A blank value is kept: it turns the instructions off and is remembered
   // that way, unlike a missing flag, which keeps the saved value.
-  const agentInstructionsFlag = text("agent-instructions");
+  const agentInstructionsFlag = text(rest, "agent-instructions");
   const agentInstructions =
     agentInstructionsFlag ?? repoConfig.agentInstructions;
   if (agentInstructionsFlag !== undefined && agentInstructionsFlag.trim()) {
@@ -485,46 +580,77 @@ export async function parseArgs(args: string[]): Promise<Options> {
       die(`--agent-instructions is not a valid regular expression: ${error}`);
     }
   }
-  const rawMaxChars = text("agent-instructions-max-chars");
+  const rawMaxChars = text(rest, "agent-instructions-max-chars");
   if (
     rawMaxChars !== undefined &&
     (rawMaxChars.trim() === "" || !Number.isInteger(Number(rawMaxChars)))
   ) {
     die("--agent-instructions-max-chars must be an integer");
   }
+  return {
+    agentInstructions,
+    agentInstructionsMaxChars:
+      rawMaxChars !== undefined
+        ? Number(rawMaxChars)
+        : repoConfig.agentInstructionsMaxChars,
+  };
+}
 
-  const resolvedConcurrency = resolveConcurrency(repoName, config);
+/** What the earlier steps settled, for `buildOptions`. */
+type Parsed = ReturnType<typeof readDefaults> &
+  ReturnType<typeof githubAccess> &
+  Awaited<ReturnType<typeof aiSettings>> &
+  ReturnType<typeof agentInstructionSettings> & {
+    command: string;
+    repoName: string;
+    org: string | undefined;
+    rest: string[];
+    prNumber: number | undefined;
+    excludePrs: number[] | undefined;
+    diagram: ReturnType<typeof diagramOptionsFrom>;
+    json: boolean;
+    experimentalSiwc: boolean;
+    ai: NonNullable<Options["ai"]>;
+  };
+
+function buildOptions(parsed: Parsed): Options {
+  const { command, repoName, org, rest, repoConfig, configDefault } = parsed;
+  const resolvedConcurrency = resolveConcurrency(repoName, parsed.config);
   return {
     command: command === "sync" ? "remake" : (command as Options["command"]),
     repo: repoName,
     ...(org ? { org, all: rest.includes("--all") } : {}),
     ...(rest.includes("--yes") ? { yes: true } : {}),
-    prNumber,
+    prNumber: parsed.prNumber,
     debug: rest.includes("--debug"),
     logTime: rest.includes("--log-time"),
     ...(rest.includes("--full-guide") ? { fullGuide: true } : {}),
     reviewUpstream: rest.includes("--review-upstream"),
     run: rest.includes("--run"),
-    ...(json ? { json: true } : {}),
+    ...(parsed.json ? { json: true } : {}),
     useCodegraph:
       command === "review" ? !rest.includes("--disable-codegraph") : false,
-    envPath,
-    improveMatrix: value("improve-matrix") ?? 1,
-    ghConcurrent: concurrencyValue("gh-concurrent", resolvedConcurrency.gh),
-    aiConcurrent: concurrencyValue("ai-concurrent", resolvedConcurrency.ai),
-    auth,
-    githubPat,
-    ai,
-    aiToken,
-    ...(experimentalSiwc ? { experimentalSiwc: true } : {}),
-    lowModel,
-    highModel,
+    envPath: parsed.envPath,
+    improveMatrix: value(rest, "improve-matrix") ?? 1,
+    ghConcurrent: concurrencyValue(
+      rest,
+      "gh-concurrent",
+      resolvedConcurrency.gh,
+    ),
+    aiConcurrent: concurrencyValue(
+      rest,
+      "ai-concurrent",
+      resolvedConcurrency.ai,
+    ),
+    auth: parsed.auth,
+    githubPat: parsed.githubPat,
+    ai: parsed.ai,
+    aiToken: parsed.aiToken,
+    ...(parsed.experimentalSiwc ? { experimentalSiwc: true } : {}),
+    lowModel: parsed.lowModel,
+    highModel: parsed.highModel,
     synthesisVersion: 17,
-    includeCodebase: enabled("include-codebase"),
-    includePullRequests: enabled("include-pull-requests"),
-    includePullRequestChanges: enabled("include-pull-request-changes"),
-    includeCommitHistory: enabled("include-commit-history"),
-    includeHowRepoWorks: enabled("include-how-repo-works"),
+    ...includeFlags(rest, repoConfig),
     // `--no-only-request-changed-pr` turns a saved `true` off for this run.
     onlyRequestChangedPr: rest.includes("--no-only-request-changed-pr")
       ? false
@@ -532,24 +658,64 @@ export async function parseArgs(args: string[]): Promise<Options> {
         repoConfig.onlyRequestChangedPr === true,
     prState: prStateOption(rest, repoConfig.prState),
     maxCommits:
-      value("max-commits") ?? repoConfig.maxCommits ?? configDefault.maxCommits,
+      value(rest, "max-commits") ??
+      repoConfig.maxCommits ??
+      configDefault.maxCommits,
     maxPrMonths:
-      value("max-pr-months") ??
+      value(rest, "max-pr-months") ??
       repoConfig.maxPrMonths ??
       configDefault.maxPrMonths,
-    ...(excludePrs ? { excludePrs } : {}),
+    ...(parsed.excludePrs ? { excludePrs: parsed.excludePrs } : {}),
     maxPullRequestChangeLines:
-      value("max-pull-request-change-lines") ??
+      value(rest, "max-pull-request-change-lines") ??
       repoConfig.maxPullRequestChangeLines ??
       configDefault.maxPullRequestChangeLines,
-    maxComments: value("max-comment") ?? repoConfig.maxComments,
-    agentInstructions,
-    agentInstructionsMaxChars:
-      rawMaxChars !== undefined
-        ? Number(rawMaxChars)
-        : repoConfig.agentInstructionsMaxChars,
-    reviewBlocking,
+    maxComments: value(rest, "max-comment") ?? repoConfig.maxComments,
+    agentInstructions: parsed.agentInstructions,
+    agentInstructionsMaxChars: parsed.agentInstructionsMaxChars,
+    reviewBlocking: parsed.reviewBlocking,
     reviewSystemPrompt: repoConfig.reviewSystemPrompt,
-    ...diagram,
+    ...parsed.diagram,
   };
+}
+
+export async function parseArgs(args: string[]): Promise<Options> {
+  const [command, repo, ...tail] = args;
+  checkCommand(command, repo, tail);
+  const { repoName, org, rest } = await resolveRepository(command, args);
+  const defaults = readDefaults(args, repoName);
+  const { config, repoConfig } = defaults;
+  const prNumber = takePrNumber(command, rest);
+  rejectUnknownFlags(command, rest);
+  // Only `init` lists `--exclude-pr`, so the check above stops it elsewhere.
+  const excludePrs = excludePrsOption(rest);
+  const diagram = diagramFlags(command, rest, repoConfig, repoName);
+  const json = jsonFlag(rest);
+  const provider = configuredProvider(rest, config, repoConfig);
+  const access = githubAccess(command, prNumber, rest, config, repoConfig);
+  const ai = await chooseProvider(command, rest, provider);
+  const models = await aiSettings(
+    command,
+    rest,
+    ai,
+    provider,
+    config,
+    repoConfig,
+  );
+  return buildOptions({
+    ...defaults,
+    ...access,
+    ...models,
+    ...agentInstructionSettings(rest, repoConfig),
+    command,
+    repoName,
+    org,
+    rest,
+    prNumber,
+    excludePrs,
+    diagram,
+    json,
+    experimentalSiwc: provider.experimentalSiwc,
+    ai,
+  });
 }

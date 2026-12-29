@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Command line arguments are read in named steps.** The checks, their order, the messages and the resulting options are the same. The product is unchanged.
 - **The `set` command is split into one step per group of settings.** Flags, messages and saved files are the same. The product is unchanged.
 - **A new repository starts with the Smart review scope.** The default changed from the whole pull request every time to **Smart**, for a repository added from this release on, however it is added. Repositories added earlier keep their setting. To go back, choose **The whole pull request every time** on the repository's settings page or run `co-maintainer set --repo owner/name --review-scope whole-pr`. See [Smart scope](https://docs.co-maintainer.com/docs/review#smart-scope).
 - **The review job is split into named steps.** Skipping, reading the pull request and its changes, running the model and posting each have a function of their own. The product is unchanged.
