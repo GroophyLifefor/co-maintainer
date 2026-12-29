@@ -77,6 +77,8 @@ const FINDING = {
 type Run = {
   code: number;
   calls: string[];
+  /** Every request body the model was sent, prompt included. */
+  sent: unknown[];
   stdout: string;
   stderr: string;
   rows: unknown[];
@@ -160,13 +162,15 @@ async function withPullRequest(
   const root = realpathSync(await makeTempDir({ prefix: "cm-pr-steps-" }));
   const calls = `${root}/calls.log`;
   let content = JSON.stringify({ findings: [FINDING] });
-  const server = await startFakeOpenRouter("success", {
-    chatContent: () => {
-      appendFileSync(calls, "model\n");
-      return content;
-    },
-  });
+  let server: Awaited<ReturnType<typeof startFakeOpenRouter>> | undefined;
   try {
+    const openRouter = await startFakeOpenRouter("success", {
+      chatContent: () => {
+        appendFileSync(calls, "model\n");
+        return content;
+      },
+    });
+    server = openRouter;
     await mkdir(`${root}/repos/${REPO}`, { recursive: true });
     await writeTextFile(
       `${root}/repos/${REPO}/PR_REVIEW_GUIDE.md`,
@@ -189,6 +193,7 @@ async function withPullRequest(
       writeFileSync(calls, "");
       const summaryPath = `${root}/summary.md`;
       writeFileSync(summaryPath, "");
+      const before = openRouter.requests.length;
       const result = await new Command(runtimeExecPath(), {
         args: runtimeRunArgs(join(projectRoot, "main.ts"), [
           "review",
@@ -203,7 +208,7 @@ async function withPullRequest(
           ...envToObject(),
           CM_CONFIG_PATH: `${root}/config.json`,
           CM_REPOS_DIR: `${root}/repos`,
-          CM_OPENROUTER_URL: server.url,
+          CM_OPENROUTER_URL: openRouter.url,
           CM_GH_BIN: process.execPath,
           CM_GH_SCRIPT: `${root}/gh.mjs`,
           CM_CALLS: calls,
@@ -232,6 +237,9 @@ async function withPullRequest(
         calls: steadyCalls(
           readFileSync(calls, "utf8").split("\n").filter(Boolean),
         ),
+        sent: openRouter.requests
+          .slice(before)
+          .map((request) => JSON.parse(masked(JSON.stringify(request), root))),
         stdout: masked(new TextDecoder().decode(result.stdout), root),
         stderr: masked(new TextDecoder().decode(result.stderr), root),
         rows: dashboardRows(`${root}/app.db`),
@@ -247,8 +255,11 @@ async function withPullRequest(
       breakGitHub: () => writeFileSync(`${calls}.down`, ""),
     });
   } finally {
-    await server.close();
-    await remove(root, { recursive: true });
+    try {
+      await server?.close();
+    } finally {
+      await remove(root, { recursive: true });
+    }
   }
 }
 
