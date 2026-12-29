@@ -43,16 +43,24 @@ function shell(
       );
       chmodSync(join(bin, name), 0o755);
     }
-    const result = spawnSync("bash", ["-eo", "pipefail", "-c", script], {
-      cwd: dir,
-      encoding: "utf8",
-      env: {
-        ...process.env,
-        PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
-        GITHUB_OUTPUT: output,
-        ...env,
+    // Git Bash on Windows puts its own folders before the PATH it is given, so
+    // the script sets it again, with `bin` as a POSIX path (/c/...).
+    const posixBin = bin.replaceAll("\\", "/").replace(/^([A-Za-z]):/, "/$1");
+    const first = `export PATH="${posixBin}:$PATH"\n`;
+    const result = spawnSync(
+      "bash",
+      ["-eo", "pipefail", "-c", first + script],
+      {
+        cwd: dir,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
+          GITHUB_OUTPUT: output,
+          ...env,
+        },
       },
-    });
+    );
     const lines = (path: string) =>
       existsSync(path) ? readFileSync(path, "utf8").trim().split("\n") : [];
     return {
