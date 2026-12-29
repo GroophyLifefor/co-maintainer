@@ -2,6 +2,7 @@
  * finding a tracked finding's code again, the comment classifier's answer,
  * the maintainer notes a sync writes, the push webhook and `queuePush`, and
  * the `--range` flags. The whole flow runs in `scripts/commit_watch_smoke.ts`. */
+import { generateKeyPairSync } from "node:crypto";
 import { test } from "node:test";
 import { closeAppDb, openAppDb } from "../store/app_db.ts";
 import {
@@ -586,6 +587,120 @@ test("a push review result carries the coverage and warnings of its diff plan", 
       expect(Array.isArray(result.warnings), "warnings key");
     });
   } finally {
+    for (const [name, value] of originals) {
+      if (value === undefined) deleteEnv(name);
+      else setEnv(name, value);
+    }
+  }
+});
+
+test("a push review that fails after its model call keeps the cost and closes the check run", async () => {
+  const repos = tempDirSync();
+  const fakes = tempDirSync();
+  const originals = new Map(
+    ["CM_FAKE_AI", "CM_FAKE_AI_DIR", "CM_REPOS_DIR"].map((name) => [
+      name,
+      getEnv(name),
+    ]),
+  );
+  setEnv("CM_FAKE_AI", "1");
+  setEnv("CM_FAKE_AI_DIR", fakes);
+  setEnv("CM_REPOS_DIR", repos);
+  const realFetch = globalThis.fetch;
+  const checks: { method: string; body: Record<string, unknown> }[] = [];
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    const url = String(input);
+    if (url.endsWith("/access_tokens")) {
+      return Response.json({
+        token: "app-token",
+        expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+      });
+    }
+    if (url.includes("/check-runs")) {
+      checks.push({
+        method: init?.method ?? "GET",
+        body: JSON.parse(String(init?.body)),
+      });
+      return Response.json({ id: 77 });
+    }
+    return Response.json([]);
+  }) as typeof fetch;
+  try {
+    await withTempDb(async () => {
+      // An answer the review cannot read: it fails after the call was paid.
+      for (const job of ["review_push", "review_pull_request_retry"]) {
+        await writeTextFile(`${fakes}/${job}.txt`, "not a review");
+      }
+      const { privateKey } = generateKeyPairSync("rsa", {
+        modulusLength: 2048,
+        privateKeyEncoding: { type: "pkcs8", format: "pem" },
+        publicKeyEncoding: { type: "spki", format: "pem" },
+      });
+      await writeUserConfig({
+        ai: "openrouter",
+        token: "key",
+        lowModel: "fake/model",
+        highModel: "fake/model",
+        githubAppId: "1",
+        githubAppPrivateKey: privateKey,
+      });
+      activateRepo("acme/widgets", 1);
+      markKnowledgeBuilt("acme/widgets", "abc");
+      await mkdirPath(`${repos}/acme/widgets`, { recursive: true });
+      await writeTextFile(
+        `${repos}/acme/widgets/PR_REVIEW_GUIDE.md`,
+        "# Guide\n",
+      );
+      const queued = queuePush({
+        repo: "acme/widgets",
+        before: BEFORE,
+        after: AFTER,
+        ref: "refs/heads/main",
+        source: "app",
+        revision: {
+          title: "",
+          description: "",
+          baseLabel: "main",
+          producer: "remote",
+          files: [
+            {
+              path: "src/small.ts",
+              previousPath: null,
+              status: "added",
+              binary: false,
+              additions: 1,
+              deletions: 0,
+              patch: "@@ -0,0 +1 @@\n+export const a = 1;",
+            },
+          ],
+        },
+      });
+      if (queued.kind !== "enqueued") throw new Error(queued.kind);
+      registerPushReviewHandlers();
+      expect(await claimAndRun(), "the push review never ran");
+
+      const review = getReview(queued.reviewId);
+      expect(review?.status === "failed", `status: ${review?.status}`);
+      expect(
+        review?.cost_status === "known" && review.cost === 0,
+        `cost: ${review?.cost_status} ${review?.cost} ${review?.cost_note}`,
+      );
+      expect(
+        checks.map((check) => check.method).join(",") === "POST,PATCH",
+        JSON.stringify(checks),
+      );
+      const closed = checks[1]!.body as {
+        status?: string;
+        output?: { title?: string };
+      };
+      expect(closed.status === "completed", `check: ${closed.status}`);
+      expect(
+        closed.output?.title === "Review did not finish",
+        `title: ${closed.output?.title}`,
+      );
+    });
+  } finally {
+    globalThis.fetch = realFetch;
     for (const [name, value] of originals) {
       if (value === undefined) deleteEnv(name);
       else setEnv(name, value);
