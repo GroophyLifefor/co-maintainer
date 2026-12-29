@@ -642,21 +642,19 @@ export async function reviewPullRequest(
   }
 }
 
-async function pullRequestReview(
-  client: GitHubClient,
-  options: Options,
-  usage: UsageSink | undefined,
-  snapshot: Snapshot | undefined,
-  ai: AiProvider | undefined,
-  progress: ProgressSink | undefined,
-  extras: ReviewExtras | undefined,
-  opened: Promise<ReviewTools>[],
-): Promise<ReviewOutcome> {
-  if (!options.prNumber) throw new Error("review requires a PR number");
-  const number = options.prNumber;
-  const signal = extras?.signal;
-  const report = progress ?? (() => {});
-  report(modelSummary(options));
+/** What the steps of one pull request review all read. */
+type PullRun = {
+  options: Options;
+  number: number;
+  extras: ReviewExtras | undefined;
+  report: ProgressSink;
+};
+
+type ReviewGuides = Awaited<ReturnType<typeof loadGuides>>;
+
+/** The pull request, its comments and reviews, and the repository's guides. */
+async function readPullContext(client: GitHubClient, run: PullRun) {
+  const { options, number, extras, report } = run;
   report(`loading PR context for ${options.repo}#${number}`);
   const [pr, allComments, allReviews, guides] = await allInOrder([
     extras?.prefetched?.pull ?? getPull(client, options.repo, number),
@@ -665,11 +663,25 @@ async function pullRequestReview(
       client.pages<Json>(`repos/${options.repo}/pulls/${number}/reviews`),
     loadGuides(options.repo),
   ]);
-  const { shortGuide, detailed, codebase, skill } = guides;
+  const { shortGuide, codebase, skill } = guides;
   report(
     `context loaded · comments=${allComments.length} · reviews=${allReviews.length} · ` +
       `guide=${shortGuide.length || skill.length} chars · codebase=${codebase.length} chars`,
   );
+  return { pr, allComments, allReviews, guides };
+}
+
+/** The comments and reviews from before the snapshot, and the changed files
+ * the exclude rules keep. Stops when the repository has no guide. */
+async function selectMaterial(
+  client: GitHubClient,
+  run: PullRun,
+  snapshot: Snapshot | undefined,
+  context: Awaited<ReturnType<typeof readPullContext>>,
+) {
+  const { options, number, extras, report } = run;
+  const { pr, allComments, allReviews, guides } = context;
+  const { shortGuide, detailed, codebase, skill } = guides;
   const guide = shortGuide || skill;
   const before = (item: Json) =>
     !snapshot || String(item.created_at ?? "") < snapshot.before;
@@ -715,6 +727,18 @@ async function pullRequestReview(
     );
   }
 
+  return { guide, comments, reviews, files, excluded, excludedBy };
+}
+
+/** Splits the changed files into the author's own and those that arrived by
+ * a merge, leaving out the paths unchanged since the last round. */
+async function resolveScope(
+  run: PullRun,
+  snapshot: Snapshot | undefined,
+  pr: GitHubPull,
+  files: Json[],
+) {
+  const { options, extras, report } = run;
   // What the author actually wrote this round, as opposed to code that
   // arrived by merging the default branch in, see scope.ts. A re-review
   // round's diff regularly carries a `merge main` that dwarfs the PR's own
@@ -761,6 +785,23 @@ async function pullRequestReview(
     );
   }
 
+  return { headSha, named, ownFiles, upstreamFiles };
+}
+
+type ScopedFiles = Awaited<ReturnType<typeof resolveScope>>;
+
+/** The diff the model reads and the tools it may call. The preparation of
+ * the tools is added to `opened`, so their MCP servers are stopped. */
+async function prepareDiffAndTools(
+  run: PullRun,
+  pr: GitHubPull,
+  scoped: ScopedFiles,
+  ai: AiProvider | undefined,
+  usage: UsageSink | undefined,
+  opened: Promise<ReviewTools>[],
+) {
+  const { options, number, extras, report } = run;
+  const { headSha, ownFiles } = scoped;
   const masks = countMasks(
     ai ?? reviewProvider(options, options.highModel, "high"),
   );
@@ -835,7 +876,25 @@ async function pullRequestReview(
     `tool rounds · ${maxToolRounds} (own diff ${totalDiffLines} changed lines)`,
   );
 
-  const ownDiff = prepared.diff;
+  return {
+    masks,
+    provider,
+    diagrams,
+    prepared,
+    reviewTools,
+    extraTools,
+    gate,
+    maxToolRounds,
+  };
+}
+
+/** The DIFF section: the own diff, then the paths that are only context. */
+function promptDiff(
+  ownDiff: string,
+  upstreamFiles: ScopedFiles["upstreamFiles"],
+  excluded: number,
+  extras: ReviewExtras | undefined,
+): string {
   const unchangedListing = extras?.unchangedPaths?.length
     ? `\nUNCHANGED SINCE LAST REVIEW (paths only, do not re-report findings here):\n${extras.unchangedPaths
         .map((path) => `- ${path}`)
@@ -848,20 +907,34 @@ async function pullRequestReview(
     )
     .join("\n");
   const excludedNote = excludedPromptNote(excluded);
-  const diff =
-    upstreamFiles.length === 0
-      ? `${ownDiff}${unchangedListing}${excludedNote}`
-      : `${ownDiff}
+  return upstreamFiles.length === 0
+    ? `${ownDiff}${unchangedListing}${excludedNote}`
+    : `${ownDiff}
 
 UPSTREAM CONTEXT: arrived via a merge this round, not authored by this pull
 request. Do not raise a finding located only in this code. Only note an
 interaction if the pull request's own change above relies on or conflicts with
 one of these files, and never mark that finding blocking:
 ${upstreamListing}${unchangedListing}${excludedNote}`;
+}
 
-  report(diffReport(prepared.sections.length, prepared.coverage));
+/** The text of the review request. */
+function pullPrompt(
+  run: PullRun,
+  parts: {
+    pr: GitHubPull;
+    files: Json[];
+    comments: Json[];
+    reviews: Json[];
+    diagrams: boolean;
+    extraTools: ToolHandler[];
+    diff: string;
+  },
+): string {
+  const { options, number, extras } = run;
+  const { pr, files, comments, reviews, diagrams, extraTools, diff } = parts;
   const carryBlock = extras?.carryPrompt ? `${extras.carryPrompt}\n` : "";
-  const prompt = `Review this pull request against the repository's review guide and
+  return `Review this pull request against the repository's review guide and
 codebase conventions. Find only actionable code-level violations supported by
 the diff and either the guide or the codebase conventions. A pull request
 that departs from how this repository's own code is actually written is a
@@ -908,9 +981,40 @@ ${JSON.stringify({
 
 ${carryBlock}DIFF:
 ${diff}`;
+}
 
+/** What every model call of one review shares. */
+type ModelRun = {
+  options: Options;
+  provider: AiProvider;
+  extraTools: ToolHandler[];
+  maxToolRounds: number;
+  gate: ToolGate;
+  reviewTools: PrivateTools;
+  usage: UsageSink | undefined;
+  report: ProgressSink;
+  signal: AbortSignal | undefined;
+};
+
+type ModelAnswer = {
+  /** The last reply, whose token counts and model the outcome carries. */
+  response: AiResponse;
+  text: string;
+  review?: JsonReview;
+  failure?: AnswerFailure;
+};
+
+/** The model request the first call and every later pass start from. */
+function pullReviewRequest(
+  options: Options,
+  diagrams: boolean,
+  guide: string,
+  guides: ReviewGuides,
+  prompt: string,
+): AiRequest {
+  const { detailed, codebase } = guides;
   const matrix = clampImproveMatrix(options.improveMatrix);
-  const request: AiRequest = {
+  return {
     job: "review_pull_request",
     system: `${reviewSystemPrompt(diagrams, options)}\n\n${reviewGuidesBlock(guide, detailed, codebase, guides.instructions)}${reviewSystemPromptBlock(options)}`,
     prompt,
@@ -919,13 +1023,33 @@ ${diff}`;
     responseFormat: FINDINGS_JSON_SCHEMA,
     ...mermaidToolFields(options),
   };
+}
+
+/** The first model call, with its blank reply check and JSON retry. */
+async function firstAnswer(
+  model: ModelRun,
+  request: AiRequest,
+  diffChars: number,
+): Promise<ModelAnswer> {
+  const {
+    options,
+    provider,
+    extraTools,
+    maxToolRounds,
+    gate,
+    reviewTools,
+    usage,
+    report,
+    signal,
+  } = model;
+  const { prompt } = request;
   report(
     `AI request · ${options.ai} · model=${options.highModel ?? "unset"} · ` +
       `prompt=${prompt.length} chars · maxTokens=${request.maxTokens}`,
   );
   if (options.debug) {
     console.log(
-      `[debug] review prompt · ${prompt.length} chars · diff=${diff.length} chars`,
+      `[debug] review prompt · ${prompt.length} chars · diff=${diffChars} chars`,
     );
     console.log(
       `[debug] ${options.ai} request · model=${
@@ -933,7 +1057,7 @@ ${diff}`;
       } · maxTokens=${request.maxTokens}`,
     );
   }
-  let response = await stoppable(
+  const response = await stoppable(
     completeWithMermaidTools(provider, request, 1, extraTools, maxToolRounds, {
       signal,
       gate,
@@ -959,11 +1083,7 @@ ${diff}`;
   // The model returns JSON. We render the Markdown. A reply
   // that is not usable JSON is retried once, and then the review fails.
   // A blank reply has already failed above.
-  let {
-    text: reviewText,
-    review,
-    failure,
-  } = await normalizeReviewResponse(
+  const answer = await normalizeReviewResponse(
     provider,
     request,
     response,
@@ -976,6 +1096,29 @@ ${diff}`;
     reviewTools,
     signal,
   );
+  return { response, ...answer };
+}
+
+/** The improve passes of --improve-matrix, each auditing the draft so far. */
+async function improvedAnswer(
+  model: ModelRun,
+  request: AiRequest,
+  matrix: number,
+  first: ModelAnswer,
+): Promise<ModelAnswer> {
+  const {
+    options,
+    provider,
+    extraTools,
+    maxToolRounds,
+    gate,
+    reviewTools,
+    usage,
+    report,
+    signal,
+  } = model;
+  const { prompt } = request;
+  let { response, text: reviewText, review, failure } = first;
   // A failed answer leaves no draft worth improving.
   for (let pass = 2; pass <= matrix && !failure; pass++) {
     const improvementRequest: AiRequest = {
@@ -1050,6 +1193,25 @@ ${reviewText}`,
       printDebugText(`IMPROVED REVIEW ${pass - 1}`, reviewText, reviewTools);
     }
   }
+  return { response, text: reviewText, review, failure };
+}
+
+/** What the run returns: the finished answer and what the review saw. */
+function pullOutcome(
+  run: PullRun,
+  parts: {
+    answer: ModelAnswer;
+    guides: ReviewGuides;
+    named: ScopedFiles["named"];
+    excluded: number;
+    excludedBy: ReturnType<typeof excludeLabel>;
+    tools: Awaited<ReturnType<typeof prepareDiffAndTools>>;
+  },
+): ReviewOutcome {
+  const { options, extras } = run;
+  const { answer, guides, named, excluded, excludedBy, tools } = parts;
+  const { prepared, reviewTools, gate, masks } = tools;
+  const { response, text: reviewText, review, failure } = answer;
   const finished = finishedAnswer(
     { text: reviewText, review },
     reviewTools,
@@ -1090,6 +1252,71 @@ ${reviewText}`,
       ? { excluded: { count: excluded, pattern: excludedBy } }
       : {}),
   };
+}
+
+async function pullRequestReview(
+  client: GitHubClient,
+  options: Options,
+  usage: UsageSink | undefined,
+  snapshot: Snapshot | undefined,
+  ai: AiProvider | undefined,
+  progress: ProgressSink | undefined,
+  extras: ReviewExtras | undefined,
+  opened: Promise<ReviewTools>[],
+): Promise<ReviewOutcome> {
+  if (!options.prNumber) throw new Error("review requires a PR number");
+  const report = progress ?? (() => {});
+  const run: PullRun = { options, number: options.prNumber, extras, report };
+  report(modelSummary(options));
+  const context = await readPullContext(client, run);
+  const { pr, guides } = context;
+  const material = await selectMaterial(client, run, snapshot, context);
+  const { guide, comments, reviews, files, excluded, excludedBy } = material;
+  const scoped = await resolveScope(run, snapshot, pr, files);
+  const tools = await prepareDiffAndTools(run, pr, scoped, ai, usage, opened);
+  const { prepared, diagrams, extraTools } = tools;
+  const diff = promptDiff(
+    prepared.diff,
+    scoped.upstreamFiles,
+    excluded,
+    extras,
+  );
+  report(diffReport(prepared.sections.length, prepared.coverage));
+  const prompt = pullPrompt(run, {
+    pr,
+    files,
+    comments,
+    reviews,
+    diagrams,
+    extraTools,
+    diff,
+  });
+  const request = pullReviewRequest(options, diagrams, guide, guides, prompt);
+  const model: ModelRun = {
+    options,
+    provider: tools.provider,
+    extraTools,
+    maxToolRounds: tools.maxToolRounds,
+    gate: tools.gate,
+    reviewTools: tools.reviewTools,
+    usage,
+    report,
+    signal: extras?.signal,
+  };
+  const answer = await improvedAnswer(
+    model,
+    request,
+    clampImproveMatrix(options.improveMatrix),
+    await firstAnswer(model, request, diff.length),
+  );
+  return pullOutcome(run, {
+    answer,
+    guides,
+    named: scoped.named,
+    excluded,
+    excludedBy,
+    tools,
+  });
 }
 
 /** Local workspace review, same prompt loop as PR review without GitHub. */
