@@ -14,10 +14,10 @@ import { closeAppDb, openAppDb } from "../../store/app_db.ts";
 import { appendLog } from "../../store/job_logs.ts";
 import { insertJob, setJobStatus } from "../../store/jobs.ts";
 import { withDefaults } from "../../services/review_policy.ts";
-import { deleteEnv, setEnv, tempDirSync } from "../../testing/runtime.ts";
+import { deleteEnv, setEnv } from "../../testing/runtime.ts";
 import { isolateTestFile } from "../../testing/locations.ts";
 
-isolateTestFile();
+const home = isolateTestFile();
 
 const REPO = "acme/widgets";
 
@@ -162,9 +162,8 @@ test("the settings page is the same HTML, byte for byte", async (t) => {
   for (const name of Object.keys(process.env)) {
     if (name.startsWith("CO_MAINTAINER_")) deleteEnv(name);
   }
-  const dir = tempDirSync();
-  setEnv("CM_APP_DB", `${dir}/app.db`);
-  setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
+  setEnv("CM_APP_DB", `${home}/app.db`);
+  setEnv("CM_CONFIG_PATH", `${home}/config.json`);
   await openAppDb();
   t.after(closeAppDb);
   await writeUserConfig({
