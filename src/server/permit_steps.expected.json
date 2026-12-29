@@ -1,0 +1,2264 @@
+{
+  "open path": {
+    "events": [],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "token sync without rbac": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "no session without rbac": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "session without rbac": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "token sync with rbac": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "no session": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "mia GET /": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "mia GET /nothing-here": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "path not found page"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "mia GET /api/nothing-here": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/nothing-here\",\"requestId\":\"<id>\"}}"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "mia GET /api/repos/acme/widgets": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "mia GET /api/repos/acme/secret": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"That repository is not on this server.\"}}"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "mia PATCH /api/repos/acme/widgets": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "mia PATCH /api/repos/acme/secret": {
+    "events": [
+      "session",
+      "sees 1 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"That repository is not on this server.\"}}"
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "mia GET /usage": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "forbidden page"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "mia GET /api/usage": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/usage\",\"requestId\":\"<id>\"}}"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "mia GET /settings": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "forbidden page"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "mia GET /api/teams": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams\",\"requestId\":\"<id>\"}}"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "mia POST /api/teams/1/members": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams/1/members\",\"requestId\":\"<id>\"}}"
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "mia POST /api/activity/dismiss": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "mia GET /api/search?q=a": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee GET /": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "team.members",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee GET /nothing-here": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "path not found page"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "team.members",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee GET /api/nothing-here": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/nothing-here\",\"requestId\":\"<id>\"}}"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee GET /api/repos/acme/widgets": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee GET /api/repos/acme/secret": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"That repository is not on this server.\"}}"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee PATCH /api/repos/acme/widgets": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets"
+    ],
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "lee PATCH /api/repos/acme/secret": {
+    "events": [
+      "session",
+      "sees 3 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"That repository is not on this server.\"}}"
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "lee GET /usage": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "team.members",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee GET /api/usage": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/usage\",\"requestId\":\"<id>\"}}"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee GET /settings": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "forbidden page"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "team.members",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee GET /api/teams": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams\",\"requestId\":\"<id>\"}}"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee POST /api/teams/1/members": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams/1/members\",\"requestId\":\"<id>\"}}"
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "lee POST /api/activity/dismiss": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
+    },
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "lee GET /api/search?q=a": {
+    "events": [
+      "session",
+      "sees 3 acme/widgets",
+      "sees 3 acme/gadgets",
+      "sees 3 acme/secret"
+    ],
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [
+        "acme/widgets"
+      ],
+      "costs": [
+        "acme/widgets"
+      ],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "team.members",
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "ada GET /": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada GET /nothing-here": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "path not found page"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada GET /api/nothing-here": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/nothing-here\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada GET /api/repos/acme/widgets": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada GET /api/repos/acme/secret": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada PATCH /api/repos/acme/widgets": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada PATCH /api/repos/acme/secret": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada GET /usage": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada GET /api/usage": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/usage\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada GET /settings": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada GET /api/teams": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada POST /api/teams/1/members": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams/1/members\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada POST /api/activity/dismiss": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "ada GET /api/search?q=a": {
+    "events": [
+      "session"
+    ],
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "nobody GET /": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "forbidden page"
+    },
+    "allows": [],
+    "seesHiddenCost": true
+  },
+  "nobody GET /nothing-here": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "path not found page"
+    },
+    "allows": [],
+    "seesHiddenCost": true
+  },
+  "nobody GET /api/nothing-here": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/nothing-here\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "nobody GET /api/repos/acme/widgets": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "nobody GET /api/repos/acme/secret": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "nobody PATCH /api/repos/acme/widgets": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "nobody PATCH /api/repos/acme/secret": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "nobody GET /usage": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "forbidden page"
+    },
+    "allows": [],
+    "seesHiddenCost": true
+  },
+  "nobody GET /api/usage": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/usage\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "nobody GET /settings": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "forbidden page"
+    },
+    "allows": [],
+    "seesHiddenCost": true
+  },
+  "nobody GET /api/teams": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "nobody POST /api/teams/1/members": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 404,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams/1/members\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "nobody POST /api/activity/dismiss": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "nobody GET /api/search?q=a": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 403,
+      "headers": [
+        [
+          "content-type",
+          "application/json"
+        ]
+      ],
+      "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
+    },
+    "allows": [],
+    "seesHiddenCost": true
+  },
+  "access check": {
+    "events": [
+      "session"
+    ],
+    "response": {
+      "status": 200,
+      "headers": [
+        [
+          "cache-control",
+          "no-store"
+        ],
+        [
+          "content-type",
+          "text/html",
+          " charset=utf-8"
+        ]
+      ],
+      "body": "access check page"
+    },
+    "allows": [
+      "model.manage",
+      "license.manage",
+      "users.manage",
+      "teams.manage",
+      "server.manage",
+      "repos.manage",
+      "audit.view",
+      "cli.manage",
+      "mcp.manage",
+      "team.members",
+      "repo.view",
+      "repo.configure",
+      "repo.sync",
+      "repo.clear",
+      "review.run",
+      "cost.view",
+      "self.account"
+    ],
+    "seesHiddenCost": true
+  },
+  "linked script": {
+    "events": [
+      "session",
+      "publicRepos"
+    ],
+    "view": {
+      "visible": [
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": true,
+      "sso": false
+    },
+    "viewer": [
+      false,
+      false
+    ],
+    "allows": [
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  },
+  "session kept with rbac": {
+    "events": [
+      "session",
+      "sees 1 acme/widgets",
+      "sees 1 acme/gadgets",
+      "sees 1 acme/secret"
+    ],
+    "view": {
+      "visible": [
+        "acme/widgets",
+        "acme/gadgets"
+      ],
+      "led": [],
+      "costs": [],
+      "linked": true,
+      "failed": false,
+      "sso": false
+    },
+    "viewer": [
+      true,
+      false
+    ],
+    "allows": [
+      "self.account"
+    ],
+    "seesHiddenCost": false
+  }
+}
