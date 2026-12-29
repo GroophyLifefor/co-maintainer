@@ -44,6 +44,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    # The commit the dispatch guard below let through. The image is built from it.
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -62,6 +65,9 @@ jobs:
           fi
           echo "::error::the dispatched ref is not on main, refusing to build with the signing key. Push a prerelease tag instead."
           exit 1
+      - name: Remember the checked commit
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
@@ -142,11 +148,15 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # For the signed attestation of the image digest.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          # On a tag push `inputs.ref` is empty, so fall back to the pushed ref.
-          ref: ${{ inputs.ref || github.ref }}
+          # Not the ref again: a branch can move after the `npm` job checked it,
+          # and this job signs what it builds.
+          ref: ${{ needs.npm.outputs.sha }}
       - name: Require a prerelease version
         id: image
         run: |
@@ -170,26 +180,50 @@ jobs:
           IMAGE: ${{ steps.image.outputs.name }}
           VERSION: ${{ steps.image.outputs.version }}
         run: |
+          head="$(git rev-parse HEAD)"
+          echo "revision=$head" >> "$GITHUB_OUTPUT"
           if docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
             echo "pushed=true" >> "$GITHUB_OUTPUT"
             echo "::notice::$IMAGE:$VERSION is already on ghcr.io, skipping push"
+            # A re-run after the signing step failed finds the image of this
+            # very commit, still unsigned. Its digest goes to that step. An
+            # image built from another commit is never signed.
+            revision="$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{ index .Image.Config.Labels "org.opencontainers.image.revision" }}')"
+            if [[ "$revision" == "$head" ]]; then
+              digest="$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{ .Manifest.Digest }}')"
+              echo "digest=$digest" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "pushed=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
         if: steps.check.outputs.pushed == 'false'
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        id: build
         if: steps.check.outputs.pushed == 'false'
         env:
           CM_MANIFEST_KEY: ${{ secrets.CM_MANIFEST_KEY }}
         with:
           context: .
           push: true
+          sbom: true
           secret-envs: |
             cm_manifest_key=CM_MANIFEST_KEY
           tags: ${{ steps.image.outputs.name }}:${{ steps.image.outputs.version }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.version=${{ steps.image.outputs.version }}
+            org.opencontainers.image.revision=${{ steps.check.outputs.revision }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # Keyless: the signature comes from this workflow's own identity, so there
+      # is no key to store. `gh attestation verify` checks it.
+      - name: Sign the image digest
+        if: steps.build.outputs.digest != '' || steps.check.outputs.digest != ''
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.build.outputs.digest || steps.check.outputs.digest }}
+          push-to-registry: true
+          # A storage record would need one more permission.
+          create-storage-record: false

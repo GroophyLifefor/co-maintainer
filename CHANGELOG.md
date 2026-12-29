@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.69] - 2026-12-29
 
+### Added
+
+- **A release can be verified.** The Docker image is published with an SBOM and a signed GitHub artifact attestation, and the GitHub Release carries a CycloneDX SBOM of the npm package. [Verify a release](docs/md/serve.md#verify-a-release) shows the commands.
+
 ### Changed
 
 - **Request handling in the dashboard server is split into named steps.** Reading the request, the health and webhook routes, the permission check, the pages, the remote routes, the `/api/` routes and the not found answer each have a function of their own. Responses, their order and errors are the same. The product is unchanged.
