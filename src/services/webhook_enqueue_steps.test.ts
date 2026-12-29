@@ -12,10 +12,10 @@ import {
 import { insertReview, setReviewStatus } from "../store/reviews.ts";
 import { setPrReviewsOff } from "../store/subjects.ts";
 import { maybeEnqueueReview } from "./webhook.ts";
-import { deleteEnv, getEnv, setEnv, tempDirSync } from "../testing/runtime.ts";
+import { getEnv, tempDirSync } from "../testing/runtime.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isolateTestFile } from "../testing/locations.ts";
+import { isolateTestFile, setEnvFor } from "../testing/locations.ts";
 
 isolateTestFile();
 
@@ -43,19 +43,17 @@ function input(overrides: Partial<Input> = {}): Input {
 }
 
 async function withTempDb(fn: () => void): Promise<void> {
-  const original = getEnv("CM_APP_DB");
-  const originalConfig = getEnv("CM_CONFIG_PATH");
-  setEnv("CM_APP_DB", `${tempDirSync()}/app.db`);
-  setEnv("CM_CONFIG_PATH", `${tempDirSync()}/config.json`);
+  // Both paths exist before either variable changes, so nothing is left behind.
+  const restore = setEnvFor({
+    CM_APP_DB: `${tempDirSync()}/app.db`,
+    CM_CONFIG_PATH: `${tempDirSync()}/config.json`,
+  });
   try {
     await openAppDb();
     fn();
   } finally {
     // Put the paths back before closing, so a failed close cannot leak them.
-    if (original === undefined) deleteEnv("CM_APP_DB");
-    else setEnv("CM_APP_DB", original);
-    if (originalConfig === undefined) deleteEnv("CM_CONFIG_PATH");
-    else setEnv("CM_CONFIG_PATH", originalConfig);
+    restore();
     await closeAppDb();
   }
 }
