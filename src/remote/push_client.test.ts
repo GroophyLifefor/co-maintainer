@@ -63,8 +63,8 @@ before(async () => {
 
 after(() => {
   process.chdir(home);
-  server.closeAllConnections();
-  server.close();
+  server?.closeAllConnections();
+  server?.close();
   removeSync(root, { recursive: true });
 });
 
