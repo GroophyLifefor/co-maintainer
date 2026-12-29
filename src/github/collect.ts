@@ -684,6 +684,430 @@ export function excludePullRequests(
   return kept;
 }
 
+type PullStats = Pick<GitHubPull, "additions" | "deletions">;
+
+/** What the per-pull-request step reads from, and the counters the pulls in
+ * flight share. */
+type PullStep = {
+  client: GitHubClient;
+  options: Options;
+  cache: Map<number, PullRequest>;
+  botLogin: string | undefined;
+  total: number;
+  counts: { completed: number; leftOut: number };
+  phase: FetchPhase | undefined;
+};
+
+/** The line counts from the listing or an up-to-date cached row, else from the
+ * pull request itself. Unset when that read fails. */
+async function readPullStats(
+  client: GitHubClient,
+  repo: string,
+  pr: Json,
+  cached: PullRequest | undefined,
+): Promise<PullStats | undefined> {
+  const number = Number(pr.number);
+  const listedAdditions = Number(pr.additions);
+  const listedDeletions = Number(pr.deletions);
+  const listedStatsAvailable =
+    Number.isFinite(listedAdditions) &&
+    Number.isFinite(listedDeletions) &&
+    pr.additions !== undefined &&
+    pr.deletions !== undefined;
+  if (listedStatsAvailable) {
+    return { additions: listedAdditions, deletions: listedDeletions };
+  }
+  const cachedStatsAvailable =
+    cached &&
+    cached.updatedAt === String(pr.updated_at ?? "") &&
+    cached.headSha === String((pr.head as Json | undefined)?.sha ?? "") &&
+    Number.isFinite(cached.additions) &&
+    Number.isFinite(cached.deletions);
+  if (cachedStatsAvailable) {
+    return { additions: cached.additions, deletions: cached.deletions };
+  }
+  try {
+    return await getPull(client, repo, number);
+  } catch (error) {
+    log(
+      "fetch",
+      `PR #${number} detail unavailable. Diff skipped: ${String(error)}`,
+    );
+    return undefined;
+  }
+}
+
+/** The pull request as it is now: the listing's fields, with the discussion and
+ * diff of the cached row until they are read again. */
+function currentPullRequest(
+  pr: Json,
+  cached: PullRequest | undefined,
+  stats: PullStats | undefined,
+): PullRequest {
+  const current: PullRequest = {
+    number: Number(pr.number),
+    title: String(pr.title ?? ""),
+    body: String(pr.body ?? ""),
+    state: String(pr.state ?? ""),
+    merged: Boolean(pr.merged_at),
+    ...(pr.merged_at ? { mergedAt: String(pr.merged_at) } : {}),
+    updatedAt: String(pr.updated_at ?? ""),
+    headSha: String((pr.head as Json | undefined)?.sha ?? ""),
+    labels: Array.isArray(pr.labels)
+      ? pr.labels.map((label) => String((label as Json).name))
+      : [],
+    additions: Number(stats?.additions ?? cached?.additions ?? 0),
+    deletions: Number(stats?.deletions ?? cached?.deletions ?? 0),
+    comments: cached?.comments ?? [],
+    reviewComments: cached?.reviewComments ?? [],
+    reviews: cached?.reviews ?? [],
+    ...(cached?.commentUrls ? { commentUrls: cached.commentUrls } : {}),
+    ...(cached?.reviewCommentUrls
+      ? { reviewCommentUrls: cached.reviewCommentUrls }
+      : {}),
+    ...(cached?.reviewUrls ? { reviewUrls: cached.reviewUrls } : {}),
+    ...(cached?.commentAuthors
+      ? { commentAuthors: cached.commentAuthors }
+      : {}),
+    ...(cached?.reviewCommentAuthors
+      ? { reviewCommentAuthors: cached.reviewCommentAuthors }
+      : {}),
+    ...(cached?.reviewAuthors ? { reviewAuthors: cached.reviewAuthors } : {}),
+    changedFiles: cached?.changedFiles ?? [],
+    diff: cached?.diff ?? "",
+  };
+  if (typeof cached?.changesRequested === "boolean") {
+    current.changesRequested = cached.changesRequested;
+  }
+  return current;
+}
+
+/** What changed since the cached row, and whether that row alone already drops
+ * the pull request. */
+function pullRequestChanges(
+  options: Options,
+  current: PullRequest,
+  cached: PullRequest | undefined,
+) {
+  // A row cached before comment links were kept is read again once, after
+  // the repository turned references on, so its rules get links.
+  const missingLinks =
+    options.refreshCommentLinks === true &&
+    cached !== undefined &&
+    cached.commentUrls === undefined &&
+    cached.reviewCommentUrls === undefined &&
+    cached.reviewUrls === undefined;
+  // So is a row cached before comment authors were kept: without them
+  // nothing it holds can be learned from.
+  const missingAuthors =
+    cached !== undefined &&
+    (cached.commentAuthors === undefined ||
+      cached.reviewCommentAuthors === undefined ||
+      cached.reviewAuthors === undefined);
+  return {
+    discussionUnchanged:
+      cached?.updatedAt === current.updatedAt &&
+      !missingLinks &&
+      !missingAuthors,
+    decisionKnown: typeof cached?.changesRequested === "boolean",
+    diffUnchanged: cached?.headSha === current.headSha && Boolean(cached?.diff),
+    droppedFromCache: Boolean(
+      options.onlyRequestChangedPr &&
+      cached?.updatedAt === current.updatedAt &&
+      cached.changesRequested === false,
+    ),
+  };
+}
+
+type PullChanges = ReturnType<typeof pullRequestChanges>;
+
+async function loadComments(
+  client: GitHubClient,
+  repo: string,
+  listed: ListedDiscussion,
+  current: PullRequest,
+): Promise<void> {
+  const comments =
+    listed.comments ??
+    (await client.pages<Json>(
+      `repos/${repo}/issues/${current.number}/comments`,
+    ));
+  const kept = textsWithAuthors(comments, (comment) =>
+    String(comment.body ?? ""),
+  );
+  current.comments = kept.texts;
+  current.commentUrls = kept.urls;
+  current.commentAuthors = kept.authors;
+}
+
+/** Inline review comments carry most of the substantive feedback, and the
+ * reviewer only sees them if they are read here. */
+async function loadReviewComments(
+  client: GitHubClient,
+  repo: string,
+  listed: ListedDiscussion,
+  current: PullRequest,
+): Promise<void> {
+  const comments =
+    listed.reviewComments ??
+    (await client.pages<Json>(
+      `repos/${repo}/pulls/${current.number}/comments`,
+    ));
+  const kept = textsWithAuthors(comments, reviewCommentText);
+  current.reviewComments = kept.texts;
+  current.reviewCommentUrls = kept.urls;
+  current.reviewCommentAuthors = kept.authors;
+}
+
+async function loadReviews(
+  client: GitHubClient,
+  repo: string,
+  listed: ListedDiscussion,
+  current: PullRequest,
+): Promise<void> {
+  const reviews =
+    listed.reviews ??
+    (await client.pages<Json>(`repos/${repo}/pulls/${current.number}/reviews`));
+  const kept = textsWithAuthors(reviews, (review) => String(review.body ?? ""));
+  current.reviews = kept.texts;
+  current.reviewUrls = kept.urls;
+  current.reviewAuthors = kept.authors;
+  current.changesRequested = changesRequested(reviews);
+}
+
+/** `--only-request-changed-pr`: the reviews are read first, and the rest only
+ * when they keep the pull request. Returns whether it is dropped. */
+async function loadRequestChangedDiscussion(
+  client: GitHubClient,
+  repo: string,
+  listed: ListedDiscussion,
+  current: PullRequest,
+  discussionUnchanged: boolean,
+): Promise<boolean> {
+  await loadReviews(client, repo, listed, current);
+  if (!current.changesRequested) return true;
+  if (!discussionUnchanged) {
+    await loadComments(client, repo, listed, current);
+    await loadReviewComments(client, repo, listed, current);
+  }
+  return false;
+}
+
+/** Reads the parts of the discussion the cache cannot answer for. Returns
+ * whether the pull request is dropped. */
+async function loadDiscussion(
+  client: GitHubClient,
+  options: Options,
+  listed: ListedDiscussion,
+  current: PullRequest,
+  changes: PullChanges,
+): Promise<boolean> {
+  const { discussionUnchanged, decisionKnown } = changes;
+  if (changes.droppedFromCache) return true;
+  if (
+    options.onlyRequestChangedPr &&
+    (!discussionUnchanged || !decisionKnown)
+  ) {
+    return loadRequestChangedDiscussion(
+      client,
+      options.repo,
+      listed,
+      current,
+      discussionUnchanged,
+    );
+  }
+  if (!discussionUnchanged) {
+    await loadComments(client, options.repo, listed, current);
+    await loadReviewComments(client, options.repo, listed, current);
+    await loadReviews(client, options.repo, listed, current);
+  }
+  return false;
+}
+
+function discussionStatusText(dropped: boolean, changes: PullChanges): string {
+  if (dropped) {
+    return changes.droppedFromCache ? "dropped cache" : "dropped download";
+  }
+  return changes.discussionUnchanged
+    ? "comments/reviews cache"
+    : "download comments/reviews";
+}
+
+function diffTooLarge(options: Options, current: PullRequest): boolean {
+  return (
+    options.maxPullRequestChangeLines !== undefined &&
+    current.additions + current.deletions > options.maxPullRequestChangeLines
+  );
+}
+
+function diffStatusText(
+  options: Options,
+  current: PullRequest,
+  dropped: boolean,
+  diffUnchanged: boolean,
+  statsKnown: boolean,
+): string {
+  if (dropped || !options.includePullRequestChanges) return "diff disabled";
+  if (diffUnchanged) return "diff cache";
+  if (!statsKnown) return "diff unavailable";
+  if (diffTooLarge(options, current)) {
+    const lines = current.additions + current.deletions;
+    return `diff skipped (${lines} lines > limit)`;
+  }
+  return "download diff";
+}
+
+async function readDiff(
+  client: GitHubClient,
+  options: Options,
+  current: PullRequest,
+): Promise<void> {
+  if (diffTooLarge(options, current)) {
+    current.changedFiles = [];
+    current.diff = "";
+    return;
+  }
+  // A diff GitHub still cannot serve after its retries leaves this pull
+  // request without a diff instead of stopping the run. Nothing is
+  // cached for it, so the next run asks again.
+  let files: Json[] = [];
+  try {
+    files = await client.pages<Json>(
+      `repos/${options.repo}/pulls/${current.number}/files`,
+    );
+  } catch (error) {
+    if (interrupted()) throw error;
+    log(
+      "fetch",
+      `PR #${current.number} diff unavailable, kept without it: ${String(error)}`,
+    );
+  }
+  current.changedFiles = files
+    .map((item) => String(item.filename))
+    .filter(Boolean);
+  current.diff = files
+    .map((item) => {
+      const path = String(item.filename ?? "");
+      const patch = String(item.patch ?? "");
+      return patch ? `FILE: ${path}\n${patch}` : "";
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+async function savePullRequestIfChanged(
+  options: Options,
+  current: PullRequest,
+  cached: PullRequest | undefined,
+  changes: PullChanges,
+  botLogin: string | undefined,
+): Promise<void> {
+  const shouldSave =
+    !cached ||
+    !changes.discussionUnchanged ||
+    !changes.diffUnchanged ||
+    (!changes.decisionKnown && typeof current.changesRequested === "boolean");
+  if (!shouldSave) return;
+  await savePr(
+    options.repo,
+    cacheablePullRequest(current, botLogin, options.maxComments),
+  );
+}
+
+/** The progress text while a pull request's diff is being read. */
+function noteStarted(step: PullStep, number: number, status: string): void {
+  if (!step.phase) return;
+  const { completed } = step.counts;
+  step.phase.text = `PR #${number} · ${status} · ${completed}/${step.total} · ${percent(
+    completed,
+    step.total,
+  )}`;
+}
+
+function noteFinished(step: PullStep, number: number, status: string): void {
+  const completed = ++step.counts.completed;
+  const done = percent(completed, step.total);
+  if (step.phase) {
+    step.phase.text = `pull requests ${completed}/${step.total} · ${done}`;
+  }
+  log(
+    "fetch",
+    `PR ${completed}/${step.total} · ${done} #${number} · ${status}`,
+  );
+}
+
+/** One listed pull request, read as far as the cache requires. Returns what the
+ * guide may learn from it, or nothing when it is dropped. */
+async function collectPullRequest(
+  step: PullStep,
+  pr: Json,
+): Promise<PullRequest | undefined> {
+  const { client, options, botLogin } = step;
+  const cached = step.cache.get(Number(pr.number));
+  const stats = await readPullStats(client, options.repo, pr, cached);
+  const current = currentPullRequest(pr, cached, stats);
+  const changes = pullRequestChanges(options, current, cached);
+  // A GraphQL listing brought the discussion along. A part it could not
+  // fit is read with REST.
+  const listed = (pr[DISCUSSION] ?? {}) as ListedDiscussion;
+  const dropped = await loadDiscussion(
+    client,
+    options,
+    listed,
+    current,
+    changes,
+  );
+  const status = `${discussionStatusText(dropped, changes)} · ${diffStatusText(
+    options,
+    current,
+    dropped,
+    changes.diffUnchanged,
+    Boolean(stats),
+  )}`;
+  noteStarted(step, current.number, status);
+  if (
+    !dropped &&
+    options.includePullRequestChanges &&
+    !changes.diffUnchanged &&
+    stats
+  ) {
+    await readDiff(client, options, current);
+  }
+  await savePullRequestIfChanged(options, current, cached, changes, botLogin);
+  let learned: PullRequest | undefined;
+  if (!dropped) {
+    const learnable = learnablePullRequest(
+      current,
+      botLogin,
+      options.maxComments,
+    );
+    learned = learnable.pr;
+    step.counts.leftOut += learnable.leftOut;
+  }
+  noteFinished(step, current.number, status);
+  return learned;
+}
+
+function logPullRequestSummary(
+  options: Options,
+  listed: number,
+  kept: number,
+  leftOut: number,
+): void {
+  if (leftOut > 0) {
+    log(
+      "fetch",
+      `${leftOut} comment${leftOut === 1 ? "" : "s"} left out of rule learning: not by an owner, member or collaborator, or by the App's own bot`,
+    );
+  }
+  if (options.onlyRequestChangedPr) {
+    log(
+      "fetch",
+      `only request-changed pr · kept ${kept} · dropped ${listed - kept}`,
+    );
+  }
+}
+
 async function pullRequests(
   client: GitHubClient,
   options: Options,
@@ -695,12 +1119,9 @@ async function pullRequests(
     await listPullRequestPages(client, options, phase),
     options.excludePrs,
   );
-  const prCache = await loadPrCache(options.repo, previous);
-  const result: PullRequest[] = new Array(selected.length);
-  let completed = 0;
+  const cache = await loadPrCache(options.repo, previous);
   // Only an App client has a bot of its own.
   const botLogin = selected.length ? await client.botLogin?.() : undefined;
-  let leftOut = 0;
   if (phase) {
     phase.text = `pull requests 0/${selected.length} · 0% · concurrency=${options.ghConcurrent}`;
   }
@@ -708,275 +1129,25 @@ async function pullRequests(
     "fetch",
     `${selected.length} pull requests · concurrency=${options.ghConcurrent}`,
   );
-
-  await mapWithLimit(selected, options.ghConcurrent, async (pr, index) => {
-    const number = Number(pr.number);
-    const cached = prCache.get(number);
-    const listedAdditions = Number(pr.additions);
-    const listedDeletions = Number(pr.deletions);
-    const listedStatsAvailable =
-      Number.isFinite(listedAdditions) &&
-      Number.isFinite(listedDeletions) &&
-      pr.additions !== undefined &&
-      pr.deletions !== undefined;
-    const cachedStatsAvailable =
-      cached &&
-      cached.updatedAt === String(pr.updated_at ?? "") &&
-      cached.headSha === String((pr.head as Json | undefined)?.sha ?? "") &&
-      Number.isFinite(cached.additions) &&
-      Number.isFinite(cached.deletions);
-    let detail: Pick<GitHubPull, "additions" | "deletions"> | undefined =
-      listedStatsAvailable
-        ? { additions: listedAdditions, deletions: listedDeletions }
-        : cachedStatsAvailable
-          ? {
-              additions: cached.additions,
-              deletions: cached.deletions,
-            }
-          : undefined;
-    if (!detail) {
-      try {
-        detail = await getPull(client, options.repo, number);
-      } catch (error) {
-        log(
-          "fetch",
-          `PR #${number} detail unavailable. Diff skipped: ${String(error)}`,
-        );
-      }
-    }
-    const current: PullRequest = {
-      number,
-      title: String(pr.title ?? ""),
-      body: String(pr.body ?? ""),
-      state: String(pr.state ?? ""),
-      merged: Boolean(pr.merged_at),
-      ...(pr.merged_at ? { mergedAt: String(pr.merged_at) } : {}),
-      updatedAt: String(pr.updated_at ?? ""),
-      headSha: String((pr.head as Json | undefined)?.sha ?? ""),
-      labels: Array.isArray(pr.labels)
-        ? pr.labels.map((label) => String((label as Json).name))
-        : [],
-      additions: Number(detail?.additions ?? cached?.additions ?? 0),
-      deletions: Number(detail?.deletions ?? cached?.deletions ?? 0),
-      comments: cached?.comments ?? [],
-      reviewComments: cached?.reviewComments ?? [],
-      reviews: cached?.reviews ?? [],
-      ...(cached?.commentUrls ? { commentUrls: cached.commentUrls } : {}),
-      ...(cached?.reviewCommentUrls
-        ? { reviewCommentUrls: cached.reviewCommentUrls }
-        : {}),
-      ...(cached?.reviewUrls ? { reviewUrls: cached.reviewUrls } : {}),
-      ...(cached?.commentAuthors
-        ? { commentAuthors: cached.commentAuthors }
-        : {}),
-      ...(cached?.reviewCommentAuthors
-        ? { reviewCommentAuthors: cached.reviewCommentAuthors }
-        : {}),
-      ...(cached?.reviewAuthors ? { reviewAuthors: cached.reviewAuthors } : {}),
-      changedFiles: cached?.changedFiles ?? [],
-      diff: cached?.diff ?? "",
-    };
-    if (typeof cached?.changesRequested === "boolean") {
-      current.changesRequested = cached.changesRequested;
-    }
-    const only = options.onlyRequestChangedPr;
-    // A row cached before comment links were kept is read again once, after
-    // the repository turned references on, so its rules get links.
-    const missingLinks =
-      options.refreshCommentLinks === true &&
-      cached !== undefined &&
-      cached.commentUrls === undefined &&
-      cached.reviewCommentUrls === undefined &&
-      cached.reviewUrls === undefined;
-    // So is a row cached before comment authors were kept: without them
-    // nothing it holds can be learned from.
-    const missingAuthors =
-      cached !== undefined &&
-      (cached.commentAuthors === undefined ||
-        cached.reviewCommentAuthors === undefined ||
-        cached.reviewAuthors === undefined);
-    const discussionUnchanged =
-      cached?.updatedAt === current.updatedAt &&
-      !missingLinks &&
-      !missingAuthors;
-    const decisionKnown = typeof cached?.changesRequested === "boolean";
-    const diffUnchanged =
-      cached?.headSha === current.headSha && Boolean(cached?.diff);
-    let droppedFromCache =
-      only &&
-      cached?.updatedAt === current.updatedAt &&
-      cached.changesRequested === false;
-    let dropped = droppedFromCache;
-    // A GraphQL listing brought the discussion along. A part it could not
-    // fit is read with REST.
-    const listed = (pr[DISCUSSION] ?? {}) as ListedDiscussion;
-    const loadComments = async () => {
-      const comments =
-        listed.comments ??
-        (await client.pages<Json>(
-          `repos/${options.repo}/issues/${number}/comments`,
-        ));
-      const kept = textsWithAuthors(comments, (comment) =>
-        String(comment.body ?? ""),
-      );
-      current.comments = kept.texts;
-      current.commentUrls = kept.urls;
-      current.commentAuthors = kept.authors;
-    };
-    // Inline review comments carry most of the substantive feedback, and the
-    // reviewer only sees them if they are read here.
-    const loadReviewComments = async () => {
-      const comments =
-        listed.reviewComments ??
-        (await client.pages<Json>(
-          `repos/${options.repo}/pulls/${number}/comments`,
-        ));
-      const kept = textsWithAuthors(comments, reviewCommentText);
-      current.reviewComments = kept.texts;
-      current.reviewCommentUrls = kept.urls;
-      current.reviewCommentAuthors = kept.authors;
-    };
-    const loadReviews = async () => {
-      const reviews =
-        listed.reviews ??
-        (await client.pages<Json>(
-          `repos/${options.repo}/pulls/${number}/reviews`,
-        ));
-      const kept = textsWithAuthors(reviews, (review) =>
-        String(review.body ?? ""),
-      );
-      current.reviews = kept.texts;
-      current.reviewUrls = kept.urls;
-      current.reviewAuthors = kept.authors;
-      current.changesRequested = changesRequested(reviews);
-    };
-    if (!dropped && only && (!discussionUnchanged || !decisionKnown)) {
-      await loadReviews();
-      if (!current.changesRequested) dropped = true;
-      else if (!discussionUnchanged) {
-        await loadComments();
-        await loadReviewComments();
-      }
-    } else if (!dropped && !discussionUnchanged) {
-      await loadComments();
-      await loadReviewComments();
-      await loadReviews();
-    }
-    const discussionStatus = dropped
-      ? droppedFromCache
-        ? "dropped cache"
-        : "dropped download"
-      : discussionUnchanged
-        ? "comments/reviews cache"
-        : "download comments/reviews";
-    let diffStatus = "diff disabled";
-    if (!dropped && options.includePullRequestChanges) {
-      const lines = current.additions + current.deletions;
-      diffStatus = diffUnchanged
-        ? "diff cache"
-        : !detail
-          ? "diff unavailable"
-          : options.maxPullRequestChangeLines !== undefined &&
-              lines > options.maxPullRequestChangeLines
-            ? `diff skipped (${lines} lines > limit)`
-            : "download diff";
-    }
-    if (phase) {
-      phase.text = `PR #${number} · ${discussionStatus} · ${diffStatus} · ${completed}/${selected.length} · ${percent(
-        completed,
-        selected.length,
-      )}`;
-    }
-    if (
-      !dropped &&
-      options.includePullRequestChanges &&
-      !diffUnchanged &&
-      detail
-    ) {
-      const lines = current.additions + current.deletions;
-      if (
-        options.maxPullRequestChangeLines === undefined ||
-        lines <= options.maxPullRequestChangeLines
-      ) {
-        // A diff GitHub still cannot serve after its retries leaves this pull
-        // request without a diff instead of stopping the run. Nothing is
-        // cached for it, so the next run asks again.
-        let files: Json[] = [];
-        try {
-          files = await client.pages<Json>(
-            `repos/${options.repo}/pulls/${number}/files`,
-          );
-        } catch (error) {
-          if (interrupted()) throw error;
-          log(
-            "fetch",
-            `PR #${number} diff unavailable, kept without it: ${String(error)}`,
-          );
-        }
-        current.changedFiles = files
-          .map((item) => String(item.filename))
-          .filter(Boolean);
-        current.diff = files
-          .map((item) => {
-            const path = String(item.filename ?? "");
-            const patch = String(item.patch ?? "");
-            return patch ? `FILE: ${path}\n${patch}` : "";
-          })
-          .filter(Boolean)
-          .join("\n\n");
-      } else {
-        current.changedFiles = [];
-        current.diff = "";
-      }
-    }
-    const shouldSave =
-      !cached ||
-      !discussionUnchanged ||
-      !diffUnchanged ||
-      (!decisionKnown && typeof current.changesRequested === "boolean");
-    if (shouldSave) {
-      await savePr(
-        options.repo,
-        cacheablePullRequest(current, botLogin, options.maxComments),
-      );
-    }
-    if (!dropped) {
-      const learnable = learnablePullRequest(
-        current,
-        botLogin,
-        options.maxComments,
-      );
-      result[index] = learnable.pr;
-      leftOut += learnable.leftOut;
-    }
-    completed++;
-    if (phase) {
-      phase.text = `pull requests ${completed}/${selected.length} · ${percent(
-        completed,
-        selected.length,
-      )}`;
-    }
-    log(
-      "fetch",
-      `PR ${completed}/${selected.length} · ${percent(
-        completed,
-        selected.length,
-      )} #${number} · ${discussionStatus} · ${diffStatus}`,
-    );
-  });
+  const step: PullStep = {
+    client,
+    options,
+    cache,
+    botLogin,
+    total: selected.length,
+    counts: { completed: 0, leftOut: 0 },
+    phase,
+  };
+  const result = await mapWithLimit(selected, options.ghConcurrent, (pr) =>
+    collectPullRequest(step, pr),
+  );
   const kept = result.filter((item): item is PullRequest => !!item);
-  if (leftOut > 0) {
-    log(
-      "fetch",
-      `${leftOut} comment${leftOut === 1 ? "" : "s"} left out of rule learning: not by an owner, member or collaborator, or by the App's own bot`,
-    );
-  }
-  if (options.onlyRequestChangedPr) {
-    log(
-      "fetch",
-      `only request-changed pr · kept ${kept.length} · dropped ${selected.length - kept.length}`,
-    );
-  }
+  logPullRequestSummary(
+    options,
+    selected.length,
+    kept.length,
+    step.counts.leftOut,
+  );
   return kept;
 }
 
