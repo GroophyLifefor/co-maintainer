@@ -156,7 +156,9 @@ Leaving it on the server default keeps the repository following it.</p></section
 <ul class="dc-list">
 <li><strong>Password</strong>: printed once on the first <code>serve</code> start, or set with <code>--password=...</code>. Change it in <strong>Settings</strong>.</li>
 <li><strong>GitHub</strong> (optional): <strong>Continue with GitHub</strong> for the one allowed user.
-OAuth setup lives on <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code></a>.</li>
+OAuth setup lives on <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code></a>. A server
+that lost the Enterprise <code>rbac</code> module
+<a class="pg-a" href="enterprise.html#when-roles-are-off">lets only admins sign in</a>.</li>
 </ul>
 <p class="pg-text">Sessions use an <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie (<code>Secure</code> on HTTPS).</p>
 <p class="pg-text">Five wrong passwords from one address lock sign-in from that address for ten

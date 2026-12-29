@@ -64,7 +64,7 @@ Each load is written to the audit log as Loaded a license or Replaced the licens
 
 ## Enterprise modules
 
-A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
+A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. The exception is `rbac` on a server that has users: there only admins sign in, as described in [When roles are off](#when-roles-are-off). A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
 
 The audit log is the one module the server checks by name today. It is called `audit`.
 
@@ -93,6 +93,19 @@ A team lead also has **Settings → Teams**. The list shows only the teams they 
 A lead cannot create a user, make anyone Lead or admin, or remove a Lead, themselves included. Repositories, **New team**, **Delete team** and other teams stay with admins, and the server refuses such a request with 403. Each add and remove is written to the audit log in the lead's name.
 
 Adding a Member gives no new access to repositories: GitHub decides what a member sees.
+
+## When roles are off
+
+A server that had the `rbac` module can lose it: the license ends and its days past the end run out, or a license without the module is loaded. Then only admins sign in:
+
+- The password sign-in, unless it is turned off in the settings, while the password user is an admin. A password user who was made a Member or removed from the list is refused like anyone else.
+- With GitHub, the accounts of users who are admins.
+
+Anyone else is told "Roles need an Enterprise license. Ask an admin.", and a session they already have ends on its next request. The License page in the settings tells admins that roles are off.
+
+If no admin can get in, run [`co-maintainer login-link`](serve.md#sign-in-to-the-dashboard) on the server. It prints a link that signs in once and puts the password sign-in back on the list as an admin, so the password works again.
+
+No user, team, team repository or linked account is deleted. When a license with the module is loaded again, everyone signs in with the same teams and roles. Reviews, Sync and webhooks go on as before.
 
 ## Your MCP token
 

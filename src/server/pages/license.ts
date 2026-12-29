@@ -69,6 +69,7 @@ export function renderLicense(
   username: string,
   view: LicenseView,
   installId: string,
+  rolesOff = false,
 ): Response {
   const status = settingsCard({
     id: "license-status",
@@ -117,7 +118,14 @@ export function renderLicense(
           title: "License",
           lead: "What this installation is licensed for. Reviews run in every state.",
           crumbs: [{ label: "Settings" }, { label: "License" }],
-        })}<div class="cards">${status}${form}</div>`,
+        })}<div class="cards">${
+          rolesOff
+            ? dsNotice("warn", {
+                title:
+                  "Roles are off: the license has no rbac module. Users and teams are kept.",
+              })
+            : ""
+        }${status}${form}</div>`,
       )}<script>${SCRIPT}</script>`,
     }),
   );

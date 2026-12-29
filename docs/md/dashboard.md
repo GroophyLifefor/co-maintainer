@@ -78,7 +78,9 @@ Open `http://<host>:<port>/`.
 
 - **Password**: printed once on the first `serve` start, or set with `--password=...`. Change it in **Settings**.
 - **GitHub** (optional): **Continue with GitHub** for the one allowed user.
-  OAuth setup lives on [`serve`](serve.md#sign-in-to-the-dashboard).
+  OAuth setup lives on [`serve`](serve.md#sign-in-to-the-dashboard). A server
+  that lost the Enterprise `rbac` module
+  [lets only admins sign in](enterprise.md#when-roles-are-off).
 
 Sessions use an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS).
 

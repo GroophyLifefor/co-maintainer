@@ -28,10 +28,15 @@ import {
   githubLinkOf,
   linkGithub,
   linkingUser,
+  passwordRefused,
   rbacOpen,
+  ROLES_REFUSAL,
+  rolesOff,
 } from "../../services/github_account.ts";
 import {
   admitUser,
+  hasUsers,
+  isAdminAccount,
   listUserDetails,
   type ListedUser,
   restorePasswordAdmin,
@@ -244,6 +249,7 @@ export async function handlePageRequest(
       error: url.searchParams.get("error") ?? undefined,
       showPassword: auth.password,
       showGithub: auth.github,
+      adminsOnly: rolesOff(deps.licenseKeys),
       hint: deps.loginHint,
     });
   }
@@ -481,6 +487,7 @@ export async function handlePageRequest(
         {
           port: deps.port,
           trustProxy: Boolean(deps.trustProxy),
+          rolesOff: rolesOff(deps.licenseKeys),
           webhookLockedBy: deps.webhookUrlOverride
             ? (deps.webhookUrlOverrideName ?? "--webhook-url")
             : undefined,
@@ -494,6 +501,7 @@ export async function handlePageRequest(
         username,
         licenseView(state, readEeNote(state, deps.eeManifest)),
         readInstallId(db),
+        rolesOff(deps.licenseKeys),
       );
     }
     if (url.pathname === "/settings/audit" && request.method === "GET") {
@@ -570,6 +578,7 @@ export async function handlePageRequest(
         {
           port: deps.port,
           trustProxy: Boolean(deps.trustProxy),
+          rolesOff: rolesOff(deps.licenseKeys),
           webhookLockedBy: deps.webhookUrlOverride
             ? (deps.webhookUrlOverrideName ?? "--webhook-url")
             : undefined,
@@ -1051,6 +1060,7 @@ async function handleLoginForm(
       error: "Password sign-in is disabled.",
       showPassword: auth.password,
       showGithub: auth.github,
+      adminsOnly: rolesOff(deps.licenseKeys),
       hint: deps.loginHint,
     });
   }
@@ -1062,6 +1072,19 @@ async function handleLoginForm(
       status: 401,
       showPassword: auth.password,
       showGithub: auth.github,
+      adminsOnly: rolesOff(deps.licenseKeys),
+      hint: deps.loginHint,
+    });
+  }
+  if (passwordRefused(deps.licenseKeys)) {
+    await logout(result.token);
+    return renderLogin({
+      next,
+      error: ROLES_REFUSAL,
+      status: 403,
+      showPassword: auth.password,
+      showGithub: auth.github,
+      adminsOnly: true,
       hint: deps.loginHint,
     });
   }
@@ -1106,7 +1129,8 @@ async function handleLoginLink(
   audit("sign-in", "Signed in with a sign-in link", {
     actor: result.username,
   });
-  if (rbacOpen(deps.licenseKeys) && restorePasswordAdmin()) {
+  // With roles off too: the password user must be an admin to get in.
+  if ((rbacOpen(deps.licenseKeys) || hasUsers()) && restorePasswordAdmin()) {
     audit("user", "Restored the password sign-in as an admin", {
       actor: result.username,
       target: result.username,
@@ -1252,17 +1276,23 @@ async function handleGithubCallback(
     redirectUri: githubCallbackUrl(request, url, deps),
   });
   const login = user?.login;
-  // With the rbac module the list of users decides, without it the one
-  // allowed account does.
+  // With the rbac module the list of users decides. A server that lost it
+  // lets in the admins on the list. One that never had it, the one allowed
+  // account.
   const listed = rbacOpen(deps.licenseKeys);
-  if (listed) {
+  if (listed || hasUsers()) {
     const admitted =
       login &&
       user.id !== undefined &&
       login.toLowerCase() !== USERNAME &&
+      (listed || isAdminAccount({ id: user.id, login })) &&
       admitUser({ id: user.id, login });
     if (!login || !admitted) {
-      return fail("Your GitHub account is not on this server. Ask an admin.");
+      return fail(
+        listed
+          ? "Your GitHub account is not on this server. Ask an admin."
+          : ROLES_REFUSAL,
+      );
     }
     if (admitted.renamedFrom) deleteSessionsOf(admitted.renamedFrom);
   } else if (
@@ -1273,10 +1303,7 @@ async function handleGithubCallback(
   }
   // The session carries the GitHub login, so the menu and the audit log
   // name the person.
-  const result = await createSession(
-    login,
-    listed && login.toLowerCase() !== githubOAuth.allowedUser.toLowerCase(),
-  );
+  const result = await createSession(login);
   // The sign-in also links the account. Another user may already hold it,
   // and the sign-in goes on without the link then.
   const userId = linkingUser(login, deps.licenseKeys);

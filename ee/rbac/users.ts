@@ -1,7 +1,8 @@
 /** The users and team rows of the `rbac` module, and its first activation.
  *
- * The model is active only while the license has the `rbac` module. Without
- * it nothing here writes, and the single sign-in works as before. */
+ * The model is active only while the license has the `rbac` module. A server
+ * that never had it keeps the single sign-in. One that loses it keeps every
+ * record and lets only its admins sign in. */
 import { requireModule } from "../license/gate.ts";
 import type { LicenseState } from "../license/state.ts";
 import type { RbacModel, RbacUser, TeamRepo, TeamSource } from "./can.ts";
@@ -207,9 +208,47 @@ export function addUser(account: {
   return "added";
 }
 
+/** Whether this server has users, which only an open module makes. */
+export function hasUsers(): boolean {
+  return (
+    rbacHost().db().prepare(`SELECT 1 AS one FROM users LIMIT 1`).get() !==
+    undefined
+  );
+}
+
+type ListedRow = {
+  id: number;
+  github_login: string | null;
+  is_admin: number;
+};
+
+/** The row of a GitHub account: by GitHub's id, so a renamed login stays the
+ * same user, and by login only while no id is stored. */
+function listedRow(account: {
+  id: number;
+  login: string;
+}): ListedRow | undefined {
+  const db = rbacHost().db();
+  return (db
+    .prepare(`SELECT id, github_login, is_admin FROM users WHERE github_id = ?`)
+    .get(account.id) ??
+    db
+      .prepare(
+        `SELECT id, github_login, is_admin FROM users WHERE github_login = ? COLLATE NOCASE AND github_id IS NULL`,
+      )
+      .get(account.login)) as ListedRow | undefined;
+}
+
+/** Whether the GitHub account is that of a listed admin. */
+export function isAdminAccount(account: {
+  id: number;
+  login: string;
+}): boolean {
+  return listedRow(account)?.is_admin === 1;
+}
+
 /** Lets in a GitHub account that just signed in, when it is on the list. The
- * row is found by GitHub's id, so a renamed login stays the same user, and by
- * login only while no id is stored. The row then takes the account's id and
+ * row is found as `listedRow` says. It then takes the account's id and
  * login. A login another row holds is refused, because a session names its
  * user by login. `renamedFrom` is the login the row had before a rename: its
  * sessions have to end, or they would belong to whoever takes that login. */
@@ -218,16 +257,7 @@ export function admitUser(account: {
   login: string;
 }): { renamedFrom?: string } | undefined {
   const db = rbacHost().db();
-  const row = (db
-    .prepare(`SELECT id, github_login FROM users WHERE github_id = ?`)
-    .get(account.id) ??
-    db
-      .prepare(
-        `SELECT id, github_login FROM users WHERE github_login = ? COLLATE NOCASE AND github_id IS NULL`,
-      )
-      .get(account.login)) as
-    | { id: number; github_login: string | null }
-    | undefined;
+  const row = listedRow(account);
   if (!row) return undefined;
   const other = db
     .prepare(

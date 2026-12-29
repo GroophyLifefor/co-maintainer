@@ -647,20 +647,26 @@ test("an Admin sees every cost", async () => {
   });
 });
 
-test("without the rbac module everyone sees the costs as before", async () => {
+test("without the rbac module an admin sees the costs and a Member is turned away", async () => {
   for (const modules of [undefined, ["sso"]]) {
     await withServer(modules, async ({ get }) => {
+      // A server has users only after `rbac`, which made the password user,
+      // the row with no GitHub account, an admin.
+      getAppDb()
+        .prepare(`INSERT INTO users (is_admin, created_at) VALUES (1, ?)`)
+        .run(new Date().toISOString());
       for (const [path, amount] of [
         [`/repos/${OTHER}/pulls/${PR}`, `$${COSTS[OTHER].pr.toFixed(2)}`],
         [`/api/repos/${OTHER}/pulls/${PR}`, COSTS[OTHER].pr.toFixed(4)],
         ["/usage", "$150.34"],
         ["/usage/export.csv", COSTS[OTHER].pr.toFixed(4)],
       ]) {
-        const answer = await get("member", path!);
+        const answer = await get("admin", path!);
         assert.equal(answer.status, 200, path);
         assert.ok(answer.text.includes(amount!), `${path} shows ${amount}`);
       }
-      assert.match((await get("member", "/")).text, USAGE_LINK);
+      assert.match((await get("admin", "/")).text, USAGE_LINK);
+      assert.equal((await get("member", "/usage")).status, 303);
     });
   }
 });
