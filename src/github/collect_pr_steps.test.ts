@@ -19,6 +19,7 @@ type Listed = {
   changesRequested?: boolean;
   detailFails?: boolean;
   filesFail?: boolean;
+  commentsFail?: boolean;
 };
 
 function listed(pr: Listed): Json {
@@ -76,6 +77,7 @@ function recorder(
         return [{ ...entry("review"), state }] as T[];
       }
       if (endpoint.includes("/issues/")) {
+        if (pr.commentsFail) throw new Error("no comments");
         return [entry("comment"), entry("outsider", "NONE")] as T[];
       }
       return [{ ...entry("inline"), path: "a.ts", line: 1 }] as T[];
@@ -157,6 +159,36 @@ test("each pull request is read, cached and reported as before", async (t) => {
   } finally {
     disarmInterrupt();
   }
+});
+
+test("a failed discussion read stops the run and caches nothing", async () => {
+  const events: string[] = [];
+  const repo = "fixture/broken";
+  const pulls = [
+    { number: 1, updated: "1", head: "h1", lines: 1, commentsFail: true },
+  ];
+  await rejects(
+    withLogSink(
+      () => {},
+      () =>
+        collectSource(
+          recorder(events, pulls, () => {}),
+          testOptions({
+            repo,
+            includeCodebase: false,
+            includePullRequests: true,
+            includePullRequestChanges: true,
+          }),
+        ),
+    ),
+    /^Error: no comments$/,
+  );
+  deepStrictEqual(events, [
+    "request repos/fixture/broken",
+    "request pulls?state=all&sort=updated&direction=desc&per_page=100&page=1",
+    "pages issues/1/comments",
+  ]);
+  deepStrictEqual(await cacheGet("pr", `${repo}:1`), undefined);
 });
 
 // Recorded from the code before the per-pull-request step was split.
