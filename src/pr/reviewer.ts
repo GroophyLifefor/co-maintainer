@@ -1346,26 +1346,28 @@ export async function reviewWorkspaceRevision(
   }
 }
 
-async function workspaceReview(
-  revision: Revision,
+/** The repository's guides. A workspace with none stops, unless the caller
+ * allows it. */
+async function loadWorkspaceGuides(
   options: Options,
-  headSha: string,
-  usage: UsageSink | undefined,
-  ai: AiProvider | undefined,
-  progress: ProgressSink | undefined,
   extras: ReviewExtras | undefined,
-  opened: Promise<ReviewTools>[],
-): Promise<ReviewOutcome> {
-  const report = progress ?? (() => {});
-  const signal = extras?.signal;
-  report(modelSummary(options));
+): Promise<{ guides: ReviewGuides; guide: string }> {
   const guides = await loadGuides(options.repo);
-  const { shortGuide, detailed, codebase, skill } = guides;
+  const { shortGuide, skill } = guides;
   let guide = shortGuide || skill;
   if (!guide) {
     if (!extras?.allowNoGuides) throw notInitializedError(options.repo);
     guide = "None recorded.";
   }
+  return { guides, guide };
+}
+
+/** The revision's files the exclude rules keep. */
+function selectWorkspaceFiles(
+  revision: Revision,
+  options: Options,
+  report: ProgressSink,
+) {
   // The repository's exclude pattern applies here too, the same as on a pull
   // request: local, remote and push reviews all come through this path.
   const excludePattern = readConfig().repos?.[options.repo]?.reviewExclude;
@@ -1391,6 +1393,23 @@ async function workspaceReview(
   if (excluded > 0) {
     report(`excluded · ${excluded} files by the exclude pattern or --exclude`);
   }
+  return { files, excluded, excludedBy };
+}
+
+/** The diff the model reads and the tools it may call, without the files
+ * unchanged since the last round. The preparation of the tools is added to
+ * `opened`, so their MCP servers are stopped. */
+async function prepareWorkspaceDiffAndTools(parts: {
+  files: DiffFile[];
+  options: Options;
+  headSha: string;
+  extras: ReviewExtras | undefined;
+  report: ProgressSink;
+  ai: AiProvider | undefined;
+  usage: UsageSink | undefined;
+  opened: Promise<ReviewTools>[];
+}) {
+  const { files, options, headSha, extras, report, ai, usage, opened } = parts;
   const unchanged = new Set(extras?.unchangedPaths ?? []);
   const ownFiles = files.filter(({ path }) => !unchanged.has(path));
   const masks = countMasks(
@@ -1432,15 +1451,39 @@ async function workspaceReview(
   const gate = reviewGate(options.repo);
   const totalDiffLines = ownFiles.reduce((sum, file) => sum + file.changes, 0);
   const maxToolRounds = clampToolRounds(totalDiffLines);
-  const ownDiff = prepared.diff;
-  report(diffReport(prepared.sections.length, prepared.coverage));
+  return {
+    ownFiles,
+    masks,
+    provider,
+    diagrams,
+    prepared,
+    reviewTools,
+    extraTools,
+    gate,
+    maxToolRounds,
+  };
+}
+
+/** The text of a workspace review request. */
+function workspacePrompt(parts: {
+  revision: Revision;
+  options: Options;
+  extras: ReviewExtras | undefined;
+  ownFiles: DiffFile[];
+  ownDiff: string;
+  excluded: number;
+  diagrams: boolean;
+  extraTools: ToolHandler[];
+}): string {
+  const { revision, options, extras, ownFiles, ownDiff } = parts;
+  const { excluded, diagrams, extraTools } = parts;
   const unchangedListing = extras?.unchangedPaths?.length
     ? `\nUNCHANGED SINCE LAST REVIEW (paths only):\n${extras.unchangedPaths
         .map((path) => `- ${path}`)
         .join("\n")}`
     : "";
   const carryBlock = extras?.carryPrompt ? `${extras.carryPrompt}\n` : "";
-  const prompt = `Review these local changes against the repository's review guide and
+  return `Review these local changes against the repository's review guide and
 codebase conventions. Find only actionable code-level violations supported by
 the diff and either the guide or the codebase conventions.
 Do not invent low-value findings. If the diff contains a truncation marker or a
@@ -1459,19 +1502,28 @@ ${JSON.stringify({
 
 ${carryBlock}DIFF:
 ${ownDiff}${unchangedListing}${excludedPromptNote(excluded)}`;
+}
 
-  const matrix = clampImproveMatrix(options.improveMatrix);
-  const request: AiRequest = {
-    job: extras?.job ?? "review_local",
-    system: `${reviewSystemPrompt(diagrams, options)}\n\n${reviewGuidesBlock(guide, detailed, codebase, guides.instructions)}${reviewSystemPromptBlock(options)}`,
-    prompt,
-    maxTokens: 24_000 * matrix,
-    ...reasoningFields(),
-    responseFormat: FINDINGS_JSON_SCHEMA,
-    ...mermaidToolFields(options),
-  };
+/** The first model call of a workspace review, with its blank reply check and
+ * JSON retry. */
+async function firstWorkspaceAnswer(
+  model: ModelRun,
+  request: AiRequest,
+): Promise<ModelAnswer> {
+  const {
+    options,
+    provider,
+    extraTools,
+    maxToolRounds,
+    gate,
+    reviewTools,
+    usage,
+    report,
+    signal,
+  } = model;
+  const { prompt } = request;
   report(`AI request · prompt=${prompt.length} chars`);
-  let response = await stoppable(
+  const response = await stoppable(
     completeWithMermaidTools(provider, request, 1, extraTools, maxToolRounds, {
       signal,
       gate,
@@ -1483,11 +1535,7 @@ ${ownDiff}${unchangedListing}${excludedPromptNote(excluded)}`;
   if (!response.text.trim() && !response.cutOff) {
     throw new Error(`${aiProviderName(options)} returned an empty review`);
   }
-  let {
-    text: reviewText,
-    review,
-    failure,
-  } = await normalizeReviewResponse(
+  const answer = await normalizeReviewResponse(
     provider,
     request,
     response,
@@ -1500,6 +1548,29 @@ ${ownDiff}${unchangedListing}${excludedPromptNote(excluded)}`;
     reviewTools,
     signal,
   );
+  return { response, ...answer };
+}
+
+/** The improve passes of --improve-matrix on a workspace review. */
+async function improvedWorkspaceAnswer(
+  model: ModelRun,
+  request: AiRequest,
+  matrix: number,
+  first: ModelAnswer,
+): Promise<ModelAnswer> {
+  const {
+    options,
+    provider,
+    extraTools,
+    maxToolRounds,
+    gate,
+    reviewTools,
+    usage,
+    report,
+    signal,
+  } = model;
+  const { prompt } = request;
+  let { response, text: reviewText, review, failure } = first;
   // A failed answer leaves no draft worth improving.
   for (let pass = 2; pass <= matrix && !failure; pass++) {
     const improvementRequest: AiRequest = {
@@ -1550,6 +1621,24 @@ ${reviewText}`,
       review = improved.review;
     }
   }
+  return { response, text: reviewText, review, failure };
+}
+
+/** What a workspace run returns: the finished answer and what it saw. */
+function workspaceOutcome(parts: {
+  answer: ModelAnswer;
+  guides: ReviewGuides;
+  options: Options;
+  extras: ReviewExtras | undefined;
+  files: DiffFile[];
+  excluded: number;
+  excludedBy: ReturnType<typeof excludeLabel>;
+  tools: Awaited<ReturnType<typeof prepareWorkspaceDiffAndTools>>;
+}): ReviewOutcome {
+  const { answer, guides, options, extras, files } = parts;
+  const { excluded, excludedBy, tools } = parts;
+  const { prepared, reviewTools, gate, masks } = tools;
+  const { response, text: reviewText, review, failure } = answer;
   const finished = finishedAnswer(
     { text: reviewText, review },
     reviewTools,
@@ -1583,4 +1672,78 @@ ${reviewText}`,
       ? { excluded: { count: excluded, pattern: excludedBy } }
       : {}),
   };
+}
+
+async function workspaceReview(
+  revision: Revision,
+  options: Options,
+  headSha: string,
+  usage: UsageSink | undefined,
+  ai: AiProvider | undefined,
+  progress: ProgressSink | undefined,
+  extras: ReviewExtras | undefined,
+  opened: Promise<ReviewTools>[],
+): Promise<ReviewOutcome> {
+  const report = progress ?? (() => {});
+  const signal = extras?.signal;
+  report(modelSummary(options));
+  const { guides, guide } = await loadWorkspaceGuides(options, extras);
+  const { files, excluded, excludedBy } = selectWorkspaceFiles(
+    revision,
+    options,
+    report,
+  );
+  const tools = await prepareWorkspaceDiffAndTools({
+    files,
+    options,
+    headSha,
+    extras,
+    report,
+    ai,
+    usage,
+    opened,
+  });
+  const { prepared, diagrams, extraTools } = tools;
+  report(diffReport(prepared.sections.length, prepared.coverage));
+  const prompt = workspacePrompt({
+    revision,
+    options,
+    extras,
+    ownFiles: tools.ownFiles,
+    ownDiff: prepared.diff,
+    excluded,
+    diagrams,
+    extraTools,
+  });
+  const request: AiRequest = {
+    ...pullReviewRequest(options, diagrams, guide, guides, prompt),
+    job: extras?.job ?? "review_local",
+  };
+  const model: ModelRun = {
+    options,
+    provider: tools.provider,
+    extraTools,
+    maxToolRounds: tools.maxToolRounds,
+    gate: tools.gate,
+    reviewTools: tools.reviewTools,
+    usage,
+    report,
+    signal,
+  };
+  const answer = await improvedWorkspaceAnswer(
+    model,
+    request,
+    clampImproveMatrix(options.improveMatrix),
+    await firstWorkspaceAnswer(model, request),
+  );
+  return workspaceOutcome({
+    answer,
+    guides,
+    options,
+    extras,
+    files,
+    excluded,
+    excludedBy,
+    tools,
+  });
 }
