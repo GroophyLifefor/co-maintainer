@@ -57,9 +57,10 @@ const findingRepo = (params: Record<string, string>) => {
 const R = "/repos/:owner/:name";
 const A = "/api/repos/:owner/:name";
 
-/** Read pages over every repository (home, activity, findings, usage) need
+/** Read pages over every repository (home, activity, findings) need
  * `self.account`, which every listed user holds: what they list is narrowed to
- * the repositories a user sees in the next step, with GitHub's list. */
+ * the repositories a user sees in the next step, with GitHub's list. Usage
+ * needs `cost.view` on any repository, and is narrowed to those. */
 export const ROUTES: readonly RouteRule[] = [
   // Pages
   { method: "GET", path: "/", permission: "self.account" },
@@ -74,9 +75,9 @@ export const ROUTES: readonly RouteRule[] = [
     repoOf: jobRepo,
   },
   { method: "GET", path: "/findings", permission: "self.account" },
-  { method: "GET", path: "/usage", permission: "self.account" },
-  { method: "GET", path: "/usage/export.csv", permission: "self.account" },
-  { method: "GET", path: "/analytics", permission: "self.account" },
+  { method: "GET", path: "/usage", permission: "cost.view" },
+  { method: "GET", path: "/usage/export.csv", permission: "cost.view" },
+  { method: "GET", path: "/analytics", permission: "cost.view" },
   { method: "GET", path: "/settings", permission: "server.manage" },
   // A user's own GitHub link, for every listed user.
   { method: "GET", path: "/settings/account", permission: "self.account" },
@@ -232,7 +233,7 @@ export const ROUTES: readonly RouteRule[] = [
   // Failures of many repositories at once: asked without a repository.
   { method: "POST", path: "/api/activity/dismiss", permission: "review.run" },
   { method: "POST", path: "/api/activity/retry", permission: "review.run" },
-  { method: "GET", path: "/api/analytics", permission: "self.account" },
+  { method: "GET", path: "/api/analytics", permission: "cost.view" },
   { method: "GET", path: "/api/remote-tokens", permission: "cli.manage" },
   { method: "POST", path: "/api/remote-tokens", permission: "cli.manage" },
   {

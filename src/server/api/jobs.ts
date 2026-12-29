@@ -8,7 +8,12 @@ import {
   summarizeRateLimitWaits,
 } from "../../services/rate_limit.ts";
 import { getJob, listJobs } from "../../store/jobs.ts";
-import { canList } from "../../util/repo_scope.ts";
+import {
+  jobFor,
+  logMessageWithoutCost,
+  logsFor,
+} from "../../services/cost_visibility.ts";
+import { canList, seesCost } from "../../util/repo_scope.ts";
 import type { JobLogRow } from "../../store/rows.ts";
 
 const ROUTE = /^\/api\/jobs(?:\/([^/]+)(?:\/(logs\/stream|cancel))?)?$/;
@@ -25,7 +30,9 @@ export function handleJobsRoute(request: Request, url: URL): Response {
       items: listJobs({
         status: url.searchParams.get("status") ?? undefined,
         repo: url.searchParams.get("repo") ?? undefined,
-      }).filter((job) => canList(job.repo)),
+      })
+        .filter((job) => canList(job.repo))
+        .map((job) => jobFor(job)),
     });
   }
 
@@ -34,8 +41,8 @@ export function handleJobsRoute(request: Request, url: URL): Response {
     if (!job) return errorResponse(404, "not_found", "no such job");
     const rateLimitWaits = listRateLimitWaits(jobId);
     return Response.json({
-      ...job,
-      logs: getLogsSince(jobId).slice(-50),
+      ...jobFor(job),
+      logs: logsFor(job.repo, getLogsSince(jobId).slice(-50)),
       rateLimitWaits,
       rateLimitWaitSummary: summarizeRateLimitWaits(rateLimitWaits),
     });
@@ -59,6 +66,8 @@ function streamLogs(jobId: string, fromSeq: number): Response {
   if (!job) return errorResponse(404, "not_found", "no such job");
 
   const encoder = new TextEncoder();
+  // Asked now: later lines arrive from the job, outside this request.
+  const sees = seesCost(job.repo);
   let closed = false;
   let unsubscribe: (() => void) | undefined;
   const body = new ReadableStream<Uint8Array>({
@@ -68,7 +77,11 @@ function streamLogs(jobId: string, fromSeq: number): Response {
         try {
           controller.enqueue(
             encoder.encode(
-              `id: ${line.seq}\ndata: ${JSON.stringify(line)}\n\n`,
+              `id: ${line.seq}\ndata: ${JSON.stringify(
+                sees
+                  ? line
+                  : { ...line, message: logMessageWithoutCost(line.message) },
+              )}\n\n`,
             ),
           );
         } catch {

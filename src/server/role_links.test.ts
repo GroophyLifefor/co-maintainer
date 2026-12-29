@@ -22,7 +22,6 @@ const PAGES = [
   "/",
   "/activity",
   "/findings",
-  "/usage",
   `/repos/${REPO}`,
   `/repos/${REPO}/pulls`,
   `/repos/${REPO}/pushes`,

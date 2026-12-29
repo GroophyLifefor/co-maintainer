@@ -4,6 +4,7 @@ import { allows } from "../allows.ts";
  * it wrote together. */
 import { escapeHtml, html, layout, plural, text, when } from "./layout.ts";
 import { formatCost } from "./cost.ts";
+import { seesAnyCost, seesCost } from "../../util/repo_scope.ts";
 import { icon, shortcutsBar } from "./ui.ts";
 import {
   dsBadge,
@@ -244,7 +245,9 @@ function activityRow(
       `<span class="t"><a href="${escapeHtml(href)}"><span class="nowrap">${text(label)}</span></a></span>`,
       subjectCell(row),
       `${resultCell(row)}${settledMark(row)}`,
-      review ? formatCost(review) : "",
+      ...(seesAnyCost()
+        ? [review && seesCost(review.repo) ? formatCost(review) : ""]
+        : []),
       `<span class="nowrap muted">${when(row.at)}</span>`,
       `${statusCell(row)}${
         warning
@@ -556,7 +559,7 @@ export function renderActivity(
             { label: "What" },
             { label: "Repository" },
             { label: "Result" },
-            { label: "Cost", right: true },
+            ...(seesAnyCost() ? [{ label: "Cost", right: true }] : []),
             { label: "When" },
             { label: "Status" },
             { label: "Actions", action: true },
