@@ -53,13 +53,17 @@ async function withReview(
   server: Promise<Server>,
   fn: (sandbox: LocalReviewSandbox, server: Server) => Promise<void>,
 ): Promise<void> {
-  const sandbox = await createLocalReviewSandbox();
   const fake = await server;
+  let sandbox: LocalReviewSandbox | undefined;
   try {
+    sandbox = await createLocalReviewSandbox();
     await fn(sandbox, fake);
   } finally {
-    await fake.close();
-    await sandbox.cleanup();
+    try {
+      await fake.close();
+    } finally {
+      await sandbox?.cleanup();
+    }
   }
 }
 
@@ -110,6 +114,7 @@ test(
       while (fake.requests.length < 2) {
         if (run.child.exitCode !== null || Date.now() > deadline) {
           run.child.kill("SIGKILL");
+          await run.exited;
           assert.fail(`no second model call\n${run.output.stderr}`);
         }
         await new Promise((resolve) => setTimeout(resolve, 25));
