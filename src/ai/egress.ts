@@ -7,8 +7,9 @@
  * IP. Only `node:dns` and `node:net`. */
 import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { BlockList, isIP } from "node:net";
-import { Agent } from "undici";
+import type { Dispatcher1Wrapper } from "undici";
 import { getEnv } from "../util/runtime.ts";
+import { fetchDispatcher } from "./timeout.ts";
 
 const BLOCKED = new BlockList();
 for (const [address, prefix] of [
@@ -139,16 +140,16 @@ function guardedLookup(
   });
 }
 
-let cached: { ms: number; agent: Agent } | undefined;
+let cached: { ms: number; agent: Dispatcher1Wrapper } | undefined;
 
 /** An agent with the AI timeout whose connections resolve through the
  * guard. One per timeout, like the plain AI dispatcher. */
-export function guardedDispatcher(ms: number): Agent {
+export function guardedDispatcher(ms: number): Dispatcher1Wrapper {
   if (cached?.ms === ms) return cached.agent;
   const previous = cached?.agent;
   cached = {
     ms,
-    agent: new Agent({
+    agent: fetchDispatcher({
       headersTimeout: ms,
       bodyTimeout: ms,
       connect: { lookup: guardedLookup as never },

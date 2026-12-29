@@ -11,6 +11,7 @@ import {
   aiTimeoutMs,
   DEFAULT_AI_TIMEOUT_MINUTES,
 } from "./timeout.ts";
+import { guardedDispatcher } from "./egress.ts";
 import { isolateTestFile } from "../testing/locations.ts";
 
 // aiTimeoutInit reads the config. Keep it in a temp home, never the
@@ -41,6 +42,30 @@ test("one dispatcher per limit, a new one when the limit changes", () => {
 test("the fetch option carries the dispatcher for the configured limit", () => {
   const init = aiTimeoutInit() as unknown as { dispatcher: unknown };
   assert.equal(init.dispatcher, aiDispatcher(15 * 60_000));
+});
+
+// Node's own fetch is what the AI calls use, and on Node 24 it speaks another
+// undici version than the dispatcher's. A request has to get through.
+test("Node's fetch reaches a server through the AI and guarded dispatchers", async () => {
+  const server = createServer((req, res) => req.pipe(res));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  try {
+    for (const dispatcher of [
+      aiDispatcher(10_000),
+      guardedDispatcher(10_000),
+    ]) {
+      const response = await fetch(`http://127.0.0.1:${port}/`, {
+        method: "POST",
+        body: "sent",
+        dispatcher,
+      } as unknown as RequestInit);
+      assert.equal(await response.text(), "sent");
+    }
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
 
 test("fetch gives up after the dispatcher's limit, not Node's own", async () => {
