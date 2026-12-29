@@ -64,7 +64,12 @@ import { audit, inAuditScope, setAuditActor } from "../services/audit.ts";
 import type { Sees } from "../../ee/rbac/can.ts";
 import { authorize, userSeesRepo } from "./permit.ts";
 import { inPermitScope } from "./allows.ts";
-import { linkingUser, unlinkGithub } from "../services/github_account.ts";
+import {
+  linkingUser,
+  passwordRefused,
+  ROLES_REFUSAL,
+  unlinkGithub,
+} from "../services/github_account.ts";
 import { createPublicRepos } from "../services/repo_access.ts";
 
 /** `password` seeds an in-memory store. `serve` passes `passwordStore` so the
@@ -156,6 +161,10 @@ async function handleLogin(
   const body = parsed.value as { password?: unknown };
   const result = await login(String(body.password ?? ""), passwords, ip);
   if (!result) return errorResponse(401, "unauthorized", "wrong password");
+  if (passwordRefused(deps.licenseKeys)) {
+    await logout(result.token);
+    return errorResponse(403, "forbidden", ROLES_REFUSAL);
+  }
   audit("sign-in", "Signed in with the password", { actor: result.username });
   return Response.json(result, {
     headers: {

@@ -4390,7 +4390,8 @@ or set it with `--password=...` or `co-maintainer set --password=...`. Change it
 any time from **Settings**, which also signs out the other browser sessions.
 
 **GitHub sign-in (optional).** One allowed GitHub user can sign in with the App's
-OAuth client (no separate OAuth App).
+OAuth client (no separate OAuth App). A server that lost the Enterprise `rbac`
+module [lets only admins sign in](enterprise.md#when-roles-are-off).
 
 **A one-time link (from the server).** Anyone with a shell on the server, a
 script or an agent among them, can sign in without the password:
@@ -4405,7 +4406,8 @@ that address. A new link replaces the old one, and a password change ends it.
 Opening the link only shows the button, so a chat or mail preview cannot use it
 up. The part after `#` never reaches the server or a proxy log. Making and
 using a link are in the audit log, the link itself never is. It works with
-password sign-in turned off too. With the `rbac` module, using a
+password sign-in turned off too. With the `rbac` module, or on a server that
+[lost it](enterprise.md#when-roles-are-off), using a
 link also makes the password sign-in an admin again if it was removed from the
 list of users or lost admin, and the audit log records that. The address comes from `CM_WEBHOOK_URL` or the
 saved webhook URL. `serve --webhook-url` is not visible to another command, so
@@ -4716,7 +4718,9 @@ Open `http://<host>:<port>/`.
 
 - **Password**: printed once on the first `serve` start, or set with `--password=...`. Change it in **Settings**.
 - **GitHub** (optional): **Continue with GitHub** for the one allowed user.
-  OAuth setup lives on [`serve`](serve.md#sign-in-to-the-dashboard).
+  OAuth setup lives on [`serve`](serve.md#sign-in-to-the-dashboard). A server
+  that lost the Enterprise `rbac` module
+  [lets only admins sign in](enterprise.md#when-roles-are-off).
 
 Sessions use an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS).
 
@@ -8057,7 +8061,7 @@ Each load is written to the audit log as Loaded a license or Replaced the licens
 
 ## Enterprise modules
 
-A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
+A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. The exception is `rbac` on a server that has users: there only admins sign in, as described in [When roles are off](#when-roles-are-off). A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
 
 The audit log is the one module the server checks by name today. It is called `audit`.
 
@@ -8086,6 +8090,19 @@ A team lead also has **Settings → Teams**. The list shows only the teams they 
 A lead cannot create a user, make anyone Lead or admin, or remove a Lead, themselves included. Repositories, **New team**, **Delete team** and other teams stay with admins, and the server refuses such a request with 403. Each add and remove is written to the audit log in the lead's name.
 
 Adding a Member gives no new access to repositories: GitHub decides what a member sees.
+
+## When roles are off
+
+A server that had the `rbac` module can lose it: the license ends and its days past the end run out, or a license without the module is loaded. Then only admins sign in:
+
+- The password sign-in, unless it is turned off in the settings, while the password user is an admin. A password user who was made a Member or removed from the list is refused like anyone else.
+- With GitHub, the accounts of users who are admins.
+
+Anyone else is told "Roles need an Enterprise license. Ask an admin.", and a session they already have ends on its next request. The License page in the settings tells admins that roles are off.
+
+If no admin can get in, run [`co-maintainer login-link`](serve.md#sign-in-to-the-dashboard) on the server. It prints a link that signs in once and puts the password sign-in back on the list as an admin, so the password works again.
+
+No user, team, team repository or linked account is deleted. When a license with the module is loaded again, everyone signs in with the same teams and roles. Reviews, Sync and webhooks go on as before.
 
 ## Your MCP token
 
@@ -8143,7 +8160,7 @@ Source: https://co-maintainer.com/docs/roles.md
 
 Who can do what on a self-hosted server with the Enterprise `rbac` module: the three roles, teams, and what a member sees.
 
-Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins. When you later change the allowed GitHub account, in Settings or with `co-maintainer set --github-oauth-allowed-user=`, the new account becomes an admin too, so the dashboard always keeps one. The old account stays on the list. If the new account cannot be added, the setting is not changed and you get an error.
+A server that never had the module has one sign-in, and it can do everything. A server that had it and lost it [lets only admins sign in](enterprise.md#when-roles-are-off) and keeps the users and teams. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins. When you later change the allowed GitHub account, in Settings or with `co-maintainer set --github-oauth-allowed-user=`, the new account becomes an admin too, so the dashboard always keeps one. The old account stays on the list. If the new account cannot be added, the setting is not changed and you get an error.
 
 ## The three roles
 
