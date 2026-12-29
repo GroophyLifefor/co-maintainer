@@ -159,7 +159,7 @@ const cases: Record<string, Omit<RenderInput, "color">> = {
       modelsMissing: true,
     }),
   },
-  // Prices unknown; the faster option is still over 30 minutes.
+  // Prices unknown, and the faster option is still over 30 minutes.
   unpriced: {
     repo: "acme/big",
     ai: "openrouter",
