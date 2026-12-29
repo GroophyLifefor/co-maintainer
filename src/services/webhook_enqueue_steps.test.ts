@@ -273,13 +273,16 @@ test("maybeEnqueueReview keeps its answers, statement order and jobs", async () 
 test("maybeEnqueueReview lets a failed job write reach the caller", async () => {
   await withTempDb(() => {
     ready();
-    getAppDb().exec(
-      `CREATE TRIGGER no_jobs BEFORE INSERT ON jobs
-         BEGIN SELECT RAISE(ABORT, 'jobs are closed'); END`,
-    );
+    const db = getAppDb();
+    const prepare = db.prepare;
+    db.prepare = ((text: string) => {
+      if (text.includes("INSERT INTO jobs")) throw new Error("jobs are closed");
+      return prepare.call(db, text);
+    }) as typeof db.prepare;
     assert.throws(() => maybeEnqueueReview(input()), /jobs are closed/);
     setPrReviewsOff(REPO, 7, "octocat");
     assert.throws(() => maybeEnqueueReview(input()), /jobs are closed/);
+    db.prepare = prepare;
     assert.deepEqual(jobs(), []);
   });
 });
