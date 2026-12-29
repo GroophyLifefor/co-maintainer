@@ -57,9 +57,10 @@ const findingRepo = (params: Record<string, string>) => {
 const R = "/repos/:owner/:name";
 const A = "/api/repos/:owner/:name";
 
-/** Read pages over every repository (home, activity, findings, usage) need
+/** Read pages over every repository (home, activity, findings) need
  * `self.account`, which every listed user holds: what they list is narrowed to
- * the repositories a user sees in the next step, with GitHub's list. */
+ * the repositories a user sees in the next step, with GitHub's list. Usage
+ * needs `cost.view` on any repository, and is narrowed to those. */
 export const ROUTES: readonly RouteRule[] = [
   // Pages
   { method: "GET", path: "/", permission: "self.account" },
@@ -74,9 +75,9 @@ export const ROUTES: readonly RouteRule[] = [
     repoOf: jobRepo,
   },
   { method: "GET", path: "/findings", permission: "self.account" },
-  { method: "GET", path: "/usage", permission: "self.account" },
-  { method: "GET", path: "/usage/export.csv", permission: "self.account" },
-  { method: "GET", path: "/analytics", permission: "self.account" },
+  { method: "GET", path: "/usage", permission: "cost.view" },
+  { method: "GET", path: "/usage/export.csv", permission: "cost.view" },
+  { method: "GET", path: "/analytics", permission: "cost.view" },
   { method: "GET", path: "/settings", permission: "server.manage" },
   // A user's own GitHub link, for every listed user.
   { method: "GET", path: "/settings/account", permission: "self.account" },
@@ -87,6 +88,55 @@ export const ROUTES: readonly RouteRule[] = [
     method: "DELETE",
     path: "/api/account/github",
     permission: "self.account",
+  },
+  // A user's own MCP token.
+  {
+    method: "POST",
+    path: "/api/account/mcp-token",
+    permission: "self.account",
+  },
+  {
+    method: "DELETE",
+    path: "/api/account/mcp-token",
+    permission: "self.account",
+  },
+  { method: "GET", path: "/settings/users", permission: "users.manage" },
+  { method: "POST", path: "/api/users", permission: "users.manage" },
+  { method: "PATCH", path: "/api/users/:user", permission: "users.manage" },
+  { method: "DELETE", path: "/api/users/:user", permission: "users.manage" },
+  {
+    method: "DELETE",
+    path: "/api/users/:user/github",
+    permission: "users.manage",
+  },
+  { method: "GET", path: "/settings/teams", permission: "team.members" },
+  { method: "GET", path: "/settings/teams/:team", permission: "team.members" },
+  { method: "POST", path: "/api/teams", permission: "teams.manage" },
+  { method: "DELETE", path: "/api/teams/:team", permission: "teams.manage" },
+  {
+    method: "POST",
+    path: "/api/teams/:team/repos",
+    permission: "teams.manage",
+  },
+  {
+    method: "DELETE",
+    path: "/api/teams/:team/repos",
+    permission: "teams.manage",
+  },
+  {
+    method: "POST",
+    path: "/api/teams/:team/people",
+    permission: "team.members",
+  },
+  {
+    method: "PATCH",
+    path: "/api/teams/:team/people/:user",
+    permission: "teams.manage",
+  },
+  {
+    method: "DELETE",
+    path: "/api/teams/:team/people/:user",
+    permission: "team.members",
   },
   { method: "GET", path: "/settings/license", permission: "license.manage" },
   { method: "GET", path: "/settings/audit", permission: "audit.view" },
@@ -183,7 +233,7 @@ export const ROUTES: readonly RouteRule[] = [
   // Failures of many repositories at once: asked without a repository.
   { method: "POST", path: "/api/activity/dismiss", permission: "review.run" },
   { method: "POST", path: "/api/activity/retry", permission: "review.run" },
-  { method: "GET", path: "/api/analytics", permission: "self.account" },
+  { method: "GET", path: "/api/analytics", permission: "cost.view" },
   { method: "GET", path: "/api/remote-tokens", permission: "cli.manage" },
   { method: "POST", path: "/api/remote-tokens", permission: "cli.manage" },
   {

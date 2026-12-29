@@ -156,7 +156,9 @@ Leaving it on the server default keeps the repository following it.</p></section
 <ul class="dc-list">
 <li><strong>Password</strong>: printed once on the first <code>serve</code> start, or set with <code>--password=...</code>. Change it in <strong>Settings</strong>.</li>
 <li><strong>GitHub</strong> (optional): <strong>Continue with GitHub</strong> for the one allowed user.
-OAuth setup lives on <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code></a>.</li>
+OAuth setup lives on <a class="pg-a" href="serve.html#sign-in-to-the-dashboard"><code>serve</code></a>. A server
+that lost the Enterprise <code>rbac</code> module
+<a class="pg-a" href="enterprise.html#when-roles-are-off">lets only admins sign in</a>.</li>
 </ul>
 <p class="pg-text">Sessions use an <code>HttpOnly</code>, <code>SameSite=Lax</code> cookie (<code>Secure</code> on HTTPS).</p>
 <p class="pg-text">Five wrong passwords from one address lock sign-in from that address for ten
@@ -210,7 +212,7 @@ four required steps until they are done, and the menu shows the same count
 <tr><td data-k="Path"><code>/findings</code></td><td data-k="Purpose">The <a class="pg-a" href="#findings">Findings list</a> across every repository</td></tr>
 <tr><td data-k="Path"><code>/activity</code></td><td data-k="Purpose">Every job, one row per review, with <a class="pg-a" href="#activity">filters</a>, the failed list and <strong>Pull requests we skipped</strong></td></tr>
 <tr><td data-k="Path"><code>/activity/:id</code></td><td data-k="Purpose">One job: its log, a <a class="pg-a" href="#job-page">warning banner</a> when it finished with a problem, links to the pull request page and the posted review</td></tr>
-<tr><td data-k="Path"><code>/usage</code></td><td data-k="Purpose"><a class="pg-a" href="#usage">Usage</a> for 7, 30 or 90 days, by repository and author, with <strong>Export CSV</strong>. <code>/analytics</code> redirects here</td></tr>
+<tr><td data-k="Path"><code>/usage</code></td><td data-k="Purpose"><a class="pg-a" href="#usage">Usage</a> for 7, 30 or 90 days, by repository and author, with <strong>Export CSV</strong>. <code>/analytics</code> redirects here. With roles on, only for <a class="pg-a" href="roles.html#who-sees-costs">who sees costs</a></td></tr>
 <tr><td data-k="Path"><code>/settings/...</code></td><td data-k="Purpose">One page per settings section, see <a class="pg-a" href="#settings-global">Settings</a></td></tr>
 <tr><td data-k="Path"><code>/settings/audit</code></td><td data-k="Purpose">The <a class="pg-a" href="#audit-log">Audit log</a></td></tr>
 </tbody></table></div>

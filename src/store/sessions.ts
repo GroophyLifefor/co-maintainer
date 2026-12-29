@@ -54,6 +54,13 @@ export function deleteOtherSessions(keepTokenHash: string): void {
     .run(keepTokenHash);
 }
 
+/** Drop every session of one person, however their login is capitalized. */
+export function deleteSessionsOf(username: string): void {
+  getAppDb()
+    .prepare(`DELETE FROM sessions WHERE username = ? COLLATE NOCASE`)
+    .run(username);
+}
+
 /** Drop every dashboard session. Used when a credential is reset from the CLI,
  * so a leaked cookie cannot outlive the password it was issued under. */
 export function deleteAllSessions(): void {

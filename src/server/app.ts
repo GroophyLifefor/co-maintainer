@@ -45,6 +45,10 @@ import { licenseView } from "../../ee/license/view.ts";
 import { handleKnowledgeRoute } from "./api/knowledge.ts";
 import { handleInstallationsRoute } from "./api/installations.ts";
 import { handleSettingsRoute } from "./api/settings.ts";
+import { handleUsersRoute } from "./api/users.ts";
+import { handleTeamsRoute } from "./api/teams.ts";
+import { handleMcpTokenRoute } from "./api/mcp_token.ts";
+import { rbacOpen } from "../services/github_account.ts";
 import { handleActivityRoute } from "./api/activity.ts";
 import { handleAnalyticsRoute } from "./api/analytics.ts";
 import { handleRemoteTokensRoute } from "./api/remote_tokens.ts";
@@ -58,9 +62,14 @@ import { handleWebhookRequest } from "./webhook/index.ts";
 import { handlePageRequest } from "./pages/router.ts";
 import { audit, inAuditScope, setAuditActor } from "../services/audit.ts";
 import type { Sees } from "../../ee/rbac/can.ts";
-import { authorize } from "./permit.ts";
+import { authorize, userSeesRepo } from "./permit.ts";
 import { inPermitScope } from "./allows.ts";
-import { linkingUser, unlinkGithub } from "../services/github_account.ts";
+import {
+  linkingUser,
+  passwordRefused,
+  ROLES_REFUSAL,
+  unlinkGithub,
+} from "../services/github_account.ts";
 import { createPublicRepos } from "../services/repo_access.ts";
 
 /** `password` seeds an in-memory store. `serve` passes `passwordStore` so the
@@ -152,6 +161,10 @@ async function handleLogin(
   const body = parsed.value as { password?: unknown };
   const result = await login(String(body.password ?? ""), passwords, ip);
   if (!result) return errorResponse(401, "unauthorized", "wrong password");
+  if (passwordRefused(deps.licenseKeys)) {
+    await logout(result.token);
+    return errorResponse(403, "forbidden", ROLES_REFUSAL);
+  }
   audit("sign-in", "Signed in with the password", { actor: result.username });
   return Response.json(result, {
     headers: {
@@ -301,7 +314,11 @@ export function createApp(deps: AppDeps): App {
       if (page) return page;
 
       if (url.pathname.startsWith("/api/remote/")) {
-        return await handleRemoteRoute(request, url, remoteAddr);
+        return await handleRemoteRoute(request, url, remoteAddr, {
+          open: () => rbacOpen(deps.licenseKeys),
+          sees: (userId, repo) =>
+            userSeesRepo(userId, repo, { ...deps, githubApp, publicRepos }),
+        });
       }
 
       if (url.pathname.startsWith("/api/")) {
@@ -352,6 +369,32 @@ export function createApp(deps: AppDeps): App {
             return new Response(null, { status: 204 });
           }
         }
+        if (url.pathname === "/api/account/mcp-token") {
+          const userId = linkingUser(session.username, deps.licenseKeys);
+          const handled =
+            userId === undefined
+              ? undefined
+              : await handleMcpTokenRoute(request, userId);
+          if (handled) return handled;
+        }
+        if (
+          url.pathname.startsWith("/api/users") &&
+          rbacOpen(deps.licenseKeys)
+        ) {
+          const handled = await handleUsersRoute(
+            request,
+            url,
+            liveAuth(deps).auth,
+          );
+          if (handled) return handled;
+        }
+        if (
+          url.pathname.startsWith("/api/teams") &&
+          rbacOpen(deps.licenseKeys)
+        ) {
+          const handled = await handleTeamsRoute(request, url);
+          if (handled) return handled;
+        }
         if (url.pathname === "/api/search" && request.method === "GET") {
           return Response.json(
             searchAll(url.searchParams.get("q") ?? "", allowsPage),
@@ -384,7 +427,7 @@ export function createApp(deps: AppDeps): App {
             deps,
             passwords,
             remoteAddr,
-            deps.licenseKeys,
+            deps,
           );
         }
         if (url.pathname.startsWith("/api/activity")) {

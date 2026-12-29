@@ -7,7 +7,7 @@ import {
   formatTimeout,
   readRegistrations,
 } from "../../extensions/registry.ts";
-import { html, layout, skSlot, text } from "./layout.ts";
+import { html, layout, moduleOpen, skSlot, text } from "./layout.ts";
 import { SAVE_STATE } from "./ui.ts";
 import {
   dsBadge,
@@ -133,6 +133,8 @@ export type RuntimeInfo = {
   /** `--webhook-url` or `CM_WEBHOOK_URL` when one of them wins over the
    * saved address. */
   webhookLockedBy?: string;
+  /** Users are kept from the `rbac` module and the license has lost it. */
+  rolesOff?: boolean;
 };
 
 /** A field the server's environment (or a startup flag) sets is shown locked,
@@ -623,7 +625,7 @@ function dangerCard(): string {
       }</div></section></div>`;
 }
 
-function signInCards(config: UserConfig): string {
+function signInCards(config: UserConfig, rolesOff = false): string {
   const secretHint = config.githubOAuthClientSecret
     ? "Leave blank to keep the saved secret."
     : "From the GitHub App.";
@@ -637,7 +639,13 @@ function signInCards(config: UserConfig): string {
         }><div class="txt"><label for="password-auth">Password sign-in</label><span>The first start printed a generated password to the server console. Change it in the Password card below.</span></div></div>
         <div class="toggle-row wide"><input type="checkbox" role="switch" class="switch" id="github-auth"${
           config.githubAuthEnabled ? " checked" : ""
-        }><div class="txt"><label for="github-auth">GitHub sign-in</label><span>One GitHub account signs in through OAuth, without the password.</span></div></div>
+        }><div class="txt"><label for="github-auth">GitHub sign-in</label><span>${
+          moduleOpen("rbac")
+            ? "The users on this server sign in through OAuth, without the password."
+            : rolesOff
+              ? "Admins on this server sign in through OAuth, without the password."
+              : "One GitHub account signs in through OAuth, without the password."
+        }</span></div></div>
         <div class="field"><label for="oauth-client-id">OAuth client ID</label>
           <input class="inp mono" id="oauth-client-id" value="${text(config.githubOAuthClientId ?? "")}" autocomplete="off" spellcheck="false"></div>
         <div class="field"><label for="oauth-client-secret">OAuth client secret</label>
@@ -647,7 +655,13 @@ function signInCards(config: UserConfig): string {
               : ""
           }"><p class="hint" id="oauth-client-secret-h">${secretHint}</p></div>
         <div class="field"><label for="oauth-allowed-user">Allowed GitHub username</label>
-          <input class="inp" id="oauth-allowed-user" value="${text(config.githubOAuthAllowedUser ?? "")}" autocomplete="off" spellcheck="false" aria-describedby="oauth-allowed-user-h"><p class="hint" id="oauth-allowed-user-h">Only this account can sign in through GitHub.</p></div>
+          <input class="inp" id="oauth-allowed-user" value="${text(config.githubOAuthAllowedUser ?? "")}" autocomplete="off" spellcheck="false" aria-describedby="oauth-allowed-user-h"><p class="hint" id="oauth-allowed-user-h">${
+            moduleOpen("rbac")
+              ? `The users listed in <a href="/settings/users">Users</a> can sign in through GitHub.`
+              : rolesOff
+                ? "Only admins can sign in through GitHub while roles are off."
+                : "Only this account can sign in through GitHub."
+          }</p></div>
         <p class="hint body wide">Locked out? Run <code>co-maintainer login-link</code> on the server. It prints a link that signs in once, within five minutes.</p>
       </div></div>
       <div class="card-foot"><span></span><button class="btn pri" id="save-access">Save</button></div>
@@ -687,7 +701,7 @@ function cardForSection(
     case "server":
       return serverCards(config, runtime);
     case "sign-in":
-      return signInCards(config);
+      return signInCards(config, runtime.rolesOff);
     case "extensions":
       return extensionsCard(config);
     case "danger":

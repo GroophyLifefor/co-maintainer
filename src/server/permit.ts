@@ -1,8 +1,8 @@
 /** The one middleware that asks `can()` before a handler runs, and the answer
  * pages read to show only the controls the user may use.
  *
- * Without the `rbac` module nothing is asked and everything works as before.
- * With it, every request of a signed in user is checked against the
+ * Without the `rbac` module nothing is asked. On a server that has users from
+ * it, only the sessions of admins last. With it, every request of a signed in user is checked against the
  * permission its route names (`./route_permissions.ts`):
  *
  * - a repository the user cannot see answers 404, the same as one that does
@@ -22,16 +22,20 @@ import {
   type Sees,
 } from "../../ee/rbac/can.ts";
 import {
+  findUser,
+  hasUsers,
   RBAC_MODULE,
   readRbacModel,
   signedInUser,
+  touchUser,
 } from "../../ee/rbac/users.ts";
+import { listTeams } from "../../ee/rbac/teams.ts";
 import { requireModule } from "../../ee/license/gate.ts";
 import { peekLicenseState } from "../../ee/license/bind.ts";
 import type { PublicKeys } from "../../ee/license/format.ts";
 import { getAppDb } from "../store/app_db.ts";
 import { getRepo, listActiveRepos, listAllRepoRows } from "../store/repos.ts";
-import { setRepoView } from "../util/repo_scope.ts";
+import { hideCosts, seesAnyCost, setRepoView } from "../util/repo_scope.ts";
 import {
   refreshRepoAccess,
   repoAccessPending,
@@ -42,10 +46,10 @@ import { githubClient } from "../services/github_account.ts";
 import { renderAccessCheck } from "./pages/home.ts";
 import type { GithubClientCredentials } from "../github/oauth.ts";
 import { errorResponse } from "./errors.ts";
-import { USERNAME } from "./auth.ts";
+import { logout, readSessionToken, USERNAME } from "./auth.ts";
 import { forbidden, notFound } from "./pages/layout.ts";
 import { OPEN, repoOfRoute, routeFor } from "./route_permissions.ts";
-import { setAnswers, setViewer, type Answers } from "./allows.ts";
+import { allows, setAnswers, setViewer, type Answers } from "./allows.ts";
 
 export const REFUSAL = "Your role does not allow this.";
 
@@ -59,10 +63,18 @@ async function answer(
   can: ReturnType<typeof createCan>,
   user: RbacUser,
   repos: string[],
+  teamIds: number[],
 ): Promise<Answers> {
   const plain = new Set<Permission>();
-  for (const { name } of PERMISSIONS) {
+  const teams = new Set<number>();
+  for (const { name, scope } of PERMISSIONS) {
     if (await can(user, name)) plain.add(name);
+    if (scope !== "team") continue;
+    for (const team of teamIds) {
+      if (!(await can(user, name, undefined, team))) continue;
+      teams.add(team);
+      plain.add(name);
+    }
   }
   const byRepo = new Map<string, Set<Permission>>();
   for (const repo of repos) {
@@ -74,7 +86,7 @@ async function answer(
     }
     byRepo.set(key, held);
   }
-  return { plain, repos: byRepo };
+  return { plain, repos: byRepo, teams };
 }
 
 export type PermitDeps = {
@@ -110,6 +122,21 @@ async function githubView(
   return { sees: view(reading), reads: view(true), access };
 }
 
+/** Whether the user can see the repository on their dashboard, asked for a
+ * request with no session: their own MCP token. */
+export async function userSeesRepo(
+  userId: number,
+  repo: string,
+  deps: PermitDeps,
+): Promise<boolean> {
+  const row = findUser(userId);
+  if (!row) return false;
+  const sees: Sees = row.isAdmin
+    ? () => false
+    : (deps.sees ?? (await githubView(userId, deps, true)).sees);
+  return await createCan(readRbacModel(), sees)(row, "repo.view", repo);
+}
+
 /** Whether a browser is opening the page, not a script asking for it. A
  * browser sends the first header over HTTPS and localhost, the second over
  * plain HTTP too. */
@@ -118,6 +145,11 @@ function isNavigation(request: Request): boolean {
     request.headers.get("sec-fetch-mode") === "navigate" ||
     request.headers.get("upgrade-insecure-requests") === "1"
   );
+}
+
+function rbacOpen(deps: PermitDeps): boolean {
+  const state = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
+  return requireModule(state, RBAC_MODULE);
 }
 
 /** The refusal of a request, or undefined to let its handler run. `session`
@@ -131,11 +163,25 @@ export async function authorize(
 ): Promise<Response | undefined> {
   if (OPEN.has(url.pathname)) return undefined;
   const route = routeFor(request.method, url.pathname);
-  if (route?.rule.token) return undefined;
+  if (route?.rule.token) {
+    // A remote token has no user behind it, so no cost goes out with a sync.
+    // Only the sync: a submit starts a job, which would carry this with it.
+    if (route.rule.path.endsWith("/sync") && rbacOpen(deps)) hideCosts();
+    return undefined;
+  }
   const login = await session();
   if (login === undefined) return undefined;
-  const state = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
-  if (!requireModule(state, RBAC_MODULE)) return undefined;
+  if (!rbacOpen(deps)) {
+    const token = readSessionToken(request);
+    if (
+      token &&
+      hasUsers() &&
+      !signedInUser(login, login === USERNAME)?.isAdmin
+    ) {
+      await logout(token);
+    }
+    return undefined;
+  }
 
   const page = !url.pathname.startsWith("/api/");
   const missing = (message: string) =>
@@ -151,6 +197,7 @@ export async function authorize(
     page ? forbidden(login, REFUSAL) : errorResponse(403, "forbidden", REFUSAL);
 
   const user = signedInUser(login, login === USERNAME);
+  if (user) touchUser(user.id);
   // The Repositories list of a browser does not stay blank while GitHub is
   // asked: it says so first.
   if (
@@ -192,28 +239,37 @@ export async function authorize(
   if (user && !user.isAdmin && lists) {
     const visible = new Set<string>();
     const led = new Set<string>();
+    const costs = new Set<string>();
     for (const { full_name } of listAllRepoRows()) {
       if (!(await can(user, "repo.view", full_name))) continue;
       visible.add(full_name.toLowerCase());
       if (leadsRepo(model, user, full_name)) led.add(full_name.toLowerCase());
+      if (await can(user, "cost.view", full_name)) {
+        costs.add(full_name.toLowerCase());
+      }
     }
     setRepoView({
       visible,
       led,
+      costs,
       linked: github?.access.linked ?? true,
       failed: github?.access.failed ?? false,
       sso: github?.access.sso ?? false,
     });
   }
   // A page's menu and controls read the answers, the refusal pages too, and
-  // so does the Ctrl K palette.
-  if (page || url.pathname === "/api/search") {
+  // so does the Ctrl K palette. A team request reads them too: what it may
+  // change depends on who asks (`./api/teams.ts`).
+  const teamIds = listTeams().map((team) => team.id);
+  const onTeam =
+    route !== undefined && scopeOf(route.rule.permission) === "team";
+  if (page || onTeam || url.pathname === "/api/search") {
     const repos = listActiveRepos().map((row) => row.full_name);
     if (route?.repo !== undefined) repos.push(route.repo);
     setAnswers(
       user
-        ? await answer(can, user, repos)
-        : { plain: new Set(), repos: new Map() },
+        ? await answer(can, user, repos, teamIds)
+        : { plain: new Set(), repos: new Map(), teams: new Set() },
     );
   }
 
@@ -228,7 +284,22 @@ export async function authorize(
   if (repo !== undefined && !(await can(user, "repo.view", repo))) {
     return missing(REPO_MISSING);
   }
+  // A team permission is asked on the team the path names. The list of teams
+  // names none: any team the user holds it on opens it.
+  if (scopeOf(permission) === "team") {
+    const { team } = route.params;
+    const held =
+      team === undefined
+        ? allows(permission)
+        : await can(user, permission, undefined, Number(team));
+    return held ? undefined : refuse();
+  }
   const asked = scopeOf(permission) === "repo" ? repo : undefined;
-  if (!(await can(user, permission, asked))) return refuse();
+  // A `cost.view` route that names no repository opens with any one of them.
+  const held =
+    permission === "cost.view" && repo === undefined
+      ? user.isAdmin || seesAnyCost()
+      : await can(user, permission, asked);
+  if (!held) return refuse();
   return undefined;
 }

@@ -1,4 +1,5 @@
 import { allows } from "../allows.ts";
+import { withinCosts } from "../../util/repo_scope.ts";
 import { listActivity } from "../../store/activity.ts";
 import { openFailureWindow } from "../../services/open_failures.ts";
 import { getRepo } from "../../store/repos.ts";
@@ -92,14 +93,16 @@ export function renderAnalytics(
 ): Response {
   // The same open failures the menu badge counts: in the same window, and
   // without the ones someone dismissed or a later review resolved.
-  const failed = listActivity(
-    {
-      state: "failed",
-      sinceIso: openFailureWindow().sinceIso,
-      repo: query.repo,
-    },
-    5,
-    0,
+  const failed = withinCosts(() =>
+    listActivity(
+      {
+        state: "failed",
+        sinceIso: openFailureWindow().sinceIso,
+        repo: query.repo,
+      },
+      5,
+      0,
+    ),
   ).items.flatMap((row) => (row.job ? [{ ...row.job, key: row.key }] : []));
   const current = query.range;
   // The day the range starts on, for links to lists that filter by day.

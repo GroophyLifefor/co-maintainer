@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.66, released 2026-12-28. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.67, released 2026-12-28. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `estimate`, `add`, `init`, `sync`, `import-state`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -1207,6 +1207,13 @@ whole pull request when:
 In every other case it reads only what changed, and behaves like an incremental
 round.
 
+A repository added from 0.7.67 on starts with Smart, whether it is added in the
+dashboard, with the CLI, through the GitHub App installation or in setup. A
+repository added earlier keeps the value it has. To read the whole pull request
+every time, choose **The whole pull request every time** on the repository's
+settings page, or run
+`co-maintainer set --repo owner/name --review-scope whole-pr`.
+
 Text and comments means prose files (`.md`, `.mdx`, `.markdown`, `.rst`,
 `.adoc`) and blank or comment lines in common programming languages. A line
 that opens or closes a block comment does not count as a comment, since it can
@@ -2380,7 +2387,9 @@ sign. See [Cost](cost.md).
 A remote review runs the [extensions](extensions.md) registered on `serve`, as
 review type `remote`, and the registrations on your own machine do not run. The
 extension has no working directory with your checkout, because the checkout is
-on your machine. Its findings, verdict and cost come back in the result.
+on your machine. Its findings, verdict and cost come back in the result. When the
+server has roles on, no cost the server pays comes back: not the review's when it
+runs on the server's key, and not an extension's, also with your own key.
 
 ## Review tools MCP
 
@@ -2595,9 +2604,23 @@ the message `co-maintainer MCP is turned off on this server.`
 A token with `mcp:read` can read **every active repository** of the server, and
 it can still run [remote reviews](remote-review.md). Delete one that leaks.
 
+### Your own token
+
+With the [`rbac` module](enterprise.md) of co-maintainer Enterprise, every user
+can make a token of their own on **Settings → Account** with **New token**. It
+is shown once. A user has one token at a time: **New token** replaces it,
+**Revoke** removes it, and removing the user removes it too.
+
+The token only reads, and reads the repositories its user sees on the dashboard.
+Another repository answers `404`, the same as one that is not on the server. It
+cannot start reviews. **co-maintainer MCP access** has to be on here too.
+
+On the computer with your coding agent, save it with
+`co-maintainer set --remote-host=https://review.example.com --remote-token=cmu_…`.
+
 ## Read endpoints
 
-Send the token as `Authorization: Bearer cmr_…`.
+Send the token as `Authorization: Bearer cmr_…`, or your own `cmu_…` token.
 
 | Request                                             | Returns                                                                                        |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -4367,7 +4390,8 @@ or set it with `--password=...` or `co-maintainer set --password=...`. Change it
 any time from **Settings**, which also signs out the other browser sessions.
 
 **GitHub sign-in (optional).** One allowed GitHub user can sign in with the App's
-OAuth client (no separate OAuth App).
+OAuth client (no separate OAuth App). A server that lost the Enterprise `rbac`
+module [lets only admins sign in](enterprise.md#when-roles-are-off).
 
 **A one-time link (from the server).** Anyone with a shell on the server, a
 script or an agent among them, can sign in without the password:
@@ -4382,7 +4406,10 @@ that address. A new link replaces the old one, and a password change ends it.
 Opening the link only shows the button, so a chat or mail preview cannot use it
 up. The part after `#` never reaches the server or a proxy log. Making and
 using a link are in the audit log, the link itself never is. It works with
-password sign-in turned off too. The address comes from `CM_WEBHOOK_URL` or the
+password sign-in turned off too. With the `rbac` module, or on a server that
+[lost it](enterprise.md#when-roles-are-off), using a
+link also makes the password sign-in an admin again if it was removed from the
+list of users or lost admin, and the audit log records that. The address comes from `CM_WEBHOOK_URL` or the
 saved webhook URL. `serve --webhook-url` is not visible to another command, so
 pass `--origin=https://your-address` then, or `--origin=http://localhost:PORT`
 on a local server. `serve` must be running, with the same version.
@@ -4691,7 +4718,9 @@ Open `http://<host>:<port>/`.
 
 - **Password**: printed once on the first `serve` start, or set with `--password=...`. Change it in **Settings**.
 - **GitHub** (optional): **Continue with GitHub** for the one allowed user.
-  OAuth setup lives on [`serve`](serve.md#sign-in-to-the-dashboard).
+  OAuth setup lives on [`serve`](serve.md#sign-in-to-the-dashboard). A server
+  that lost the Enterprise `rbac` module
+  [lets only admins sign in](enterprise.md#when-roles-are-off).
 
 Sessions use an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS).
 
@@ -4755,7 +4784,7 @@ The left menu holds **Repositories**, **Activity**, **Findings**, **Usage**,
 | `/findings` | The [Findings list](#findings) across every repository |
 | `/activity` | Every job, one row per review, with [filters](#activity), the failed list and **Pull requests we skipped** |
 | `/activity/:id` | One job: its log, a [warning banner](#job-page) when it finished with a problem, links to the pull request page and the posted review |
-| `/usage` | [Usage](#usage) for 7, 30 or 90 days, by repository and author, with **Export CSV**. `/analytics` redirects here |
+| `/usage` | [Usage](#usage) for 7, 30 or 90 days, by repository and author, with **Export CSV**. `/analytics` redirects here. With roles on, only for [who sees costs](roles.md#who-sees-costs) |
 | `/settings/...` | One page per settings section, see [Settings](#settings-global) |
 | `/settings/audit` | The [Audit log](#audit-log) |
 
@@ -8032,9 +8061,55 @@ Each load is written to the audit log as Loaded a license or Replaced the licens
 
 ## Enterprise modules
 
-A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
+A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. The exception is `rbac` on a server that has users: there only admins sign in, as described in [When roles are off](#when-roles-are-off). A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
 
 The audit log is the one module the server checks by name today. It is called `audit`.
+
+## Users
+
+**Settings → Users** is for admins and needs the `rbac` module. It lists who can sign in: name, sign-in method, linked GitHub account, role and teams, and when they were last seen. **Add user** takes a GitHub username and adds that account as a Member. Signing in with GitHub is open only to the accounts on this list.
+
+The menu of a row has **Make admin**, **Remove admin**, **Unlink GitHub** and **Remove user**. A change applies on that user's next request, and **Remove user** also ends their sessions and deletes their GitHub tokens. The server always keeps at least one admin who can sign in: removing a user, removing admin or turning a sign-in method off is refused when no admin could sign in afterwards. Adding, removing, changing an admin and unlinking are written to the audit log.
+
+If no admin can get in any more, run [`co-maintainer login-link`](serve.md#sign-in-to-the-dashboard) on the server. Using the link puts the password sign-in back on the list as an admin, and the audit log records it. Nothing else adds it back.
+
+Users of the dashboard are not license seats.
+
+## Teams
+
+**Settings → Teams** needs the `rbac` module. It is for admins, and [team leads](#team-leads) open it for their own teams. A team decides which repositories its leads can change. The list shows each team with its repositories, the number of people and its leads, and **New team** asks for a name.
+
+On a team's page, **Add** under **Repositories** takes **One repository** or **All repositories in an organization**. Only repositories and organizations on this server are offered. An organization row shows how many repositories it covers now, such as `All repositories in acme (12)`, and also covers each repository of that organization added to the server later. **Add** under **People** picks a user from **Users** as **Lead** or **Member**. **Remove** takes a row out of the team. **Delete team** removes the team: users and repositories stay, and only the rights its leads and members got from it go.
+
+A repository and a person can be in several teams. Without a team nobody but an admin can change a repository. Every change applies on the next request and is written to the audit log.
+
+### Team leads
+
+A team lead also has **Settings → Teams**. The list shows only the teams they lead, without their repositories, and a team's page shows **People** only. **Add** picks a user from the Users list and adds them as **Member**. **Remove** takes a Member out of the team.
+
+A lead cannot create a user, make anyone Lead or admin, or remove a Lead, themselves included. Repositories, **New team**, **Delete team** and other teams stay with admins, and the server refuses such a request with 403. Each add and remove is written to the audit log in the lead's name.
+
+Adding a Member gives no new access to repositories: GitHub decides what a member sees.
+
+## When roles are off
+
+A server that had the `rbac` module can lose it: the license ends and its days past the end run out, or a license without the module is loaded. Then only admins sign in:
+
+- The password sign-in, unless it is turned off in the settings, while the password user is an admin. A password user who was made a Member or removed from the list is refused like anyone else.
+- With GitHub, the accounts of users who are admins.
+
+Anyone else is told "Roles need an Enterprise license. Ask an admin.", and a session they already have ends on its next request. The License page in the settings tells admins that roles are off.
+
+If no admin can get in, run [`co-maintainer login-link`](serve.md#sign-in-to-the-dashboard) on the server. It prints a link that signs in once and puts the password sign-in back on the list as an admin, so the password works again.
+
+No user, team, team repository or linked account is deleted. When a license with the module is loaded again, everyone signs in with the same teams and roles. Reviews, Sync and webhooks go on as before.
+
+## Your MCP token
+
+**Settings → Account** also makes your own token for the
+[co-maintainer MCP](mcp.md#your-own-token). Your coding agent then reads the
+reviews of the repositories you see, and no others. If your GitHub link
+expires, it reads public repositories only until you link again.
 
 ## Linked GitHub account
 
@@ -8085,7 +8160,7 @@ Source: https://co-maintainer.com/docs/roles.md
 
 Who can do what on a self-hosted server with the Enterprise `rbac` module: the three roles, teams, and what a member sees.
 
-Without the module there is one sign-in, and it can do everything. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins. When you later change the allowed GitHub account, in Settings or with `co-maintainer set --github-oauth-allowed-user=`, the new account becomes an admin too, so the dashboard always keeps one. The old account stays on the list. If the new account cannot be added, the setting is not changed and you get an error.
+A server that never had the module has one sign-in, and it can do everything. A server that had it and lost it [lets only admins sign in](enterprise.md#when-roles-are-off) and keeps the users and teams. When the module is first active, the password sign-in and the GitHub account allowed to sign in become admins. When you later change the allowed GitHub account, in Settings or with `co-maintainer set --github-oauth-allowed-user=`, the new account becomes an admin too, so the dashboard always keeps one. The old account stays on the list. If the new account cannot be added, the setting is not changed and you get an error.
 
 ## The three roles
 
@@ -8115,6 +8190,7 @@ The roles are fixed. There is no custom role.
 | Sync a repository's review guides | all | own team's repositories | no |
 | Clear a repository's knowledge | all | no | no |
 | Start reviews and act on findings | all | own team's repositories | no |
+| See AI costs | all | own team's repositories | no |
 | Manage their own account | yes | yes | yes |
 <!-- roles:end -->
 
@@ -8124,11 +8200,19 @@ A team lead adds a [companion](companions.md#companion-pull-requests) only from 
 
 With the module, every signed in user has **Settings → Roles**, which shows the same table and changes nothing.
 
+## Who sees costs
+
+With the module, **See AI costs** decides it per repository. An admin sees every cost. A team lead sees the costs of their teams' repositories that they can access. A member sees none, and still reads the reviews and findings.
+
+A cost the user may not see is left out of the page and the API response: amounts, cost columns, estimates and the cost part of job log lines. **Usage**, its CSV export and `/api/analytics` count only the repositories whose costs the user may see. A user with none has no Usage link and is refused if they open them directly.
+
+A remote access token has no user behind it, so `co-maintainer review --remote` shows `cost unknown` for a review billed to the server. A review billed to [your own key](remote-review.md) still shows its cost. What a review writes on GitHub does not change.
+
 ## Teams and org rows
 
 A team has people and repositories. Each person in it is a member or a lead. A repository row names either one repository, `owner/name`, or an org, which covers every repository of that owner on the server.
 
-A team never hides a repository. It only decides which repositories its leads can change.
+A team never hides a repository. It only decides which repositories its leads can change. An admin manages teams on [Settings → Teams](enterprise.md#teams), and a team lead [adds and removes the Members](enterprise.md#team-leads) of their own team.
 
 ## What a member sees
 

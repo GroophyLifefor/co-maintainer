@@ -25,6 +25,8 @@ export const AUDIT_KIND_WORDS: Record<AuditKind, string> = {
   token: "Remote tokens",
   repo: "Repositories",
   "sign-in": "Sign-ins",
+  user: "Users",
+  team: "Teams",
   review: "Reviews started",
   dismiss: "Dismissed failures",
   update: "Updates",

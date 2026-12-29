@@ -163,19 +163,15 @@ function seg(opts: {
     .join("")}</div>`;
 }
 
-export function renderRepoSettings(
-  username: string,
-  repo: RepoRow,
-  config: RepoConfig,
-  probeReport?: Record<string, unknown>,
-): Response {
-  const name = repo.full_name;
+/** The notice about the waits of the last sync, empty when it had none. */
+function syncWaitNotice(name: string): string {
   const latestSync = latestSyncRateLimitWaits(name);
-  const waitNotice = rateLimitWaitNotice(
-    latestSync.waits,
-    latestSync.summary,
-    "Last sync",
-  );
+  return rateLimitWaitNotice(latestSync.waits, latestSync.summary, "Last sync");
+}
+
+/** Where the policy comes from, what the page script starts with, and the
+ * options of both ways to pick one. */
+function policyView(repo: RepoRow) {
   const source = policySource(repo);
   const stored = storedPolicyValue(source.policy);
   const current = source.legacy
@@ -206,7 +202,6 @@ export function renderRepoSettings(
     `<option value="custom"${current === "custom" ? " selected" : ""}>Custom rules</option>`,
     `<option value="legacy"${current === "legacy" ? " selected" : ""}>Simple switches</option>`,
   ].join("");
-  const policyOverridden = repo.review_policy_json !== null;
   const policyChoices = POLICY_CHOICES.map((choice) => {
     const checked = current === choice.value;
     const sub =
@@ -215,16 +210,19 @@ export function renderRepoSettings(
         : text(choice.sub);
     return `<label class="choice"><input type="radio" name="policy-choice" value="${choice.value}"${checked ? " checked" : ""}><b>${text(choice.label)}</b><span>${sub}</span></label>`;
   }).join("");
-  const skip =
-    repo.skip_drafts && repo.skip_bots
-      ? "both"
-      : repo.skip_drafts
-        ? "drafts"
-        : repo.skip_bots
-          ? "bots"
-          : "none";
+  return { source, current, policyData, policyOptions, policyChoices };
+}
 
-  const userConfig = readConfig();
+type PolicyView = ReturnType<typeof policyView>;
+
+/** The provider, the speeds in use and their defaults, and the warnings that
+ * apply to them. */
+function speedView(
+  name: string,
+  config: RepoConfig,
+  userConfig: UserConfig,
+  probeReport: Record<string, unknown> | undefined,
+) {
   const effective = resolveRepoSettings(userConfig, name);
   const provider = effective.ai.value;
   const lowModel = effective.lowModel.value;
@@ -283,41 +281,63 @@ export function renderRepoSettings(
   ]
     .filter(Boolean)
     .join("");
+  return {
+    effective,
+    provider,
+    auth,
+    resolved,
+    serverDefaults,
+    ghOverride,
+    aiOverride,
+    ceiling,
+    freeModel,
+    recommendation,
+    warningText,
+    warningHtml,
+  };
+}
 
-  const configuredBlocking = config.reviewBlocking ?? userConfig.reviewBlocking;
-  const blocking =
-    configuredBlocking === "model" || configuredBlocking === "severity"
-      ? configuredBlocking
-      : "model";
+type SpeedView = ReturnType<typeof speedView>;
+
+/** Which schedule is picked and what the cron field holds. */
+function scheduleView(config: RepoConfig) {
   const cronSelection = scheduleSelection(
     config.remakeCron,
     config.remakeCronDraft,
   );
   const cronValue = config.remakeCronDraft ?? config.remakeCron ?? "";
-  // A role without these permissions sees the settings without the controls
-  // that change them. The server refuses the change anyway.
-  const configure = allows("repo.configure", name);
-  const save = (id: string, label?: string) =>
-    configure ? saveButton(id, label) : "";
+  return { cronSelection, cronValue };
+}
 
-  return html(
-    layout({
-      title: `Settings · ${name}`,
-      username,
-      active: "/",
-      // punctuation: code, a script the page runs in the browser
-      body: `${dsPage(`${dsRepoHead({ fullName: name, tab: "settings", actions: SAVE_STATE })}
-    ${waitNotice}
-    <div class="cards">
-    ${settingsCard({
-      id: "policy-card",
-      title: "Who gets a review",
-      lead: "One choice decides which pull requests are reviewed without anyone asking.",
-      badge: dsBadge(
-        policyOverridden ? "warn" : "",
-        policyOverridden ? "Overridden" : "Default",
-      ),
-      body: `<div class="fields one">
+type ScheduleView = ReturnType<typeof scheduleView>;
+
+function blockingChoice(
+  config: RepoConfig,
+  userConfig: UserConfig,
+): "model" | "severity" {
+  const configuredBlocking = config.reviewBlocking ?? userConfig.reviewBlocking;
+  const blocking =
+    configuredBlocking === "model" || configuredBlocking === "severity"
+      ? configuredBlocking
+      : "model";
+  return blocking;
+}
+
+/** A card's save button, empty for a role that may not change settings. */
+type SaveSlot = (id: string, label?: string) => string;
+
+function policyCard(repo: RepoRow, view: PolicyView, save: SaveSlot): string {
+  const policyOverridden = repo.review_policy_json !== null;
+  const { policyChoices, policyOptions } = view;
+  return settingsCard({
+    id: "policy-card",
+    title: "Who gets a review",
+    lead: "One choice decides which pull requests are reviewed without anyone asking.",
+    badge: dsBadge(
+      policyOverridden ? "warn" : "",
+      policyOverridden ? "Overridden" : "Default",
+    ),
+    body: `<div class="fields one">
         <fieldset class="fieldset wide"><legend>Pull requests reviewed automatically</legend><div class="choices" id="policy-choices">${policyChoices}</div></fieldset>
         ${fld({
           id: "policy-template",
@@ -364,19 +384,25 @@ export function renderRepoSettings(
           </details>
         </div>
       </div>`,
-      save: save("save-policy"),
-    })}
-    ${settingsCard({
-      title: "How reviews run",
-      lead: "What a review reads, when a finding blocks the merge, and how the result is posted.",
-      body: `<div class="fields one">
-        ${
-          source.legacy
-            ? `<div id="switches" class="fields one">${toggle({
-                id: "auto",
-                label: "Review pull requests as they are pushed",
-                checked: repo.auto_review === 1,
-              })}
+    save: save("save-policy"),
+  });
+}
+
+/** The three switches a repository without a policy still has. */
+function legacySwitches(repo: RepoRow): string {
+  const skip =
+    repo.skip_drafts && repo.skip_bots
+      ? "both"
+      : repo.skip_drafts
+        ? "drafts"
+        : repo.skip_bots
+          ? "bots"
+          : "none";
+  return `<div id="switches" class="fields one">${toggle({
+    id: "auto",
+    label: "Review pull requests as they are pushed",
+    checked: repo.auto_review === 1,
+  })}
         ${fld({
           id: "skip",
           label: "Skip",
@@ -386,9 +412,23 @@ export function renderRepoSettings(
             <option value="bots"${skip === "bots" ? " selected" : ""}>Bots only</option>
             <option value="none"${skip === "none" ? " selected" : ""}>Nothing</option>
           </select>`,
-        })}</div>`
-            : ""
-        }
+        })}</div>`;
+}
+
+function reviewRunsCard(
+  repo: RepoRow,
+  config: RepoConfig,
+  userConfig: UserConfig,
+  legacy: boolean,
+  blocking: "model" | "severity",
+  save: SaveSlot,
+): string {
+  const name = repo.full_name;
+  return settingsCard({
+    title: "How reviews run",
+    lead: "What a review reads, when a finding blocks the merge, and how the result is posted.",
+    body: `<div class="fields one">
+        ${legacy ? legacySwitches(repo) : ""}
         ${fld({
           id: "scope",
           label: "Review",
@@ -443,13 +483,16 @@ export function renderRepoSettings(
           desc: "Slower and costs more tokens per review, try it before turning it on everywhere.",
         })}
       </div>`,
-      save: save("save-auto"),
-    })}
-    ${settingsCard({
-      id: "commit-watch-settings",
-      title: "Commit watch",
-      lead: "What happens to the pushes to the default branch.",
-      body: `<div class="fields one">
+    save: save("save-auto"),
+  });
+}
+
+function commitWatchCard(repo: RepoRow, save: SaveSlot): string {
+  return settingsCard({
+    id: "commit-watch-settings",
+    title: "Commit watch",
+    lead: "What happens to the pushes to the default branch.",
+    body: `<div class="fields one">
         ${toggle({
           id: "watch-issues",
           label: "Open a GitHub issue for each P0 and P1 finding",
@@ -474,12 +517,15 @@ export function renderRepoSettings(
           },
         )}<p class="hint">Cancel and merge stops a waiting or running review and reviews the pushes together.</p></div>
       </div>`,
-      save: save("save-watch"),
-    })}
-    ${settingsCard({
-      title: "Custom review instructions",
-      lead: "Added to the reviewer's built-in instructions for every review of this repository, as a separate section. Leave blank for none.",
-      body: `<div class="fields">
+    save: save("save-watch"),
+  });
+}
+
+function instructionsCard(config: RepoConfig, save: SaveSlot): string {
+  return settingsCard({
+    title: "Custom review instructions",
+    lead: "Added to the reviewer's built-in instructions for every review of this repository, as a separate section. Leave blank for none.",
+    body: `<div class="fields">
         ${fld({
           id: "system-prompt",
           label: "Instructions",
@@ -493,23 +539,35 @@ export function renderRepoSettings(
           hint: `Blank uses ${DEFAULT_REVIEW_SYSTEM_PROMPT_MAX_CHARS}. 0 or -1 means no limit.`,
         })}
       </div>`,
-      save: save("save-prompt"),
-    })}
-    ${settingsCard({
-      title: "Excluded files",
-      lead: "Changed files whose path matches this regular expression are left out of every review of this repository, before any diff or summary is made. The review notes how many were left out. Init and sync still read them. Leave blank for none.",
-      body: `<div class="fields one">${fld({
-        id: "review-exclude",
-        label: "Exclude pattern",
-        control: `<input class="inp mono" id="review-exclude" placeholder="For example: ^(vendor|dist)/|\\.lock$" value="${text(config.reviewExclude ?? "")}" autocomplete="off" spellcheck="false">`,
-      })}</div>`,
-      save: save("save-exclude"),
-    })}
-    ${settingsCard({
-      id: "repo-ai",
-      title: "AI for this repository",
-      lead: "Leave blank to use the account settings. A value here is used only for this repository, by every review and every sync.",
-      body: `<div class="fields">
+    save: save("save-prompt"),
+  });
+}
+
+function excludedFilesCard(config: RepoConfig, save: SaveSlot): string {
+  return settingsCard({
+    title: "Excluded files",
+    lead: "Changed files whose path matches this regular expression are left out of every review of this repository, before any diff or summary is made. The review notes how many were left out. Init and sync still read them. Leave blank for none.",
+    body: `<div class="fields one">${fld({
+      id: "review-exclude",
+      label: "Exclude pattern",
+      control: `<input class="inp mono" id="review-exclude" placeholder="For example: ^(vendor|dist)/|\\.lock$" value="${text(config.reviewExclude ?? "")}" autocomplete="off" spellcheck="false">`,
+    })}</div>`,
+    save: save("save-exclude"),
+  });
+}
+
+function repoAiCard(
+  name: string,
+  config: RepoConfig,
+  userConfig: UserConfig,
+  effective: SpeedView["effective"],
+  save: SaveSlot,
+): string {
+  return settingsCard({
+    id: "repo-ai",
+    title: "AI for this repository",
+    lead: "Leave blank to use the account settings. A value here is used only for this repository, by every review and every sync.",
+    body: `<div class="fields">
         ${fld({
           id: "repo-ai-provider",
           label: "Provider",
@@ -547,13 +605,16 @@ export function renderRepoSettings(
           cli: `set --repo=${text(name)} --low-model=…`,
         })}
       </div>`,
-      save: save("save-repo-ai"),
-    })}
-    ${settingsCard({
-      id: "repo-tools",
-      title: "Review tools and limits",
-      lead: "Leave a field blank for the default.",
-      body: `<div class="fields">
+    save: save("save-repo-ai"),
+  });
+}
+
+function toolsCard(name: string, config: RepoConfig, save: SaveSlot): string {
+  return settingsCard({
+    id: "repo-tools",
+    title: "Review tools and limits",
+    lead: "Leave a field blank for the default.",
+    body: `<div class="fields">
         ${fld({
           id: "diagram-runtime",
           label: "Diagrams",
@@ -617,12 +678,24 @@ export function renderRepoSettings(
           cli: "--mcp-allow-forks=true|false",
         })}
       </div>`,
-      save: save("save-repo-tools"),
-    })}
-    ${settingsCard({
-      title: "What knowledge reads",
-      lead: "Used when the knowledge is rebuilt. Leave blank to use your account defaults.",
-      body: `<div class="fields">
+    save: save("save-repo-tools"),
+  });
+}
+
+function knowledgeCard(
+  repo: RepoRow,
+  config: RepoConfig,
+  speeds: SpeedView,
+  schedule: ScheduleView,
+  save: SaveSlot,
+): string {
+  const { resolved, ghOverride, aiOverride, warningHtml, recommendation } =
+    speeds;
+  const { cronSelection, cronValue } = schedule;
+  return settingsCard({
+    title: "What knowledge reads",
+    lead: "Used when the knowledge is rebuilt. Leave blank to use your account defaults.",
+    body: `<div class="fields">
         ${fld({ id: "months", label: "Months of pull requests", control: `<input class="inp" id="months" value="${text(config.maxPrMonths ?? "")}" autocomplete="off">`, cli: "--max-pr-months=…" })}
         ${fld({ id: "commits", label: "Commits", control: `<input class="inp" id="commits" value="${text(config.maxCommits ?? "")}" autocomplete="off">`, cli: "--max-commits=…" })}
         ${fld({ id: "lines", label: "Max lines per pull request", control: `<input class="inp" id="lines" value="${text(config.maxPullRequestChangeLines ?? "")}" autocomplete="off">`, cli: "--max-pull-request-change-lines=…" })}
@@ -661,47 +734,40 @@ export function renderRepoSettings(
           },
         )}</div>
       </div>`,
-      save: `${save("save-init")}${save("save-cron", "Save schedule")}`,
-    })}
-    ${
-      allows("repos.manage")
-        ? `<section class="card danger-card" data-async>${skSlot()}<div class="card-head"><div><h2>Danger</h2><p>Stop reviewing this repository. Review history is kept.</p></div><div class="actions"><button type="button" class="btn danger" id="remove">Remove repository</button></div></div></section>`
-        : ""
-    }
-    ${
-      configure
-        ? `<section class="card" data-async id="settings-footer"><div class="card-body"><div class="actions start">
+    save: `${save("save-init")}${save("save-cron", "Save schedule")}`,
+  });
+}
+
+function dangerCard(): string {
+  return allows("repos.manage")
+    ? `<section class="card danger-card" data-async>${skSlot()}<div class="card-head"><div><h2>Danger</h2><p>Stop reviewing this repository. Review history is kept.</p></div><div class="actions"><button type="button" class="btn danger" id="remove">Remove repository</button></div></div></section>`
+    : "";
+}
+
+function settingsFooter(configure: boolean): string {
+  return configure
+    ? `<section class="card" data-async id="settings-footer"><div class="card-body"><div class="actions start">
       <button type="button" class="btn pri" id="save-changes">Save changes</button>
       <button class="btn" type="button" id="reset-defaults">Reset to defaults</button>
     </div></div></section>`
-        : ""
-    }
-    </div>`)}
-<script>
-var repo = ${scriptJson(name)};
+    : "";
+}
+
+/** Helpers, the values the server hands over and the policy's form state. */
+function stateScript(
+  name: string,
+  policyData: PolicyView["policyData"],
+  settings: Record<string, unknown>,
+): string {
+  // punctuation: code, a script the page runs in the browser
+  return `var repo = ${scriptJson(name)};
 // A control the role may not use is not on the page.
 function onClick(id, fn) {
   var node = document.getElementById(id);
   if (node) node.addEventListener("click", fn);
 }
 var P = ${scriptJson(policyData)};
-var S = ${scriptJson({
-        gh: resolved.gh,
-        ai: resolved.ai,
-        ghDefault: serverDefaults.gh,
-        aiDefault: serverDefaults.ai,
-        ghOverride,
-        aiOverride,
-        recommended: recommendation,
-        freeModel,
-        ceiling,
-        auth,
-        warningText: { ceiling: warningText.ceiling, pat: warningText.pat },
-        cron: config.remakeCron ?? "",
-        cronDraft: config.remakeCronDraft ?? "",
-        cronSelection,
-        blocking,
-      })};
+var S = ${scriptJson(settings)};
 var state = null;
 var previewTimer = null;
 var previewRun = 0;
@@ -773,8 +839,12 @@ function toPolicy() {
     mentionLimitPerPersonPerPr: state.mentionPr.trim() === "" ? undefined : Number(state.mentionPr),
     mentionLimitPerRepo: state.mentionRepo.trim() === "" ? undefined : Number(state.mentionRepo)
   };
+}`;
 }
-function syncPolicyRadios(value) {
+
+/** The rule editor and the diagram preview. */
+function rulesFormScript(): string {
+  return `function syncPolicyRadios(value) {
   document.querySelectorAll('input[name="policy-choice"]').forEach(function(input) {
     var on = input.value === value;
     input.checked = on;
@@ -905,8 +975,12 @@ function renderRules() {
     ]);
     box.appendChild(el("div", { "class": "rule" }, [head, top, authors, flags, labels, branches, sizes]));
   });
+}`;
 }
-function renderSettings() {
+
+/** The rest of the policy form and the choices that fill it. */
+function settingsFormScript(): string {
+  return `function renderSettings() {
   document.getElementById("p-default").value = state.def;
   document.getElementById("p-label").value = state.label;
   document.getElementById("p-command").value = state.command;
@@ -966,8 +1040,12 @@ onClick("save-policy", function() {
 loadState(P.policy);
 describe();
 if (P.current !== "legacy") queuePreview();
+`;
+}
 
-function save(btn, body) {
+/** Saving one card, and the pressed state of segmented choices. */
+function savingScript(): string {
+  return `function save(btn, body) {
   var card = btn.closest("[data-async]");
   saveStarted(card);
   run(btn, card, async function() {
@@ -985,8 +1063,12 @@ function press(group, value) {
 function pressedValue(group, fallback) {
   var on = group && group.querySelector('button[aria-pressed="true"]');
   return on ? on.getAttribute("data-v") : fallback;
+}`;
 }
-function speedSegment(kind) {
+
+/** The speed choices and their warnings. */
+function speedsScript(): string {
+  return `function speedSegment(kind) {
   return document.querySelector('.seg[data-kind="' + kind + '"]');
 }
 function selectedSpeed(kind) {
@@ -1040,8 +1122,12 @@ if (useRecommended) {
     updateSpeedCli();
     renderSpeedWarnings();
   });
+}`;
 }
-function scheduleSegment() {
+
+/** The scheduled sync choice and its cron field. */
+function scheduleScript(): string {
+  return `function scheduleSegment() {
   return document.getElementById("schedule-seg");
 }
 function selectedSchedule() {
@@ -1071,8 +1157,12 @@ if (scheduleSegment()) {
       setSchedule(this.getAttribute("data-v"));
     });
   });
+}`;
 }
-${METADATA_SCRIPT}
+
+/** Reads the fields that need more than their value. */
+function fieldsScript(): string {
+  return `${METADATA_SCRIPT}
 function selectedBlocking() {
   return pressedValue(document.getElementById("blocking-seg"), "model");
 }
@@ -1101,8 +1191,12 @@ function cronProblem(value) {
     return "A cron expression needs 5 fields: minute, hour, day of month, month, day of week.";
   }
   return "";
+}`;
 }
-onClick("save-auto", function() {
+
+/** The save button of each card. */
+function cardSaveScript(): string {
+  return `onClick("save-auto", function() {
   var body = {
     reviewScope: document.getElementById("scope").value,
     useCodegraph: document.getElementById("codegraph").checked
@@ -1187,8 +1281,12 @@ onClick("save-prompt", function() {
 });
 onClick("save-exclude", function() {
   save(this, { reviewExclude: document.getElementById("review-exclude").value });
-});
-onClick("save-changes", function() {
+});`;
+}
+
+/** Save changes, Reset to defaults and Remove repository. */
+function pageButtonsScript(): string {
+  return `onClick("save-changes", function() {
   var max = promptMaxValue();
   if (!max.ok) {
     toast("Maximum characters must be a whole number, or blank for the default.");
@@ -1245,7 +1343,100 @@ onClick("remove", function() {
     await api("DELETE", "/api/repos/" + repo);
     location.href = "/";
   });
-});
+});`;
+}
+
+/** The page's own script, its parts in the order they run. */
+function pageScript(
+  name: string,
+  config: RepoConfig,
+  policyData: PolicyView["policyData"],
+  speeds: SpeedView,
+  schedule: ScheduleView,
+  blocking: string,
+): string {
+  const {
+    resolved,
+    serverDefaults,
+    ghOverride,
+    aiOverride,
+    recommendation,
+    freeModel,
+    ceiling,
+    auth,
+    warningText,
+  } = speeds;
+  const { cronSelection } = schedule;
+  const settings = {
+    gh: resolved.gh,
+    ai: resolved.ai,
+    ghDefault: serverDefaults.gh,
+    aiDefault: serverDefaults.ai,
+    ghOverride,
+    aiOverride,
+    recommended: recommendation,
+    freeModel,
+    ceiling,
+    auth,
+    warningText: { ceiling: warningText.ceiling, pat: warningText.pat },
+    cron: config.remakeCron ?? "",
+    cronDraft: config.remakeCronDraft ?? "",
+    cronSelection,
+    blocking,
+  };
+  return [
+    stateScript(name, policyData, settings),
+    rulesFormScript(),
+    settingsFormScript(),
+    savingScript(),
+    speedsScript(),
+    scheduleScript(),
+    fieldsScript(),
+    cardSaveScript(),
+    pageButtonsScript(),
+  ].join("\n");
+}
+
+export function renderRepoSettings(
+  username: string,
+  repo: RepoRow,
+  config: RepoConfig,
+  probeReport?: Record<string, unknown>,
+): Response {
+  const name = repo.full_name;
+  const waitNotice = syncWaitNotice(name);
+  const policy = policyView(repo);
+  const userConfig = readConfig();
+  const speeds = speedView(name, config, userConfig, probeReport);
+  const schedule = scheduleView(config);
+  const blocking = blockingChoice(config, userConfig);
+  // A role without these permissions sees the settings without the controls
+  // that change them. The server refuses the change anyway.
+  const configure = allows("repo.configure", name);
+  const save = (id: string, label?: string) =>
+    configure ? saveButton(id, label) : "";
+
+  return html(
+    layout({
+      title: `Settings · ${name}`,
+      username,
+      active: "/",
+      body: `${dsPage(`${dsRepoHead({ fullName: name, tab: "settings", actions: SAVE_STATE })}
+    ${waitNotice}
+    <div class="cards">
+    ${policyCard(repo, policy, save)}
+    ${reviewRunsCard(repo, config, userConfig, policy.source.legacy, blocking, save)}
+    ${commitWatchCard(repo, save)}
+    ${instructionsCard(config, save)}
+    ${excludedFilesCard(config, save)}
+    ${repoAiCard(name, config, userConfig, speeds.effective, save)}
+    ${toolsCard(name, config, save)}
+    ${knowledgeCard(repo, config, speeds, schedule, save)}
+    ${dangerCard()}
+    ${settingsFooter(configure)}
+    </div>`)}
+<script>
+${pageScript(name, config, policy.policyData, speeds, schedule, blocking)}
 </script>`,
     }),
   );

@@ -64,9 +64,55 @@ Each load is written to the audit log as Loaded a license or Replaced the licens
 
 ## Enterprise modules
 
-A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
+A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. The exception is `rbac` on a server that has users: there only admins sign in, as described in [When roles are off](#when-roles-are-off). A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
 
 The audit log is the one module the server checks by name today. It is called `audit`.
+
+## Users
+
+**Settings → Users** is for admins and needs the `rbac` module. It lists who can sign in: name, sign-in method, linked GitHub account, role and teams, and when they were last seen. **Add user** takes a GitHub username and adds that account as a Member. Signing in with GitHub is open only to the accounts on this list.
+
+The menu of a row has **Make admin**, **Remove admin**, **Unlink GitHub** and **Remove user**. A change applies on that user's next request, and **Remove user** also ends their sessions and deletes their GitHub tokens. The server always keeps at least one admin who can sign in: removing a user, removing admin or turning a sign-in method off is refused when no admin could sign in afterwards. Adding, removing, changing an admin and unlinking are written to the audit log.
+
+If no admin can get in any more, run [`co-maintainer login-link`](serve.md#sign-in-to-the-dashboard) on the server. Using the link puts the password sign-in back on the list as an admin, and the audit log records it. Nothing else adds it back.
+
+Users of the dashboard are not license seats.
+
+## Teams
+
+**Settings → Teams** needs the `rbac` module. It is for admins, and [team leads](#team-leads) open it for their own teams. A team decides which repositories its leads can change. The list shows each team with its repositories, the number of people and its leads, and **New team** asks for a name.
+
+On a team's page, **Add** under **Repositories** takes **One repository** or **All repositories in an organization**. Only repositories and organizations on this server are offered. An organization row shows how many repositories it covers now, such as `All repositories in acme (12)`, and also covers each repository of that organization added to the server later. **Add** under **People** picks a user from **Users** as **Lead** or **Member**. **Remove** takes a row out of the team. **Delete team** removes the team: users and repositories stay, and only the rights its leads and members got from it go.
+
+A repository and a person can be in several teams. Without a team nobody but an admin can change a repository. Every change applies on the next request and is written to the audit log.
+
+### Team leads
+
+A team lead also has **Settings → Teams**. The list shows only the teams they lead, without their repositories, and a team's page shows **People** only. **Add** picks a user from the Users list and adds them as **Member**. **Remove** takes a Member out of the team.
+
+A lead cannot create a user, make anyone Lead or admin, or remove a Lead, themselves included. Repositories, **New team**, **Delete team** and other teams stay with admins, and the server refuses such a request with 403. Each add and remove is written to the audit log in the lead's name.
+
+Adding a Member gives no new access to repositories: GitHub decides what a member sees.
+
+## When roles are off
+
+A server that had the `rbac` module can lose it: the license ends and its days past the end run out, or a license without the module is loaded. Then only admins sign in:
+
+- The password sign-in, unless it is turned off in the settings, while the password user is an admin. A password user who was made a Member or removed from the list is refused like anyone else.
+- With GitHub, the accounts of users who are admins.
+
+Anyone else is told "Roles need an Enterprise license. Ask an admin.", and a session they already have ends on its next request. The License page in the settings tells admins that roles are off.
+
+If no admin can get in, run [`co-maintainer login-link`](serve.md#sign-in-to-the-dashboard) on the server. It prints a link that signs in once and puts the password sign-in back on the list as an admin, so the password works again.
+
+No user, team, team repository or linked account is deleted. When a license with the module is loaded again, everyone signs in with the same teams and roles. Reviews, Sync and webhooks go on as before.
+
+## Your MCP token
+
+**Settings → Account** also makes your own token for the
+[co-maintainer MCP](mcp.md#your-own-token). Your coding agent then reads the
+reviews of the repositories you see, and no others. If your GitHub link
+expires, it reads public repositories only until you link again.
 
 ## Linked GitHub account
 

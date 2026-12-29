@@ -136,7 +136,9 @@ async function withServer(
         });
         assert.equal(loaded.status, 200, await loaded.text());
       }
-      addTeam();
+      // Only the module makes users. What a server that lost it does with
+      // them is in `license_drop.test.ts`.
+      if (modules?.includes("rbac")) addTeam();
       const tokens: Record<Who, string> = {
         admin,
         member: (await createSession("mia")).token,
@@ -368,7 +370,7 @@ test("a Team lead has the buttons of the team's repository only", async () => {
   });
 });
 
-test("without the rbac module every user can do what they could before", async () => {
+test("a server that never had the rbac module lets every user do what they could before", async () => {
   for (const modules of [undefined, ["sso"]]) {
     await withServer(modules, async (call) => {
       for (const [path, controls] of CONTROLS) {

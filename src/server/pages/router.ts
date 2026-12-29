@@ -14,6 +14,7 @@ import {
   readOauthState,
   readSessionToken,
   sessionCookieHeader,
+  USERNAME,
   verifySession,
 } from "../auth.ts";
 import type { AuthMethods, PasswordStore } from "../auth.ts";
@@ -27,10 +28,28 @@ import {
   githubLinkOf,
   linkGithub,
   linkingUser,
+  passwordRefused,
+  rbacOpen,
+  ROLES_REFUSAL,
+  rolesOff,
 } from "../../services/github_account.ts";
+import {
+  admitUser,
+  hasUsers,
+  isAdminAccount,
+  listUserDetails,
+  type ListedUser,
+  restorePasswordAdmin,
+} from "../../../ee/rbac/users.ts";
+import { deleteSessionsOf } from "../../store/sessions.ts";
+import { allows } from "../allows.ts";
+import { renderUsers } from "./users.ts";
+import { renderTeam, renderTeams } from "./teams.ts";
+import { listTeams, type Team } from "../../../ee/rbac/teams.ts";
 import { repoView } from "../../util/repo_scope.ts";
 import { refreshRepoAccess } from "../../services/repo_access.ts";
 import { LINK_ERRORS, type LinkError, renderAccount } from "./account.ts";
+import { mcpTokenCreatedAt } from "../../../ee/rbac/mcp_token.ts";
 import { readBoundedUtf8 } from "../../remote/server/body.ts";
 import { handleClient, handleLogo, handleStyles } from "../assets.ts";
 import {
@@ -127,7 +146,11 @@ import { usageCsv } from "./usage_csv.ts";
 import { renderSettings, renderSettingsPage } from "./settings.ts";
 import type { SettingsSection } from "./settings.ts";
 import { renderCatalog } from "./catalog.ts";
-import { getRepo, listVisibleRepos } from "../../store/repos.ts";
+import {
+  getRepo,
+  listActiveRepos,
+  listVisibleRepos,
+} from "../../store/repos.ts";
 import { activityStamp } from "../../store/activity.ts";
 import { cacheGet } from "../../store/cache_db.ts";
 import { getJob } from "../../store/jobs.ts";
@@ -201,462 +224,23 @@ export async function handlePageRequest(
   ip: string,
 ): Promise<Response | undefined> {
   const url = new URL(request.url);
-  if (url.pathname === "/styles.css" && request.method === "GET") {
-    return await handleStyles();
-  }
-  if (url.pathname === "/client.js" && request.method === "GET") {
-    return await handleClient();
-  }
-  if (url.pathname === "/logo.png" && request.method === "GET") {
-    return await handleLogo();
-  }
+  const file = await handleStaticFile(request, url);
+  if (file) return file;
   if (url.pathname === "/dashboard") {
     return Response.redirect(`${url.origin}/`, 303);
   }
 
   const live = liveAuth(deps);
-  const auth = live.auth;
-  const githubOAuth = live.githubOAuth;
-
-  if (url.pathname === "/login" && request.method === "GET") {
-    const session = await sessionOf(request);
-    if (session) return Response.redirect(`${url.origin}/`, 303);
-    return renderLogin({
-      next: safeNext(url.searchParams.get("next")),
-      error: url.searchParams.get("error") ?? undefined,
-      showPassword: auth.password,
-      showGithub: auth.github,
-      hint: deps.loginHint,
-    });
-  }
-
-  if (url.pathname === "/login" && request.method === "POST") {
-    return await handleLoginForm(request, deps, ip, auth);
-  }
-
-  if (url.pathname === "/login/link" && request.method === "GET") {
-    return renderLoginLink();
-  }
-
-  if (url.pathname === "/login/link" && request.method === "POST") {
-    return await handleLoginLink(request, url, deps, ip);
-  }
-
-  if (url.pathname === "/auth/github" && request.method === "GET") {
-    if (!auth.github || !githubOAuth) {
-      return new Response("GitHub sign-in is not enabled.", { status: 404 });
-    }
-    const next = safeNext(url.searchParams.get("next"));
-    const state = randomToken();
-    const authorizeUrl = githubAuthorizeUrl(
-      githubOAuth.clientId,
-      githubCallbackUrl(request, url, deps),
-      state,
-    );
-    return new Response(null, {
-      status: 303,
-      headers: {
-        location: authorizeUrl,
-        "set-cookie": oauthStateCookieHeader(
-          state,
-          next,
-          Boolean(deps.secureCookie),
-        ),
-      },
-    });
-  }
-
-  if (url.pathname === "/auth/github/link" && request.method === "GET") {
-    return await beginGithubLink(request, url, deps, githubOAuth);
-  }
-
-  if (url.pathname === "/auth/github/callback" && request.method === "GET") {
-    // Linking comes back to the same address as signing in, the only one the
-    // GitHub App lists. Its `state` says which of the two this is.
-    if (url.searchParams.get("state")?.startsWith(LINK_STATE)) {
-      return await finishGithubLink(request, url, deps, githubOAuth);
-    }
-    if (!auth.github || !githubOAuth) {
-      return new Response("GitHub sign-in is not enabled.", { status: 404 });
-    }
-    return await handleGithubCallback(request, url, githubOAuth, deps);
-  }
-
-  if (url.pathname === "/logout" && request.method === "POST") {
-    const token = readSessionToken(request);
-    if (token) await logout(token);
-    return new Response(null, {
-      status: 303,
-      headers: {
-        location: "/login",
-        "set-cookie": clearSessionCookieHeader(Boolean(deps.secureCookie)),
-      },
-    });
-  }
+  const open = await handlePublicPage(request, url, deps, ip, live);
+  if (open) return open;
 
   const session = await sessionOf(request);
-  if (!session) {
-    if (isPagePath(url.pathname)) {
-      const next = encodeURIComponent(url.pathname + url.search);
-      return Response.redirect(`${url.origin}/login?next=${next}`, 303);
-    }
-    return undefined;
-  }
+  if (!session) return redirectToLogin(url);
 
   const username = session.username;
   setAuditActor(username);
   try {
-    if (url.pathname === "/__ui" && request.method === "GET") {
-      if (!deps.debug) return undefined;
-      return renderCatalog();
-    }
-    if (url.pathname === "/" && request.method === "GET") {
-      const config = readConfig();
-      const all = listReposForHome();
-      const ready = appReady();
-      const q = url.searchParams.get("q") ?? "";
-      const view = repoView();
-      if (view) {
-        // Without a working link there is no list to show: the Account page
-        // is where the user links one.
-        if (!view.linked) {
-          return new Response(null, {
-            status: 303,
-            headers: { location: `${url.origin}/settings/account` },
-          });
-        }
-        const needle = q.trim().toLowerCase();
-        return renderMemberHome(
-          username,
-          all
-            .filter((item) =>
-              item.repo.full_name.toLowerCase().includes(needle),
-            )
-            .map((item) => ({
-              fullName: item.repo.full_name,
-              reviews: String(item.stats.completed),
-              failed: item.openFailures,
-              role: view.led.has(item.repo.full_name.toLowerCase())
-                ? "Lead"
-                : "Member",
-            })),
-          { q, total: all.length },
-        );
-      }
-      const status = url.searchParams.get("status") ?? "all";
-      return renderHome(
-        username,
-        filterRepoList(all, { q, status }, ready).map((item) =>
-          toHomeRow(item, ready),
-        ),
-        setupChecklist(liveWebhookUrl(config, deps)),
-        {
-          q,
-          status,
-          total: all.length,
-          reviewing: all.filter(
-            (item) => repoState(item, ready) === "reviewing",
-          ).length,
-        },
-        listReturnedRepos().map((row) => row.full_name),
-      );
-    }
-    if (url.pathname === "/setup" && request.method === "GET") {
-      const config = readConfig();
-      return renderSetup(
-        username,
-        setupChecklist(liveWebhookUrl(config, deps)),
-        {
-          step: url.searchParams.get("step") ?? undefined,
-          blocking: config.reviewBlocking,
-        },
-      );
-    }
-    if (url.pathname === "/repos/new" && request.method === "GET") {
-      return renderAddRepo(username, await repoPicker(deps.githubApp));
-    }
-    if (url.pathname === "/github/app-manifest" && request.method === "POST") {
-      return await beginAppManifest(request, url, deps);
-    }
-    if (
-      url.pathname === "/github/app-manifest/callback" &&
-      request.method === "GET"
-    ) {
-      return await finishAppManifest(request, url);
-    }
-    if (url.pathname === "/activity" && request.method === "GET") {
-      const query = parseActivityQuery(url.searchParams);
-      // Read before the list, so a change made while the page renders moves
-      // the stamp past this one and the next poll picks it up.
-      const stamp = activityStamp();
-      return renderActivity(
-        username,
-        runningJobs(),
-        activityFeed(query.page, ACTIVITY_PER_PAGE, activityStoreFilter(query)),
-        skippedDeliveries(query.repo),
-        query,
-        listVisibleRepos().map((repo) => repo.full_name),
-        stamp,
-      );
-    }
-    const jobMatch = /^\/activity\/([^/]+)$/.exec(url.pathname);
-    if (jobMatch && request.method === "GET") {
-      const job = getJob(jobMatch[1]);
-      if (!job) {
-        return notFound(
-          username,
-          "That job is not on this server.",
-          "/activity",
-        );
-      }
-      return renderJob(username, job, getLogsSince(job.id));
-    }
-    if (url.pathname === "/findings" && request.method === "GET") {
-      const query = parseFindingQuery(url.searchParams);
-      return renderFindings(username, {
-        query,
-        ...findingsList(
-          findingFilter(query, query.repo, daysAgoIso),
-          query.page,
-          FINDINGS_PER_PAGE,
-          true,
-        ),
-      });
-    }
-    if (url.pathname === "/analytics" && request.method === "GET") {
-      return Response.redirect(`${url.origin}/usage${url.search}`, 303);
-    }
-    if (url.pathname === "/usage" && request.method === "GET") {
-      const query = parseUsageQuery(url.searchParams);
-      return renderAnalytics(
-        username,
-        query,
-        statsForRange(query.range, query),
-      );
-    }
-    if (url.pathname === "/usage/export.csv" && request.method === "GET") {
-      const query = parseUsageQuery(url.searchParams);
-      const name = [
-        "co-maintainer-usage",
-        query.range,
-        query.repo?.replace(/[^A-Za-z0-9._-]+/g, "-"),
-        query.author?.replace(/[^A-Za-z0-9._-]+/g, "-"),
-      ]
-        .filter(Boolean)
-        .join("-");
-      return new Response(usageCsv(usageExportRows(query.range, query)), {
-        headers: {
-          "content-type": "text/csv; charset=utf-8",
-          // punctuation: code, the Content-Disposition header separates its parts with a semicolon
-          "content-disposition": `attachment; filename="${name}.csv"`,
-          "cache-control": "no-store",
-        },
-      });
-    }
-    if (url.pathname === "/settings" && request.method === "GET") {
-      const config = readConfig();
-      return renderSettings(
-        username,
-        config,
-        liveWebhookUrl(config, deps),
-        requestBaseUrl(request, url, Boolean(deps.trustProxy)),
-        {
-          port: deps.port,
-          trustProxy: Boolean(deps.trustProxy),
-          webhookLockedBy: deps.webhookUrlOverride
-            ? (deps.webhookUrlOverrideName ?? "--webhook-url")
-            : undefined,
-        },
-      );
-    }
-    if (url.pathname === "/settings/license" && request.method === "GET") {
-      const db = getAppDb();
-      const state = readLicenseState(db, Date.now(), deps.licenseKeys);
-      return renderLicense(
-        username,
-        licenseView(state, readEeNote(state, deps.eeManifest)),
-        readInstallId(db),
-      );
-    }
-    if (url.pathname === "/settings/audit" && request.method === "GET") {
-      const licensed = peekLicenseState(
-        getAppDb(),
-        Date.now(),
-        deps.licenseKeys,
-      );
-      if (!requireModule(licensed, "audit")) return renderAuditClosed(username);
-      const query = parseAuditQuery(url.searchParams);
-      return renderAudit(username, query, {
-        ...listAudit(
-          { kind: query.kind, actor: query.actor },
-          AUDIT_PER_PAGE,
-          (query.page - 1) * AUDIT_PER_PAGE,
-        ),
-        actors: auditActors(),
-      });
-    }
-    if (url.pathname === "/settings/account" && request.method === "GET") {
-      const userId = linkingUser(username, deps.licenseKeys);
-      if (userId === undefined) {
-        return notFound(username, `Nothing is at ${url.pathname}.`, undefined);
-      }
-      const client = githubClient(githubOAuth);
-      const error = url.searchParams.get("error") ?? "";
-      return renderAccount(username, await githubLinkOf(userId, client), {
-        canLink: client !== undefined,
-        error: Object.hasOwn(LINK_ERRORS, error)
-          ? (error as LinkError)
-          : undefined,
-      });
-    }
-    if (url.pathname === "/settings/roles" && request.method === "GET") {
-      const state = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
-      if (!requireModule(state, RBAC_MODULE)) {
-        return notFound(username, `Nothing is at ${url.pathname}.`, undefined);
-      }
-      return renderRoles(username);
-    }
-    const settingsMatch = /^\/settings\/([a-z-]+)$/.exec(url.pathname);
-    if (settingsMatch && request.method === "GET") {
-      const section = settingsMatch[1] as SettingsSection;
-      const config = readConfig();
-      const page = renderSettingsPage(
-        username,
-        config,
-        liveWebhookUrl(config, deps),
-        requestBaseUrl(request, url, Boolean(deps.trustProxy)),
-        section,
-        {
-          port: deps.port,
-          trustProxy: Boolean(deps.trustProxy),
-          webhookLockedBy: deps.webhookUrlOverride
-            ? (deps.webhookUrlOverrideName ?? "--webhook-url")
-            : undefined,
-        },
-      );
-      if (!page) {
-        return notFound(
-          username,
-          `There is no settings page called ${section}.`,
-          undefined,
-        );
-      }
-      return page;
-    }
-
-    const match = matchRepo(url.pathname);
-    if (match && request.method === "GET") {
-      const fullName = `${decodeURIComponent(match[1])}/${decodeURIComponent(match[2])}`;
-      const row = requireRepo(fullName);
-      const sub = match[3];
-      const pr = match[4] ? Number(match[4]) : undefined;
-      if (!sub) {
-        const config = readConfig();
-        const webhookUrl = liveWebhookUrl(config, deps);
-        return renderRepo(
-          username,
-          repoOverview(fullName),
-          webhookUrl,
-          commitWatchStatus(fullName, await watchStatus(fullName)),
-        );
-      }
-      if (sub === "findings") {
-        const query = parseFindingQuery(url.searchParams);
-        return renderFindings(username, {
-          repo: fullName,
-          query: { ...query, repo: undefined },
-          ...findingsList(
-            findingFilter(query, fullName, daysAgoIso),
-            query.page,
-            FINDINGS_PER_PAGE,
-          ),
-        });
-      }
-      if (sub === "pushes") {
-        const config = readConfig();
-        const webhookUrl = liveWebhookUrl(config, deps);
-        const status = await watchStatus(fullName);
-        return renderRepoPushes(
-          username,
-          fullName,
-          repoPushes(fullName),
-          status,
-          commitWatchCard(
-            status,
-            serverOrigin(webhookUrl, url),
-            (await defaultBranchForRepo(fullName)) ?? "main",
-          ),
-        );
-      }
-      if (sub === "pulls" && pr) {
-        return renderPr(
-          username,
-          fullName,
-          prDetail(fullName, pr),
-          await pullTitleFor(fullName, pr, deps.githubApp),
-        );
-      }
-      if (sub === "pulls") {
-        const page = Number(url.searchParams.get("page") ?? 1);
-        return renderRepoPulls(
-          username,
-          fullName,
-          repoPulls(fullName, page, 20),
-          await openPullsFor(fullName, deps.githubApp),
-        );
-      }
-      if (sub === "remote") {
-        return renderRepoRemote(
-          username,
-          fullName,
-          repoRemoteReviews(fullName),
-        );
-      }
-      if (sub === "knowledge") {
-        const knowledge = await repoKnowledge(fullName);
-        const viewId = url.searchParams.get("view") ?? undefined;
-        const doc = viewId
-          ? knowledge.docs.find((item) => item.id === viewId)
-          : undefined;
-        if (viewId && !doc) {
-          return notFound(
-            username,
-            "That document is not on this server.",
-            `/repos/${fullName}/knowledge`,
-          );
-        }
-        if (doc && url.searchParams.get("download") === "1") {
-          return new Response(doc.text, {
-            status: 200,
-            headers: {
-              "content-type": "text/markdown; charset=utf-8",
-              // punctuation: code, the Content-Disposition header separates its parts with a semicolon
-              "content-disposition": `attachment; filename="${doc.file}"`,
-            },
-          });
-        }
-        return renderKnowledge(username, knowledge, viewId);
-      }
-      if (sub === "settings") {
-        const config = readConfig();
-        let probeReport: Record<string, unknown> | undefined;
-        try {
-          const raw = await cacheGet("probe", fullName);
-          const parsed = raw ? JSON.parse(raw) : undefined;
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            probeReport = parsed as Record<string, unknown>;
-          }
-        } catch {
-          // A missing or unreadable probe cache simply means no recommendation.
-        }
-        return renderRepoSettings(
-          username,
-          row,
-          config.repos?.[fullName] ?? {},
-          probeReport,
-        );
-      }
-    }
+    return await handleSignedInPage({ request, url, deps, live, username });
   } catch (error) {
     if (error instanceof RepoNotFound) {
       return notFound(
@@ -667,10 +251,626 @@ export async function handlePageRequest(
     }
     throw error;
   }
-  if (!url.pathname.startsWith("/api/")) {
-    return notFound(username, `Nothing is at ${url.pathname}.`, undefined);
+}
+
+async function handleStaticFile(
+  request: Request,
+  url: URL,
+): Promise<Response | undefined> {
+  if (url.pathname === "/styles.css" && request.method === "GET") {
+    return await handleStyles();
+  }
+  if (url.pathname === "/client.js" && request.method === "GET") {
+    return await handleClient();
+  }
+  if (url.pathname === "/logo.png" && request.method === "GET") {
+    return await handleLogo();
   }
   return undefined;
+}
+
+/** The pages served without a session. `undefined` means the path is not one
+ * of them. */
+async function handlePublicPage(
+  request: Request,
+  url: URL,
+  deps: PageDeps,
+  ip: string,
+  live: ReturnType<typeof liveAuth>,
+): Promise<Response | undefined> {
+  const auth = live.auth;
+  const githubOAuth = live.githubOAuth;
+
+  if (url.pathname === "/login" && request.method === "GET") {
+    return await handleLoginPage(request, url, deps, auth);
+  }
+  if (url.pathname === "/login" && request.method === "POST") {
+    return await handleLoginForm(request, deps, ip, auth);
+  }
+  if (url.pathname === "/login/link" && request.method === "GET") {
+    return renderLoginLink();
+  }
+  if (url.pathname === "/login/link" && request.method === "POST") {
+    return await handleLoginLink(request, url, deps, ip);
+  }
+  if (url.pathname === "/auth/github" && request.method === "GET") {
+    return beginGithubSignIn(request, url, deps, auth, githubOAuth);
+  }
+  if (url.pathname === "/auth/github/link" && request.method === "GET") {
+    return await beginGithubLink(request, url, deps, githubOAuth);
+  }
+  if (url.pathname === "/auth/github/callback" && request.method === "GET") {
+    return await handleGithubReturn(request, url, deps, auth, githubOAuth);
+  }
+  if (url.pathname === "/logout" && request.method === "POST") {
+    return await handleLogout(request, deps);
+  }
+  return undefined;
+}
+
+async function handleLoginPage(
+  request: Request,
+  url: URL,
+  deps: PageDeps,
+  auth: AuthMethods,
+): Promise<Response> {
+  const session = await sessionOf(request);
+  if (session) return Response.redirect(`${url.origin}/`, 303);
+  return renderLogin({
+    next: safeNext(url.searchParams.get("next")),
+    error: url.searchParams.get("error") ?? undefined,
+    showPassword: auth.password,
+    showGithub: auth.github,
+    adminsOnly: rolesOff(deps.licenseKeys),
+    hint: deps.loginHint,
+  });
+}
+
+function githubSignInDisabled(): Response {
+  return new Response("GitHub sign-in is not enabled.", { status: 404 });
+}
+
+function beginGithubSignIn(
+  request: Request,
+  url: URL,
+  deps: PageDeps,
+  auth: AuthMethods,
+  githubOAuth: GithubClientCredentials | undefined,
+): Response {
+  if (!auth.github || !githubOAuth) return githubSignInDisabled();
+  const next = safeNext(url.searchParams.get("next"));
+  const state = randomToken();
+  const authorizeUrl = githubAuthorizeUrl(
+    githubOAuth.clientId,
+    githubCallbackUrl(request, url, deps),
+    state,
+  );
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: authorizeUrl,
+      "set-cookie": oauthStateCookieHeader(
+        state,
+        next,
+        Boolean(deps.secureCookie),
+      ),
+    },
+  });
+}
+
+/** Linking comes back to the same address as signing in, the only one the
+ * GitHub App lists. Its `state` says which of the two this is. */
+async function handleGithubReturn(
+  request: Request,
+  url: URL,
+  deps: PageDeps,
+  auth: AuthMethods,
+  githubOAuth: PageDeps["githubOAuth"],
+): Promise<Response> {
+  if (url.searchParams.get("state")?.startsWith(LINK_STATE)) {
+    return await finishGithubLink(request, url, deps, githubOAuth);
+  }
+  if (!auth.github || !githubOAuth) return githubSignInDisabled();
+  return await handleGithubCallback(request, url, githubOAuth, deps);
+}
+
+async function handleLogout(
+  request: Request,
+  deps: PageDeps,
+): Promise<Response> {
+  const token = readSessionToken(request);
+  if (token) await logout(token);
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: "/login",
+      "set-cookie": clearSessionCookieHeader(Boolean(deps.secureCookie)),
+    },
+  });
+}
+
+/** What a request without a session gets: a page sends it to sign in, any
+ * other path is left to the caller. */
+function redirectToLogin(url: URL): Response | undefined {
+  if (!isPagePath(url.pathname)) return undefined;
+  const next = encodeURIComponent(url.pathname + url.search);
+  return Response.redirect(`${url.origin}/login?next=${next}`, 303);
+}
+
+type SignedInPage = {
+  request: Request;
+  url: URL;
+  deps: PageDeps;
+  live: ReturnType<typeof liveAuth>;
+  username: string;
+};
+
+async function handleSignedInPage(
+  page: SignedInPage,
+): Promise<Response | undefined> {
+  const { request, url } = page;
+  const path = url.pathname;
+  const get = request.method === "GET";
+
+  if (path === "/__ui" && get) return handleCatalogPage(page);
+  if (path === "/" && get) return handleHomePage(page);
+  if (path === "/setup" && get) return handleSetupPage(page);
+  if (path === "/repos/new" && get) return await handleAddRepoPage(page);
+  if (path === "/github/app-manifest" && request.method === "POST") {
+    return await beginAppManifest(request, url, page.deps);
+  }
+  if (path === "/github/app-manifest/callback" && get) {
+    return await finishAppManifest(request, url);
+  }
+  if (path === "/activity" && get) return handleActivityPage(page);
+  const jobMatch = /^\/activity\/([^/]+)$/.exec(path);
+  if (jobMatch && get) return handleJobPage(page, jobMatch[1]);
+  if (path === "/findings" && get) return handleFindingsPage(page);
+  if (path === "/analytics" && get) {
+    return Response.redirect(`${url.origin}/usage${url.search}`, 303);
+  }
+  if (path === "/usage" && get) return handleUsagePage(page);
+  if (path === "/usage/export.csv" && get) return handleUsageExport(page);
+  if (path === "/settings" && get) return handleSettingsHome(page);
+  if (path === "/settings/license" && get) return handleLicensePage(page);
+  if (path === "/settings/audit" && get) return handleAuditPage(page);
+  if (path === "/settings/users" && get) return handleUsersPage(page);
+  const teamPath = /^\/settings\/teams(?:\/(\d+))?$/.exec(path);
+  if (teamPath && get) {
+    return teamsPage(page.username, path, teamPath[1], page.deps.licenseKeys);
+  }
+  if (path === "/settings/account" && get) return await handleAccountPage(page);
+  if (path === "/settings/roles" && get) return handleRolesPage(page);
+  const settingsMatch = /^\/settings\/([a-z-]+)$/.exec(path);
+  if (settingsMatch && get) {
+    return handleSettingsSection(page, settingsMatch[1] as SettingsSection);
+  }
+
+  const match = matchRepo(path);
+  if (match && get) return await handleRepoPage(page, match);
+  return unknownPath(page);
+}
+
+/** The answer for a path no page takes. API paths are left to the caller. */
+function unknownPath({ url, username }: SignedInPage): Response | undefined {
+  if (url.pathname.startsWith("/api/")) return undefined;
+  return nothingAt(username, url.pathname);
+}
+
+function nothingAt(username: string, pathname: string): Response {
+  return notFound(username, `Nothing is at ${pathname}.`, undefined);
+}
+
+function handleCatalogPage({ deps }: SignedInPage): Response | undefined {
+  if (!deps.debug) return undefined;
+  return renderCatalog();
+}
+
+function handleHomePage({ url, deps, username }: SignedInPage): Response {
+  const config = readConfig();
+  const all = listReposForHome();
+  const ready = appReady();
+  const q = url.searchParams.get("q") ?? "";
+  const view = repoView();
+  if (view) {
+    // Without a working link there is no list to show: the Account page
+    // is where the user links one.
+    if (!view.linked) {
+      return new Response(null, {
+        status: 303,
+        headers: { location: `${url.origin}/settings/account` },
+      });
+    }
+    const needle = q.trim().toLowerCase();
+    return renderMemberHome(
+      username,
+      all
+        .filter((item) => item.repo.full_name.toLowerCase().includes(needle))
+        .map((item) => ({
+          fullName: item.repo.full_name,
+          reviews: String(item.stats.completed),
+          failed: item.openFailures,
+          role: view.led.has(item.repo.full_name.toLowerCase())
+            ? "Lead"
+            : "Member",
+        })),
+      { q, total: all.length },
+    );
+  }
+  const status = url.searchParams.get("status") ?? "all";
+  return renderHome(
+    username,
+    filterRepoList(all, { q, status }, ready).map((item) =>
+      toHomeRow(item, ready),
+    ),
+    setupChecklist(liveWebhookUrl(config, deps)),
+    {
+      q,
+      status,
+      total: all.length,
+      reviewing: all.filter((item) => repoState(item, ready) === "reviewing")
+        .length,
+    },
+    listReturnedRepos().map((row) => row.full_name),
+  );
+}
+
+function handleSetupPage({ url, deps, username }: SignedInPage): Response {
+  const config = readConfig();
+  return renderSetup(username, setupChecklist(liveWebhookUrl(config, deps)), {
+    step: url.searchParams.get("step") ?? undefined,
+    blocking: config.reviewBlocking,
+  });
+}
+
+async function handleAddRepoPage({
+  deps,
+  username,
+}: SignedInPage): Promise<Response> {
+  return renderAddRepo(username, await repoPicker(deps.githubApp));
+}
+
+function handleActivityPage({ url, username }: SignedInPage): Response {
+  const query = parseActivityQuery(url.searchParams);
+  // Read before the list, so a change made while the page renders moves
+  // the stamp past this one and the next poll picks it up.
+  const stamp = activityStamp();
+  return renderActivity(
+    username,
+    runningJobs(),
+    activityFeed(query.page, ACTIVITY_PER_PAGE, activityStoreFilter(query)),
+    skippedDeliveries(query.repo),
+    query,
+    listVisibleRepos().map((repo) => repo.full_name),
+    stamp,
+  );
+}
+
+function handleJobPage({ username }: SignedInPage, jobId: string): Response {
+  const job = getJob(jobId);
+  if (!job) {
+    return notFound(username, "That job is not on this server.", "/activity");
+  }
+  return renderJob(username, job, getLogsSince(job.id));
+}
+
+function handleFindingsPage({ url, username }: SignedInPage): Response {
+  const query = parseFindingQuery(url.searchParams);
+  return renderFindings(username, {
+    query,
+    ...findingsList(
+      findingFilter(query, query.repo, daysAgoIso),
+      query.page,
+      FINDINGS_PER_PAGE,
+      true,
+    ),
+  });
+}
+
+function handleUsagePage({ url, username }: SignedInPage): Response {
+  const query = parseUsageQuery(url.searchParams);
+  return renderAnalytics(username, query, statsForRange(query.range, query));
+}
+
+function handleUsageExport({ url }: SignedInPage): Response {
+  const query = parseUsageQuery(url.searchParams);
+  const name = [
+    "co-maintainer-usage",
+    query.range,
+    query.repo?.replace(/[^A-Za-z0-9._-]+/g, "-"),
+    query.author?.replace(/[^A-Za-z0-9._-]+/g, "-"),
+  ]
+    .filter(Boolean)
+    .join("-");
+  return new Response(usageCsv(usageExportRows(query.range, query)), {
+    headers: {
+      "content-type": "text/csv; charset=utf-8",
+      // punctuation: code, the Content-Disposition header separates its parts with a semicolon
+      "content-disposition": `attachment; filename="${name}.csv"`,
+      "cache-control": "no-store",
+    },
+  });
+}
+
+/** What the Settings pages show about this `serve` process. */
+function serverFacts(deps: PageDeps) {
+  return {
+    port: deps.port,
+    trustProxy: Boolean(deps.trustProxy),
+    rolesOff: rolesOff(deps.licenseKeys),
+    webhookLockedBy: deps.webhookUrlOverride
+      ? (deps.webhookUrlOverrideName ?? "--webhook-url")
+      : undefined,
+  };
+}
+
+function handleSettingsHome({
+  request,
+  url,
+  deps,
+  username,
+}: SignedInPage): Response {
+  const config = readConfig();
+  return renderSettings(
+    username,
+    config,
+    liveWebhookUrl(config, deps),
+    requestBaseUrl(request, url, Boolean(deps.trustProxy)),
+    serverFacts(deps),
+  );
+}
+
+function handleSettingsSection(
+  { request, url, deps, username }: SignedInPage,
+  section: SettingsSection,
+): Response {
+  const config = readConfig();
+  const page = renderSettingsPage(
+    username,
+    config,
+    liveWebhookUrl(config, deps),
+    requestBaseUrl(request, url, Boolean(deps.trustProxy)),
+    section,
+    serverFacts(deps),
+  );
+  if (!page) {
+    return notFound(
+      username,
+      `There is no settings page called ${section}.`,
+      undefined,
+    );
+  }
+  return page;
+}
+
+function handleLicensePage({ deps, username }: SignedInPage): Response {
+  const db = getAppDb();
+  const state = readLicenseState(db, Date.now(), deps.licenseKeys);
+  return renderLicense(
+    username,
+    licenseView(state, readEeNote(state, deps.eeManifest)),
+    readInstallId(db),
+    rolesOff(deps.licenseKeys),
+  );
+}
+
+function handleAuditPage({ url, deps, username }: SignedInPage): Response {
+  const licensed = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
+  if (!requireModule(licensed, "audit")) return renderAuditClosed(username);
+  const query = parseAuditQuery(url.searchParams);
+  return renderAudit(username, query, {
+    ...listAudit(
+      { kind: query.kind, actor: query.actor },
+      AUDIT_PER_PAGE,
+      (query.page - 1) * AUDIT_PER_PAGE,
+    ),
+    actors: auditActors(),
+  });
+}
+
+function handleUsersPage({
+  url,
+  deps,
+  live,
+  username,
+}: SignedInPage): Response {
+  if (!rbacOpen(deps.licenseKeys)) return nothingAt(username, url.pathname);
+  let users: ReturnType<typeof listUserDetails> | undefined;
+  try {
+    users = listUserDetails();
+  } catch (error) {
+    console.error(
+      "[users] Could not load the users:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+  return renderUsers(username, users, live.auth);
+}
+
+async function handleAccountPage({
+  url,
+  deps,
+  live,
+  username,
+}: SignedInPage): Promise<Response> {
+  const userId = linkingUser(username, deps.licenseKeys);
+  if (userId === undefined) return nothingAt(username, url.pathname);
+  const client = githubClient(live.githubOAuth);
+  const error = url.searchParams.get("error") ?? "";
+  return renderAccount(username, await githubLinkOf(userId, client), {
+    canLink: client !== undefined,
+    mcp: {
+      createdAt: mcpTokenCreatedAt(userId),
+      off: readConfig().coMaintainerMcpAccess !== true,
+    },
+    error: Object.hasOwn(LINK_ERRORS, error) ? (error as LinkError) : undefined,
+  });
+}
+
+function handleRolesPage({ url, deps, username }: SignedInPage): Response {
+  const state = peekLicenseState(getAppDb(), Date.now(), deps.licenseKeys);
+  if (!requireModule(state, RBAC_MODULE)) {
+    return nothingAt(username, url.pathname);
+  }
+  return renderRoles(username);
+}
+
+async function handleRepoPage(
+  page: SignedInPage,
+  match: RegExpExecArray,
+): Promise<Response> {
+  const fullName = `${decodeURIComponent(match[1])}/${decodeURIComponent(match[2])}`;
+  // Every tab asks this first: an unknown repository is a 404 on all of them.
+  const row = requireRepo(fullName);
+  const sub = match[3];
+  const pr = match[4] ? Number(match[4]) : undefined;
+  if (sub === "findings") return handleRepoFindingsPage(page, fullName);
+  if (sub === "pushes") return await handleRepoPushesPage(page, fullName);
+  if (sub === "pulls" && pr) return await handlePullPage(page, fullName, pr);
+  if (sub === "pulls") return await handleRepoPullsPage(page, fullName);
+  if (sub === "remote") return handleRepoRemotePage(page, fullName);
+  if (sub === "knowledge") return await handleKnowledgePage(page, fullName);
+  if (sub === "settings") {
+    return await handleRepoSettingsPage(page, row, fullName);
+  }
+  // `matchRepo` admits no other tab, so what is left is the overview.
+  return await handleRepoOverviewPage(page, fullName);
+}
+
+async function handleRepoOverviewPage(
+  { deps, username }: SignedInPage,
+  fullName: string,
+): Promise<Response> {
+  const config = readConfig();
+  const webhookUrl = liveWebhookUrl(config, deps);
+  return renderRepo(
+    username,
+    repoOverview(fullName),
+    webhookUrl,
+    commitWatchStatus(fullName, await watchStatus(fullName)),
+  );
+}
+
+function handleRepoFindingsPage(
+  { url, username }: SignedInPage,
+  fullName: string,
+): Response {
+  const query = parseFindingQuery(url.searchParams);
+  return renderFindings(username, {
+    repo: fullName,
+    query: { ...query, repo: undefined },
+    ...findingsList(
+      findingFilter(query, fullName, daysAgoIso),
+      query.page,
+      FINDINGS_PER_PAGE,
+    ),
+  });
+}
+
+async function handleRepoPushesPage(
+  { url, deps, username }: SignedInPage,
+  fullName: string,
+): Promise<Response> {
+  const config = readConfig();
+  const webhookUrl = liveWebhookUrl(config, deps);
+  const status = await watchStatus(fullName);
+  return renderRepoPushes(
+    username,
+    fullName,
+    repoPushes(fullName),
+    status,
+    commitWatchCard(
+      status,
+      serverOrigin(webhookUrl, url),
+      (await defaultBranchForRepo(fullName)) ?? "main",
+    ),
+  );
+}
+
+async function handlePullPage(
+  { deps, username }: SignedInPage,
+  fullName: string,
+  pr: number,
+): Promise<Response> {
+  return renderPr(
+    username,
+    fullName,
+    prDetail(fullName, pr),
+    await pullTitleFor(fullName, pr, deps.githubApp),
+  );
+}
+
+async function handleRepoPullsPage(
+  { url, deps, username }: SignedInPage,
+  fullName: string,
+): Promise<Response> {
+  const page = Number(url.searchParams.get("page") ?? 1);
+  return renderRepoPulls(
+    username,
+    fullName,
+    repoPulls(fullName, page, 20),
+    await openPullsFor(fullName, deps.githubApp),
+  );
+}
+
+function handleRepoRemotePage(
+  { username }: SignedInPage,
+  fullName: string,
+): Response {
+  return renderRepoRemote(username, fullName, repoRemoteReviews(fullName));
+}
+
+async function handleKnowledgePage(
+  { url, username }: SignedInPage,
+  fullName: string,
+): Promise<Response> {
+  const knowledge = await repoKnowledge(fullName);
+  const viewId = url.searchParams.get("view") ?? undefined;
+  const doc = viewId
+    ? knowledge.docs.find((item) => item.id === viewId)
+    : undefined;
+  if (viewId && !doc) {
+    return notFound(
+      username,
+      "That document is not on this server.",
+      `/repos/${fullName}/knowledge`,
+    );
+  }
+  if (doc && url.searchParams.get("download") === "1") {
+    return new Response(doc.text, {
+      status: 200,
+      headers: {
+        "content-type": "text/markdown; charset=utf-8",
+        // punctuation: code, the Content-Disposition header separates its parts with a semicolon
+        "content-disposition": `attachment; filename="${doc.file}"`,
+      },
+    });
+  }
+  return renderKnowledge(username, knowledge, viewId);
+}
+
+async function handleRepoSettingsPage(
+  { username }: SignedInPage,
+  row: ReturnType<typeof requireRepo>,
+  fullName: string,
+): Promise<Response> {
+  const config = readConfig();
+  let probeReport: Record<string, unknown> | undefined;
+  try {
+    const raw = await cacheGet("probe", fullName);
+    const parsed = raw ? JSON.parse(raw) : undefined;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      probeReport = parsed as Record<string, unknown>;
+    }
+  } catch {
+    // A missing or unreadable probe cache simply means no recommendation.
+  }
+  return renderRepoSettings(
+    username,
+    row,
+    config.repos?.[fullName] ?? {},
+    probeReport,
+  );
 }
 
 function toHomeRow(
@@ -695,6 +895,47 @@ function toHomeRow(
     failed: item.openFailures,
     cost: formatCostTotal(item.stats),
   };
+}
+
+function teamsPage(
+  username: string,
+  pathname: string,
+  id: string | undefined,
+  licenseKeys: PageDeps["licenseKeys"],
+): Response {
+  const missing = () =>
+    notFound(username, `Nothing is at ${pathname}.`, undefined);
+  if (!rbacOpen(licenseKeys)) return missing();
+  let data: { teams: Team[]; users: ListedUser[] } | undefined;
+  try {
+    data = { teams: listTeams(), users: listUserDetails() };
+  } catch (error) {
+    console.error(
+      "[teams] Could not load the teams:",
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+  const manage = allows("teams.manage");
+  if (id === undefined || !data) {
+    const teams = data?.teams.filter((row) =>
+      allows("team.members", undefined, row.id),
+    );
+    return renderTeams(username, teams, manage);
+  }
+  const team = data.teams.find((row) => row.id === Number(id));
+  if (!team) return missing();
+  return renderTeam(
+    username,
+    team,
+    {
+      repos: listActiveRepos().map((row) => row.full_name),
+      users: data.users.map((user) => ({
+        id: user.id,
+        login: user.githubLogin,
+      })),
+    },
+    manage,
+  );
 }
 
 function requireRepo(fullName: string) {
@@ -969,6 +1210,7 @@ async function handleLoginForm(
       error: "Password sign-in is disabled.",
       showPassword: auth.password,
       showGithub: auth.github,
+      adminsOnly: rolesOff(deps.licenseKeys),
       hint: deps.loginHint,
     });
   }
@@ -980,6 +1222,19 @@ async function handleLoginForm(
       status: 401,
       showPassword: auth.password,
       showGithub: auth.github,
+      adminsOnly: rolesOff(deps.licenseKeys),
+      hint: deps.loginHint,
+    });
+  }
+  if (passwordRefused(deps.licenseKeys)) {
+    await logout(result.token);
+    return renderLogin({
+      next,
+      error: ROLES_REFUSAL,
+      status: 403,
+      showPassword: auth.password,
+      showGithub: auth.github,
+      adminsOnly: true,
       hint: deps.loginHint,
     });
   }
@@ -1024,6 +1279,13 @@ async function handleLoginLink(
   audit("sign-in", "Signed in with a sign-in link", {
     actor: result.username,
   });
+  // With roles off too: the password user must be an admin to get in.
+  if ((rbacOpen(deps.licenseKeys) || hasUsers()) && restorePasswordAdmin()) {
+    audit("user", "Restored the password sign-in as an admin", {
+      actor: result.username,
+      target: result.username,
+    });
+  }
   return new Response(null, {
     status: 303,
     headers: {
@@ -1164,7 +1426,29 @@ async function handleGithubCallback(
     redirectUri: githubCallbackUrl(request, url, deps),
   });
   const login = user?.login;
-  if (!login || login.toLowerCase() !== githubOAuth.allowedUser.toLowerCase()) {
+  // With the rbac module the list of users decides. A server that lost it
+  // lets in the admins on the list. One that never had it, the one allowed
+  // account.
+  const listed = rbacOpen(deps.licenseKeys);
+  if (listed || hasUsers()) {
+    const admitted =
+      login &&
+      user.id !== undefined &&
+      login.toLowerCase() !== USERNAME &&
+      (listed || isAdminAccount({ id: user.id, login })) &&
+      admitUser({ id: user.id, login });
+    if (!login || !admitted) {
+      return fail(
+        listed
+          ? "Your GitHub account is not on this server. Ask an admin."
+          : ROLES_REFUSAL,
+      );
+    }
+    if (admitted.renamedFrom) deleteSessionsOf(admitted.renamedFrom);
+  } else if (
+    !login ||
+    login.toLowerCase() !== githubOAuth.allowedUser.toLowerCase()
+  ) {
     return fail("This GitHub account is not allowed to sign in.");
   }
   // The session carries the GitHub login, so the menu and the audit log

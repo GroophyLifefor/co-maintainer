@@ -26,10 +26,22 @@ function base64Url(bytes: Uint8Array): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export function generateRemoteBearerToken(): string {
+function randomToken(prefix: string): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
-  return `cmr_${base64Url(bytes)}`;
+  return `${prefix}${base64Url(bytes)}`;
+}
+
+export function generateRemoteBearerToken(): string {
+  return randomToken("cmr_");
+}
+
+/** A user's own MCP token has a prefix of its own, so it is never looked up
+ * as a remote review token. */
+export const USER_MCP_PREFIX = "cmu_";
+
+export function generateUserMcpToken(): string {
+  return randomToken(USER_MCP_PREFIX);
 }
 
 export async function hashRemoteBearerToken(token: string): Promise<string> {

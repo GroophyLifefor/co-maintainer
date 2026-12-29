@@ -5,7 +5,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { scopeOf, type Permission } from "../../ee/rbac/permissions.ts";
 import { routeFor } from "./route_permissions.ts";
-import { inRepoScope } from "../util/repo_scope.ts";
+import { inRepoScope, seesAnyCost } from "../util/repo_scope.ts";
 
 export type Answers = {
   /** Server and own-account permissions, and repository permissions asked
@@ -13,6 +13,9 @@ export type Answers = {
   plain: Set<Permission>;
   /** Repository permissions per repository, by lower-case name. */
   repos: Map<string, Set<Permission>>;
+  /** The teams a team permission holds on. A team permission is in `plain`
+   * when it holds on any team. */
+  teams: Set<number>;
 };
 
 /** Whether the signed in user may read a repository, asked the way the
@@ -44,12 +47,20 @@ export function viewer(): Viewer | undefined {
 }
 
 /** Whether the user holds `permission`, on `repo` for a repository
- * permission. Always yes without the `rbac` module. */
-export function allows(permission: Permission, repo?: string): boolean {
+ * permission and on `team` for a team one. Always yes without the `rbac`
+ * module. */
+export function allows(
+  permission: Permission,
+  repo?: string,
+  team?: number,
+): boolean {
   const answers = scope.getStore()?.answers;
   if (!answers) return true;
   if (scopeOf(permission) === "repo" && repo !== undefined) {
     return answers.repos.get(repo.toLowerCase())?.has(permission) === true;
+  }
+  if (scopeOf(permission) === "team" && team !== undefined) {
+    return answers.teams.has(team);
   }
   return answers.plain.has(permission);
 }
@@ -58,5 +69,8 @@ export function allows(permission: Permission, repo?: string): boolean {
 export function allowsPage(href: string): boolean {
   const path = href.split(/[?#]/)[0]!;
   const route = routeFor("GET", path);
-  return route ? allows(route.rule.permission, route.repo) : true;
+  if (!route) return true;
+  // A page over every repository's costs opens with one of them.
+  if (route.rule.permission === "cost.view") return seesAnyCost();
+  return allows(route.rule.permission, route.repo);
 }

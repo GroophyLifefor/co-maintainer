@@ -78,7 +78,9 @@ Open `http://<host>:<port>/`.
 
 - **Password**: printed once on the first `serve` start, or set with `--password=...`. Change it in **Settings**.
 - **GitHub** (optional): **Continue with GitHub** for the one allowed user.
-  OAuth setup lives on [`serve`](serve.md#sign-in-to-the-dashboard).
+  OAuth setup lives on [`serve`](serve.md#sign-in-to-the-dashboard). A server
+  that lost the Enterprise `rbac` module
+  [lets only admins sign in](enterprise.md#when-roles-are-off).
 
 Sessions use an `HttpOnly`, `SameSite=Lax` cookie (`Secure` on HTTPS).
 
@@ -142,7 +144,7 @@ The left menu holds **Repositories**, **Activity**, **Findings**, **Usage**,
 | `/findings` | The [Findings list](#findings) across every repository |
 | `/activity` | Every job, one row per review, with [filters](#activity), the failed list and **Pull requests we skipped** |
 | `/activity/:id` | One job: its log, a [warning banner](#job-page) when it finished with a problem, links to the pull request page and the posted review |
-| `/usage` | [Usage](#usage) for 7, 30 or 90 days, by repository and author, with **Export CSV**. `/analytics` redirects here |
+| `/usage` | [Usage](#usage) for 7, 30 or 90 days, by repository and author, with **Export CSV**. `/analytics` redirects here. With roles on, only for [who sees costs](roles.md#who-sees-costs) |
 | `/settings/...` | One page per settings section, see [Settings](#settings-global) |
 | `/settings/audit` | The [Audit log](#audit-log) |
 

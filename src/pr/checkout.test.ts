@@ -15,6 +15,20 @@ import { isolateTestFile } from "../testing/locations.ts";
 // The worktree directory lives under the cache. Keep it in a temp home.
 isolateTestFile();
 
+const HEADER_KEY = "http.https://github.com/.extraheader";
+
+/** The token header's value in a git call's env. Its index depends on how many
+ * `GIT_CONFIG_*` entries the environment already holds, so find it by key. */
+function tokenHeader(env?: Record<string, string>): string | undefined {
+  const count = Number(env?.GIT_CONFIG_COUNT ?? "0");
+  for (let n = 0; n < count; n++) {
+    if (env?.[`GIT_CONFIG_KEY_${n}`] === HEADER_KEY) {
+      return env[`GIT_CONFIG_VALUE_${n}`];
+    }
+  }
+  return undefined;
+}
+
 /** Reproduces the race a benchmark run hits at `--review-concurrent` > 1:
  * several jobs for the same repo call `ensureClone` before the clone exists,
  * see nothing on disk, and used to all invoke `git clone` into the same
@@ -142,7 +156,7 @@ test("an App job's clone and fetch carry its token in the environment only", asy
     for (const name of ["clone", "fetch"]) {
       const call = seen.find((item) => item.args.includes(name));
       if (!call) throw new Error(`no git ${name} ran`);
-      if (call.env?.GIT_CONFIG_VALUE_0 !== want) {
+      if (tokenHeader(call.env) !== want) {
         throw new Error(`git ${name} env: ${JSON.stringify(call.env)}`);
       }
       if (call.args.join(" ").includes("app-token-123")) {
@@ -216,13 +230,60 @@ test("an App job's worktree carries its token too, the clone is blobless", async
     setGitHubAuth(repo, async () => "app-token-456");
     await ensureWorktree(repo, 7, "a".repeat(40), run);
     const added = seen.find((item) => item.args.includes("worktree"));
-    if (!added?.env?.GIT_CONFIG_VALUE_0?.includes("basic ")) {
+    if (!tokenHeader(added?.env)?.includes("basic ")) {
       throw new Error(`git worktree add env: ${JSON.stringify(added?.env)}`);
     }
   } finally {
     clearGitHubAuthForTest();
     if (prev === undefined) deleteEnv("CM_CLONES_DIR");
     else setEnv("CM_CLONES_DIR", prev);
+    await removePath(clonesRoot, { recursive: true });
+  }
+});
+
+test("an App token is added after the GIT_CONFIG_* entries the environment holds", async () => {
+  const overrides = {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "a.b",
+    GIT_CONFIG_VALUE_0: "c",
+  };
+  const prev = ["CM_CLONES_DIR", ...Object.keys(overrides)].map(
+    (key) => [key, getEnv(key)] as const,
+  );
+  let env: Record<string, string> | undefined;
+  const run: Run = async (_command, args, _cwd, callEnv) => {
+    if (args.includes("clone")) {
+      env = callEnv;
+      await mkdirPath(`${args[args.length - 1]}/.git`, { recursive: true });
+    }
+    return { code: 0, stdout: "", stderr: "" };
+  };
+  const repo = `auth-held/${crypto.randomUUID()}`;
+  const clonesRoot = await tempDir();
+  try {
+    setEnv("CM_CLONES_DIR", clonesRoot);
+    for (const [key, value] of Object.entries(overrides)) setEnv(key, value);
+    setGitHubAuth(repo, async () => "app-token-789");
+    await ensureClone(repo, run);
+    const basic = Buffer.from("x-access-token:app-token-789").toString(
+      "base64",
+    );
+    if (
+      env?.GIT_CONFIG_COUNT !== "2" ||
+      env.GIT_CONFIG_KEY_1 !== HEADER_KEY ||
+      env.GIT_CONFIG_VALUE_1 !== `AUTHORIZATION: basic ${basic}`
+    ) {
+      throw new Error(`git clone env: ${JSON.stringify(env)}`);
+    }
+    if ("GIT_CONFIG_KEY_0" in env || "GIT_CONFIG_VALUE_0" in env) {
+      throw new Error(`index 0 was overwritten: ${JSON.stringify(env)}`);
+    }
+  } finally {
+    clearGitHubAuthForTest();
+    for (const [key, value] of prev) {
+      if (value === undefined) deleteEnv(key);
+      else setEnv(key, value);
+    }
     await removePath(clonesRoot, { recursive: true });
   }
 });

@@ -40,7 +40,11 @@ import { testAppAccess, testGithubAccess } from "../../services/credentials.ts";
 import { die } from "../error.ts";
 import { appDbPath, getAppDb, withAppDb } from "../../store/app_db.ts";
 import { bindLicense, peekLicenseState } from "../../../ee/license/bind.ts";
-import { admitAllowedLogin } from "../../../ee/rbac/users.ts";
+import {
+  admitAllowedLogin,
+  allowedAdmin,
+  type AllowedAdmin,
+} from "../../../ee/rbac/users.ts";
 import { describeReduction } from "../../../ee/license/reduction.ts";
 import { audit } from "../../services/audit.ts";
 import { getRepo, updateRepoSettings } from "../../store/repos.ts";
@@ -152,18 +156,11 @@ const secretFields = new Set([
   "remoteByok",
 ]);
 
-/** `co-maintainer set --token=... --ai=... --low-model=... --high-model=...
- * --auth=... --github-app-id=... --github-app-private-key=... (or
- * --github-app-private-key-file=path or --github-app-private-key-path=path)
- * --github-webhook-secret=...`,
- * persists global defaults, including secrets, to config.json so every
- * other command can skip both the flag and the interactive prompt. See
- * docs/md/configuration.md for the tradeoff. */
-export async function runSet(args: string[]): Promise<void> {
-  if (args.includes("--help") || args.includes("-h") || args.length === 0) {
-    console.log(renderCommandHelp("set") ?? renderGlobalHelp());
-    return;
-  }
+/** The part of the config that one group of `set` flags writes. */
+type Patch = Record<string, unknown>;
+
+/** Refuses any argument that is not a flag `set` knows. */
+function refuseUnknownFlags(args: string[]): void {
   const known = [
     "token",
     "ai-key",
@@ -225,8 +222,6 @@ export async function runSet(args: string[]): Promise<void> {
     "license",
     "unset",
   ];
-  const verify = !args.includes("--no-verify");
-  const confirmLicense = args.includes("--confirm-license-change");
   for (const arg of args) {
     if (arg === "--no-verify" || arg === "--confirm-license-change") continue;
     if (
@@ -236,22 +231,10 @@ export async function runSet(args: string[]): Promise<void> {
       die(`Unknown option: ${withoutValue(arg)}`);
     }
   }
+}
 
-  const licensePath = text(args, "license");
-  if (licensePath !== undefined) {
-    if (args.length > (confirmLicense ? 2 : 1))
-      die("--license cannot be combined with other options");
-    await runSetLicense(licensePath, confirmLicense);
-    return;
-  }
-
-  // `--repo` turns `set` into a write to `repos[owner/repo]` in config.json.
-  // Only the repository-scoped settings are accepted alongside it.
-  const repoArg = text(args, "repo");
-  if (repoArg !== undefined) {
-    await runSetRepo(repoArg, args);
-    return;
-  }
+/** Refuses the settings that only exist per repository. */
+function refuseRepoOnlyFlags(args: string[]): void {
   for (const name of [
     ...DIAGRAM_FLAGS,
     "review-references",
@@ -262,7 +245,11 @@ export async function runSet(args: string[]): Promise<void> {
   ]) {
     if (text(args, name) !== undefined) die(`--${name} needs --repo`);
   }
+}
 
+/** The provider, the sign-in to GitHub and the form of the App key, checked
+ * before any other setting is read. */
+function providerFlags(args: string[]): { ai?: string; auth?: string } {
   const ai = text(args, "ai");
   rejectRetiredProvider(ai);
   if (ai && !(AI_PROVIDERS as readonly string[]).includes(ai)) {
@@ -282,7 +269,11 @@ export async function runSet(args: string[]): Promise<void> {
       "Pass only one of --github-app-private-key, --github-app-private-key-file, or --github-app-private-key-path",
     );
   }
+  return { ai, auth };
+}
 
+/** Every setting named by `--unset=`, as a key set to `undefined`. */
+function unsetPatch(unset: Set<string>): Patch {
   const fieldByFlag: Record<string, string> = {
     token: "token",
     "ai-key": "token",
@@ -321,15 +312,19 @@ export async function runSet(args: string[]): Promise<void> {
     "webhook-url": "webhookUrl",
     ...Object.fromEntries(SERVER_INT_FLAGS),
   };
-  const unset = new Set(
-    args
-      .filter((arg) => arg.startsWith("--unset="))
-      .map((arg) => arg.slice("--unset=".length)),
-  );
-  const patch: Record<string, unknown> = {};
+  const patch: Patch = {};
   for (const [flag, field] of Object.entries(fieldByFlag)) {
     if (unset.has(field) || unset.has(flag)) patch[field] = undefined;
   }
+  return patch;
+}
+
+/** The provider, GitHub auth method, models, key and base URL. */
+function aiPatch(
+  args: string[],
+  { ai, auth }: { ai?: string; auth?: string },
+): Patch {
+  const patch: Patch = {};
   if (ai) patch.ai = ai;
   if (auth) patch.auth = auth;
   const lowModel = text(args, "low-model");
@@ -365,6 +360,12 @@ export async function runSet(args: string[]): Promise<void> {
     patch.aiBaseUrl = parsed.value.base;
     patch.ai ??= "openai-compatible";
   }
+  return patch;
+}
+
+/** The settings `serve` runs on: its webhook address and its limits. */
+function serverPatch(args: string[]): Patch {
+  const patch: Patch = {};
   const webhookUrl = text(args, "webhook-url");
   if (webhookUrl) {
     const problem = webhookUrlProblem(webhookUrl);
@@ -381,6 +382,12 @@ export async function runSet(args: string[]): Promise<void> {
     }
     patch[field] = value;
   }
+  return patch;
+}
+
+/** The GitHub token, the App and the OAuth app. */
+async function githubPatch(args: string[]): Promise<Patch> {
+  const patch: Patch = {};
   const githubPat = text(args, "github-pat");
   if (githubPat) patch.githubPat = githubPat;
   const githubAppId = text(args, "github-app-id");
@@ -413,6 +420,13 @@ export async function runSet(args: string[]): Promise<void> {
   if (oauthClientSecret) patch.githubOAuthClientSecret = oauthClientSecret;
   const oauthAllowedUser = text(args, "github-oauth-allowed-user");
   if (oauthAllowedUser) patch.githubOAuthAllowedUser = oauthAllowedUser;
+  return patch;
+}
+
+/** Which sign-in methods the dashboard offers. `soFar` is the patch before
+ * this group, which may hold the OAuth app. */
+function signInPatch(args: string[], soFar: Patch): Patch {
+  const patch: Patch = {};
   // Both flags take either method, so password sign-in can be turned back on
   // and GitHub sign-in off from the CLI too.
   for (const [flag, on] of [
@@ -431,7 +445,7 @@ export async function runSet(args: string[]): Promise<void> {
     patch.passwordAuthDisabled !== undefined ||
     patch.githubAuthEnabled !== undefined
   ) {
-    const merged = { ...readConfig(), ...patch };
+    const merged = { ...readConfig(), ...soFar, ...patch };
     if (merged.passwordAuthDisabled && !merged.githubAuthEnabled) {
       die(
         "at least one sign-in method is required. Enable GitHub sign-in first with --enable-auth=github",
@@ -448,6 +462,12 @@ export async function runSet(args: string[]): Promise<void> {
       );
     }
   }
+  return patch;
+}
+
+/** The remote review settings, of the server and of its client. */
+function remotePatch(args: string[]): Patch {
+  const patch: Patch = {};
   const remoteHost = text(args, "remote-host");
   if (remoteHost) patch.remoteHost = remoteHost;
   const remoteToken = text(args, "remote-token");
@@ -475,6 +495,12 @@ export async function runSet(args: string[]): Promise<void> {
     }
     patch.remoteByokDefault = remoteByokDefault === "on";
   }
+  return patch;
+}
+
+/** How reviews are judged and posted. */
+async function reviewPatch(args: string[]): Promise<Patch> {
+  const patch: Patch = {};
   const reviewPolicy = text(args, "review-policy");
   const reviewPolicyFile = text(args, "review-policy-file");
   if (reviewPolicy && reviewPolicyFile) {
@@ -518,6 +544,12 @@ export async function runSet(args: string[]): Promise<void> {
     }
     patch.reviewEvent = reviewEvent;
   }
+  return patch;
+}
+
+/** How a review runs: AI limits, tools, concurrency and masking. */
+function runtimePatch(args: string[], unset: Set<string>): Patch {
+  const patch: Patch = {};
   const aiTimeout = text(args, "ai-timeout-minutes");
   if (aiTimeout !== undefined) {
     const minutes = Number(aiTimeout);
@@ -580,73 +612,72 @@ export async function runSet(args: string[]): Promise<void> {
     }
     patch.extensionRerunOnRestart = rerunOnRestart === "true";
   }
+  return patch;
+}
+
+/** The dashboard password, stored as its hash. */
+async function passwordPatch(args: string[]): Promise<Patch> {
+  const patch: Patch = {};
   const password = text(args, "password");
   if (password) {
     const problem = passwordProblem(password);
     if (problem) die(`--password: ${problem}`);
     patch.dashboardPasswordHash = await hashPassword(password);
   }
+  return patch;
+}
 
-  if (Object.keys(patch).length === 0) {
-    die(
-      "Nothing to set. Pass --token= (or --ai-key=), --ai=, --low-model=, --high-model=, --auth=, --github-pat=, " +
-        "--github-app-id=, --github-app-private-key(-file|-path)=, --github-webhook-secret=, " +
-        "--github-oauth-client-id=, --github-oauth-client-secret=, --github-oauth-allowed-user=, " +
-        "--remote-host=, --remote-token=, --remote-byok-policy=off|allow|require, " +
-        "--remote-client-tools-policy=off|on, " +
-        "--review-blocking=model|severity, --review-metadata=all|none|LINE,..., --ai-timeout-minutes=N, --mask-secrets=true|false, --global-reasoning-effort=LEVEL, --codegraph-version=SEMVER, " +
-        "--password=, --disable-auth=password, --enable-auth=github, or --unset=name",
-    );
-  }
-
+/** What a change of provider, address or key does to the saved key and model
+ * notes, and the check of the key and model with the provider. */
+async function checkedAiPatch(soFar: Patch, verify: boolean): Promise<Patch> {
+  const patch: Patch = {};
   // Verify the key and model before writing, so a typo fails here instead of
   // after a review has already fetched and cloned the pull request.
   // A field present in the patch wins, including when its value is `undefined`.
   // That is an unset, and there is nothing left to verify.
   const before = readConfig();
-  const effective = (field: keyof typeof patch): unknown =>
-    field in patch ? patch[field] : before[field as keyof typeof before];
+  const next: Patch = { ...soFar };
+  const effective = (field: string): unknown =>
+    field in next ? next[field] : before[field as keyof typeof before];
   const effectiveAi = effective("ai");
   const effectiveToken = effective("token");
   // The saved key and model belong to the saved provider. A switch without a
   // new key would hand the old provider's key to the new one.
   const previousAi = savedKeyProvider(before);
   const switching =
-    typeof patch.ai === "string" &&
-    patch.ai !== "none" &&
-    patch.ai !== previousAi;
+    typeof next.ai === "string" && next.ai !== "none" && next.ai !== previousAi;
   // A key goes only to the address it was given for. A new address, or a
   // switch to openai-compatible, drops the saved key unless a key comes
   // with it, and what the old server taught about models with it.
   const baseChanged =
-    "aiBaseUrl" in patch && patch.aiBaseUrl !== before.aiBaseUrl;
+    "aiBaseUrl" in next && next.aiBaseUrl !== before.aiBaseUrl;
   if (
-    (baseChanged || (switching && patch.ai === "openai-compatible")) &&
-    !("token" in patch)
+    (baseChanged || (switching && next.ai === "openai-compatible")) &&
+    !("token" in next)
   ) {
     if (before.token) {
       console.error(
         "[set] the AI address changed, so the saved key was dropped. Pass --ai-key= if the new server needs one.",
       );
     }
-    patch.token = undefined;
+    patch.token = next.token = undefined;
   }
-  if (baseChanged) patch.aiModelQuirks = undefined;
-  if (switching && !("token" in patch) && before.token) {
+  if (baseChanged) patch.aiModelQuirks = next.aiModelQuirks = undefined;
+  if (switching && !("token" in next) && before.token) {
     die(
-      `The saved key is for ${previousAi}. Pass --token= with the ${String(patch.ai)} key to switch providers.`,
+      `The saved key is for ${previousAi}. Pass --token= with the ${String(next.ai)} key to switch providers.`,
     );
   }
   const effectiveHighModel =
-    switching && !("highModel" in patch) ? undefined : effective("highModel");
+    switching && !("highModel" in next) ? undefined : effective("highModel");
   // Only a run that changes the provider, the key or the review model asks
   // the provider, as the dashboard does. A `set` of anything else must not
   // reach the network.
   const touchingAi =
-    patch.ai !== undefined ||
-    patch.token !== undefined ||
-    patch.highModel !== undefined ||
-    patch.aiBaseUrl !== undefined;
+    next.ai !== undefined ||
+    next.token !== undefined ||
+    next.highModel !== undefined ||
+    next.aiBaseUrl !== undefined;
   if (
     verify &&
     touchingAi &&
@@ -685,9 +716,13 @@ export async function runSet(args: string[]): Promise<void> {
       );
     }
   }
-  // The GitHub checks the dashboard runs before it saves, so a PAT or an App
-  // the dashboard would refuse is refused here too.
-  if (verify && (patch.auth !== undefined || patch.githubPat !== undefined)) {
+  return patch;
+}
+
+/** The GitHub checks the dashboard runs before it saves, so a PAT or an App
+ * the dashboard would refuse is refused here too. */
+async function checkGithubAccess(patch: Patch): Promise<void> {
+  if (patch.auth !== undefined || patch.githubPat !== undefined) {
     const merged = { ...readConfig(), ...patch };
     const github = await testGithubAccess({
       auth: merged.auth === "pat" ? "pat" : "gh",
@@ -696,10 +731,9 @@ export async function runSet(args: string[]): Promise<void> {
     if (!github.ok) die(github.message);
   }
   if (
-    verify &&
-    (patch.githubAppId !== undefined ||
-      patch.githubAppPrivateKey !== undefined ||
-      patch.githubAppPrivateKeyPath !== undefined)
+    patch.githubAppId !== undefined ||
+    patch.githubAppPrivateKey !== undefined ||
+    patch.githubAppPrivateKeyPath !== undefined
   ) {
     const merged = { ...readConfig(), ...patch };
     const app = await testAppAccess({
@@ -708,7 +742,10 @@ export async function runSet(args: string[]): Promise<void> {
     });
     if (!app.ok) die(app.message);
   }
+}
 
+/** Writes the patch and prints what changed, with secrets hidden. */
+async function savePatch(patch: Patch): Promise<void> {
   // A changed password, allowed user, or sign-in method must not leave old
   // dashboard sessions valid. A running `serve` holds app.db, so instead of
   // deleting sessions here the change time goes into config.json and
@@ -730,6 +767,71 @@ export async function runSet(args: string[]): Promise<void> {
   console.log(`Saved to ${configPath()}`);
 }
 
+/** `co-maintainer set --token=... --ai=... --low-model=... --high-model=...
+ * --auth=... --github-app-id=... --github-app-private-key=... (or
+ * --github-app-private-key-file=path or --github-app-private-key-path=path)
+ * --github-webhook-secret=...`,
+ * persists global defaults, including secrets, to config.json so every
+ * other command can skip both the flag and the interactive prompt. See
+ * docs/md/configuration.md for the tradeoff. */
+export async function runSet(args: string[]): Promise<void> {
+  if (args.includes("--help") || args.includes("-h") || args.length === 0) {
+    console.log(renderCommandHelp("set") ?? renderGlobalHelp());
+    return;
+  }
+  refuseUnknownFlags(args);
+  const verify = !args.includes("--no-verify");
+  const confirmLicense = args.includes("--confirm-license-change");
+  const licensePath = text(args, "license");
+  if (licensePath !== undefined) {
+    if (args.length > (confirmLicense ? 2 : 1))
+      die("--license cannot be combined with other options");
+    await runSetLicense(licensePath, confirmLicense);
+    return;
+  }
+
+  // `--repo` turns `set` into a write to `repos[owner/repo]` in config.json.
+  // Only the repository-scoped settings are accepted alongside it.
+  const repoArg = text(args, "repo");
+  if (repoArg !== undefined) {
+    await runSetRepo(repoArg, args);
+    return;
+  }
+  refuseRepoOnlyFlags(args);
+  const provider = providerFlags(args);
+  const unset = new Set(
+    args
+      .filter((arg) => arg.startsWith("--unset="))
+      .map((arg) => arg.slice("--unset=".length)),
+  );
+  // The order of the groups is the order errors are reported in and the order
+  // the saved settings are listed in.
+  const patch = unsetPatch(unset);
+  Object.assign(patch, aiPatch(args, provider));
+  Object.assign(patch, serverPatch(args));
+  Object.assign(patch, await githubPatch(args));
+  Object.assign(patch, signInPatch(args, patch));
+  Object.assign(patch, remotePatch(args));
+  Object.assign(patch, await reviewPatch(args));
+  Object.assign(patch, runtimePatch(args, unset));
+  Object.assign(patch, await passwordPatch(args));
+  if (Object.keys(patch).length === 0) {
+    die(
+      "Nothing to set. Pass --token= (or --ai-key=), --ai=, --low-model=, --high-model=, --auth=, --github-pat=, " +
+        "--github-app-id=, --github-app-private-key(-file|-path)=, --github-webhook-secret=, " +
+        "--github-oauth-client-id=, --github-oauth-client-secret=, --github-oauth-allowed-user=, " +
+        "--remote-host=, --remote-token=, --remote-byok-policy=off|allow|require, " +
+        "--remote-client-tools-policy=off|on, " +
+        "--review-blocking=model|severity, --review-metadata=all|none|LINE,..., --ai-timeout-minutes=N, --mask-secrets=true|false, --global-reasoning-effort=LEVEL, --codegraph-version=SEMVER, " +
+        "--password=, --disable-auth=password, --enable-auth=github, or --unset=name",
+    );
+  }
+
+  Object.assign(patch, await checkedAiPatch(patch, verify));
+  if (verify) await checkGithubAccess(patch);
+  await savePatch(patch);
+}
+
 /** Saves `patch`. While roles are on, a newly allowed GitHub login is made an
  * admin first, as the dashboard does, so a changed login never leaves the
  * dashboard without one. When that fails nothing is saved. */
@@ -741,8 +843,11 @@ async function saveAllowingLogin(patch: Partial<UserConfig>): Promise<void> {
   }
   const done = await withAppDb(async () => {
     let undo: (() => void) | undefined;
+    let admitted: AllowedAdmin | undefined;
     try {
-      undo = admitAllowedLogin(peekLicenseState(getAppDb(), Date.now()), login);
+      const state = peekLicenseState(getAppDb(), Date.now());
+      admitted = allowedAdmin(state, login);
+      undo = admitAllowedLogin(state, login);
     } catch (error) {
       die(
         `${error instanceof Error ? error.message : String(error)}. The allowed GitHub user was not changed.`,
@@ -754,6 +859,12 @@ async function saveAllowingLogin(patch: Partial<UserConfig>): Promise<void> {
     } catch (error) {
       undo?.();
       throw error;
+    }
+    if (admitted) {
+      audit("user", admitted.summary, {
+        target: admitted.target,
+        actor: "cli",
+      });
     }
   });
   if (!done.ok) {

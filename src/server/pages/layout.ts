@@ -251,6 +251,18 @@ const NAV_GROUPS: {
         module: "rbac",
       },
       {
+        href: "/settings/users",
+        label: "Users",
+        icon: "users",
+        module: "rbac",
+      },
+      {
+        href: "/settings/teams",
+        label: "Teams",
+        icon: "users",
+        module: "rbac",
+      },
+      {
         href: "/settings/roles",
         label: "Roles",
         icon: "list-checks",
@@ -301,6 +313,11 @@ export function setOpenModulesSource(
   source: (() => string[]) | undefined,
 ): void {
   modulesSource = source;
+}
+
+/** Whether the license opens a module now, as far as the app has said. */
+export function moduleOpen(name: string): boolean {
+  return modulesSource?.().includes(name) === true;
 }
 
 /** What the license banner says, or nothing. `createApp` registers it. A page

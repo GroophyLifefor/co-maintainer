@@ -2,6 +2,7 @@ import { allowsPage } from "../allows.ts";
 import { html, layout, text, when } from "./layout.ts";
 import { dsCard, dsPage, dsRepoHead, dsTable } from "./ds.ts";
 import { formatCost } from "./cost.ts";
+import { seesCost } from "../../util/repo_scope.ts";
 import type { repoRemoteReviews } from "../../services/dashboard.ts";
 
 export function renderRepoRemote(
@@ -19,7 +20,7 @@ export function renderRepoRemote(
             { label: "Token" },
             { label: "Status" },
             { label: "Findings", right: true },
-            { label: "Cost", right: true },
+            ...(seesCost(fullName) ? [{ label: "Cost", right: true }] : []),
             { label: "When" },
           ],
           rows: data.items.map((review) => ({
@@ -28,7 +29,7 @@ export function renderRepoRemote(
               text(review.token_name ?? "none"),
               text(review.status),
               String(review.findings_count ?? 0),
-              formatCost(review),
+              ...(seesCost(fullName) ? [formatCost(review)] : []),
               `<span class="nowrap muted">${when(review.created_at)}</span>`,
             ],
           })),

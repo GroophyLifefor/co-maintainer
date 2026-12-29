@@ -10,6 +10,7 @@ import {
   when,
 } from "./layout.ts";
 import { formatCost, formatCostTotal, totalOfRows } from "./cost.ts";
+import { seesCost } from "../../util/repo_scope.ts";
 import type { prDetail } from "../../services/dashboard.ts";
 import { extensionCostNote, renderExtensionResults } from "./extensions.ts";
 import { referencesHtml } from "./references.ts";
@@ -205,7 +206,7 @@ export function renderPr(
             { label: "Commit" },
             { label: "Looked at" },
             { label: "Findings" },
-            { label: "Cost", right: true },
+            ...(seesCost(fullName) ? [{ label: "Cost", right: true }] : []),
           ],
           rows: data.reviews.map((review) => {
             // An imported round ran in serverless CI, so it has no log here.
@@ -232,7 +233,11 @@ export function renderPr(
                   review,
                   hasResult(review) ? anchors.get(review.id) : undefined,
                 ),
-                `<span class="t">${formatCost(review)}${extensionCostNote(review.extensions)}</span>`,
+                ...(seesCost(fullName)
+                  ? [
+                      `<span class="t">${formatCost(review)}${extensionCostNote(review.extensions)}</span>`,
+                    ]
+                  : []),
               ],
             };
           }),
@@ -260,6 +265,8 @@ export function renderPr(
           title: heading,
           deeper: [{ label: `#${n}` }],
           lead: `${plural(data.reviews.length, "review")} on record`,
+          // Three buttons do not fit one line on a phone.
+          actionsFull: data.incremental && allows("review.run", fullName),
           actions: `${
             allows("review.run", fullName)
               ? `<button type="button" class="btn" id="again">Review again</button>${
@@ -281,7 +288,9 @@ export function renderPr(
           body: findingsBlock,
         })}${dsCard({
           title: "Reviews",
-          lead: `${formatCostTotal(totalCost)} in total`,
+          lead: seesCost(fullName)
+            ? `${formatCostTotal(totalCost)} in total`
+            : undefined,
           flush: true,
           body: reviewsTable,
         })}</div>`,

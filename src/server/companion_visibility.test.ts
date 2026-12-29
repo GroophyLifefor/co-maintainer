@@ -127,7 +127,9 @@ async function withServer(
         });
         assert.equal(loaded.status, 200, await loaded.text());
       }
-      addTeam();
+      // Only the module makes users. What a server that lost it does with
+      // them is in `license_drop.test.ts`.
+      if (modules?.includes("rbac")) addTeam();
       const tokens: Record<Who, string> = {
         admin,
         member: (await createSession("mia")).token,
@@ -283,7 +285,7 @@ test("a badly formed list is still answered 422 before visibility", async () => 
   });
 });
 
-test("an admin, and a server without the rbac module, save any name", async () => {
+test("an admin, and a server that never had the rbac module, save any name", async () => {
   await withServer(["rbac"], async (patch) => {
     await saved(patch, "admin", { companions: HIDDEN });
     assert.deepEqual(stored(), [HIDDEN]);
