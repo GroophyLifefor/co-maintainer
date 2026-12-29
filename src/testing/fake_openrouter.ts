@@ -50,9 +50,11 @@ const CHAT_RESPONSE = {
 function chatReply(
   content: string,
   finishReason = "stop",
+  cost = 0,
 ): { status: number; body: string } {
   const body = {
     ...CHAT_RESPONSE,
+    usage: { ...CHAT_RESPONSE.usage, cost },
     choices: [
       {
         finish_reason: finishReason,
@@ -178,6 +180,8 @@ export function startFakeOpenRouter(
     /** The `finish_reason` of a review answer. `length` marks it cut off at
      * the token limit. */
     finishReason?: string;
+    /** What a `chatContent` answer reports as its cost, in USD. */
+    chatCost?: number;
     /** Holds each chat answer this long, so a test can act while the model
      * call is in flight. */
     chatDelayMs?: number;
@@ -231,6 +235,8 @@ export function startFakeOpenRouter(
                 ? base
                 : chatReply(
                     options.chatContent(parsed ? promptOf(parsed) : ""),
+                    "stop",
+                    options.chatCost,
                   );
       const answer = () => {
         if (response.destroyed) return;
