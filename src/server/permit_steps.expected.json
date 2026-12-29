@@ -23,9 +23,7 @@
     "seesHiddenCost": true
   },
   "token sync without rbac": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -48,9 +46,7 @@
     "seesHiddenCost": true
   },
   "no session without rbac": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -73,9 +69,7 @@
     "seesHiddenCost": true
   },
   "session without rbac": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -98,9 +92,7 @@
     "seesHiddenCost": true
   },
   "token sync with rbac": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -123,9 +115,7 @@
     "seesHiddenCost": true
   },
   "no session": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -155,23 +145,15 @@
       "sees 1 acme/secret"
     ],
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["self.account"],
     "seesHiddenCost": false
   },
   "mia GET /nothing-here": {
@@ -183,33 +165,19 @@
     ],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
-      ],
+      "headers": [["content-type", "text/html", " charset=utf-8"]],
       "body": "path not found page"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["self.account"],
     "seesHiddenCost": false
   },
   "mia GET /api/nothing-here": {
@@ -221,29 +189,18 @@
     ],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/nothing-here\",\"requestId\":\"<id>\"}}"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -273,20 +230,14 @@
       "sees 1 acme/secret"
     ],
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -317,29 +268,18 @@
     ],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"That repository is not on this server.\"}}"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -362,24 +302,13 @@
     "seesHiddenCost": false
   },
   "mia PATCH /api/repos/acme/widgets": {
-    "events": [
-      "session",
-      "sees 1 acme/widgets"
-    ],
+    "events": ["session", "sees 1 acme/widgets"],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -402,24 +331,13 @@
     "seesHiddenCost": true
   },
   "mia PATCH /api/repos/acme/secret": {
-    "events": [
-      "session",
-      "sees 1 acme/secret"
-    ],
+    "events": ["session", "sees 1 acme/secret"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"That repository is not on this server.\"}}"
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -450,33 +368,19 @@
     ],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
-      ],
+      "headers": [["content-type", "text/html", " charset=utf-8"]],
       "body": "forbidden page"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["self.account"],
     "seesHiddenCost": false
   },
   "mia GET /api/usage": {
@@ -488,29 +392,18 @@
     ],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/usage\",\"requestId\":\"<id>\"}}"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -541,33 +434,19 @@
     ],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
-      ],
+      "headers": [["content-type", "text/html", " charset=utf-8"]],
       "body": "forbidden page"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["self.account"],
     "seesHiddenCost": false
   },
   "mia GET /api/teams": {
@@ -579,29 +458,18 @@
     ],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams\",\"requestId\":\"<id>\"}}"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -624,23 +492,13 @@
     "seesHiddenCost": false
   },
   "mia POST /api/teams/1/members": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams/1/members\",\"requestId\":\"<id>\"}}"
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -671,29 +529,18 @@
     ],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -723,23 +570,15 @@
       "sees 1 acme/secret"
     ],
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["self.account"],
     "seesHiddenCost": false
   },
   "lee GET /": {
@@ -750,28 +589,15 @@
       "sees 3 acme/secret"
     ],
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "team.members",
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["team.members", "self.account"],
     "seesHiddenCost": false
   },
   "lee GET /nothing-here": {
@@ -783,38 +609,19 @@
     ],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
-      ],
+      "headers": [["content-type", "text/html", " charset=utf-8"]],
       "body": "path not found page"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "team.members",
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["team.members", "self.account"],
     "seesHiddenCost": false
   },
   "lee GET /api/nothing-here": {
@@ -826,33 +633,18 @@
     ],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/nothing-here\",\"requestId\":\"<id>\"}}"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -882,24 +674,14 @@
       "sees 3 acme/secret"
     ],
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -930,33 +712,18 @@
     ],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"That repository is not on this server.\"}}"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -979,14 +746,8 @@
     "seesHiddenCost": false
   },
   "lee PATCH /api/repos/acme/widgets": {
-    "events": [
-      "session",
-      "sees 3 acme/widgets"
-    ],
-    "viewer": [
-      true,
-      false
-    ],
+    "events": ["session", "sees 3 acme/widgets"],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1009,24 +770,13 @@
     "seesHiddenCost": true
   },
   "lee PATCH /api/repos/acme/secret": {
-    "events": [
-      "session",
-      "sees 3 acme/secret"
-    ],
+    "events": ["session", "sees 3 acme/secret"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"That repository is not on this server.\"}}"
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1056,28 +806,15 @@
       "sees 3 acme/secret"
     ],
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "team.members",
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["team.members", "self.account"],
     "seesHiddenCost": false
   },
   "lee GET /api/usage": {
@@ -1089,33 +826,18 @@
     ],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/usage\",\"requestId\":\"<id>\"}}"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1146,38 +868,19 @@
     ],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
-      ],
+      "headers": [["content-type", "text/html", " charset=utf-8"]],
       "body": "forbidden page"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "team.members",
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["team.members", "self.account"],
     "seesHiddenCost": false
   },
   "lee GET /api/teams": {
@@ -1189,33 +892,18 @@
     ],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams\",\"requestId\":\"<id>\"}}"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1238,23 +926,13 @@
     "seesHiddenCost": false
   },
   "lee POST /api/teams/1/members": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams/1/members\",\"requestId\":\"<id>\"}}"
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1285,33 +963,18 @@
     ],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
     },
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
+    "viewer": [true, false],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1341,34 +1004,19 @@
       "sees 3 acme/secret"
     ],
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
-      "led": [
-        "acme/widgets"
-      ],
-      "costs": [
-        "acme/widgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
+      "led": ["acme/widgets"],
+      "costs": ["acme/widgets"],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "team.members",
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["team.members", "self.account"],
     "seesHiddenCost": false
   },
   "ada GET /": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1391,18 +1039,10 @@
     "seesHiddenCost": true
   },
   "ada GET /nothing-here": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
-      ],
+      "headers": [["content-type", "text/html", " charset=utf-8"]],
       "body": "path not found page"
     },
     "allows": [
@@ -1427,17 +1067,10 @@
     "seesHiddenCost": true
   },
   "ada GET /api/nothing-here": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/nothing-here\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -1462,9 +1095,7 @@
     "seesHiddenCost": true
   },
   "ada GET /api/repos/acme/widgets": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1487,9 +1118,7 @@
     "seesHiddenCost": true
   },
   "ada GET /api/repos/acme/secret": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1512,9 +1141,7 @@
     "seesHiddenCost": true
   },
   "ada PATCH /api/repos/acme/widgets": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1537,9 +1164,7 @@
     "seesHiddenCost": true
   },
   "ada PATCH /api/repos/acme/secret": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1562,9 +1187,7 @@
     "seesHiddenCost": true
   },
   "ada GET /usage": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1587,17 +1210,10 @@
     "seesHiddenCost": true
   },
   "ada GET /api/usage": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/usage\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -1622,9 +1238,7 @@
     "seesHiddenCost": true
   },
   "ada GET /settings": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1647,17 +1261,10 @@
     "seesHiddenCost": true
   },
   "ada GET /api/teams": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -1682,17 +1289,10 @@
     "seesHiddenCost": true
   },
   "ada POST /api/teams/1/members": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams/1/members\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -1717,9 +1317,7 @@
     "seesHiddenCost": true
   },
   "ada POST /api/activity/dismiss": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1742,9 +1340,7 @@
     "seesHiddenCost": true
   },
   "ada GET /api/search?q=a": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "allows": [
       "model.manage",
       "license.manage",
@@ -1767,53 +1363,30 @@
     "seesHiddenCost": true
   },
   "nobody GET /": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
-      ],
+      "headers": [["content-type", "text/html", " charset=utf-8"]],
       "body": "forbidden page"
     },
     "allows": [],
     "seesHiddenCost": true
   },
   "nobody GET /nothing-here": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
-      ],
+      "headers": [["content-type", "text/html", " charset=utf-8"]],
       "body": "path not found page"
     },
     "allows": [],
     "seesHiddenCost": true
   },
   "nobody GET /api/nothing-here": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/nothing-here\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -1838,17 +1411,10 @@
     "seesHiddenCost": true
   },
   "nobody GET /api/repos/acme/widgets": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -1873,17 +1439,10 @@
     "seesHiddenCost": true
   },
   "nobody GET /api/repos/acme/secret": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -1908,17 +1467,10 @@
     "seesHiddenCost": true
   },
   "nobody PATCH /api/repos/acme/widgets": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -1943,17 +1495,10 @@
     "seesHiddenCost": true
   },
   "nobody PATCH /api/repos/acme/secret": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -1978,35 +1523,20 @@
     "seesHiddenCost": true
   },
   "nobody GET /usage": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
-      ],
+      "headers": [["content-type", "text/html", " charset=utf-8"]],
       "body": "forbidden page"
     },
     "allows": [],
     "seesHiddenCost": true
   },
   "nobody GET /api/usage": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/usage\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -2031,35 +1561,20 @@
     "seesHiddenCost": true
   },
   "nobody GET /settings": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
-      ],
+      "headers": [["content-type", "text/html", " charset=utf-8"]],
       "body": "forbidden page"
     },
     "allows": [],
     "seesHiddenCost": true
   },
   "nobody GET /api/teams": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -2084,17 +1599,10 @@
     "seesHiddenCost": true
   },
   "nobody POST /api/teams/1/members": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 404,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams/1/members\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -2119,17 +1627,10 @@
     "seesHiddenCost": true
   },
   "nobody POST /api/activity/dismiss": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
     },
     "allows": [
@@ -2154,38 +1655,22 @@
     "seesHiddenCost": true
   },
   "nobody GET /api/search?q=a": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 403,
-      "headers": [
-        [
-          "content-type",
-          "application/json"
-        ]
-      ],
+      "headers": [["content-type", "application/json"]],
       "body": "{\"error\":{\"code\":\"forbidden\",\"message\":\"Your role does not allow this.\",\"requestId\":\"<id>\"}}"
     },
     "allows": [],
     "seesHiddenCost": true
   },
   "access check": {
-    "events": [
-      "session"
-    ],
+    "events": ["session"],
     "response": {
       "status": 200,
       "headers": [
-        [
-          "cache-control",
-          "no-store"
-        ],
-        [
-          "content-type",
-          "text/html",
-          " charset=utf-8"
-        ]
+        ["cache-control", "no-store"],
+        ["content-type", "text/html", " charset=utf-8"]
       ],
       "body": "access check page"
     },
@@ -2211,27 +1696,17 @@
     "seesHiddenCost": true
   },
   "linked script": {
-    "events": [
-      "session",
-      "publicRepos"
-    ],
+    "events": ["session", "publicRepos"],
     "view": {
-      "visible": [
-        "acme/gadgets"
-      ],
+      "visible": ["acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": true,
       "sso": false
     },
-    "viewer": [
-      false,
-      false
-    ],
-    "allows": [
-      "self.account"
-    ],
+    "viewer": [false, false],
+    "allows": ["self.account"],
     "seesHiddenCost": false
   },
   "session kept with rbac": {
@@ -2242,23 +1717,15 @@
       "sees 1 acme/secret"
     ],
     "view": {
-      "visible": [
-        "acme/widgets",
-        "acme/gadgets"
-      ],
+      "visible": ["acme/widgets", "acme/gadgets"],
       "led": [],
       "costs": [],
       "linked": true,
       "failed": false,
       "sso": false
     },
-    "viewer": [
-      true,
-      false
-    ],
-    "allows": [
-      "self.account"
-    ],
+    "viewer": [true, false],
+    "allows": ["self.account"],
     "seesHiddenCost": false
   }
 }
