@@ -34,7 +34,7 @@ async function list(
   repo: string,
   pages: unknown[],
   overrides: Partial<Options> = {},
-  graphql?: (query: string) => unknown,
+  graphql?: (query: string, body: unknown) => unknown,
 ): Promise<{ events: string[]; numbers: number[] }> {
   const events: string[] = [];
   const client: GitHubClient = {
@@ -53,7 +53,7 @@ async function list(
     ...(graphql
       ? {
           async write<T>(_endpoint: string, body: unknown): Promise<T> {
-            return graphql(String((body as Json).query)) as T;
+            return graphql(String((body as Json).query), body) as T;
           },
         }
       : {}),
@@ -250,16 +250,23 @@ test("a GraphQL listing that fails drops what it read and asks REST", async () =
 
 /** Answers the count, then one listing page per call from `page`. */
 function graphqlPages(page: (call: number) => unknown): {
-  answer: (query: string) => unknown;
+  answer: (query: string, body: unknown) => unknown;
   calls: () => number;
+  /** The variables of every listing request, in order. */
+  variables: unknown[];
 } {
   let calls = 0;
+  const variables: unknown[] = [];
   return {
-    answer: (query) =>
-      query.includes("issueCount")
-        ? { data: { c0: { issueCount: 1234 } } }
-        : page(++calls),
+    answer: (query, body) => {
+      if (query.includes("issueCount")) {
+        return { data: { c0: { issueCount: 1234 } } };
+      }
+      variables.push((body as Json).variables);
+      return page(++calls);
+    },
     calls: () => calls,
+    variables,
   };
 }
 
@@ -330,6 +337,17 @@ test("the REST fallback reads in batches and keeps nothing from GraphQL", async 
   deepStrictEqual(
     numbers,
     Array.from({ length: 301 }, (_, index) => 101 + index),
+  );
+  // Compared as text, so the order of the fields is pinned too.
+  const sent = (after: string | null) => ({
+    owner: "fixture",
+    name: "fallback-batches",
+    states: ["OPEN", "CLOSED", "MERGED"],
+    after,
+  });
+  deepStrictEqual(
+    JSON.stringify(graphql.variables),
+    JSON.stringify([sent(null), sent("c1")]),
   );
 });
 
