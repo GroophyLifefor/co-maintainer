@@ -915,17 +915,29 @@ function withoutIgnored(
   );
 }
 
-async function runPushReview(
-  job: JobRow,
-  log: LogFn,
-  signal: AbortSignal,
-): Promise<void> {
-  const args = JSON.parse(job.args) as {
-    reviewId: string;
-    before: string;
-    after: string;
-    branch: string;
-  };
+/** One push review job: what it was asked and what was read before it
+ * started. */
+type PushRun = {
+  job: JobRow;
+  log: LogFn;
+  signal: AbortSignal;
+  args: { reviewId: string; before: string; after: string; branch: string };
+  reviewId: string;
+  range: string;
+  sources: PushSource[];
+};
+
+/** What the steps of a run fill in, also read when it fails or is stopped. */
+type PushProgress = {
+  completed: boolean;
+  client: GitHubClient | undefined;
+  checkRunId: string | undefined;
+  costTally: ReturnType<typeof emptyTally>;
+};
+
+/** Reads the job and its review and marks the review as running. */
+function startPushRun(job: JobRow, log: LogFn, signal: AbortSignal): PushRun {
+  const args = JSON.parse(job.args) as PushRun["args"];
   const review = getReview(args.reviewId);
   if (!review) throw new Error("push review row missing");
   const range = pushRange(args.before, args.after);
@@ -933,226 +945,319 @@ async function runPushReview(
   const sources = event ? pushSources(event) : [];
   setReviewStatus(review.id, "running");
   log("info", `push review started for ${job.repo} ${range} on ${args.branch}`);
+  return { job, log, signal, args, reviewId: review.id, range, sources };
+}
 
-  let completed = false;
-  let client: GitHubClient | undefined;
-  let checkRunId: string | undefined;
-  // Outside the try, so a failed or stopped review still records what it spent.
-  const costTally = emptyTally();
-  try {
-    client = await appClientFor(job.repo);
-    checkRunId =
-      client && sources.includes("app")
-        ? await startCheckRun(client, job.repo, args.after, review.id, log)
-        : undefined;
-    const { revision, capped } = await pushRevision(
-      job,
-      client,
-      args.before,
-      args.after,
-      args.branch,
-    );
-    const capWarnings = capped
-      ? [{ code: "compare_capped", message: `${COMPARE_CAP_NOTICE}.` }]
-      : [];
-    if (capped) {
-      log("warn", `${COMPARE_CAP_NOTICE}: ${job.repo} ${range}`);
-    }
-
-    const checks = client
-      ? await knownChecks(client, job.repo, revision, args.after, log)
-      : [];
-    // A client that brought its own key pays: the key is in this process's
-    // memory, tied to the job. A restart loses it, and then the review stops
-    // instead of falling back to the server's key.
-    const reviewRow = getReview(review.id);
-    const byok = reviewRow?.billed_to === "byok";
-    const byokKey = byok ? getByokKey(job.id) : undefined;
-    if (byok && byokKey === undefined) {
-      throw new Error(
-        "byok_key_lost: the key this push was sent with is gone, the server restarted. Run the review again.",
-      );
-    }
-    const options = {
-      ...reviewOptions(job.repo, 0, (text) => log("info", text)),
-      ...(byokKey !== undefined ? { aiToken: byokKey } : {}),
-    };
-    const ai = aiFor(options);
-    let tokensIn = 0;
-    let tokensOut = 0;
-    const started = performance.now();
-    const response =
-      revision.files.length === 0 && checks.length === 0
-        ? undefined
-        : await withLogSink(
-            (phase, message) => log("info", `[${phase}] ${message}`),
-            () =>
-              reviewWorkspaceRevision(
-                revision,
-                options,
-                args.after,
-                async (call) => {
-                  tokensIn += call.tokensIn;
-                  tokensOut += call.tokensOut;
-                  addResponseCost(costTally, call);
-                  await recordAiCost(job.repo, "review_push", call);
-                },
-                ai,
-                (message) => log("info", message),
-                {
-                  carryPrompt: knownPrompt(checks),
-                  job: "review_push",
-                  signal,
-                },
-              ),
-          );
-    if (signal.aborted) return;
-    // Before any issue is touched: a failed answer closes and opens nothing.
-    if (response) assertReadableAnswer(response);
-
-    const answer = response ?? { text: "" };
-    const unreadable = answerUnreadable(answer);
-    const verdicts = new Map(
-      answerVerdicts(answer).map((v) => [v.id, v] as const),
-    );
-    logParsed(log, answerFindings(answer), unreadable);
-    const found = sortResolvedFindings(
-      withResolvedReferences(
-        resolvedNew(answerFindings(answer), revision),
-        job.repo,
-        response?.referenceContext,
-      ),
-    );
-    const row = getRepo(job.repo);
-    const { report, activity } = client
-      ? await applyIssues({
-          client,
-          repo: job.repo,
-          branch: args.branch,
-          before: args.before,
-          after: args.after,
-          reviewId: review.id,
-          checks,
-          verdicts,
-          found,
-          revision,
-          openIssues: row?.watch_open_issues !== 0,
+/** The App client, and the check run when the App reported this push. */
+async function openPushCheck(
+  run: PushRun,
+  progress: PushProgress,
+): Promise<void> {
+  const { job, log, args, reviewId, sources } = run;
+  progress.client = await appClientFor(job.repo);
+  progress.checkRunId =
+    progress.client && sources.includes("app")
+      ? await startCheckRun(
+          progress.client,
+          job.repo,
+          args.after,
+          reviewId,
           log,
-        })
-      : {
-          report: withoutIgnored(job.repo, found),
-          activity: {
-            opened: [],
-            stillFound: [],
-            closed: [],
-            closeDenied: [],
-            closedStillFound: [],
-          },
-        };
+        )
+      : undefined;
+}
 
-    for (const finding of report) {
-      insertFinding({
-        id: finding.id,
-        reviewId: review.id,
-        severity: finding.severity,
-        path: finding.path ?? undefined,
-        lineFrom: finding.lineFrom ?? undefined,
-        lineTo: finding.lineTo ?? undefined,
-        title: finding.title,
-        bodyMd: finding.bodyMd,
-        anchorText: finding.anchorText,
-        state: "new",
-        referencesJson: JSON.stringify(finding.references ?? []),
-      });
-    }
+/** Reads the diff of the range and the tracked issues it touches, and asks
+ * the model about both. */
+async function reviewPushRange(run: PushRun, progress: PushProgress) {
+  const { job, log, signal, args, reviewId, range } = run;
+  const { client, costTally } = progress;
+  const { revision, capped } = await pushRevision(
+    job,
+    client,
+    args.before,
+    args.after,
+    args.branch,
+  );
+  const capWarnings = capped
+    ? [{ code: "compare_capped", message: `${COMPARE_CAP_NOTICE}.` }]
+    : [];
+  if (capped) {
+    log("warn", `${COMPARE_CAP_NOTICE}: ${job.repo} ${range}`);
+  }
 
-    const blockingMode = reviewBlockingFrom(options.reviewBlocking);
-    const settled = settle(costTally);
-    const covered = reviewCoverageFields(
-      revision,
-      response?.coverage,
-      capWarnings,
-      response?.warnings ?? [],
+  const checks = client
+    ? await knownChecks(client, job.repo, revision, args.after, log)
+    : [];
+  // A client that brought its own key pays: the key is in this process's
+  // memory, tied to the job. A restart loses it, and then the review stops
+  // instead of falling back to the server's key.
+  const reviewRow = getReview(reviewId);
+  const byok = reviewRow?.billed_to === "byok";
+  const byokKey = byok ? getByokKey(job.id) : undefined;
+  if (byok && byokKey === undefined) {
+    throw new Error(
+      "byok_key_lost: the key this push was sent with is gone, the server restarted. Run the review again.",
     );
-    const result = {
-      subject: { repo: job.repo, branch: args.branch, prNumber: null },
-      push: { before: args.before, after: args.after, range },
-      revision: covered.revision,
-      guide: { builtAt: response?.guideBuiltAt ?? null },
-      codegraph: { state: response?.codegraphState ?? "disabled" },
-      references: {
-        show: readConfig().repos?.[job.repo]?.reviewReferences === true,
-      },
-      summary: summaryCounts(report, blockingMode),
-      findings: report.map((finding) => toJsonFinding(finding, blockingMode)),
-      warnings: covered.warnings,
-      issues: activity,
-      usage: {
-        tokensIn,
-        tokensOut,
-        ...costUsage(costTally),
-        billedTo: byok ? "byok" : "server",
-        tools: response?.tools ?? emptyToolUsage(),
-      },
-      remote: { jobId: job.id, reviewId: review.id },
-    };
-    savePushResult(review.id, result);
-    setReviewStatus(review.id, "done", {
-      findings_count: report.length,
-      open_count: report.length,
-      guide_built_at: response?.guideBuiltAt ?? null,
-      duration_ms: Math.round(performance.now() - started),
-      tokens_in: tokensIn,
-      tokens_out: tokensOut,
-      billed_to: byok ? "byok" : "server",
-      ...costColumns(settled),
-    });
-    deletePushInput(job.id);
-    completed = true;
-    // The App's delivery may have joined this review while it ran (CI came
-    // first). Read the sources again now that the review is done: a later
-    // delivery sees "done" and queues the check itself.
-    const joined = getPushEvent(job.repo, args.after);
-    if (
-      client &&
-      (checkRunId || (joined && pushSources(joined).includes("app")))
-    ) {
-      await completeCheckRun(
+  }
+  const options = {
+    ...reviewOptions(job.repo, 0, (text) => log("info", text)),
+    ...(byokKey !== undefined ? { aiToken: byokKey } : {}),
+  };
+  const ai = aiFor(options);
+  let tokensIn = 0;
+  let tokensOut = 0;
+  const started = performance.now();
+  const response =
+    revision.files.length === 0 && checks.length === 0
+      ? undefined
+      : await withLogSink(
+          (phase, message) => log("info", `[${phase}] ${message}`),
+          () =>
+            reviewWorkspaceRevision(
+              revision,
+              options,
+              args.after,
+              async (call) => {
+                tokensIn += call.tokensIn;
+                tokensOut += call.tokensOut;
+                addResponseCost(costTally, call);
+                await recordAiCost(job.repo, "review_push", call);
+              },
+              ai,
+              (message) => log("info", message),
+              {
+                carryPrompt: knownPrompt(checks),
+                job: "review_push",
+                signal,
+              },
+            ),
+        );
+  return {
+    revision,
+    capWarnings,
+    checks,
+    byok,
+    options,
+    started,
+    response,
+    tokensIn,
+    tokensOut,
+  };
+}
+
+type ReviewedRange = Awaited<ReturnType<typeof reviewPushRange>>;
+
+/** Reads the answer and applies it to the tracked issues. Returns the
+ * findings to report. */
+async function applyPushAnswer(
+  run: PushRun,
+  progress: PushProgress,
+  reviewed: ReviewedRange,
+) {
+  const { job, log, args, reviewId } = run;
+  const { client } = progress;
+  const { revision, checks, response } = reviewed;
+  // Before any issue is touched: a failed answer closes and opens nothing.
+  if (response) assertReadableAnswer(response);
+
+  const answer = response ?? { text: "" };
+  const unreadable = answerUnreadable(answer);
+  const verdicts = new Map(
+    answerVerdicts(answer).map((v) => [v.id, v] as const),
+  );
+  logParsed(log, answerFindings(answer), unreadable);
+  const found = sortResolvedFindings(
+    withResolvedReferences(
+      resolvedNew(answerFindings(answer), revision),
+      job.repo,
+      response?.referenceContext,
+    ),
+  );
+  const row = getRepo(job.repo);
+  const { report, activity } = client
+    ? await applyIssues({
         client,
-        job.repo,
-        {
-          after: args.after,
-          reviewId: review.id,
-          checkRunId,
-          ...resultCheckText(report.length, range, unreadable),
-          findings: report,
-        },
+        repo: job.repo,
+        branch: args.branch,
+        before: args.before,
+        after: args.after,
+        reviewId,
+        checks,
+        verdicts,
+        found,
+        revision,
+        openIssues: row?.watch_open_issues !== 0,
         log,
-      );
-    }
-    log("info", `push review finished (${report.length} findings)`);
+      })
+    : {
+        report: withoutIgnored(job.repo, found),
+        activity: {
+          opened: [],
+          stillFound: [],
+          closed: [],
+          closeDenied: [],
+          closedStillFound: [],
+        },
+      };
+  return { report, activity, unreadable };
+}
+
+type AppliedAnswer = Awaited<ReturnType<typeof applyPushAnswer>>;
+
+/** Stores the findings and the result, and marks the review done. */
+function recordPushResult(
+  run: PushRun,
+  progress: PushProgress,
+  reviewed: ReviewedRange,
+  { report, activity }: AppliedAnswer,
+): void {
+  const { job, args, reviewId, range } = run;
+  const { revision, capWarnings, byok, options, started, response } = reviewed;
+  const { tokensIn, tokensOut } = reviewed;
+  for (const finding of report) {
+    insertFinding({
+      id: finding.id,
+      reviewId,
+      severity: finding.severity,
+      path: finding.path ?? undefined,
+      lineFrom: finding.lineFrom ?? undefined,
+      lineTo: finding.lineTo ?? undefined,
+      title: finding.title,
+      bodyMd: finding.bodyMd,
+      anchorText: finding.anchorText,
+      state: "new",
+      referencesJson: JSON.stringify(finding.references ?? []),
+    });
+  }
+
+  const blockingMode = reviewBlockingFrom(options.reviewBlocking);
+  const settled = settle(progress.costTally);
+  const covered = reviewCoverageFields(
+    revision,
+    response?.coverage,
+    capWarnings,
+    response?.warnings ?? [],
+  );
+  const result = {
+    subject: { repo: job.repo, branch: args.branch, prNumber: null },
+    push: { before: args.before, after: args.after, range },
+    revision: covered.revision,
+    guide: { builtAt: response?.guideBuiltAt ?? null },
+    codegraph: { state: response?.codegraphState ?? "disabled" },
+    references: {
+      show: readConfig().repos?.[job.repo]?.reviewReferences === true,
+    },
+    summary: summaryCounts(report, blockingMode),
+    findings: report.map((finding) => toJsonFinding(finding, blockingMode)),
+    warnings: covered.warnings,
+    issues: activity,
+    usage: {
+      tokensIn,
+      tokensOut,
+      ...costUsage(progress.costTally),
+      billedTo: byok ? "byok" : "server",
+      tools: response?.tools ?? emptyToolUsage(),
+    },
+    remote: { jobId: job.id, reviewId },
+  };
+  savePushResult(reviewId, result);
+  setReviewStatus(reviewId, "done", {
+    findings_count: report.length,
+    open_count: report.length,
+    guide_built_at: response?.guideBuiltAt ?? null,
+    duration_ms: Math.round(performance.now() - started),
+    tokens_in: tokensIn,
+    tokens_out: tokensOut,
+    billed_to: byok ? "byok" : "server",
+    ...costColumns(settled),
+  });
+  deletePushInput(job.id);
+}
+
+/** Completes the App's check run with what the finished review found. */
+async function postPushResult(
+  run: PushRun,
+  progress: PushProgress,
+  { report, unreadable }: AppliedAnswer,
+): Promise<void> {
+  const { job, log, args, reviewId, range } = run;
+  const { client, checkRunId } = progress;
+  // The App's delivery may have joined this review while it ran (CI came
+  // first). Read the sources again now that the review is done: a later
+  // delivery sees "done" and queues the check itself.
+  const joined = getPushEvent(job.repo, args.after);
+  if (
+    client &&
+    (checkRunId || (joined && pushSources(joined).includes("app")))
+  ) {
+    await completeCheckRun(
+      client,
+      job.repo,
+      {
+        after: args.after,
+        reviewId,
+        checkRunId,
+        ...resultCheckText(report.length, range, unreadable),
+        findings: report,
+      },
+      log,
+    );
+  }
+}
+
+/** A failed or stopped review: records the cost and closes the check run. */
+async function closeUnfinishedPush(
+  run: PushRun,
+  progress: PushProgress,
+): Promise<void> {
+  const { job, log, signal, args, reviewId, range } = run;
+  const { client, checkRunId, costTally } = progress;
+  setReviewStatus(reviewId, signal.aborted ? "canceled" : "failed", {
+    ...costColumns(settle(costTally)),
+  });
+  if (!signal.aborted) deletePushInput(job.id);
+  if (client && checkRunId) {
+    await completeCheckRun(
+      client,
+      job.repo,
+      {
+        after: args.after,
+        reviewId,
+        checkRunId,
+        ...stoppedCheckText(signal.aborted, range),
+        findings: [],
+      },
+      log,
+    );
+  }
+}
+
+async function runPushReview(
+  job: JobRow,
+  log: LogFn,
+  signal: AbortSignal,
+): Promise<void> {
+  const run = startPushRun(job, log, signal);
+  // Outside the try, so a failed or stopped review still records what it spent.
+  const progress: PushProgress = {
+    completed: false,
+    client: undefined,
+    checkRunId: undefined,
+    costTally: emptyTally(),
+  };
+  try {
+    await openPushCheck(run, progress);
+    const reviewed = await reviewPushRange(run, progress);
+    if (signal.aborted) return;
+    const applied = await applyPushAnswer(run, progress, reviewed);
+    recordPushResult(run, progress, reviewed, applied);
+    progress.completed = true;
+    await postPushResult(run, progress, applied);
+    log("info", `push review finished (${applied.report.length} findings)`);
   } finally {
     dropByokKey(job.id);
-    if (!completed) {
-      setReviewStatus(review.id, signal.aborted ? "canceled" : "failed", {
-        ...costColumns(settle(costTally)),
-      });
-      if (!signal.aborted) deletePushInput(job.id);
-      if (client && checkRunId) {
-        await completeCheckRun(
-          client,
-          job.repo,
-          {
-            after: args.after,
-            reviewId: review.id,
-            checkRunId,
-            ...stoppedCheckText(signal.aborted, range),
-            findings: [],
-          },
-          log,
-        );
-      }
-    }
+    if (!progress.completed) await closeUnfinishedPush(run, progress);
   }
 }
 
