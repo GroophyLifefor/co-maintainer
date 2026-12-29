@@ -142,8 +142,8 @@ async function ask(deps: PermitDeps, asked: Asked, events: string[]) {
 
 test("authorize answers as before, step by step", async (t) => {
   setEnv("CM_APP_DB", `${tempDirSync()}/app.db`);
-  await openAppDb();
   try {
+    await openAppDb();
     for (const repo of [TEAM, OTHER, HIDDEN]) activateRepo(repo, 9);
     const signer = makeTestSigner();
     const events: string[] = [];
