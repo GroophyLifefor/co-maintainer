@@ -20,7 +20,7 @@ delete process.env.CM_REMOTE_BYOK;
 process.env.GIT_ALLOW_PROTOCOL = "file";
 
 type Reply = [status: number, body: unknown];
-type Sent = { path: string; body: Record<string, unknown> };
+type Sent = { path: string; text: string; body: Record<string, unknown> };
 
 let server: Server;
 let host = "";
@@ -51,10 +51,8 @@ before(async () => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));
     req.on("end", () => {
-      sent.push({
-        path: req.url ?? "",
-        body: JSON.parse(Buffer.concat(chunks).toString("utf8")),
-      });
+      const text = Buffer.concat(chunks).toString("utf8");
+      sent.push({ path: req.url ?? "", text, body: JSON.parse(text) });
       const [status, body] = replies.shift() ?? [500, {}];
       res.writeHead(status, { "content-type": "application/json" });
       res.end(JSON.stringify(body));
@@ -365,4 +363,41 @@ test("the terminal output of a finished review", async () => {
       "Summary: 0 new · 0 open · 0 closed · 0 blocking\n",
   ]);
   assert.deepEqual(run.err, []);
+});
+
+test("the submit and its wider retry send exactly this text", async () => {
+  process.env.CM_REMOTE_BYOK = "sk-own";
+  try {
+    await review(
+      [
+        handshake({ features: ["push", "push-byok"] }),
+        refused("range_extend", { before: shas[0] }),
+        accepted,
+        done,
+      ],
+      { remoteByok: true },
+    );
+  } finally {
+    delete process.env.CM_REMOTE_BYOK;
+  }
+  assert.deepEqual(paths(), [
+    "handshake",
+    "reviews",
+    "reviews",
+    "reviews/job_1/sync",
+  ]);
+  // The request id is the only part that is new on every send.
+  const ids = [1, 2].map((i) => String(sent[i]!.body.requestId));
+  assert.notEqual(ids[0], ids[1]);
+  const expected = (requestId: string, before: string, removed: number) =>
+    `{"schemaVersion":${REMOTE_SCHEMA_VERSION},"requestId":"${requestId}",` +
+    '"repo":"acme/widgets","branch":"main",' +
+    '"revision":{"title":"","description":"","baseLabel":"main","files":[' +
+    '{"path":"x.ts","previousPath":null,"status":"modified","binary":false,' +
+    '"additions":1,"deletions":1,' +
+    `"patch":"@@ -1 +1 @@\\n-export const y = ${removed};\\n+export const y = 2;\\n"}]},` +
+    `"push":{"before":"${before}","after":"${shas[2]}","ref":"refs/heads/main"},` +
+    '"byok":{"key":"sk-own"}}';
+  assert.equal(sent[1]!.text, expected(ids[0]!, shas[1]!, 1));
+  assert.equal(sent[2]!.text, expected(ids[1]!, shas[0]!, 0));
 });
