@@ -3,7 +3,7 @@
  * written to app.db before the config file. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readConfig } from "../../config.ts";
+import { configPath, readConfig } from "../../config.ts";
 import { closeAppDb, openAppDb } from "../../store/app_db.ts";
 import { activateRepo, getRepo } from "../../store/repos.ts";
 import { isolateTestFile } from "../../testing/locations.ts";
@@ -27,7 +27,7 @@ async function printed(args: string[]): Promise<string[]> {
 }
 
 test("one call saves every group, in order, and unset then set sets", async () => {
-  const [summary] = await printed([
+  const lines = await printed([
     "--remake-cron=0 1 * * *",
     "--low-model=small",
     "--review-system-prompt=hi",
@@ -40,10 +40,20 @@ test("one call saves every group, in order, and unset then set sets", async () =
     "--ai=anthropic",
     "--unset=review-read-diff-max-chars",
   ]);
-  assert.equal(
-    summary,
+  assert.deepEqual(lines, [
     "[set] updated acme/widgets: reviewReadDiffMaxChars (unset), diagramRuntime=mermaid, ghConcurrent=2, reviewDiffMaxChars=10, mcpAllowForks=false, reviewExcludeGlobs=a/**, reviewSystemPrompt=hi, ai=anthropic, lowModel=small, remakeCron=0 1 * * *, remakeCronDraft (unset)",
-  );
+    `Saved to ${configPath()}`,
+  ]);
+  assert.deepEqual(readConfig().repos?.["acme/widgets"], {
+    diagramRuntime: "mermaid",
+    ghConcurrent: 2,
+    reviewDiffMaxChars: 10,
+    mcpAllowForks: false,
+    reviewExcludeGlobs: ["a/**"],
+    reviewSystemPrompt: "hi",
+    remakeCron: "0 1 * * *",
+    initFallback: { ai: "anthropic", lowModel: "small" },
+  });
 });
 
 test("of two wrong values, the earlier group is the one reported", async () => {
@@ -61,6 +71,24 @@ test("of two wrong values, the earlier group is the one reported", async () => {
       runSet([REPO, wrong[i]![0], wrong[i - 1]![0]]),
       wrong[i - 1]![1],
     );
+  }
+});
+
+test("a wrong value is refused with the whole message", async () => {
+  const refused = [
+    ["--repo=bad", "--repo must look like owner/repo"],
+    [
+      "--gh-concurrent=two",
+      "--gh-concurrent must be an integer between 1 and 16",
+    ],
+    [
+      "--remake-cron=x",
+      "--remake-cron: a cron expression needs 5 fields: minute, hour, day of month, month, day of week",
+    ],
+  ] as const;
+  for (const [arg, message] of refused) {
+    const args = arg.startsWith("--repo=") ? [arg] : [REPO, arg];
+    await assert.rejects(runSet(args), { message });
   }
 });
 
