@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { createApp } from "./app.ts";
 import { createSession } from "./auth.ts";
-import { closeAppDb, openAppDb } from "../store/app_db.ts";
+import { closeAppDb, getAppDb, openAppDb } from "../store/app_db.ts";
 import { isolateTestFile } from "../testing/locations.ts";
 import { deleteEnv, getEnv, setEnv } from "../testing/runtime.ts";
 
 const root = isolateTestFile();
 
-test("a session only the list of users allowed ends when the module is closed", async () => {
+test("a Member's session ends when the module is closed, an admin's lasts", async () => {
   const previous = getEnv("CM_APP_DB");
   setEnv("CM_APP_DB", join(mkdtempSync(join(root, "db-")), "app.db"));
   try {
@@ -24,7 +24,13 @@ test("a session only the list of users allowed ends when the module is closed", 
           }),
         )
       ).status;
-    const added = await createSession("mia-dev", true);
+    // The users of a server that had the `rbac` module and lost it.
+    const insert = getAppDb().prepare(
+      `INSERT INTO users (github_login, is_admin, created_at) VALUES (?, ?, ?)`,
+    );
+    insert.run("mia-dev", 0, "2027-01-01T00:00:00Z");
+    insert.run("octo-owner", 1, "2027-01-01T00:00:00Z");
+    const added = await createSession("mia-dev");
     const allowed = await createSession("octo-owner");
     assert.equal(await ask(added.token), 401);
     assert.equal(await ask(allowed.token), 200);
