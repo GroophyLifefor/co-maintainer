@@ -38,52 +38,55 @@ async function serve(
   env: Record<string, string> = {},
 ): Promise<Run> {
   const dir = await makeTempDir({ prefix: "cm-serve-output-" });
-  writeFileSync(join(dir, "config.json"), JSON.stringify(config));
-  const db = join(dir, "app.db");
-  const child = spawn(
-    runtimeExecPath(),
-    [join(ROOT, "main.ts"), "serve", ...args],
-    {
-      cwd: ROOT,
-      env: {
-        ...process.env,
-        CM_CONFIG_PATH: join(dir, "config.json"),
-        CM_REPOS_DIR: join(dir, "repos"),
-        CM_APP_DB: db,
-        CM_CLONES_DIR: join(dir, "clones"),
-        XDG_CONFIG_HOME: join(dir, "config"),
-        XDG_CACHE_HOME: join(dir, "cache"),
-        XDG_DATA_HOME: join(dir, "data"),
-        CM_WEBHOOK_URL: undefined,
-        CM_TRUST_PROXY: undefined,
-        CM_INJECT_500: undefined,
-        CM_DEBUG: undefined,
-        CM_LOGIN_HINT: undefined,
-        CM_GITHUB_API_URL: undefined,
-        ...env,
+  try {
+    writeFileSync(join(dir, "config.json"), JSON.stringify(config));
+    const db = join(dir, "app.db");
+    const child = spawn(
+      runtimeExecPath(),
+      [join(ROOT, "main.ts"), "serve", ...args],
+      {
+        cwd: ROOT,
+        env: {
+          ...process.env,
+          CM_CONFIG_PATH: join(dir, "config.json"),
+          CM_REPOS_DIR: join(dir, "repos"),
+          CM_APP_DB: db,
+          CM_CLONES_DIR: join(dir, "clones"),
+          XDG_CONFIG_HOME: join(dir, "config"),
+          XDG_CACHE_HOME: join(dir, "cache"),
+          XDG_DATA_HOME: join(dir, "data"),
+          CM_WEBHOOK_URL: undefined,
+          CM_TRUST_PROXY: undefined,
+          CM_INJECT_500: undefined,
+          CM_DEBUG: undefined,
+          CM_LOGIN_HINT: undefined,
+          CM_GITHUB_API_URL: undefined,
+          ...env,
+        },
+        stdio: ["ignore", "pipe", "pipe"],
       },
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-  let out = "";
-  let err = "";
-  let stopped = false;
-  child.stdout.setEncoding("utf8").on("data", (chunk) => {
-    out += chunk;
-    if (!stopped && /\[serve\] webhook URL: .*\n/.test(out)) {
-      stopped = true;
-      // The handlers are set just after that line.
-      setTimeout(() => child.kill("SIGTERM"), 300);
-    }
-  });
-  child.stderr.setEncoding("utf8").on("data", (chunk) => (err += chunk));
-  const limit = setTimeout(() => child.kill("SIGKILL"), 20_000);
-  const code = await new Promise<number | null>((resolve) =>
-    child.on("close", resolve),
-  );
-  clearTimeout(limit);
-  await remove(dir, { recursive: true }).catch(() => {});
-  return { code, out: out.split("\n").filter(Boolean), err, db };
+    );
+    let out = "";
+    let err = "";
+    let stopped = false;
+    child.stdout.setEncoding("utf8").on("data", (chunk) => {
+      out += chunk;
+      if (!stopped && /\[serve\] webhook URL: .*\n/.test(out)) {
+        stopped = true;
+        // The handlers are set just after that line.
+        setTimeout(() => child.kill("SIGTERM"), 300);
+      }
+    });
+    child.stderr.setEncoding("utf8").on("data", (chunk) => (err += chunk));
+    const limit = setTimeout(() => child.kill("SIGKILL"), 20_000);
+    const code = await new Promise<number | null>((resolve) =>
+      child.on("close", resolve),
+    );
+    clearTimeout(limit);
+    return { code, out: out.split("\n").filter(Boolean), err, db };
+  } finally {
+    await remove(dir, { recursive: true });
+  }
 }
 
 const WARNING =
