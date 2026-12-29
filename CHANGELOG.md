@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Fact extraction is split into named steps.** Each source of repository facts has a function of its own. The facts, their text and their order are the same. The product is unchanged.
+- **The Usage page is split into one renderer per section.** The page, its links and its numbers are the same. The product is unchanged.
 
 ## [0.7.68] - 2026-12-29
 
