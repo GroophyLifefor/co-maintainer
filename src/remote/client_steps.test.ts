@@ -32,75 +32,78 @@ async function runCli(
   }) => void,
 ): Promise<void> {
   const remote = await startFakeRemote({ repo: "e2e-exit/remote", sync });
-  const root = await makeTempDir({ prefix: "cm-remote-steps-" });
   try {
-    const ca = await writeCaCert(root);
-    const configPath = `${root}/config.json`;
-    await writeTextFile(
-      configPath,
-      JSON.stringify({
-        auth: "gh",
-        ai: "openrouter",
-        token: "fake-key",
-        lowModel: "fake/model",
-        highModel: "fake/model",
-      }),
-    );
-    const worktree = `${root}/worktree`;
-    await mkdir(worktree, { recursive: true });
-    const git = async (...args: string[]): Promise<void> => {
-      const result = await new Command("git", {
-        args,
+    const root = await makeTempDir({ prefix: "cm-remote-steps-" });
+    try {
+      const ca = await writeCaCert(root);
+      const configPath = `${root}/config.json`;
+      await writeTextFile(
+        configPath,
+        JSON.stringify({
+          auth: "gh",
+          ai: "openrouter",
+          token: "fake-key",
+          lowModel: "fake/model",
+          highModel: "fake/model",
+        }),
+      );
+      const worktree = `${root}/worktree`;
+      await mkdir(worktree, { recursive: true });
+      const git = async (...args: string[]): Promise<void> => {
+        const result = await new Command("git", {
+          args,
+          cwd: worktree,
+          stdout: "piped",
+          stderr: "piped",
+        }).output();
+        assert.ok(result.success, `git ${args.join(" ")}`);
+      };
+      await git("init");
+      await git("config", "user.email", "t@t");
+      await git("config", "user.name", "t");
+      await writeTextFile(`${worktree}/x.ts`, "export {}\n");
+      await git("add", "x.ts");
+      await git("commit", "-m", "init");
+      await git("branch", "-M", "main");
+      await git(
+        "remote",
+        "add",
+        "origin",
+        "https://github.com/e2e-exit/remote.git",
+      );
+      await git("update-ref", "refs/remotes/origin/main", "HEAD");
+      await writeTextFile(`${worktree}/x.ts`, "export const y = 1\n");
+      await git("commit", "-am", "change");
+
+      const result = await commandOutput(runtimeExecPath(), {
+        args: runtimeRunArgs(`${projectRoot}/main.ts`, [
+          "review",
+          "--remote",
+          `--remote-host=${remote.url}`,
+          "--remote-token=cmr_inline",
+          "--json",
+          "--disable-codegraph",
+        ]),
         cwd: worktree,
+        env: {
+          ...envToObject(),
+          CM_CONFIG_PATH: configPath,
+          CM_REPOS_DIR: `${root}/repos`,
+          NODE_EXTRA_CA_CERTS: ca,
+        },
         stdout: "piped",
         stderr: "piped",
-      }).output();
-      assert.ok(result.success, `git ${args.join(" ")}`);
-    };
-    await git("init");
-    await git("config", "user.email", "t@t");
-    await git("config", "user.name", "t");
-    await writeTextFile(`${worktree}/x.ts`, "export {}\n");
-    await git("add", "x.ts");
-    await git("commit", "-m", "init");
-    await git("branch", "-M", "main");
-    await git(
-      "remote",
-      "add",
-      "origin",
-      "https://github.com/e2e-exit/remote.git",
-    );
-    await git("update-ref", "refs/remotes/origin/main", "HEAD");
-    await writeTextFile(`${worktree}/x.ts`, "export const y = 1\n");
-    await git("commit", "-am", "change");
-
-    const result = await commandOutput(runtimeExecPath(), {
-      args: runtimeRunArgs(`${projectRoot}/main.ts`, [
-        "review",
-        "--remote",
-        `--remote-host=${remote.url}`,
-        "--remote-token=cmr_inline",
-        "--json",
-        "--disable-codegraph",
-      ]),
-      cwd: worktree,
-      env: {
-        ...envToObject(),
-        CM_CONFIG_PATH: configPath,
-        CM_REPOS_DIR: `${root}/repos`,
-        NODE_EXTRA_CA_CERTS: ca,
-      },
-      stdout: "piped",
-      stderr: "piped",
-    });
-    check({
-      code: result.code,
-      stdout: new TextDecoder().decode(result.stdout),
-      stderr: new TextDecoder().decode(result.stderr),
-      remote,
-    });
+      });
+      check({
+        code: result.code,
+        stdout: new TextDecoder().decode(result.stdout),
+        stderr: new TextDecoder().decode(result.stderr),
+        remote,
+      });
+    } finally {
+      await remove(root, { recursive: true });
+    }
   } finally {
-    await remove(root, { recursive: true });
     await remote.close();
   }
 }
