@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.68] - 2026-12-29
 
+### Added
+
+- **The local, remote and push review is split into named steps.** Loading the guides, applying the exclude rules, preparing the diff and tools, building the prompt, calling the model and building the result each have a function of their own. Prompts, model requests and results are the same. The product is unchanged.
+
 ### Changed
 
 - **Init and sync are split into named steps.** Reading the last build, fetching, the AI calls, validation, writing and the summary each have a function of their own. The files, output and errors are the same. The product is unchanged.
@@ -19,7 +23,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Only admins sign in when the license loses `rbac`.** On a server with users, a license that ends or no longer lists the module leaves sign-in open to admins only, with the password or GitHub. `co-maintainer login-link` is the way back in. Other sessions end, users and teams are kept, and reviews go on. See [When roles are off](https://docs.co-maintainer.com/docs/enterprise#when-roles-are-off).
-- **The local, remote and push review is split into named steps.** Loading the guides, applying the exclude rules, preparing the diff and tools, building the prompt, calling the model and building the result each have a function of their own. Prompts, model requests and results are the same. The product is unchanged.
 - **Your own MCP token.** With the `rbac` module, **Settings → Account** makes a token for the co-maintainer MCP that reads only the repositories you see on the dashboard. It is shown once, **New token** replaces it and **Revoke** or removing the user stops it at once. See [Your own token](https://docs.co-maintainer.com/docs/mcp#your-own-token).
 - **Admins manage who can sign in.** With the `rbac` module, **Settings → Users** adds a GitHub account as a Member, makes or removes an admin, unlinks a GitHub account and removes a user, which ends their sessions at once. GitHub sign-in is open only to the listed accounts, and at least one admin who can sign in is always kept. A `co-maintainer login-link` sign-in makes the password sign-in an admin again if it was removed or lost admin.
 - **Seeing AI costs is a permission of its own.** With the `rbac` module, admins see every cost, team leads see the costs of their teams' repositories and members see none. The server leaves the amounts out of pages, API responses and job logs, **Usage** totals only the repositories the user may see the cost of, and `review --remote` shows `cost unknown` for a review billed to the server.
