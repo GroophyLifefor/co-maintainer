@@ -22,8 +22,48 @@ import {
 
 const projectRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
+type CliRun = {
+  sync: unknown[];
+  extraArgs?: string[];
+  handshake?: Record<string, unknown>;
+  /** File flags: each text is written to a file and passed by its flag. */
+  files?: Record<string, string>;
+  /** Adds a second checkout, one commit ahead, and passes it as `--with`. */
+  companion?: boolean;
+};
+
+/** A checkout of `repo`, one commit ahead of its `origin/main`. */
+async function checkout(
+  dir: string,
+  repo: string,
+  file: string,
+): Promise<string> {
+  await mkdir(dir, { recursive: true });
+  const git = async (...args: string[]): Promise<void> => {
+    const result = await new Command("git", {
+      args,
+      cwd: dir,
+      stdout: "piped",
+      stderr: "piped",
+    }).output();
+    assert.ok(result.success, `git ${args.join(" ")}`);
+  };
+  await git("init");
+  await git("config", "user.email", "t@t");
+  await git("config", "user.name", "t");
+  await writeTextFile(`${dir}/${file}`, "export {}\n");
+  await git("add", file);
+  await git("commit", "-m", "init");
+  await git("branch", "-M", "main");
+  await git("remote", "add", "origin", `https://github.com/${repo}.git`);
+  await git("update-ref", "refs/remotes/origin/main", "HEAD");
+  await writeTextFile(`${dir}/${file}`, "export const y = 1\n");
+  await git("commit", "-am", "change");
+  return dir;
+}
+
 async function runCli(
-  sync: unknown[],
+  { sync, extraArgs = [], handshake, files = {}, companion }: CliRun,
   check: (run: {
     code: number | null;
     stdout: string;
@@ -31,7 +71,11 @@ async function runCli(
     remote: FakeRemote;
   }) => void,
 ): Promise<void> {
-  const remote = await startFakeRemote({ repo: "e2e-exit/remote", sync });
+  const remote = await startFakeRemote({
+    repo: "e2e-exit/remote",
+    sync,
+    handshake,
+  });
   try {
     const root = await makeTempDir({ prefix: "cm-remote-steps-" });
     try {
@@ -45,35 +89,23 @@ async function runCli(
           token: "fake-key",
           lowModel: "fake/model",
           highModel: "fake/model",
+          remoteByok: "byok-test-key",
         }),
       );
-      const worktree = `${root}/worktree`;
-      await mkdir(worktree, { recursive: true });
-      const git = async (...args: string[]): Promise<void> => {
-        const result = await new Command("git", {
-          args,
-          cwd: worktree,
-          stdout: "piped",
-          stderr: "piped",
-        }).output();
-        assert.ok(result.success, `git ${args.join(" ")}`);
-      };
-      await git("init");
-      await git("config", "user.email", "t@t");
-      await git("config", "user.name", "t");
-      await writeTextFile(`${worktree}/x.ts`, "export {}\n");
-      await git("add", "x.ts");
-      await git("commit", "-m", "init");
-      await git("branch", "-M", "main");
-      await git(
-        "remote",
-        "add",
-        "origin",
-        "https://github.com/e2e-exit/remote.git",
+      const worktree = await checkout(
+        `${root}/worktree`,
+        "e2e-exit/remote",
+        "x.ts",
       );
-      await git("update-ref", "refs/remotes/origin/main", "HEAD");
-      await writeTextFile(`${worktree}/x.ts`, "export const y = 1\n");
-      await git("commit", "-am", "change");
+      if (companion) {
+        const docs = await checkout(`${root}/docs`, "e2e-exit/docs", "api.md");
+        extraArgs = [...extraArgs, `--with=${docs}`];
+      }
+
+      for (const [flag, text] of Object.entries(files)) {
+        await writeTextFile(`${root}/${flag}.md`, text);
+        extraArgs = [...extraArgs, `--${flag}=${root}/${flag}.md`];
+      }
 
       const result = await commandOutput(runtimeExecPath(), {
         args: runtimeRunArgs(`${projectRoot}/main.ts`, [
@@ -83,6 +115,7 @@ async function runCli(
           "--remote-token=cmr_inline",
           "--json",
           "--disable-codegraph",
+          ...extraArgs,
         ]),
         cwd: worktree,
         env: {
@@ -90,6 +123,9 @@ async function runCli(
           CM_CONFIG_PATH: configPath,
           CM_REPOS_DIR: `${root}/repos`,
           NODE_EXTRA_CA_CERTS: ca,
+          // No GitHub is reachable, so the companion counts as private.
+          CM_GH_BIN: "false",
+          CM_REMOTE_BYOK: "byok-test-key",
         },
         stdout: "piped",
         stderr: "piped",
@@ -123,13 +159,13 @@ const done = {
   result: { findings: [], summary: {} },
 };
 
-function toolCalls(count: number) {
+function toolCalls(count: number, first = 0) {
   return {
     ...running,
     toolCalls: Array.from({ length: count }, (_, i) => ({
-      id: `call-${i}`,
+      callId: `call-${first + i}`,
       name: "no-such-tool",
-      arguments: "{}",
+      arguments: {},
     })),
   };
 }
@@ -138,40 +174,49 @@ function syncBodies(remote: FakeRemote) {
   return remote.requests
     .filter((r) => r.path.endsWith("/sync"))
     .map(
-      (r) => r.body as { afterLogSeq: number; toolResults: { id?: string }[] },
+      (r) =>
+        r.body as { afterLogSeq: number; toolResults: { callId: string }[] },
     );
 }
 
-test("review --remote: a tool call is answered in the next sync, then the result is printed", async () => {
-  await runCli([toolCalls(1), done], ({ code, stdout, stderr, remote }) => {
-    assert.equal(code, 0, stderr);
-    assert.equal(JSON.parse(stdout).ok, true);
-    assert.deepEqual(
-      remote.requests.map((r) => r.path),
-      [
-        "/api/remote/handshake",
-        "/api/remote/reviews",
-        "/api/remote/reviews/job_1/sync",
-        "/api/remote/reviews/job_1/sync",
-      ],
-    );
-    const [first, second] = syncBodies(remote);
-    assert.equal(first!.afterLogSeq, 0);
-    assert.deepEqual(first!.toolResults, []);
-    assert.equal(second!.afterLogSeq, 4);
-    assert.equal(second!.toolResults.length, 1);
-  });
+test("review --remote: tool calls are answered in order in the next sync, then the result is printed", async () => {
+  await runCli(
+    { sync: [toolCalls(3), done] },
+    ({ code, stdout, stderr, remote }) => {
+      assert.equal(code, 0, stderr);
+      assert.equal(JSON.parse(stdout).ok, true);
+      assert.deepEqual(
+        remote.requests.map((r) => r.path),
+        [
+          "/api/remote/handshake",
+          "/api/remote/reviews",
+          "/api/remote/reviews/job_1/sync",
+          "/api/remote/reviews/job_1/sync",
+        ],
+      );
+      const [first, second] = syncBodies(remote);
+      assert.equal(first!.afterLogSeq, 0);
+      assert.deepEqual(first!.toolResults, []);
+      assert.equal(second!.afterLogSeq, 4);
+      assert.deepEqual(
+        second!.toolResults.map((r) => r.callId),
+        ["call-0", "call-1", "call-2"],
+      );
+    },
+  );
 });
 
 test("review --remote: a superseded run exits 0 with the server's message", async () => {
   await runCli(
-    [
-      {
-        ...running,
-        status: "canceled",
-        abort: { reason: "superseded", message: "A newer run took over." },
-      },
-    ],
+    {
+      sync: [
+        {
+          ...running,
+          status: "canceled",
+          abort: { reason: "superseded", message: "A newer run took over." },
+        },
+      ],
+    },
     ({ code, stdout }) => {
       assert.equal(code, 0);
       assert.equal(
@@ -184,13 +229,15 @@ test("review --remote: a superseded run exits 0 with the server's message", asyn
 
 test("review --remote: a failed run exits 3 with the server's reason", async () => {
   await runCli(
-    [
-      {
-        ...running,
-        status: "failed",
-        abort: { reason: "ai_failed", message: "The model did not answer." },
-      },
-    ],
+    {
+      sync: [
+        {
+          ...running,
+          status: "failed",
+          abort: { reason: "ai_failed", message: "The model did not answer." },
+        },
+      ],
+    },
     ({ code, stdout, stderr }) => {
       assert.equal(code, 3);
       assert.match(stdout + stderr, /ai_failed/);
@@ -200,9 +247,55 @@ test("review --remote: a failed run exits 3 with the server's reason", async () 
 });
 
 test("review --remote: more than 200 tool calls end the run", async () => {
-  await runCli([toolCalls(201)], ({ code, stdout, stderr, remote }) => {
-    assert.notEqual(code, 0);
-    assert.match(stdout + stderr, /remote_tool_calls_exceeded/);
-    assert.equal(syncBodies(remote).length, 1);
-  });
+  await runCli(
+    { sync: [toolCalls(201)] },
+    ({ code, stdout, stderr, remote }) => {
+      assert.notEqual(code, 0);
+      assert.match(stdout + stderr, /remote_tool_calls_exceeded/);
+      assert.equal(syncBodies(remote).length, 1);
+    },
+  );
+});
+
+/** The submitted body as it was sent, with only the per-run id replaced. */
+function submittedBody(remote: FakeRemote): string {
+  const sent = remote.requests.find((r) => r.path === "/api/remote/reviews");
+  const body = sent!.body as { requestId: string };
+  assert.match(body.requestId, /^[0-9a-f-]{36}$/);
+  return JSON.stringify({ ...body, requestId: "REQUEST_ID" });
+}
+
+const patch = "@@ -1 +1 @@\n-export {}\n+export const y = 1\n";
+const changed = (path: string) =>
+  `{"path":"${path}","previousPath":null,"status":"modified","binary":false,"additions":1,"deletions":1,"patch":${JSON.stringify(patch)}}`;
+
+const EXPECTED_BODY =
+  '{"schemaVersion":1,"requestId":"REQUEST_ID","repo":"e2e-exit/remote",' +
+  '"branch":"main","toBranch":"main","fresh":true,' +
+  '"revision":{"title":"","description":"Export y.","baseLabel":"origin/main",' +
+  `"files":[${changed("x.ts")}]},` +
+  '"capabilities":{"tools":[{"name":"search-non-code"}]},' +
+  '"companions":[{"repo":"e2e-exit/docs","branch":"main",' +
+  `"files":[${changed("api.md")}],"private":true}],` +
+  '"byok":{"key":"byok-test-key"},"systemPromptAdd":"Be brief.",' +
+  '"systemPromptOverride":"Review the export."}';
+
+test("review --remote: the whole submitted body, fields and order", async () => {
+  await runCli(
+    {
+      sync: [done],
+      handshake: { features: ["intent", "byok", "companions"] },
+      files: {
+        "intent-file": "Export y.",
+        "system-prompt-file": "Be brief.",
+        "system-prompt-override-file": "Review the export.",
+      },
+      companion: true,
+      extraArgs: ["--remote-byok", "--fresh", "--to-branch=main"],
+    },
+    ({ code, stdout, stderr, remote }) => {
+      assert.equal(code, 0, stdout + stderr);
+      assert.equal(submittedBody(remote), EXPECTED_BODY);
+    },
+  );
 });
