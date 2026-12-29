@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The codegraph tools are built by one function each.** The tools offered to the model, their order, their answers and the commands they run are the same. The product is unchanged.
+- **Posting a pull request review is split into named steps.** Sorting the findings, building the comments and the body, choosing approve, comment or request changes and posting each have a function of their own. The review posted, the requests sent, log lines and errors are the same. The product is unchanged.
 - **`review --remote` is split into named steps.** Reading the settings, building the change, the handshake, preparing the tools, submitting, following the job and printing the result each have a function of their own. Output, requests, errors and exit codes are the same. The product is unchanged.
 - **Fact extraction is split into named steps.** Each source of repository facts has a function of its own. The facts, their text and their order are the same. The product is unchanged.
 - **The Usage page is split into one renderer per section.** The page, its links and its numbers are the same. The product is unchanged.
