@@ -77,11 +77,11 @@ type Step = (call: (name: string, req: PushRequest) => void) => void;
 
 async function scenario(app: boolean, step: Step): Promise<unknown[]> {
   const original = [getEnv("CM_APP_DB"), getEnv("CM_CONFIG_PATH")];
-  setEnv("CM_APP_DB", `${tempDirSync()}/app.db`);
-  setEnv("CM_CONFIG_PATH", `${tempDirSync()}/config.json`);
   const seen: unknown[] = [];
   const ids = new Map<string, string>();
   try {
+    setEnv("CM_APP_DB", `${tempDirSync()}/app.db`);
+    setEnv("CM_CONFIG_PATH", `${tempDirSync()}/config.json`);
     await openAppDb();
     await writeUserConfig({
       ai: "openrouter",
@@ -117,9 +117,12 @@ async function scenario(app: boolean, step: Step): Promise<unknown[]> {
     });
     return seen;
   } finally {
-    await closeAppDb();
-    setEnv("CM_APP_DB", original[0] ?? "");
-    setEnv("CM_CONFIG_PATH", original[1] ?? "");
+    try {
+      await closeAppDb();
+    } finally {
+      setEnv("CM_APP_DB", original[0] ?? "");
+      setEnv("CM_CONFIG_PATH", original[1] ?? "");
+    }
   }
 }
 
