@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.68] - 2026-12-29
 
+### Added
+
+- **The local, remote and push review is split into named steps.** Loading the guides, applying the exclude rules, preparing the diff and tools, building the prompt, calling the model and building the result each have a function of their own. Prompts, model requests and results are the same. The product is unchanged.
+
 ### Changed
 
 - **Init and sync are split into named steps.** Reading the last build, fetching, the AI calls, validation, writing and the summary each have a function of their own. The files, output and errors are the same. The product is unchanged.
