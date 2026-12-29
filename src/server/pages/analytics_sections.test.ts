@@ -1,5 +1,5 @@
-/** Pins what the Usage page says, section by section: every text, link and
- * number of a range with data, and of an empty one. */
+/** Pins the Usage page's HTML for a range with data and for an empty one. */
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { openAppDb, closeAppDb } from "../../store/app_db.ts";
@@ -72,6 +72,7 @@ const full = {
   })),
   byRemoteToken: [
     { tokenName: "laptop", reviews: 1, findings: 2, ...spend(0.5) },
+    { tokenName: "ci", reviews: 3, findings: 0, ...spend(0, 1) },
   ],
   bySeverity: [
     { severity: "P1", findings: 1, posted: 1, repeats: 0 },
@@ -98,19 +99,20 @@ const empty = {
   byDay: [],
 } as unknown as Stats;
 
-/** The page's own part as one line per text or link, markup left out. */
-async function lines(data: Stats): Promise<string> {
+/** The page's own part exactly as served: every tag, class, the chart and
+ * the page script. The shell around it is left out. */
+async function page(data: Stats): Promise<string> {
   const html = await renderAnalytics("ada", { range: "7d" }, data).text();
-  return html
-    .slice(html.indexOf('<div class="ds">'), html.indexOf("<script>\ndocument"))
-    .replace(/<svg[\s\S]*?<\/svg>/g, "")
-    .replace(/<[^>]*?(?:href|title|aria-label)="([^"]*)"[^>]*>/g, "\n[$1]\n")
-    .replace(/<[^>]*>/g, "\n")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .join("|");
+  const from = html.indexOf('<div class="ds">');
+  const to = html.indexOf("</script>", html.indexOf("<script>\ndocument"));
+  assert.ok(from >= 0 && to > from);
+  return html.slice(from, to + "</script>".length) + "\n";
 }
+
+const expected = (name: "full" | "empty") =>
+  readFileSync(new URL(`./analytics_${name}.expected.xml`, import.meta.url), {
+    encoding: "utf8",
+  });
 
 async function withData(fn: () => Promise<void>): Promise<void> {
   await withIsolatedHome(async () => {
@@ -123,18 +125,18 @@ async function withData(fn: () => Promise<void>): Promise<void> {
   });
 }
 
-test("a range with data says the same in every section", async () => {
+test("a range with data renders the same HTML", async () => {
   await withData(async () => {
     activateRepo("acme/widgets", 1);
     insertJob({ id: "job-1", type: "review", repo: "acme/widgets" });
     setJobStatus("job-1", "failed", { error: "model timed out" });
-    assert.equal(await lines(full), FULL);
+    assert.equal(await page(full), expected("full"));
   });
 });
 
-test("an empty range shows each section's empty state", async () => {
+test("an empty range renders each section's empty state", async () => {
   await withData(async () => {
-    assert.equal(await lines(empty), EMPTY);
+    assert.equal(await page(empty), expected("empty"));
   });
 });
 
@@ -146,8 +148,3 @@ test("a range without a review kind still fails to render", async () => {
     );
   });
 });
-
-const FULL =
-  "Usage|Last 7 days|[Period]|[/usage?range=7d]|7 days|[/usage?range=30d]|30 days|[/usage?range=90d]|90 days|Repository|All repositories|acme/widgets|Author|All authors|ada|Filter|[/usage/export.csv?range=7d]|Export CSV|Spent|$8.80|1.5K tokens · 1.2K in and 300 out ·|+25% vs previous 7 days|Reviews|4|2 pull requests ·|[/activity?status=failed&amp;settled=1&amp;kind=review&amp;from=2026-01-01]|1 failed attempt|· 1 not posted|[/findings?state=all&amp;days=7]|Findings|4|-10% vs previous 7 days|Avg. review|7s|Cost per day|Busiest day was Jan 3 at $2.00 · 1 review with unknown cost. Days without a job show no bar.|[Cost per day, Jan 1 to Jan 3]|[Jan 1 $1.00 over 1 review]|[Jan 2 $0.00 over 0 reviews]|[Jan 3 $2.00 · 1 review with unknown cost over 2 reviews]|Jan 1|Jan 2|Jan 3|Days with a cost (2)|Jan 3|$2.00 · 1 review with unknown cost|Jan 1|$1.00|By model|Model|Reviews|Tokens|Cost|m-0|5s average · $0.50 per review|1|100 in|20 out|$1.00|$0.50 per review|m-1|5s average · unknown per review|2|100 in|20 out|unknown|1 review with unknown cost|unknown per review|m-2|5s average · $0.00 per review|3|100 in|20 out|$0.00|$0.00 per review|Findings by severity|Severity|Findings|Share|Posted|Raised again|[/findings?severity=P1&amp;state=all&amp;days=7]|[P1]|High|[/findings?severity=P1&amp;state=all&amp;days=7]|1|25%|1|0|[/findings?severity=P2&amp;state=all&amp;days=7]|[P2]|Medium|[/findings?severity=P2&amp;state=all&amp;days=7]|3|75%|2|1|By kind|Kind|Runs|Cost|init / sync|2|$1.00|Replies to comments|2|$2.00|Watch comments|3|$3.00|Pull request reviews|1|$0.00|Not posted reviews|2|$0.10|Failed review attempts|3|$0.20|Stopped reviews|4|$0.30|Running now|5|$0.40|Push reviews|6|$0.50|Remote reviews from the CLI|7|$0.60|Local and pull request reviews from the CLI|8|$0.70|By repository|Repository|Pull requests|Findings|Per pull request|Tokens|Average review|Cost|[/repos/acme/widgets]|[/repos/acme/widgets]|acme/widgets|2|3|1.5|120|5s|$1.00|acme/gone|Not on the dashboard|0|3|0|120|5s|$1.00|By remote token|Reviews run with co-maintainer review --remote.|Token|Reviews|Findings|Cost|laptop|1|2|$0.50|Worth a look|Failures of the last 7 days that nobody dismissed.|acme/widgets|: review failed|model timed out|[/activity/job-1]|See why|Dismiss";
-const EMPTY =
-  "Usage|Last 7 days|[Period]|[/usage?range=7d]|7 days|[/usage?range=30d]|30 days|[/usage?range=90d]|90 days|Repository|All repositories|acme/widgets|Author|All authors|ada|Filter|[/usage/export.csv?range=7d]|Export CSV|Spent|$0.00|1.5K tokens · 1.2K in and 300 out|Reviews|4|2 pull requests|[/findings?state=all&amp;days=7]|Findings|0|Avg. review|7s|Cost per day|No spend in this range|By model|No models yet|Each review records the model that wrote it.|Findings by severity|No findings yet|Severity shows how much of the noise matters.|By kind|Kind|Runs|Cost|Pull request reviews|0|$0.00|Not posted reviews|0|$0.00|Failed review attempts|0|$0.00|Stopped reviews|0|$0.00|Push reviews|0|$0.00|Remote reviews from the CLI|0|$0.00|Local and pull request reviews from the CLI|0|$0.00|By repository|No usage yet|Cost and findings show up after reviews run.|By remote token|Reviews run with co-maintainer review --remote.|No remote reviews yet|Usage from|[/settings/remote]|CLI tokens|appears here.|Worth a look|Failures of the last 7 days that nobody dismissed.|Nothing stands out|Failed jobs will be listed here.";
