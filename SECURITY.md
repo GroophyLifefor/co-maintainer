@@ -26,6 +26,10 @@ We keep you updated while we work on it. When the fix is out, we publish a GitHu
 
 Security fixes go to the latest release. Upgrade with `npm i -g co-maintainer@latest`.
 
+## Verify what you run
+
+The Docker image and the npm package are signed, and each release lists what is inside them. See [Verify a release](docs/md/serve.md#verify-a-release).
+
 ## Scope
 
 In scope:

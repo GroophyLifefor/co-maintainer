@@ -289,6 +289,40 @@ dashboard on another address, add `--origin=https://your-address`.
   `config.json`, and a missing file is warned about at startup. See
   [Configuration: App private key](configuration.md#app-private-key-inline-file-contents-or-path).
 
+## Verify a release
+
+Releases after 0.7.68 can be checked as follows. Replace `<version>` with the
+release you use.
+
+The Docker image is signed by the workflow that built it, so there is no public
+key to fetch. With a signed-in [GitHub CLI](https://cli.github.com):
+
+```sh
+gh attestation verify oci://ghcr.io/groophylifefor/co-maintainer:<version> \
+  --repo GroophyLifefor/co-maintainer
+```
+
+It fails if the image was not built by a workflow of this repository. The image
+also carries an SBOM, the list of what is inside it, in SPDX format:
+
+```sh
+docker buildx imagetools inspect ghcr.io/groophylifefor/co-maintainer:<version> \
+  --format '{{ json .SBOM.SPDX }}'
+```
+
+The npm package is published with signed provenance. In an empty folder:
+
+```sh
+npm init -y
+npm install co-maintainer@<version>
+npm audit signatures
+```
+
+The SBOM of the npm package, in CycloneDX format, is the
+`co-maintainer-<version>.cdx.json` file on the
+[GitHub Release](https://github.com/GroophyLifefor/co-maintainer/releases) of
+that version. A beta has no GitHub Release, so it has no such file.
+
 ## Extensions
 
 `serve` runs the [extensions](extensions.md) registered in its own `config.json`
