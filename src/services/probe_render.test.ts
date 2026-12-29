@@ -102,7 +102,7 @@ const review = (usd?: number) => ({
 });
 
 const cases: Record<string, Omit<RenderInput, "color">> = {
-  // Every optional part present; the faster option fits in 30 minutes.
+  // Every optional part present, and the faster option fits in 30 minutes.
   full: {
     repo: "acme/big",
     ai: "openrouter",
