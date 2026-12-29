@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Fact extraction is split into named steps.** Each source of repository facts has a function of its own. The facts, their text and their order are the same. The product is unchanged.
 - **`set --repo` is split into one function per group of repository settings.** Flags, messages, saved settings and exit codes are the same. The product is unchanged.
+- **Reading each pull request is split into named steps.** Building it from the cache, deciding what changed, loading the discussion, reading the diff and saving each have a function of their own. Requests, cached rows, log lines and errors are the same. The product is unchanged.
 
 ## [0.7.68] - 2026-12-29
 
