@@ -743,7 +743,6 @@ async function reviewAndReport(
   run: NonNullable<Awaited<ReturnType<typeof prepareReviewTools>>> &
     ReturnType<typeof startCompanionCarry> &
     Awaited<ReturnType<typeof readPreviousRound>> & {
-      guideBuiltAt: Guides["guideBuiltAt"];
       serverless: boolean;
       footer: string | undefined;
       held: HeldLock;
@@ -878,7 +877,6 @@ export async function runLocalReview(
         ...prepared,
         ...carry,
         ...round,
-        guideBuiltAt: guides.guideBuiltAt,
         serverless,
         footer,
         held,

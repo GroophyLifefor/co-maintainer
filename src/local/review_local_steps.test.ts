@@ -1,16 +1,68 @@
 /** What `runLocalReview` does across its steps: the order of its progress
- * lines, and the dashboard record of a review that fails or is stopped after
+ * lines, the request it sends and the JSON it prints, and the dashboard record of a review that fails or is stopped after
  * the model was already paid. Real child processes against a fake model. */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { getCacheDir } from "../config.ts";
 import { startFakeOpenRouter } from "../testing/fake_openrouter.ts";
 import {
   createLocalReviewSandbox,
   type LocalReviewSandbox,
 } from "../testing/local_review_sandbox.ts";
 import { runtimeExecPath } from "../testing/runtime.ts";
+import { currentPlatform } from "../util/runtime.ts";
+
+const FIXTURE = join(
+  import.meta.dirname,
+  "fixtures/local_review_exchange.json",
+);
+const REVIEW_JSON = JSON.stringify({
+  findings: [
+    {
+      severity: "P2",
+      blocking: false,
+      path: "x.ts",
+      lineFrom: 1,
+      lineTo: 1,
+      title: "The division has no guard",
+      body: "Number(0) makes the result infinite.",
+      references: [],
+    },
+  ],
+});
+
+/** Blanks what differs between two runs of the same checkout. */
+function masked(value: unknown, home: string): unknown {
+  const text = JSON.stringify(value)
+    .replaceAll(home, "<home>")
+    // The diff under review is code, and the punctuation check would read
+    // its semicolons in the fixture as ours.
+    .replaceAll("\x3b", "<semicolon>")
+    .replace(/\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/g, "<id>")
+    .replace(/"durationMs":\d+/g, '"durationMs":0')
+    .replace(/"builtAt":"[^"]+"/g, '"builtAt":"<time>"');
+  return JSON.parse(text);
+}
+
+/** How many reviews the child kept for a next round. */
+function carryRows(sandbox: LocalReviewSandbox): number {
+  const env = sandbox.env("");
+  const cache = getCacheDir(currentPlatform(), (name) => env[name]);
+  const path = `${cache}/co-maintainer/cache.db`;
+  if (!existsSync(path)) return 0;
+  const db = new DatabaseSync(path, { readOnly: true });
+  try {
+    return db
+      .prepare("SELECT * FROM cache WHERE namespace = 'local-review'")
+      .all().length;
+  } finally {
+    db.close();
+  }
+}
 
 type Row = { status: string; tokens_in: number; error: string | null };
 
@@ -101,6 +153,26 @@ test("a local review that fails after a paid call records what it spent", async 
   });
 });
 
+test("a local review sends and prints exactly what it did before the split", async () => {
+  const server = startFakeOpenRouter("success", { reviewJson: REVIEW_JSON });
+  await withReview(server, async (sandbox, fake) => {
+    const run = startReview(sandbox, fake);
+    assert.equal(await run.exited, 0, run.output.stderr);
+    // macOS reports the temp directory through its `/private` link.
+    const exchange = masked(
+      { requests: fake.requests, output: JSON.parse(run.output.stdout) },
+      realpathSync(sandbox.home),
+    );
+    if (process.env.CM_WRITE_REVIEW_FIXTURE === "1") {
+      writeFileSync(FIXTURE, `${JSON.stringify(exchange, null, 2)}\n`);
+      return;
+    }
+    assert.deepStrictEqual(exchange, JSON.parse(readFileSync(FIXTURE, "utf8")));
+    // The finding above is kept for the next round.
+    assert.equal(carryRows(sandbox), 1);
+  });
+});
+
 test(
   "a local review stopped after a paid call records what it spent",
   { skip: process.platform === "win32" && "POSIX signals only" },
@@ -124,6 +196,8 @@ test(
       assert.deepEqual(dashboardRows(`${sandbox.home}/app.db`), [
         { status: "failed", tokens_in: 10, error: "stopped" },
       ]);
+      // Nothing is kept for the next round of a stopped review.
+      assert.equal(carryRows(sandbox), 0);
     });
   },
 );
