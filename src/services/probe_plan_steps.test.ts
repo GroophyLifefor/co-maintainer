@@ -108,7 +108,8 @@ function fakeClient(scenario: Scenario, trace: string[]): GitHubClient {
   if (scenario.restOnly) return client;
   client.write = async <T>(endpoint: string, body: unknown): Promise<T> => {
     const { query } = body as { query: string };
-    trace.push(`write ${endpoint} ${query.replace(/\s+/g, " ").trim()}`);
+    // The whole body, so the variables and the order of fields are pinned.
+    trace.push(`write ${endpoint} ${JSON.stringify(body)}`);
     if (query.includes("totalCount")) {
       return {
         data: {
