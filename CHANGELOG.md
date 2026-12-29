@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Posting a pull request review is split into named steps.** Sorting the findings, building the comments and the body, choosing approve, comment or request changes and posting each have a function of their own. The review posted, the requests sent, log lines and errors are the same. The product is unchanged.
+- **Fact extraction is split into named steps.** Each source of repository facts has a function of its own. The facts, their text and their order are the same. The product is unchanged.
+- **`set --repo` is split into one function per group of repository settings.** Flags, messages, saved settings and exit codes are the same. The product is unchanged.
 
 ## [0.7.68] - 2026-12-29
 
