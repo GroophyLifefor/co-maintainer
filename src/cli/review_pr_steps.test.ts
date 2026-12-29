@@ -159,11 +159,12 @@ async function withPullRequest(
   setup: Setup,
   body: (harness: Harness) => Promise<void>,
 ): Promise<void> {
-  const root = realpathSync(await makeTempDir({ prefix: "cm-pr-steps-" }));
-  const calls = `${root}/calls.log`;
+  const created = await makeTempDir({ prefix: "cm-pr-steps-" });
   let content = JSON.stringify({ findings: [FINDING] });
   let server: Awaited<ReturnType<typeof startFakeOpenRouter>> | undefined;
   try {
+    const root = realpathSync(created);
+    const calls = `${root}/calls.log`;
     const openRouter = await startFakeOpenRouter("success", {
       chatContent: () => {
         appendFileSync(calls, "model\n");
@@ -258,7 +259,7 @@ async function withPullRequest(
     try {
       await server?.close();
     } finally {
-      await remove(root, { recursive: true });
+      await remove(created, { recursive: true });
     }
   }
 }
