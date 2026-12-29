@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The pull request review command is split into named steps.** Reading the companions, starting the carry-over, running the review, building the report, each of the three outputs, recording the run and setting the exit code each have a function of their own. Requests, output, errors and exit codes are the same. The product is unchanged.
 - **Posting a pull request review is split into named steps.** Sorting the findings, building the comments and the body, choosing approve, comment or request changes and posting each have a function of their own. The review posted, the requests sent, log lines and errors are the same. The product is unchanged.
 - **`review --remote` is split into named steps.** Reading the settings, building the change, the handshake, preparing the tools, submitting, following the job and printing the result each have a function of their own. Output, requests, errors and exit codes are the same. The product is unchanged.
 - **Fact extraction is split into named steps.** Each source of repository facts has a function of its own. The facts, their text and their order are the same. The product is unchanged.
