@@ -64,7 +64,7 @@ Each load is written to the audit log as Loaded a license or Replaced the licens
 
 ## Enterprise modules
 
-A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
+A module registers only while the license state lists it. With no license, a file that cannot be used, a start still ahead or a license that fell back to FOSS, the list is empty. Nothing registers, and the core runs as if the module did not exist. The exception is `rbac` on a server that has users: there only admins sign in, as described in [When roles are off](#when-roles-are-off). A module name this version does not know is kept and ignored. A module that fails to open does not take the others down.
 
 The audit log is the one module the server checks by name today. It is called `audit`.
 
