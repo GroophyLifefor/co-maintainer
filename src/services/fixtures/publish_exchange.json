@@ -1,0 +1,936 @@
+{
+  "a second round with a repeated, a changed, a new and a still open finding": [
+    {
+      "calls": [
+        "GET repos/acme/widgets/pulls/1",
+        "LIST repos/acme/widgets/pulls/1/reviews",
+        "CHECK repos/acme/widgets/check-runs",
+        "LIST repos/acme/widgets/pulls/1/files",
+        "LIST repos/acme/widgets/issues/1/comments",
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "Review summary\n\nNew (3)\n- [P1 · blocking] `src/app.ts`: Line 10 returns the wrong value.\n- [P2 · non-blocking] `src/app.ts`: Line 20 returns the wrong value.\n- [P3 · non-blocking] `src/app.ts`: Line 25 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+            "event": "REQUEST_CHANGES",
+            "comments": [
+              {
+                "path": "src/app.ts",
+                "body": "[P1 · blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+                "line": 10,
+                "side": "RIGHT"
+              },
+              {
+                "path": "src/app.ts",
+                "body": "[P2 · non-blocking] `src/app.ts`\n\nLine 20 returns the wrong value.",
+                "line": 20,
+                "side": "RIGHT"
+              },
+              {
+                "path": "src/app.ts",
+                "body": "[P3 · non-blocking] `src/app.ts`\n\nLine 25 returns the wrong value.",
+                "line": 25,
+                "side": "RIGHT"
+              }
+            ]
+          }
+        },
+        "LIST repos/acme/widgets/pulls/1/comments",
+        {
+          "PATCH": "repos/acme/widgets/check-runs/9001",
+          "body": {
+            "status": "completed",
+            "conclusion": "neutral",
+            "completed_at": "<time>",
+            "output": {
+              "title": "Review findings",
+              "summary": "3 finding(s) reported.",
+              "annotations": [
+                {
+                  "path": "src/app.ts",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "failure",
+                  "message": "Line 10 returns the wrong value.",
+                  "title": "[P1 · blocking] `src/app.ts`"
+                },
+                {
+                  "path": "src/app.ts",
+                  "start_line": 20,
+                  "end_line": 20,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "warning",
+                  "message": "Line 20 returns the wrong value.",
+                  "title": "[P2 · non-blocking] `src/app.ts`"
+                },
+                {
+                  "path": "src/app.ts",
+                  "start_line": 25,
+                  "end_line": 25,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "notice",
+                  "message": "Line 25 returns the wrong value.",
+                  "title": "[P3 · non-blocking] `src/app.ts`"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "logs": [
+        "info Smart scope: this round read the whole pull request, because this is its first review.",
+        "info reviewing acme/widgets#1",
+        "info models · provider=openrouter · low=unset · high=unset",
+        "info loading PR context for acme/widgets#1",
+        "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+        "info diff files loaded · 1 files",
+        "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+        "info tool rounds · 4 (own diff 0 changed lines)",
+        "info diff prepared · 1415 chars",
+        "info AI request · openrouter · model=unset · prompt=7053 chars · maxTokens=24000",
+        "info AI response · input=10 tokens · output=20 tokens",
+        "info parsed 3 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+        "info publishing 3 finding(s) to GitHub",
+        "info posted review 1000"
+      ],
+      "thrown": null,
+      "review": {
+        "status": "posted",
+        "posted": "1000",
+        "findings": 3,
+        "missing": 0
+      },
+      "rows": [
+        {
+          "line": 10,
+          "state": "new",
+          "posted": "500",
+          "thread": null
+        },
+        {
+          "line": 20,
+          "state": "new",
+          "posted": "501",
+          "thread": null
+        },
+        {
+          "line": 25,
+          "state": "new",
+          "posted": "502",
+          "thread": null
+        }
+      ]
+    },
+    {
+      "calls": [
+        "GET repos/acme/widgets/pulls/1",
+        "CHECK repos/acme/widgets/check-runs",
+        "LIST repos/acme/widgets/pulls/1/files",
+        "LIST repos/acme/widgets/pulls/1/comments",
+        "LIST repos/acme/widgets/issues/1/comments",
+        "LIST repos/acme/widgets/pulls/1/reviews",
+        "LIST repos/acme/widgets/pulls/1/comments",
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "Review summary\n\nNew (1)\n- [P0 · blocking] `src/app.ts`: Line 30 returns the wrong value.\n\nStill open (3)\n- [P1 · blocking] `src/app.ts`: Line 10 returns the wrong value. (first found in head1)\n- [P2 · non-blocking] `src/app.ts`: Line 20 returns the stale value. (first found in head1)\n- [P3 · non-blocking] `src/app.ts`: Line 25 returns the wrong value. (first found in head1)\n\nSmart scope: this round read the whole pull request, because a blocking finding was open after the last review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+            "event": "REQUEST_CHANGES",
+            "comments": [
+              {
+                "path": "src/app.ts",
+                "body": "[P0 · blocking] `src/app.ts`\n\nLine 30 returns the wrong value.",
+                "line": 30,
+                "side": "RIGHT"
+              },
+              {
+                "path": "src/app.ts",
+                "body": "[P2 · non-blocking] `src/app.ts`\n\nLine 20 returns the stale value.",
+                "line": 20,
+                "side": "RIGHT"
+              }
+            ]
+          }
+        },
+        "LIST repos/acme/widgets/pulls/1/comments",
+        {
+          "PATCH": "repos/acme/widgets/check-runs/9001",
+          "body": {
+            "status": "completed",
+            "conclusion": "neutral",
+            "completed_at": "<time>",
+            "output": {
+              "title": "Review findings",
+              "summary": "4 finding(s) reported.",
+              "annotations": [
+                {
+                  "path": "src/app.ts",
+                  "start_line": 30,
+                  "end_line": 30,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "notice",
+                  "message": "Line 30 returns the wrong value.",
+                  "title": "[P0 · blocking] `src/app.ts`"
+                },
+                {
+                  "path": "src/app.ts",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "failure",
+                  "message": "Line 10 returns the wrong value.",
+                  "title": "[P1 · blocking] `src/app.ts`"
+                },
+                {
+                  "path": "src/app.ts",
+                  "start_line": 20,
+                  "end_line": 20,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "warning",
+                  "message": "Line 20 returns the stale value.",
+                  "title": "[P2 · non-blocking] `src/app.ts`"
+                },
+                {
+                  "path": "src/app.ts",
+                  "start_line": 25,
+                  "end_line": 25,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "notice",
+                  "message": "Line 25 returns the wrong value.",
+                  "title": "[P3 · non-blocking] `src/app.ts`"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "logs": [
+        "info Smart scope: this round read the whole pull request, because a blocking finding was open after the last review.",
+        "info reviewing acme/widgets#1",
+        "info models · provider=openrouter · low=unset · high=unset",
+        "info loading PR context for acme/widgets#1",
+        "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+        "info diff files loaded · 1 files",
+        "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+        "info tool rounds · 4 (own diff 0 changed lines)",
+        "info diff prepared · 1415 chars",
+        "info AI request · openrouter · model=unset · prompt=8463 chars · maxTokens=24000",
+        "info AI response · input=10 tokens · output=20 tokens",
+        "info parsed 3 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+        "info publishing 4 finding(s) to GitHub",
+        "info posted review 1000"
+      ],
+      "thrown": null,
+      "review": {
+        "status": "posted",
+        "posted": "1000",
+        "findings": 4,
+        "missing": 0
+      },
+      "rows": [
+        {
+          "line": 30,
+          "state": "new",
+          "posted": "503",
+          "thread": null
+        },
+        {
+          "line": 10,
+          "state": "open",
+          "posted": "500",
+          "thread": "500"
+        },
+        {
+          "line": 20,
+          "state": "open",
+          "posted": "504",
+          "thread": "501"
+        },
+        {
+          "line": 25,
+          "state": "open",
+          "posted": "502",
+          "thread": "502"
+        }
+      ]
+    }
+  ],
+  "a held approval answered 422 is posted again": [
+    {
+      "calls": [
+        "GET repos/acme/widgets/pulls/1",
+        "LIST repos/acme/widgets/pulls/1/reviews",
+        "CHECK repos/acme/widgets/check-runs",
+        "LIST repos/acme/widgets/pulls/1/files",
+        "LIST repos/acme/widgets/issues/1/comments",
+        "GET repos/acme/widgets/pulls/1",
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "A newer commit arrived while this one was being reviewed, so this review does not approve. The newer commit will be reviewed.\n\nReview summary\n\nNew (1)\n- [P3 · non-blocking] `src/app.ts`: Line 10 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+            "event": "COMMENT",
+            "comments": [
+              {
+                "path": "src/app.ts",
+                "body": "[P3 · non-blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+                "line": 10,
+                "side": "RIGHT"
+              }
+            ]
+          }
+        },
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "A newer commit arrived while this one was being reviewed, so this review does not approve. The newer commit will be reviewed.\n\nReview summary\n\nNew (1)\n- [P3 · non-blocking] `src/app.ts`: Line 10 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>\n\n#### Comments GitHub could not place\n\nGitHub refused the review, so 1 comment was moved here.\n\n`src/app.ts` line 10\n\n[P3 · non-blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+            "event": "COMMENT",
+            "comments": []
+          }
+        },
+        "LIST repos/acme/widgets/pulls/1/comments",
+        {
+          "PATCH": "repos/acme/widgets/check-runs/9001",
+          "body": {
+            "status": "completed",
+            "conclusion": "neutral",
+            "completed_at": "<time>",
+            "output": {
+              "title": "Review findings",
+              "summary": "1 finding(s) reported.",
+              "annotations": [
+                {
+                  "path": "src/app.ts",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "notice",
+                  "message": "Line 10 returns the wrong value.",
+                  "title": "[P3 · non-blocking] `src/app.ts`"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "logs": [
+        "info Smart scope: this round read the whole pull request, because this is its first review.",
+        "info reviewing acme/widgets#1",
+        "info models · provider=openrouter · low=unset · high=unset",
+        "info loading PR context for acme/widgets#1",
+        "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+        "info diff files loaded · 1 files",
+        "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+        "info tool rounds · 4 (own diff 0 changed lines)",
+        "info diff prepared · 1415 chars",
+        "info AI request · openrouter · model=unset · prompt=7053 chars · maxTokens=24000",
+        "info AI response · input=10 tokens · output=20 tokens",
+        "info parsed 1 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+        "info publishing 1 finding(s) to GitHub",
+        "info review rejected, posting again with 1 comment(s) in the body",
+        "info posted review 1000"
+      ],
+      "thrown": null,
+      "review": {
+        "status": "posted",
+        "posted": "1000",
+        "findings": 1,
+        "missing": 0
+      },
+      "rows": [
+        {
+          "line": 10,
+          "state": "new",
+          "posted": null,
+          "thread": null
+        }
+      ]
+    }
+  ],
+  "a second 422": [
+    {
+      "calls": [
+        "GET repos/acme/widgets/pulls/1",
+        "LIST repos/acme/widgets/pulls/1/reviews",
+        "CHECK repos/acme/widgets/check-runs",
+        "LIST repos/acme/widgets/pulls/1/files",
+        "LIST repos/acme/widgets/issues/1/comments",
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "Review summary\n\nNew (1)\n- [P1 · blocking] `src/app.ts`: Line 10 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+            "event": "REQUEST_CHANGES",
+            "comments": [
+              {
+                "path": "src/app.ts",
+                "body": "[P1 · blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+                "line": 10,
+                "side": "RIGHT"
+              }
+            ]
+          }
+        },
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "Review summary\n\nNew (1)\n- [P1 · blocking] `src/app.ts`: Line 10 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>\n\n#### Comments GitHub could not place\n\nGitHub refused the review, so 1 comment was moved here.\n\n`src/app.ts` line 10\n\n[P1 · blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+            "event": "REQUEST_CHANGES",
+            "comments": []
+          }
+        },
+        {
+          "PATCH": "repos/acme/widgets/check-runs/9001",
+          "body": {
+            "status": "completed",
+            "conclusion": "failure",
+            "completed_at": "<time>",
+            "output": {
+              "title": "Review job failed.",
+              "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-1\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+              "annotations": [
+                {
+                  "path": "src/app.ts",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "failure",
+                  "message": "Line 10 returns the wrong value.",
+                  "title": "[P1 · blocking] `src/app.ts`"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "logs": [
+        "info Smart scope: this round read the whole pull request, because this is its first review.",
+        "info reviewing acme/widgets#1",
+        "info models · provider=openrouter · low=unset · high=unset",
+        "info loading PR context for acme/widgets#1",
+        "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+        "info diff files loaded · 1 files",
+        "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+        "info tool rounds · 4 (own diff 0 changed lines)",
+        "info diff prepared · 1415 chars",
+        "info AI request · openrouter · model=unset · prompt=7053 chars · maxTokens=24000",
+        "info AI response · input=10 tokens · output=20 tokens",
+        "info parsed 1 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+        "info publishing 1 finding(s) to GitHub",
+        "info review rejected, posting again with 1 comment(s) in the body",
+        "error the review was not posted: GitHubHttpError: GitHub API 422: refused 422"
+      ],
+      "thrown": "GitHubHttpError: GitHub API 422: refused 422",
+      "review": {
+        "status": "failed",
+        "posted": null,
+        "findings": 1,
+        "missing": 0
+      },
+      "rows": [
+        {
+          "line": 10,
+          "state": "new",
+          "posted": null,
+          "thread": null
+        }
+      ]
+    }
+  ],
+  "the repost is refused access": [
+    {
+      "calls": [
+        "GET repos/acme/widgets/pulls/1",
+        "LIST repos/acme/widgets/pulls/1/reviews",
+        "CHECK repos/acme/widgets/check-runs",
+        "LIST repos/acme/widgets/pulls/1/files",
+        "LIST repos/acme/widgets/issues/1/comments",
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "Review summary\n\nNew (1)\n- [P1 · blocking] `src/app.ts`: Line 10 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+            "event": "REQUEST_CHANGES",
+            "comments": [
+              {
+                "path": "src/app.ts",
+                "body": "[P1 · blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+                "line": 10,
+                "side": "RIGHT"
+              }
+            ]
+          }
+        },
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "Review summary\n\nNew (1)\n- [P1 · blocking] `src/app.ts`: Line 10 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>\n\n#### Comments GitHub could not place\n\nGitHub refused the review, so 1 comment was moved here.\n\n`src/app.ts` line 10\n\n[P1 · blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+            "event": "REQUEST_CHANGES",
+            "comments": []
+          }
+        },
+        {
+          "PATCH": "repos/acme/widgets/check-runs/9001",
+          "body": {
+            "status": "completed",
+            "conclusion": "failure",
+            "completed_at": "<time>",
+            "output": {
+              "title": "Review job failed.",
+              "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-1\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+              "annotations": [
+                {
+                  "path": "src/app.ts",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "failure",
+                  "message": "Line 10 returns the wrong value.",
+                  "title": "[P1 · blocking] `src/app.ts`"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "logs": [
+        "info Smart scope: this round read the whole pull request, because this is its first review.",
+        "info reviewing acme/widgets#1",
+        "info models · provider=openrouter · low=unset · high=unset",
+        "info loading PR context for acme/widgets#1",
+        "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+        "info diff files loaded · 1 files",
+        "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+        "info tool rounds · 4 (own diff 0 changed lines)",
+        "info diff prepared · 1415 chars",
+        "info AI request · openrouter · model=unset · prompt=7053 chars · maxTokens=24000",
+        "info AI response · input=10 tokens · output=20 tokens",
+        "info parsed 1 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+        "info publishing 1 finding(s) to GitHub",
+        "info review rejected, posting again with 1 comment(s) in the body",
+        "error the review was not posted: GitHubHttpError: GitHub API 403: refused 403"
+      ],
+      "thrown": "GitHubHttpError: GitHub API 403: refused 403",
+      "review": {
+        "status": "failed",
+        "posted": null,
+        "findings": 1,
+        "missing": 0
+      },
+      "rows": [
+        {
+          "line": 10,
+          "state": "new",
+          "posted": null,
+          "thread": null
+        }
+      ]
+    }
+  ],
+  "the post is refused access": [
+    {
+      "calls": [
+        "GET repos/acme/widgets/pulls/1",
+        "LIST repos/acme/widgets/pulls/1/reviews",
+        "CHECK repos/acme/widgets/check-runs",
+        "LIST repos/acme/widgets/pulls/1/files",
+        "LIST repos/acme/widgets/issues/1/comments",
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "Review summary\n\nNew (1)\n- [P1 · blocking] `src/app.ts`: Line 10 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+            "event": "REQUEST_CHANGES",
+            "comments": [
+              {
+                "path": "src/app.ts",
+                "body": "[P1 · blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+                "line": 10,
+                "side": "RIGHT"
+              }
+            ]
+          }
+        },
+        {
+          "PATCH": "repos/acme/widgets/check-runs/9001",
+          "body": {
+            "status": "completed",
+            "conclusion": "failure",
+            "completed_at": "<time>",
+            "output": {
+              "title": "Review job failed.",
+              "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-1\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+              "annotations": [
+                {
+                  "path": "src/app.ts",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "failure",
+                  "message": "Line 10 returns the wrong value.",
+                  "title": "[P1 · blocking] `src/app.ts`"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "logs": [
+        "info Smart scope: this round read the whole pull request, because this is its first review.",
+        "info reviewing acme/widgets#1",
+        "info models · provider=openrouter · low=unset · high=unset",
+        "info loading PR context for acme/widgets#1",
+        "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+        "info diff files loaded · 1 files",
+        "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+        "info tool rounds · 4 (own diff 0 changed lines)",
+        "info diff prepared · 1415 chars",
+        "info AI request · openrouter · model=unset · prompt=7053 chars · maxTokens=24000",
+        "info AI response · input=10 tokens · output=20 tokens",
+        "info parsed 1 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+        "info publishing 1 finding(s) to GitHub",
+        "info GitHub rejected the review post: GitHubHttpError: GitHub API 403: refused 403"
+      ],
+      "thrown": "GitHubHttpError: GitHub API 403: refused 403",
+      "review": {
+        "status": "not_posted",
+        "posted": null,
+        "findings": 1,
+        "missing": 0
+      },
+      "rows": [
+        {
+          "line": 10,
+          "state": "new",
+          "posted": null,
+          "thread": null
+        }
+      ]
+    }
+  ],
+  "the post is answered 429": [
+    {
+      "calls": [
+        "GET repos/acme/widgets/pulls/1",
+        "LIST repos/acme/widgets/pulls/1/reviews",
+        "CHECK repos/acme/widgets/check-runs",
+        "LIST repos/acme/widgets/pulls/1/files",
+        "LIST repos/acme/widgets/issues/1/comments",
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "Review summary\n\nNew (1)\n- [P1 · blocking] `src/app.ts`: Line 10 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+            "event": "REQUEST_CHANGES",
+            "comments": [
+              {
+                "path": "src/app.ts",
+                "body": "[P1 · blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+                "line": 10,
+                "side": "RIGHT"
+              }
+            ]
+          }
+        },
+        {
+          "PATCH": "repos/acme/widgets/check-runs/9001",
+          "body": {
+            "status": "completed",
+            "conclusion": "failure",
+            "completed_at": "<time>",
+            "output": {
+              "title": "Review job failed.",
+              "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-1\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+              "annotations": [
+                {
+                  "path": "src/app.ts",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "failure",
+                  "message": "Line 10 returns the wrong value.",
+                  "title": "[P1 · blocking] `src/app.ts`"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "logs": [
+        "info Smart scope: this round read the whole pull request, because this is its first review.",
+        "info reviewing acme/widgets#1",
+        "info models · provider=openrouter · low=unset · high=unset",
+        "info loading PR context for acme/widgets#1",
+        "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+        "info diff files loaded · 1 files",
+        "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+        "info tool rounds · 4 (own diff 0 changed lines)",
+        "info diff prepared · 1415 chars",
+        "info AI request · openrouter · model=unset · prompt=7053 chars · maxTokens=24000",
+        "info AI response · input=10 tokens · output=20 tokens",
+        "info parsed 1 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+        "info publishing 1 finding(s) to GitHub"
+      ],
+      "thrown": "GitHubHttpError: GitHub API 429: refused 429",
+      "review": {
+        "status": "failed",
+        "posted": null,
+        "findings": 1,
+        "missing": 0
+      },
+      "rows": [
+        {
+          "line": 10,
+          "state": "new",
+          "posted": null,
+          "thread": null
+        }
+      ]
+    }
+  ],
+  "the post fails on the server": [
+    {
+      "calls": [
+        "GET repos/acme/widgets/pulls/1",
+        "LIST repos/acme/widgets/pulls/1/reviews",
+        "CHECK repos/acme/widgets/check-runs",
+        "LIST repos/acme/widgets/pulls/1/files",
+        "LIST repos/acme/widgets/issues/1/comments",
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "Review summary\n\nNew (1)\n- [P1 · blocking] `src/app.ts`: Line 10 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+            "event": "REQUEST_CHANGES",
+            "comments": [
+              {
+                "path": "src/app.ts",
+                "body": "[P1 · blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+                "line": 10,
+                "side": "RIGHT"
+              }
+            ]
+          }
+        },
+        {
+          "PATCH": "repos/acme/widgets/check-runs/9001",
+          "body": {
+            "status": "completed",
+            "conclusion": "failure",
+            "completed_at": "<time>",
+            "output": {
+              "title": "Review job failed.",
+              "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-1\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+              "annotations": [
+                {
+                  "path": "src/app.ts",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "failure",
+                  "message": "Line 10 returns the wrong value.",
+                  "title": "[P1 · blocking] `src/app.ts`"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "logs": [
+        "info Smart scope: this round read the whole pull request, because this is its first review.",
+        "info reviewing acme/widgets#1",
+        "info models · provider=openrouter · low=unset · high=unset",
+        "info loading PR context for acme/widgets#1",
+        "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+        "info diff files loaded · 1 files",
+        "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+        "info tool rounds · 4 (own diff 0 changed lines)",
+        "info diff prepared · 1415 chars",
+        "info AI request · openrouter · model=unset · prompt=7053 chars · maxTokens=24000",
+        "info AI response · input=10 tokens · output=20 tokens",
+        "info parsed 1 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+        "info publishing 1 finding(s) to GitHub"
+      ],
+      "thrown": "GitHubHttpError: GitHub API 500: refused 500",
+      "review": {
+        "status": "failed",
+        "posted": null,
+        "findings": 1,
+        "missing": 0
+      },
+      "rows": [
+        {
+          "line": 10,
+          "state": "new",
+          "posted": null,
+          "thread": null
+        }
+      ]
+    }
+  ],
+  "the comment ids cannot be read": [
+    {
+      "calls": [
+        "GET repos/acme/widgets/pulls/1",
+        "LIST repos/acme/widgets/pulls/1/reviews",
+        "CHECK repos/acme/widgets/check-runs",
+        "LIST repos/acme/widgets/pulls/1/files",
+        "LIST repos/acme/widgets/issues/1/comments",
+        {
+          "POST": "repos/acme/widgets/pulls/1/reviews",
+          "body": {
+            "commit_id": "head1",
+            "body": "Review summary\n\nNew (1)\n- [P1 · blocking] `src/app.ts`: Line 10 returns the wrong value.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 1 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+            "event": "REQUEST_CHANGES",
+            "comments": [
+              {
+                "path": "src/app.ts",
+                "body": "[P1 · blocking] `src/app.ts`\n\nLine 10 returns the wrong value.",
+                "line": 10,
+                "side": "RIGHT"
+              }
+            ]
+          }
+        },
+        "LIST repos/acme/widgets/pulls/1/comments",
+        {
+          "PATCH": "repos/acme/widgets/check-runs/9001",
+          "body": {
+            "status": "completed",
+            "conclusion": "neutral",
+            "completed_at": "<time>",
+            "output": {
+              "title": "Review findings",
+              "summary": "1 finding(s) reported.",
+              "annotations": [
+                {
+                  "path": "src/app.ts",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "failure",
+                  "message": "Line 10 returns the wrong value.",
+                  "title": "[P1 · blocking] `src/app.ts`"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "logs": [
+        "info Smart scope: this round read the whole pull request, because this is its first review.",
+        "info reviewing acme/widgets#1",
+        "info models · provider=openrouter · low=unset · high=unset",
+        "info loading PR context for acme/widgets#1",
+        "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+        "info diff files loaded · 1 files",
+        "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+        "info tool rounds · 4 (own diff 0 changed lines)",
+        "info diff prepared · 1415 chars",
+        "info AI request · openrouter · model=unset · prompt=7053 chars · maxTokens=24000",
+        "info AI response · input=10 tokens · output=20 tokens",
+        "info parsed 1 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+        "info publishing 1 finding(s) to GitHub",
+        "info posted review 1000"
+      ],
+      "thrown": null,
+      "review": {
+        "status": "posted",
+        "posted": "1000",
+        "findings": 1,
+        "missing": 0
+      },
+      "rows": [
+        {
+          "line": 10,
+          "state": "new",
+          "posted": null,
+          "thread": null
+        }
+      ]
+    }
+  ],
+  "a body with forbidden characters is not posted": [
+    {
+      "calls": [
+        "GET repos/acme/widgets/pulls/1",
+        "LIST repos/acme/widgets/pulls/1/reviews",
+        "CHECK repos/acme/widgets/check-runs",
+        "LIST repos/acme/widgets/pulls/1/files",
+        "LIST repos/acme/widgets/issues/1/comments",
+        {
+          "PATCH": "repos/acme/widgets/check-runs/9001",
+          "body": {
+            "status": "completed",
+            "conclusion": "failure",
+            "completed_at": "<time>",
+            "output": {
+              "title": "Review job failed.",
+              "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-1\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+              "annotations": [
+                {
+                  "path": "src/app.ts",
+                  "start_line": 10,
+                  "end_line": 10,
+                  "start_column": 1,
+                  "end_column": 1,
+                  "annotation_level": "failure",
+                  "message": "Line 10 returns the wrong value.",
+                  "title": "[P1 · blocking] `src/app.ts`"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "logs": [
+        "info Smart scope: this round read the whole pull request, because this is its first review.",
+        "info reviewing acme/widgets#1",
+        "info models · provider=openrouter · low=vendor/a<semicolon>b · high=vendor/a<semicolon>b",
+        "info loading PR context for acme/widgets#1",
+        "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+        "info diff files loaded · 1 files",
+        "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+        "info tool rounds · 4 (own diff 0 changed lines)",
+        "info diff prepared · 1415 chars",
+        "info AI request · openrouter · model=vendor/a<semicolon>b · prompt=7053 chars · maxTokens=24000",
+        "info AI response · input=10 tokens · output=20 tokens",
+        "info parsed 1 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+        "info publishing 1 finding(s) to GitHub"
+      ],
+      "thrown": "Error: review body contains forbidden copy characters",
+      "review": {
+        "status": "failed",
+        "posted": null,
+        "findings": 1,
+        "missing": null
+      },
+      "rows": [
+        {
+          "line": 10,
+          "state": "new",
+          "posted": null,
+          "thread": null
+        }
+      ]
+    }
+  ]
+}
