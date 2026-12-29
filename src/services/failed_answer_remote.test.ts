@@ -1,13 +1,14 @@
 /** A model answer that cannot be read fails a remote review: the server
  * reports a failure and the real CLI client exits 3 with the cause. This is
  * also what the GitHub Action runs. */
+import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createServer } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "../server/app.ts";
 import { serveHttp } from "../server/http.ts";
-import { closeAppDb, openAppDb } from "../store/app_db.ts";
+import { closeAppDb, getAppDb, openAppDb } from "../store/app_db.ts";
 import { activateRepo, markKnowledgeBuilt } from "../store/repos.ts";
 import { reposDir, writeUserConfig } from "../config.ts";
 import { startFakeOpenRouter } from "../testing/fake_openrouter.ts";
@@ -87,7 +88,14 @@ async function runAll(cleanups: (() => unknown)[]): Promise<void> {
 async function remoteReview(reply: {
   chatContent?: () => string;
   finishReason?: string;
-}): Promise<{ code: number; stdout: string; stderr: string }> {
+  chatCost?: number;
+}): Promise<{
+  code: number;
+  stdout: string;
+  stderr: string;
+  chatCalls: number;
+  row: unknown;
+}> {
   // Each step registers its own cleanup, so a setup that fails half way and a
   // cleanup that rejects still release everything else.
   const cleanups: (() => unknown)[] = [];
@@ -162,6 +170,10 @@ async function remoteReview(reply: {
       code: result.code,
       stdout: new TextDecoder().decode(result.stdout),
       stderr: new TextDecoder().decode(result.stderr),
+      chatCalls: provider.requests.filter((body) => "messages" in body).length,
+      row: getAppDb()
+        .prepare("SELECT status, cost, cost_status, billed_to FROM reviews")
+        .get(),
     };
   } finally {
     await runAll(cleanups.reverse());
@@ -179,6 +191,23 @@ for (const [cause, reply] of [
     }
   });
 }
+
+test("a failed remote review records what it spent", async () => {
+  const run = await remoteReview({
+    chatContent: () => "Looks fine.",
+    chatCost: 0.25,
+  });
+  assert.ok(run.chatCalls > 0, run.stderr);
+  assert.deepStrictEqual(
+    { ...(run.row as object) },
+    {
+      status: "failed",
+      cost: 0.25 * run.chatCalls,
+      cost_status: "known",
+      billed_to: "server",
+    },
+  );
+});
 
 test("remote review exits 0 on a readable answer with no finding", async () => {
   const run = await remoteReview({});

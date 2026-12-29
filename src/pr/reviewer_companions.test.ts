@@ -4,6 +4,7 @@
  * the model what a secret mask is. With companions the system
  * prompt stays the same bytes and only the user prompt gains the COMPANION
  * blocks. */
+import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -535,4 +536,56 @@ test("a private companion's search result goes through the copied-passage check"
     ],
   );
   must(!outcome.text.includes("keep this sentence private"), outcome.text);
+});
+
+// ------------------------------------------- workspace review, every block
+
+const WORKSPACE_FIXTURE = join(
+  import.meta.dirname,
+  "fixtures/workspace_requests.json",
+);
+
+/** A workspace review that fills every optional part of the prompt: the
+ * description, an excluded file, unchanged paths, the carry block and an
+ * improve pass. */
+async function fullWorkspaceRequests(): Promise<AiRequest[]> {
+  const extra = { improveMatrix: 2, reviewExcludeGlobs: ["**/*.lock"] };
+  return await withOptions(extra, async (options, root) => {
+    const provider = new RecordingProvider();
+    const base = revision();
+    const file = base.files[0]!;
+    await reviewWorkspaceRevision(
+      {
+        ...base,
+        description: "Adds a retry.",
+        files: [
+          file,
+          { ...file, path: "src/old.ts" },
+          { ...file, path: "deps.lock" },
+        ],
+      },
+      options,
+      "abc123",
+      undefined,
+      provider,
+      undefined,
+      {
+        catchesUp: true,
+        unchangedPaths: ["src/old.ts"],
+        carryPrompt: "OPEN FINDINGS FROM THE LAST REVIEW:\n- none",
+        tools: { kind: "tree", root, codegraph: [], mcp: false },
+      },
+    );
+    return provider.requests;
+  });
+}
+
+test("a workspace review sends exactly the requests it sent on 55028031", async () => {
+  const now = `${JSON.stringify(await fullWorkspaceRequests(), null, 2)}\n`;
+  if (process.env.CM_WRITE_REVIEW_FIXTURE === "1") {
+    writeFileSync(WORKSPACE_FIXTURE, now);
+    return;
+  }
+  const before = JSON.parse(readFileSync(WORKSPACE_FIXTURE, "utf8"));
+  assert.deepStrictEqual(JSON.parse(now), before);
 });
