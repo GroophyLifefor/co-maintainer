@@ -106,7 +106,8 @@ or set it with `--password=...` or `co-maintainer set --password=...`. Change it
 any time from **Settings**, which also signs out the other browser sessions.
 
 **GitHub sign-in (optional).** One allowed GitHub user can sign in with the App's
-OAuth client (no separate OAuth App).
+OAuth client (no separate OAuth App). A server that lost the Enterprise `rbac`
+module [lets only admins sign in](enterprise.md#when-roles-are-off).
 
 **A one-time link (from the server).** Anyone with a shell on the server, a
 script or an agent among them, can sign in without the password:
@@ -121,7 +122,8 @@ that address. A new link replaces the old one, and a password change ends it.
 Opening the link only shows the button, so a chat or mail preview cannot use it
 up. The part after `#` never reaches the server or a proxy log. Making and
 using a link are in the audit log, the link itself never is. It works with
-password sign-in turned off too. With the `rbac` module, using a
+password sign-in turned off too. With the `rbac` module, or on a server that
+[lost it](enterprise.md#when-roles-are-off), using a
 link also makes the password sign-in an admin again if it was removed from the
 list of users or lost admin, and the audit log records that. The address comes from `CM_WEBHOOK_URL` or the
 saved webhook URL. `serve --webhook-url` is not visible to another command, so
