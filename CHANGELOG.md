@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.69] - 2026-12-29
+
+### Changed
+
+- **Posting a pull request review is split into named steps.** Sorting the findings, building the comments and the body, choosing approve, comment or request changes and posting each have a function of their own. The review posted, the requests sent, log lines and errors are the same. The product is unchanged.
+
 ## [0.7.68] - 2026-12-29
 
 ### Added

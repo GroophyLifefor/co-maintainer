@@ -678,21 +678,18 @@ async function finishCheck(
   );
 }
 
-async function publish(
+/** Splits a round's stored findings into the threaded rows, the repeats,
+ * which stay on their thread, and the fresh ones, which go inline. */
+async function sortStoredFindings(
   client: GitHubClient,
   job: JobRow,
   reviewId: string,
-  headSha: string,
-  files: Json[],
   log: LogFn,
-  metadata: ReviewMetadata,
-  mode: ReviewBlocking = DEFAULT_REVIEW_BLOCKING,
-  extensions: ExtensionReport = EMPTY_REPORT,
-  fork = false,
-  /** What no round has covered yet, after this round, and this round's
-   * number. Anything on it keeps the approval back. */
-  record: { gaps: CoverageGap[]; round: number } = { gaps: [], round: 0 },
-): Promise<{ approvalHeld: boolean }> {
+): Promise<{
+  stored: FindingRow[];
+  repeats: FindingRow[];
+  freshRows: FindingRow[];
+}> {
   const stored = listFindingsForReview(reviewId);
   // GitHub wraps every `in_reply_to` comment in a review of its own, so a round
   // posts no replies. A repeat stays on its thread and in the summary, and a
@@ -710,30 +707,82 @@ async function publish(
     (row) =>
       !repeats.includes(row) && (row.state === "new" || row.thread_comment_id),
   );
-  const fresh = freshRows.map(rowFinding);
-  const { inline } = splitInline(fresh, files);
-  const showReferences = showsReferences(job.repo);
-  const rowOf = (finding: ParsedFinding) =>
-    freshRows.find(
-      (item) =>
-        item.path === finding.path &&
-        item.line_from === finding.from &&
-        item.line_to === finding.to,
-    );
-  const referencesOf = (finding: ParsedFinding) => {
-    const row = showReferences ? rowOf(finding) : undefined;
-    return row ? referencesText(row) : "";
-  };
-  const commentByRow = new Map<string, { anchor: Anchor; body: string }>();
+  return { stored, repeats, freshRows };
+}
+
+/** The stored row a finding was read from. */
+function rowOf(
+  rows: FindingRow[],
+  finding: ParsedFinding,
+): FindingRow | undefined {
+  return rows.find(
+    (item) =>
+      item.path === finding.path &&
+      item.line_from === finding.from &&
+      item.line_to === finding.to,
+  );
+}
+
+/** The references block of a finding's comment, empty when not shown. */
+function referencesOf(
+  rows: FindingRow[],
+  showReferences: boolean,
+  finding: ParsedFinding,
+): string {
+  const row = showReferences ? rowOf(rows, finding) : undefined;
+  return row ? referencesText(row) : "";
+}
+
+type InlineComment = { anchor: Anchor; body: string };
+
+type ReviewComment = {
+  path: string;
+  body: string;
+  line: number;
+  side: string;
+  start_line?: number;
+  start_side?: string;
+};
+
+/** The fresh findings the diff can hold, as review comments, and by row id so
+ * their comment ids can be found after the post. */
+function inlineComments(
+  repo: string,
+  freshRows: FindingRow[],
+  files: Json[],
+): { comments: ReviewComment[]; byRow: Map<string, InlineComment> } {
+  const { inline } = splitInline(freshRows.map(rowFinding), files);
+  const showReferences = showsReferences(repo);
+  const byRow = new Map<string, InlineComment>();
+  const comments: ReviewComment[] = [];
   for (const { finding, anchor, suggestion } of inline) {
-    const row = rowOf(finding);
-    if (row) {
-      commentByRow.set(row.id, {
-        anchor,
-        body: inlineCommentBody(finding, suggestion, referencesOf(finding)),
-      });
-    }
+    const text = inlineCommentBody(
+      finding,
+      suggestion,
+      referencesOf(freshRows, showReferences, finding),
+    );
+    const row = rowOf(freshRows, finding);
+    if (row) byRow.set(row.id, { anchor, body: text });
+    comments.push({
+      path: finding.path,
+      body: text,
+      line: anchor.line,
+      side: "RIGHT",
+      ...(anchor.start_line === undefined
+        ? {}
+        : { start_line: anchor.start_line, start_side: "RIGHT" }),
+    });
   }
+  return { comments, byRow };
+}
+
+/** What the review body lists besides this round's metadata. */
+function reviewLists(
+  stored: FindingRow[],
+  files: Json[],
+  extensions: ExtensionReport,
+  record: { gaps: CoverageGap[]; round: number },
+) {
   // The summary lists every open finding once, by what this round made of
   // it: found now, or found by an earlier round and still there.
   const summaryFindings = stored
@@ -748,31 +797,52 @@ async function publish(
         : undefined,
     }));
   const extensionSplit = splitExtensionFindings(extensions, files, humanCopy);
-  // A repository in comment mode never approves or blocks, whatever the
-  // findings or the extensions say: people decide the merge. A pull request
-  // from a fork is posted the same way unless the repository chose
-  // `auto-forks`.
-  const asComment =
-    Boolean(metadata.unreadable) ||
-    reviewPostsAsComment(readConfig(), job.repo, fork);
-  // Findings cannot speak for a file the model never received, so a review
-  // with one never approves.
-  const missing = missingFiles(metadata);
   // This round's own files and unreadable findings are told by the lists
   // above, so the record's block names the rest.
   const earlierGaps = earlierCoverageGaps(record.gaps, record.round);
+  return { summaryFindings, stillOpen, extensionSplit, earlierGaps };
+}
+
+/** A repository in comment mode never approves or blocks, whatever the
+ * findings or the extensions say: people decide the merge. A pull request
+ * from a fork is posted the same way unless the repository chose
+ * `auto-forks`. */
+function postsAsComment(
+  repo: string,
+  metadata: ReviewMetadata,
+  fork: boolean,
+): boolean {
+  return (
+    Boolean(metadata.unreadable) ||
+    reviewPostsAsComment(readConfig(), repo, fork)
+  );
+}
+
+/** The review body, ending in the marker that names the job. */
+function markedReviewBody(input: {
+  job: JobRow;
+  files: Json[];
+  metadata: ReviewMetadata;
+  extensions: ExtensionReport;
+  record: { gaps: CoverageGap[]; round: number };
+  lists: ReturnType<typeof reviewLists>;
+  asComment: boolean;
+  missing: number;
+}): string {
+  const { job, files, metadata, extensions, record } = input;
+  const { lists, asComment, missing } = input;
   const shown = metadataLinesFrom(
     resolveRepoSettings(readConfig(), job.repo).reviewMetadata.value,
   );
-  const body = withReviewMarker(
+  return withReviewMarker(
     reviewBodyWithExtensions(
       reviewBody(
-        summaryFindings,
+        lists.summaryFindings,
         {
           ...metadata,
           shown,
           withholdsApproval: !asComment && missing > 0,
-          gaps: coverageGapBlock(earlierGaps, !asComment),
+          gaps: coverageGapBlock(lists.earlierGaps, !asComment),
           pageLink: coveragePageLink(
             job.repo,
             job.pr_number,
@@ -788,26 +858,20 @@ async function publish(
             ]),
           ),
         },
-        stillOpen,
+        lists.stillOpen,
       ),
       extensions,
-      extensionSplit.listed,
+      lists.extensionSplit.listed,
       humanCopy,
       shown.has("extensions"),
     ),
     job.id,
     shown,
   );
-  const aiComments = inline.map(({ finding, anchor, suggestion }) => ({
-    path: finding.path,
-    body: inlineCommentBody(finding, suggestion, referencesOf(finding)),
-    line: anchor.line,
-    side: "RIGHT",
-    ...(anchor.start_line === undefined
-      ? {}
-      : { start_line: anchor.start_line, start_side: "RIGHT" }),
-  }));
-  const comments = [...aiComments, ...extensionSplit.comments];
+}
+
+/** Throws rather than post text with a character the review may not have. */
+function assertPostableCopy(body: string, comments: { body: string }[]): void {
   if (
     hasForbiddenCopy(body) ||
     hasForbiddenCopy(ACCESS_DENIED_BODY) ||
@@ -815,109 +879,256 @@ async function publish(
   ) {
     throw new Error("review body contains forbidden copy characters");
   }
-  for (const row of repeats) {
-    setFindingPosted(row.id, row.thread_comment_id ?? "");
-  }
+}
+
+/** The event the review is posted with. */
+function reviewEvent(input: {
+  stored: FindingRow[];
+  mode: ReviewBlocking;
+  extensions: ExtensionReport;
+  asComment: boolean;
+  missing: number;
+  metadata: ReviewMetadata;
+  gaps: CoverageGap[];
+}): ReturnType<typeof appReviewEvent> {
   const found = reviewEventWithExtensions(
-    appReviewEvent(stored, mode),
-    extensions,
+    appReviewEvent(input.stored, input.mode),
+    input.extensions,
   );
-  // A finding nobody could read may be a blocking one.
-  // Nor does a round while earlier rounds left something out.
+  // Findings cannot speak for a file the model never received, so a review
+  // with one never approves. A finding nobody could read may be a blocking
+  // one. Nor does a round while earlier rounds left something out.
   const withheld =
-    missing > 0 ||
-    Boolean(metadata.unreadableFindings) ||
-    record.gaps.length > 0;
-  const event =
-    asComment || (found === "APPROVE" && withheld)
-      ? ("COMMENT" as const)
-      : found;
-  const payload = { commit_id: headSha, body, event, comments };
-  // Set once an approval was turned into a comment.
-  let held: string | undefined;
-  const send = async (reviews: string, review: typeof payload) => {
-    if (review.event === "APPROVE") {
-      held ??= await headNote(client, job, headSha, log);
+    input.missing > 0 ||
+    Boolean(input.metadata.unreadableFindings) ||
+    input.gaps.length > 0;
+  return input.asComment || (found === "APPROVE" && withheld)
+    ? "COMMENT"
+    : found;
+}
+
+type ReviewPayload = {
+  commit_id: string;
+  body: string;
+  event: ReturnType<typeof appReviewEvent>;
+  comments: (
+    | ReviewComment
+    | ReturnType<typeof splitExtensionFindings>["comments"][number]
+  )[];
+};
+
+/** How one post is going: the note of an approval turned into a comment, and
+ * whether GitHub answered 422 and the review is being posted again. */
+type PostState = { held?: string; reposting: boolean };
+
+/** One review POST. An approval of a commit that is no longer the head is
+ * posted as a comment saying so. */
+async function sendReview(
+  client: GitHubClient,
+  job: JobRow,
+  headSha: string,
+  log: LogFn,
+  state: PostState,
+  reviews: string,
+  review: ReviewPayload,
+): Promise<Json> {
+  if (review.event === "APPROVE") {
+    state.held ??= await headNote(client, job, headSha, log);
+  }
+  if (!state.held) return await post(client, reviews, review);
+  return await post(client, reviews, {
+    ...review,
+    body: `${state.held}\n\n${review.body}`,
+    event: "COMMENT",
+  });
+}
+
+/** Posts the review, and once more without the comments GitHub could not
+ * place when it answers 422. */
+async function sendReviewWithRepost(
+  client: GitHubClient,
+  job: JobRow,
+  files: Json[],
+  log: LogFn,
+  state: PostState,
+  payload: ReviewPayload,
+): Promise<Json> {
+  const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
+  const headSha = payload.commit_id;
+  try {
+    return await sendReview(client, job, headSha, log, state, reviews, payload);
+  } catch (error) {
+    if (!(error instanceof GitHubHttpError && error.status === 422)) {
+      throw error;
     }
-    if (!held) return await post(client, reviews, review);
-    return await post(client, reviews, {
-      ...review,
-      body: `${held}\n\n${review.body}`,
-      event: "COMMENT",
+    const { body, comments } = payload;
+    // A comment on a file without a patch is the likely cause. With none,
+    // GitHub does not say which one it could not place, so all of them move.
+    const undiffed = commentsWithoutDiff(comments, files);
+    const moved = undiffed.length > 0 ? undiffed : comments;
+    log(
+      "info",
+      `review rejected, posting again with ${moved.length} comment(s) in the body`,
+    );
+    state.reposting = true;
+    return await sendReview(client, job, headSha, log, state, reviews, {
+      ...payload,
+      body: bodyWithMovedComments(body, moved, undiffed.length > 0),
+      comments: comments.filter((comment) => !moved.includes(comment)),
     });
-  };
+  }
+}
+
+/** Stores the id GitHub gave each new inline comment. */
+async function storeCommentIds(
+  client: GitHubClient,
+  job: JobRow,
+  stored: FindingRow[],
+  byRow: Map<string, InlineComment>,
+): Promise<void> {
+  try {
+    const listed = await client.pages<Json>(
+      `repos/${job.repo}/pulls/${job.pr_number}/comments`,
+    );
+    for (const row of stored) {
+      const comment = byRow.get(row.id);
+      if (row.posted_comment_id || !row.path || !comment) continue;
+      const hit = listed.find(
+        (item) =>
+          String(item.path ?? "") === row.path &&
+          Number(item.line ?? item.original_line ?? 0) ===
+            comment.anchor.line &&
+          sameBody(String(item.body ?? ""), comment.body),
+      );
+      if (hit?.id) setFindingPosted(row.id, String(hit.id));
+    }
+  } catch {
+    // Comment ids are used for later replies. Missing them does not
+    // fail the review that already posted.
+  }
+}
+
+/** Records on the review row why its post failed. */
+function recordPostFailure(
+  reviewId: string,
+  error: unknown,
+  reposting: boolean,
+  log: LogFn,
+): void {
+  if (reposting) {
+    // No issue comment stands in for a review: it would not block.
+    log("error", `the review was not posted: ${redact(String(error))}`);
+  } else if (isAccessDenied(error) || isRateLimited(error)) {
+    // The AI result and its cost are already stored. Only the post failed,
+    // so this is not an AI failure and nothing claims the review was posted.
+    setReviewStatus(reviewId, "not_posted");
+    log("info", `GitHub rejected the review post: ${redact(String(error))}`);
+    return;
+  }
+  setReviewStatus(reviewId, "failed");
+}
+
+/** Posts the review and records on its row how the post went. */
+async function postReview(input: {
+  client: GitHubClient;
+  job: JobRow;
+  reviewId: string;
+  files: Json[];
+  log: LogFn;
+  metadata: ReviewMetadata;
+  missing: number;
+  stored: FindingRow[];
+  byRow: Map<string, InlineComment>;
+  payload: ReviewPayload;
+}): Promise<{ approvalHeld: boolean }> {
+  const { client, job, reviewId, files, log, metadata } = input;
+  const { missing, stored, byRow, payload } = input;
   // A failed review is posted and still counts as failed, so no later round
   // treats its commit as reviewed.
   const postedStatus = metadata.unreadable ? "failed" : "posted";
   // Stored before the post, so a restart and a late approval know about it.
   setReviewStatus(reviewId, "posting", { missing_files: missing });
-  // Set once GitHub answered 422 and the review is being posted again.
-  let reposting = false;
+  const state: PostState = { reposting: false };
   try {
-    const reviews = `repos/${job.repo}/pulls/${job.pr_number}/reviews`;
-    let posted: Json;
-    try {
-      posted = await send(reviews, payload);
-    } catch (error) {
-      if (!(error instanceof GitHubHttpError && error.status === 422)) {
-        throw error;
-      }
-      // A comment on a file without a patch is the likely cause. With none,
-      // GitHub does not say which one it could not place, so all of them move.
-      const undiffed = commentsWithoutDiff(comments, files);
-      const moved = undiffed.length > 0 ? undiffed : comments;
-      log(
-        "info",
-        `review rejected, posting again with ${moved.length} comment(s) in the body`,
-      );
-      reposting = true;
-      posted = await send(reviews, {
-        ...payload,
-        body: bodyWithMovedComments(body, moved, undiffed.length > 0),
-        comments: comments.filter((comment) => !moved.includes(comment)),
-      });
-    }
+    const posted = await sendReviewWithRepost(
+      client,
+      job,
+      files,
+      log,
+      state,
+      payload,
+    );
     setReviewStatus(reviewId, postedStatus, {
       posted_review_id: String(posted.id ?? ""),
       findings_count: stored.length,
       duration_ms: metadata.durationMs,
     });
-    try {
-      const listed = await client.pages<Json>(
-        `repos/${job.repo}/pulls/${job.pr_number}/comments`,
-      );
-      for (const row of stored) {
-        const comment = commentByRow.get(row.id);
-        if (row.posted_comment_id || !row.path || !comment) continue;
-        const hit = listed.find(
-          (item) =>
-            String(item.path ?? "") === row.path &&
-            Number(item.line ?? item.original_line ?? 0) ===
-              comment.anchor.line &&
-            sameBody(String(item.body ?? ""), comment.body),
-        );
-        if (hit?.id) setFindingPosted(row.id, String(hit.id));
-      }
-    } catch {
-      // Comment ids are used for later replies. Missing them does not
-      // fail the review that already posted.
-    }
+    await storeCommentIds(client, job, stored, byRow);
     log("info", `posted review ${posted.id}`);
   } catch (error) {
-    if (reposting) {
-      // No issue comment stands in for a review: it would not block.
-      log("error", `the review was not posted: ${redact(String(error))}`);
-    } else if (isAccessDenied(error) || isRateLimited(error)) {
-      // The AI result and its cost are already stored. Only the post failed,
-      // so this is not an AI failure and nothing claims the review was posted.
-      setReviewStatus(reviewId, "not_posted");
-      log("info", `GitHub rejected the review post: ${redact(String(error))}`);
-      throw error;
-    }
-    setReviewStatus(reviewId, "failed");
+    recordPostFailure(reviewId, error, state.reposting, log);
     throw error;
   }
-  return { approvalHeld: held !== undefined };
+  return { approvalHeld: state.held !== undefined };
+}
+
+async function publish(
+  client: GitHubClient,
+  job: JobRow,
+  reviewId: string,
+  headSha: string,
+  files: Json[],
+  log: LogFn,
+  metadata: ReviewMetadata,
+  mode: ReviewBlocking = DEFAULT_REVIEW_BLOCKING,
+  extensions: ExtensionReport = EMPTY_REPORT,
+  fork = false,
+  /** What no round has covered yet, after this round, and this round's
+   * number. Anything on it keeps the approval back. */
+  record: { gaps: CoverageGap[]; round: number } = { gaps: [], round: 0 },
+): Promise<{ approvalHeld: boolean }> {
+  const sorted = await sortStoredFindings(client, job, reviewId, log);
+  const { stored, repeats, freshRows } = sorted;
+  const inline = inlineComments(job.repo, freshRows, files);
+  const lists = reviewLists(stored, files, extensions, record);
+  const asComment = postsAsComment(job.repo, metadata, fork);
+  const missing = missingFiles(metadata);
+  const body = markedReviewBody({
+    job,
+    files,
+    metadata,
+    extensions,
+    record,
+    lists,
+    asComment,
+    missing,
+  });
+  const comments = [...inline.comments, ...lists.extensionSplit.comments];
+  assertPostableCopy(body, comments);
+  for (const row of repeats) {
+    setFindingPosted(row.id, row.thread_comment_id ?? "");
+  }
+  const event = reviewEvent({
+    stored,
+    mode,
+    extensions,
+    asComment,
+    missing,
+    metadata,
+    gaps: record.gaps,
+  });
+  return await postReview({
+    client,
+    job,
+    reviewId,
+    files,
+    log,
+    metadata,
+    missing,
+    stored,
+    byRow: inline.byRow,
+    payload: { commit_id: headSha, body, event, comments },
+  });
 }
 
 /** True when this App's own review of this commit is among the reviews.
