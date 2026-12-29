@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.69] - 2026-12-29
 
+### Added
+
+- **A release can be verified.** The Docker image is published with an SBOM and a signed GitHub artifact attestation, and the GitHub Release carries a CycloneDX SBOM of the npm package. [Verify a release](docs/md/serve.md#verify-a-release) shows the commands.
+
 ### Changed
 
 - **The codegraph tools are built by one function each.** The tools offered to the model, their order, their answers and the commands they run are the same. The product is unchanged.

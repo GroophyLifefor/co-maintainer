@@ -322,6 +322,30 @@ inline, as file contents, or as a path. The path form keeps the key out of
 <code>config.json</code>, and a missing file is warned about at startup. See
 <a class="pg-a" href="configuration.html#app-private-key-inline-file-contents-or-path">Configuration: App private key</a>.</li>
 </ul></section>
+    <section class="pg-sec tight" aria-labelledby="verify-a-release"><h2 class="pg-h3" id="verify-a-release">Verify a release</h2>
+<p class="pg-text">Releases after 0.7.68 can be checked as follows. Replace <code>&lt;version&gt;</code> with the
+release you use.</p>
+<p class="pg-text">The Docker image is signed by the workflow that built it, so there is no public
+key to fetch. With a signed-in <a class="pg-a" href="https://cli.github.com">GitHub CLI</a>:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">gh attestation verify oci://ghcr.io/groophylifefor/co-maintainer:&lt;version&gt; \
+</span><span class="dc-ln">  <span class="sh-flag">--repo</span> GroophyLifefor/co-maintainer \
+</span><span class="dc-ln">  <span class="sh-flag">--signer-workflow</span> GroophyLifefor/co-maintainer/.github/workflows/publish.yml \
+</span><span class="dc-ln">  <span class="sh-flag">--source-ref</span> refs/heads/main</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">It fails if the image was not built by the release workflow from the <code>main</code>
+branch. A beta can be built from another ref: for one, use
+<code>publish-beta.yml</code> in <code>--signer-workflow</code> and leave out <code>--source-ref</code>. That
+shows the workflow built it, not that the code was merged. The image
+also carries an SBOM, the list of what is inside it, in SPDX format:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">docker buildx imagetools inspect ghcr.io/groophylifefor/co-maintainer:&lt;version&gt; \
+</span><span class="dc-ln">  <span class="sh-flag">--format</span> &#39;{{ json .SBOM.SPDX }}&#39;</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">The npm package is published with signed provenance. In an empty folder:</p>
+<div class="dc-code"><pre><code><span class="dc-ln">npm init -y
+</span><span class="dc-ln">npm install co-maintainer@&lt;version&gt;
+</span><span class="dc-ln">npm audit signatures</span></code></pre><button type="button" class="copy" aria-label="Copy code"><svg class="ci-idle" width="16" height="16" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ci-done" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span class="copied" role="status">Copied</span></button></div>
+<p class="pg-text">The SBOM of the npm package, in CycloneDX format, is the
+<code>co-maintainer-&lt;version&gt;.cdx.json</code> file on the
+<a class="pg-a" href="https://github.com/GroophyLifefor/co-maintainer/releases">GitHub Release</a> of
+that version. A beta has no GitHub Release, so it has no such file.</p></section>
     <section class="pg-sec tight" aria-labelledby="extensions"><h2 class="pg-h3" id="extensions">Extensions</h2>
 <p class="pg-text"><code>serve</code> runs the <a class="pg-a" href="extensions.html">extensions</a> registered in its own <code>config.json</code>
 in the reviews it posts as the GitHub App and in remote reviews. Register them on
@@ -369,7 +393,7 @@ shows those lines. When the host sets <code>CM_UPDATE_URL</code>, the dashboard 
 when a newer release is out and offers an <strong>Update</strong> button, see
 <a class="pg-a" href="dashboard.html#updates">Dashboard: Updates</a>.</p></section>
     </div>
-    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#what-it-does">What it does</a></li><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#sign-in-to-the-dashboard">Sign in to the dashboard</a></li><li><a href="#create-the-app-from-the-dashboard">Create the App from the dashboard</a></li><li><a href="#webhook-url">Webhook URL</a></li><li><a href="#behind-a-reverse-proxy">Behind a reverse proxy</a></li><li><a href="#run-with-docker">Run with Docker</a></li><li><a href="#extensions">Extensions</a></li><li><a href="#review-tools-mcp">Review tools MCP</a></li><li><a href="#updating">Updating</a></li></ul></nav>
+    <nav class="pg-toc" aria-label="On this page"><p class="pg-toc-h">On this page</p><ul><li><a href="#what-it-does">What it does</a></li><li><a href="#before-you-run">Before you run</a></li><li><a href="#usage">Usage</a></li><li><a href="#parameters">Parameters</a></li><li><a href="#sign-in-to-the-dashboard">Sign in to the dashboard</a></li><li><a href="#create-the-app-from-the-dashboard">Create the App from the dashboard</a></li><li><a href="#webhook-url">Webhook URL</a></li><li><a href="#behind-a-reverse-proxy">Behind a reverse proxy</a></li><li><a href="#run-with-docker">Run with Docker</a></li><li><a href="#verify-a-release">Verify a release</a></li><li><a href="#extensions">Extensions</a></li><li><a href="#review-tools-mcp">Review tools MCP</a></li><li><a href="#updating">Updating</a></li></ul></nav>
   </div>
 </div>
 </main>
