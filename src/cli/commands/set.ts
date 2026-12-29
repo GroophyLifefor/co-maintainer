@@ -1046,10 +1046,9 @@ function repoTextProblem(flag: string, value: string): string | undefined {
   return undefined;
 }
 
-/** `set --repo=owner/repo [--review-system-prompt=... | --review-system-prompt-max-chars=N | --review-read-diff-max-chars=N | --review-tool-result-max-chars=N | --review-tool-budget-chars=N | --review-search-max-context-lines=N | --mcp-config=PATH | --mcp-allow-forks=true|false | --unset=name]`
- * writes the repository-scoped settings to `repos[owner/repo]` in config.json
- * instead of the global config. */
-async function runSetRepo(typed: string, args: string[]): Promise<void> {
+/** The canonical repository name. Refuses a malformed one and any flag or
+ * `--unset` name that does not address a repository setting. */
+function checkedRepo(typed: string, args: string[]): string {
   if (!/^[^/]+\/[^/]+$/.test(typed)) die("--repo must look like owner/repo");
   const repo = canonicalRepoName(typed);
   for (const arg of args) {
@@ -1065,14 +1064,24 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
       }
     }
   }
-  const unset = new Set(
+  return repo;
+}
+
+/** The names given with `--unset=`. */
+function repoUnsetNames(args: string[]): Set<string> {
+  return new Set(
     args
       .filter((arg) => arg.startsWith("--unset="))
       .map((arg) => arg.slice("--unset=".length)),
   );
-  const existing = readConfig().repos?.[repo] ?? {};
-  const patch: RepoConfig = {};
-  // Unset first, then explicit values win, so `--unset=x --x=...` sets.
+}
+
+/** Concurrency, prompt, diff and diagram settings. */
+function repoLimitPatch(
+  args: string[],
+  unset: Set<string>,
+  patch: RepoConfig,
+): void {
   if (unset.has("review-system-prompt") || unset.has("reviewSystemPrompt")) {
     patch.reviewSystemPrompt = undefined;
   }
@@ -1151,6 +1160,14 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
       patch.reviewReadDiffMaxChars = value;
     }
   }
+}
+
+/** The review tool limits. */
+function repoToolLimitPatch(
+  args: string[],
+  unset: Set<string>,
+  patch: RepoConfig,
+): void {
   for (const [flag, field] of TOOL_LIMIT_FLAGS) {
     if (unset.has(flag) || unset.has(field)) patch[field] = undefined;
     const raw = text(args, flag);
@@ -1165,6 +1182,14 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
     }
     patch[field] = value;
   }
+}
+
+/** The Review tools MCP config and whether forks may use it. */
+async function repoMcpPatch(
+  args: string[],
+  unset: Set<string>,
+  patch: RepoConfig,
+): Promise<void> {
   if (unset.has("mcp-config") || unset.has("mcpServers")) {
     patch.mcpServers = undefined;
   }
@@ -1206,6 +1231,17 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
     }
     patch.mcpAllowForks = allowForks === "true";
   }
+}
+
+/** Full guide rewrites, review references, companions and exclude globs.
+ * `existing` is the stored config of `repo`. */
+function repoContextPatch(
+  args: string[],
+  unset: Set<string>,
+  patch: RepoConfig,
+  repo: string,
+  existing: RepoConfig,
+): void {
   if (unset.has("guide-full-every") || unset.has("guideFullEvery")) {
     patch.guideFullEvery = undefined;
   }
@@ -1259,6 +1295,14 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
     }
     patch.reviewExcludeGlobs = globs.length > 0 ? globs : undefined;
   }
+}
+
+/** The review system prompt and the values that override a global setting. */
+function repoTextPatch(
+  args: string[],
+  unset: Set<string>,
+  patch: RepoConfig,
+): void {
   const prompt = text(args, "review-system-prompt");
   if (prompt !== undefined) {
     patch.reviewSystemPrompt = prompt.trim() === "" ? undefined : prompt;
@@ -1277,6 +1321,14 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
     (patch as Record<string, unknown>)[field] =
       flag === "only-request-changed-pr" ? value === "true" : value;
   }
+}
+
+/** The guide remake schedule. */
+function repoCronPatch(
+  args: string[],
+  unset: Set<string>,
+  patch: RepoConfig,
+): void {
   if (unset.has("remake-cron") || unset.has("remakeCron")) {
     patch.remakeCron = undefined;
     patch.remakeCronDraft = undefined;
@@ -1297,6 +1349,14 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
     }
     patch.remakeCronDraft = undefined;
   }
+}
+
+/** Writes the dashboard switches and the review policy to app.db. Returns
+ * false when the arguments carry none. */
+async function saveRepoDbSettings(
+  repo: string,
+  args: string[],
+): Promise<boolean> {
   const dbPatch: Parameters<typeof updateRepoSettings>[1] = {};
   for (const [flag, rule] of Object.entries(REPO_DB_FLAGS)) {
     const raw = text(args, flag);
@@ -1358,8 +1418,14 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
         .map(([key, value]) => `${key}=${String(value)}`)
         .join(", ")}`,
     );
-    if (Object.keys(patch).length === 0) return;
+    return true;
   }
+  return false;
+}
+
+/** Stops when there is nothing to write, or when the prompt would not fit
+ * under its cap after the write. */
+function checkRepoPatch(patch: RepoConfig, existing: RepoConfig): void {
   if (Object.keys(patch).length === 0) {
     die(
       "Nothing to set. Pass --review-system-prompt=, --review-system-prompt-max-chars=N, --diagram-runtime=, --plantuml-server=, --plantuml-output-format=, --review-read-diff-max-chars=N, --review-tool-result-max-chars=N, --review-tool-budget-chars=N, --review-search-max-context-lines=N, --mcp-config=PATH, --mcp-allow-forks=true|false, --guide-full-every=N, --review-references=on|off, --companions=owner/repo,..., --ai=, --low-model=, --high-model=, --auth=, --review-blocking=, --review-metadata=, --review-exclude=, --review-exclude-glob=GLOB,..., --only-request-changed-pr=true|false, or --unset=name with --repo.",
@@ -1383,6 +1449,10 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
     );
     if (problem) die(`--review-system-prompt: ${problem}`);
   }
+}
+
+/** Writes the repository config and prints what changed. */
+async function saveRepoPatch(repo: string, patch: RepoConfig): Promise<void> {
   await writeRepoConfig(repo, patch);
   // MCP servers print by name and tool: their command and env may hold
   // secrets.
@@ -1395,4 +1465,24 @@ async function runSetRepo(typed: string, args: string[]): Promise<void> {
   );
   console.log(`[set] updated ${repo}: ${summary.join(", ")}`);
   console.log(`Saved to ${configPath()}`);
+}
+
+/** `set --repo=owner/repo [--review-system-prompt=... | --review-system-prompt-max-chars=N | --review-read-diff-max-chars=N | --review-tool-result-max-chars=N | --review-tool-budget-chars=N | --review-search-max-context-lines=N | --mcp-config=PATH | --mcp-allow-forks=true|false | --unset=name]`
+ * writes the repository-scoped settings to `repos[owner/repo]` in config.json
+ * instead of the global config. */
+async function runSetRepo(typed: string, args: string[]): Promise<void> {
+  const repo = checkedRepo(typed, args);
+  const unset = repoUnsetNames(args);
+  const existing = readConfig().repos?.[repo] ?? {};
+  const patch: RepoConfig = {};
+  repoLimitPatch(args, unset, patch);
+  repoToolLimitPatch(args, unset, patch);
+  await repoMcpPatch(args, unset, patch);
+  repoContextPatch(args, unset, patch, repo, existing);
+  repoTextPatch(args, unset, patch);
+  repoCronPatch(args, unset, patch);
+  const savedToDb = await saveRepoDbSettings(repo, args);
+  if (savedToDb && Object.keys(patch).length === 0) return;
+  checkRepoPatch(patch, existing);
+  await saveRepoPatch(repo, patch);
 }

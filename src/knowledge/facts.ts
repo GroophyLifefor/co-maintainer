@@ -158,8 +158,7 @@ function sanitizeDocumentBody(body: string, source: Source): string {
     );
 }
 
-export function extractFacts(source: Source, options: Options): Fact[] {
-  const facts = new Map<string, Fact>();
+function addRepositoryFact(facts: Map<string, Fact>, source: Source): void {
   const fullName = String(source.repo.full_name ?? "");
   const branch = String(source.repo.default_branch ?? "main");
   add(
@@ -171,7 +170,9 @@ export function extractFacts(source: Source, options: Options): Fact[] {
       3,
     ),
   );
+}
 
+function addDirectoryFact(facts: Map<string, Fact>, source: Source): void {
   const directories = [
     ...new Set(
       source.tree
@@ -198,6 +199,9 @@ export function extractFacts(source: Source, options: Options): Fact[] {
       ),
     );
   }
+}
+
+function addTestRootFact(facts: Map<string, Fact>, source: Source): void {
   const testRoots = [
     ...new Set(
       source.tree
@@ -216,6 +220,9 @@ export function extractFacts(source: Source, options: Options): Fact[] {
       ),
     );
   }
+}
+
+function addWorkflowListFact(facts: Map<string, Fact>, source: Source): void {
   const workflows = source.tree.filter((path) =>
     /^\.github\/workflows\/.+\.(yml|yaml)$/i.test(path),
   );
@@ -230,6 +237,9 @@ export function extractFacts(source: Source, options: Options): Fact[] {
       ),
     );
   }
+}
+
+function addReleaseFact(facts: Map<string, Fact>, source: Source): void {
   if (
     source.tree.some(
       (path) =>
@@ -247,217 +257,275 @@ export function extractFacts(source: Source, options: Options): Fact[] {
       ),
     );
   }
+}
 
-  const seenScripts = new Set<string>();
-  for (const [path, content] of Object.entries(source.files)) {
-    // Anchored at any path segment, not just the repository root: a Cargo
-    // workspace nests each crate's source under `<crate>/src/...`, and this
-    // very repository's own `packages/<pkg>/src/...` layout is the same
-    // shape. A root-only anchor silently produced zero layout facts for both.
-    if (/(?:^|\/)(?:src|lib|app|cmd)\//i.test(path)) {
-      const claim = sourceModuleClaim(path, content);
-      if (claim) add(facts, fact("layout", claim, path, 3));
-    }
-    if (/^README\.md$/i.test(path) || /CONTRIBUTING/i.test(path)) {
-      for (const [heading, body] of markdownSections(content)) {
-        const isReadme = /^README\.md$/i.test(path);
-        const relevant = isReadme
-          ? /usage|run|develop|build|test|contribut|release/i.test(heading)
-          : /install|setup|usage|run|develop|build|test|contribut|release/i.test(
-              heading,
-            );
-        if (!relevant) {
-          continue;
-        }
-        add(
-          facts,
-          fact(
-            "devloop",
-            `README ${heading}: ${sanitizeDocumentBody(body, source).slice(
-              0,
-              260,
-            )}${body.length > 260 ? "…" : ""}`,
-            path,
-            3,
-          ),
-        );
+function addModuleFact(
+  facts: Map<string, Fact>,
+  path: string,
+  content: string,
+): void {
+  // Anchored at any path segment, not just the repository root: a Cargo
+  // workspace nests each crate's source under `<crate>/src/...`, and this
+  // very repository's own `packages/<pkg>/src/...` layout is the same
+  // shape. A root-only anchor silently produced zero layout facts for both.
+  if (/(?:^|\/)(?:src|lib|app|cmd)\//i.test(path)) {
+    const claim = sourceModuleClaim(path, content);
+    if (claim) add(facts, fact("layout", claim, path, 3));
+  }
+}
+
+function addDocumentFacts(
+  facts: Map<string, Fact>,
+  path: string,
+  content: string,
+  source: Source,
+): void {
+  if (/^README\.md$/i.test(path) || /CONTRIBUTING/i.test(path)) {
+    for (const [heading, body] of markdownSections(content)) {
+      const isReadme = /^README\.md$/i.test(path);
+      const relevant = isReadme
+        ? /usage|run|develop|build|test|contribut|release/i.test(heading)
+        : /install|setup|usage|run|develop|build|test|contribut|release/i.test(
+            heading,
+          );
+      if (!relevant) {
+        continue;
       }
-    }
-    if (/^Cargo\.toml$/i.test(path)) {
-      const packageName = cargoPackage(content);
       add(
         facts,
         fact(
-          "identity",
-          `This is a Rust Cargo project${packageName ? ` named \`${packageName}\`` : ""}.`,
-          path,
-          4,
-        ),
-      );
-      add(
-        facts,
-        fact("tests", "Run the Rust test suite with `cargo test`.", path, 3),
-      );
-    }
-    if (/^CHANGELOG\.md$/i.test(path)) {
-      add(
-        facts,
-        fact(
-          "ship",
-          "Release notes are maintained in `CHANGELOG.md`.",
+          "devloop",
+          `README ${heading}: ${sanitizeDocumentBody(body, source).slice(
+            0,
+            260,
+          )}${body.length > 260 ? "…" : ""}`,
           path,
           3,
         ),
       );
     }
-    if (/PULL_REQUEST_TEMPLATE/i.test(path)) {
+  }
+}
+
+function addCargoFacts(
+  facts: Map<string, Fact>,
+  path: string,
+  content: string,
+): void {
+  if (/^Cargo\.toml$/i.test(path)) {
+    const packageName = cargoPackage(content);
+    add(
+      facts,
+      fact(
+        "identity",
+        `This is a Rust Cargo project${packageName ? ` named \`${packageName}\`` : ""}.`,
+        path,
+        4,
+      ),
+    );
+    add(
+      facts,
+      fact("tests", "Run the Rust test suite with `cargo test`.", path, 3),
+    );
+  }
+}
+
+function addChangelogFact(facts: Map<string, Fact>, path: string): void {
+  if (/^CHANGELOG\.md$/i.test(path)) {
+    add(
+      facts,
+      fact("ship", "Release notes are maintained in `CHANGELOG.md`.", path, 3),
+    );
+  }
+}
+
+function addTemplateFacts(
+  facts: Map<string, Fact>,
+  path: string,
+  content: string,
+): void {
+  if (/PULL_REQUEST_TEMPLATE/i.test(path)) {
+    add(
+      facts,
+      fact(
+        "title-body",
+        `Use the pull request template at \`${path}\`.`,
+        path,
+        4,
+      ),
+    );
+    const headings = [...content.matchAll(/^#{1,3}\s+(.+)$/gm)]
+      .map((match) => match[1].trim())
+      .slice(0, 12);
+    if (headings.length) {
       add(
         facts,
         fact(
           "title-body",
-          `Use the pull request template at \`${path}\`.`,
-          path,
-          4,
-        ),
-      );
-      const headings = [...content.matchAll(/^#{1,3}\s+(.+)$/gm)]
-        .map((match) => match[1].trim())
-        .slice(0, 12);
-      if (headings.length) {
-        add(
-          facts,
-          fact(
-            "title-body",
-            `The pull request template asks for: ${headings
-              .map((heading) => `**${heading}**`)
-              .join(", ")}.`,
-            path,
-            4,
-          ),
-        );
-      }
-    }
-    for (const [name, command] of path.endsWith("package.json")
-      ? packageScripts(content)
-      : []) {
-      const rootScript = path === "package.json";
-      const usefulWorkspaceScript =
-        /test|lint|check|type|build|load|compare/i.test(name);
-      if (!rootScript && !usefulWorkspaceScript) continue;
-      const cleanCommand = sanitizeDocumentBody(command, source)
-        .replace(/\s+/g, " ")
-        .trim();
-      if (!cleanCommand) continue;
-      const scriptKey = `${name}:${command}`;
-      if (seenScripts.has(scriptKey)) continue;
-      seenScripts.add(scriptKey);
-      const section = /test|lint|check|type/i.test(name)
-        ? "tests"
-        : /build|dev|start|format/i.test(name)
-          ? "devloop"
-          : "ship";
-      add(
-        facts,
-        fact(
-          section,
-          `Use \`${commandPrefix(source)} ${name}\` for ${cleanCommand}.`,
-          path,
-          2,
-        ),
-      );
-    }
-    if (/^\.github\/workflows\//.test(path)) {
-      const jobsBlock =
-        content.match(/^jobs:\s*\n([\s\S]*?)(?=^[^\s]|\s*$)/m)?.[1] ?? "";
-      const jobs = [...jobsBlock.matchAll(/^\s{2}([A-Za-z0-9_-]+):\s*$/gm)]
-        .map((match) => match[1])
-        .slice(0, 20);
-      if (jobs.length) {
-        add(
-          facts,
-          fact(
-            "ship",
-            `Workflow \`${path}\` defines jobs: ${jobs.map((job) => `\`${job}\``).join(", ")}.`,
-            path,
-            2,
-          ),
-        );
-      }
-      if (/\bon:\s*[\s\S]{0,200}\bpull_request\b/.test(content)) {
-        add(
-          facts,
-          fact(
-            "ship",
-            `Changes targeting pull requests run \`${path}\`.`,
-            path,
-            3,
-          ),
-        );
-      }
-      if (/\bpush:\s*\n\s+branches:\s*\n\s+-\s*main\b/.test(content)) {
-        add(
-          facts,
-          fact(
-            "ship",
-            `The release workflow runs when \`main\` receives a push.`,
-            path,
-            4,
-          ),
-        );
-      }
-      if (/runs-on:\s*windows-latest/i.test(content)) {
-        add(
-          facts,
-          fact("ship", `Release builds run on \`windows-latest\`.`, path, 3),
-        );
-      }
-      if (/cargo\s+build\s+--release/.test(content)) {
-        add(
-          facts,
-          fact(
-            "ship",
-            "The release pipeline builds the Rust binary with `cargo build --release`.",
-            path,
-            4,
-          ),
-        );
-      }
-      if (/gh\s+release\s+create/.test(content)) {
-        add(
-          facts,
-          fact(
-            "ship",
-            "Publishing uses `gh release create` with a generated version tag and `CHANGELOG.md` notes.",
-            path,
-            4,
-          ),
-        );
-      }
-      if (/Cargo\.toml/.test(content) && /version\s*=/i.test(content)) {
-        add(
-          facts,
-          fact(
-            "ship",
-            "The release tag is derived from the version in `Cargo.toml`.",
-            path,
-            4,
-          ),
-        );
-      }
-    }
-    if (/CONTRIBUTING/i.test(path)) {
-      add(
-        facts,
-        fact(
-          "devloop",
-          `Follow repository contribution guidance in \`${path}\`.`,
+          `The pull request template asks for: ${headings
+            .map((heading) => `**${heading}**`)
+            .join(", ")}.`,
           path,
           4,
         ),
       );
     }
   }
+}
 
+function addScriptFacts(
+  facts: Map<string, Fact>,
+  path: string,
+  content: string,
+  source: Source,
+  seenScripts: Set<string>,
+): void {
+  for (const [name, command] of path.endsWith("package.json")
+    ? packageScripts(content)
+    : []) {
+    const rootScript = path === "package.json";
+    const usefulWorkspaceScript =
+      /test|lint|check|type|build|load|compare/i.test(name);
+    if (!rootScript && !usefulWorkspaceScript) continue;
+    const cleanCommand = sanitizeDocumentBody(command, source)
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!cleanCommand) continue;
+    const scriptKey = `${name}:${command}`;
+    if (seenScripts.has(scriptKey)) continue;
+    seenScripts.add(scriptKey);
+    const section = /test|lint|check|type/i.test(name)
+      ? "tests"
+      : /build|dev|start|format/i.test(name)
+        ? "devloop"
+        : "ship";
+    add(
+      facts,
+      fact(
+        section,
+        `Use \`${commandPrefix(source)} ${name}\` for ${cleanCommand}.`,
+        path,
+        2,
+      ),
+    );
+  }
+}
+
+function addWorkflowFacts(
+  facts: Map<string, Fact>,
+  path: string,
+  content: string,
+): void {
+  if (/^\.github\/workflows\//.test(path)) {
+    const jobsBlock =
+      content.match(/^jobs:\s*\n([\s\S]*?)(?=^[^\s]|\s*$)/m)?.[1] ?? "";
+    const jobs = [...jobsBlock.matchAll(/^\s{2}([A-Za-z0-9_-]+):\s*$/gm)]
+      .map((match) => match[1])
+      .slice(0, 20);
+    if (jobs.length) {
+      add(
+        facts,
+        fact(
+          "ship",
+          `Workflow \`${path}\` defines jobs: ${jobs.map((job) => `\`${job}\``).join(", ")}.`,
+          path,
+          2,
+        ),
+      );
+    }
+    if (/\bon:\s*[\s\S]{0,200}\bpull_request\b/.test(content)) {
+      add(
+        facts,
+        fact(
+          "ship",
+          `Changes targeting pull requests run \`${path}\`.`,
+          path,
+          3,
+        ),
+      );
+    }
+    if (/\bpush:\s*\n\s+branches:\s*\n\s+-\s*main\b/.test(content)) {
+      add(
+        facts,
+        fact(
+          "ship",
+          `The release workflow runs when \`main\` receives a push.`,
+          path,
+          4,
+        ),
+      );
+    }
+    if (/runs-on:\s*windows-latest/i.test(content)) {
+      add(
+        facts,
+        fact("ship", `Release builds run on \`windows-latest\`.`, path, 3),
+      );
+    }
+    if (/cargo\s+build\s+--release/.test(content)) {
+      add(
+        facts,
+        fact(
+          "ship",
+          "The release pipeline builds the Rust binary with `cargo build --release`.",
+          path,
+          4,
+        ),
+      );
+    }
+    if (/gh\s+release\s+create/.test(content)) {
+      add(
+        facts,
+        fact(
+          "ship",
+          "Publishing uses `gh release create` with a generated version tag and `CHANGELOG.md` notes.",
+          path,
+          4,
+        ),
+      );
+    }
+    if (/Cargo\.toml/.test(content) && /version\s*=/i.test(content)) {
+      add(
+        facts,
+        fact(
+          "ship",
+          "The release tag is derived from the version in `Cargo.toml`.",
+          path,
+          4,
+        ),
+      );
+    }
+  }
+}
+
+function addContributingFact(facts: Map<string, Fact>, path: string): void {
+  if (/CONTRIBUTING/i.test(path)) {
+    add(
+      facts,
+      fact(
+        "devloop",
+        `Follow repository contribution guidance in \`${path}\`.`,
+        path,
+        4,
+      ),
+    );
+  }
+}
+
+function addFileFacts(facts: Map<string, Fact>, source: Source): void {
+  const seenScripts = new Set<string>();
+  for (const [path, content] of Object.entries(source.files)) {
+    addModuleFact(facts, path, content);
+    addDocumentFacts(facts, path, content, source);
+    addCargoFacts(facts, path, content);
+    addChangelogFact(facts, path);
+    addTemplateFacts(facts, path, content);
+    addScriptFacts(facts, path, content, source, seenScripts);
+    addWorkflowFacts(facts, path, content);
+    addContributingFact(facts, path);
+  }
+}
+
+function addPullRequestFacts(facts: Map<string, Fact>, source: Source): void {
   if (source.pullRequests.length) {
     const merged = source.pullRequests.filter((pr) => pr.merged).length;
     add(
@@ -539,7 +607,9 @@ export function extractFacts(source: Source, options: Options): Fact[] {
       );
     }
   }
+}
 
+function addCommitFacts(facts: Map<string, Fact>, source: Source): void {
   if (source.commits.length) {
     const conventional = source.commits.filter((commit) =>
       /^(feat|fix|docs|refactor|test|build|ci|chore|perf|style)(\(.+\))?!?:\s/i.test(
@@ -580,7 +650,13 @@ export function extractFacts(source: Source, options: Options): Fact[] {
       );
     }
   }
+}
 
+function addChangedFileFacts(
+  facts: Map<string, Fact>,
+  source: Source,
+  options: Options,
+): void {
   const currentPaths = new Set(source.tree);
   const changedFiles = source.pullRequests
     .flatMap((pr) => pr.changedFiles)
@@ -599,5 +675,18 @@ export function extractFacts(source: Source, options: Options): Fact[] {
       ),
     );
   }
+}
+
+export function extractFacts(source: Source, options: Options): Fact[] {
+  const facts = new Map<string, Fact>();
+  addRepositoryFact(facts, source);
+  addDirectoryFact(facts, source);
+  addTestRootFact(facts, source);
+  addWorkflowListFact(facts, source);
+  addReleaseFact(facts, source);
+  addFileFacts(facts, source);
+  addPullRequestFacts(facts, source);
+  addCommitFacts(facts, source);
+  addChangedFileFacts(facts, source, options);
   return [...facts.values()];
 }
