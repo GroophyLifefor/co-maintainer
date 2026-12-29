@@ -329,16 +329,20 @@ test("reply jobs make the same calls, posts, logs and records", async () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
     await withIsolatedHome(async (root) => {
       const offline = offlineEnv(root);
-      const repo = `${getEnv("CM_REPOS_DIR")}/${REPO}`;
-      await mkdirPath(repo, { recursive: true });
-      await writeTextFile(`${repo}/PR_REVIEW_GUIDE.md`, "Short guide.");
       try {
+        const repo = `${getEnv("CM_REPOS_DIR")}/${REPO}`;
+        await mkdirPath(repo, { recursive: true });
+        await writeTextFile(`${repo}/PR_REVIEW_GUIDE.md`, "Short guide.");
         await openAppDb();
         activateRepo(REPO, 7);
         actual[name] = await run(scenario);
       } finally {
-        await closeAppDb();
-        offline.restore();
+        // The environment comes back even when closing the database fails.
+        try {
+          await closeAppDb();
+        } finally {
+          offline.restore();
+        }
       }
     });
   }
