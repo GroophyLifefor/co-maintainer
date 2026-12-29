@@ -7,6 +7,8 @@ import { writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { CliError, EXIT_RUNTIME } from "../errors.ts";
 import { runRemotePushReview } from "./push_client.ts";
+import { REMOTE_SCHEMA_VERSION } from "./schema.ts";
+import { VERSION } from "../version.ts";
 import { isolateTestFile } from "../testing/locations.ts";
 import { makeTempDirSync, removeSync } from "../util/runtime.ts";
 
@@ -14,6 +16,8 @@ isolateTestFile();
 delete process.env.CM_REMOTE_HOST;
 delete process.env.CM_REMOTE_TOKEN;
 delete process.env.CM_REMOTE_BYOK;
+// A commit that is not in the checkout must not be looked for on GitHub.
+process.env.GIT_ALLOW_PROTOCOL = "file";
 
 type Reply = [status: number, body: unknown];
 type Sent = { path: string; body: Record<string, unknown> };
@@ -247,4 +251,118 @@ test("a sync that ends without a result, or not at all", async () => {
   const broken = await review([handshake(), accepted, refused("gone")]);
   assert.equal(broken.error?.code, "remote_sync_failed");
   assert.equal(broken.error?.message, "refused: gone");
+});
+
+test("the three requests carry exactly these bodies", async () => {
+  process.env.CM_REMOTE_BYOK = "sk-own";
+  try {
+    await review(
+      [handshake({ features: ["push", "push-byok"] }), accepted, done],
+      { remoteByok: true },
+    );
+  } finally {
+    delete process.env.CM_REMOTE_BYOK;
+  }
+  assert.deepEqual(sent[0]!.body, {
+    schemaVersion: REMOTE_SCHEMA_VERSION,
+    clientVersion: VERSION,
+    repo: "acme/widgets",
+    purpose: "push",
+  });
+  const { requestId, revision, ...submit } = sent[1]!.body;
+  assert.match(String(requestId), /^[0-9a-f-]{36}$/);
+  assert.deepEqual(submit, {
+    schemaVersion: REMOTE_SCHEMA_VERSION,
+    repo: "acme/widgets",
+    branch: "main",
+    push: { before: shas[1], after: shas[2], ref: "refs/heads/main" },
+    byok: { key: "sk-own" },
+  });
+  const { files, ...labels } = revision as { files: { path: string }[] };
+  assert.deepEqual(labels, {
+    title: "",
+    description: "",
+    baseLabel: "main",
+  });
+  assert.deepEqual(
+    files.map((file) => file.path),
+    ["x.ts"],
+  );
+  assert.deepEqual(sent[2]!.body, {
+    schemaVersion: REMOTE_SCHEMA_VERSION,
+    afterLogSeq: 0,
+    toolResults: [],
+  });
+});
+
+test("--json prints the server's result and no log lines", async () => {
+  const result = { findings: [], warnings: [], extra: 1 };
+  const run = await review(
+    [
+      handshake(),
+      [202, { jobId: "job_1", attached: true }],
+      sync({
+        status: "done",
+        logs: [{ seq: 1, message: "reading" }],
+        result,
+      }),
+    ],
+    { json: true },
+  );
+  assert.deepEqual(run.out, [
+    JSON.stringify({ schemaVersion: 1, ok: true, mode: "push", ...result }),
+  ]);
+  assert.deepEqual(run.err, []);
+});
+
+test("a setup the step cannot use stops before the first request", async () => {
+  for (const [code, flags] of [
+    ["remote_not_configured", { remoteHost: undefined }],
+    ["remote_byok_not_configured", { remoteByok: true }],
+  ] as const) {
+    const run = await review([], flags);
+    assert.equal(run.error?.code, code);
+    assert.deepEqual(sent, []);
+  }
+  const missing = await review([], {
+    range: { before: shas[1], after: "f".repeat(40) },
+  });
+  assert.equal(missing.error?.code, "push_after_missing");
+  assert.deepEqual(sent, []);
+});
+
+test("own-key refusals and a refused handshake stop before the submit", async () => {
+  process.env.CM_REMOTE_BYOK = "sk-own";
+  try {
+    for (const [code, reply] of [
+      ["remote_byok_unsupported", handshake()],
+      [
+        "remote_byok_rejected",
+        handshake({
+          features: ["push", "push-byok"],
+          byok: { policy: "off" },
+        }),
+      ],
+    ] as const) {
+      const run = await review([reply], { remoteByok: true });
+      assert.equal(run.error?.code, code);
+      assert.deepEqual(paths(), ["handshake"]);
+    }
+  } finally {
+    delete process.env.CM_REMOTE_BYOK;
+  }
+  const denied = await review([refused("nope")]);
+  assert.ok(denied.error);
+  assert.deepEqual(paths(), ["handshake"]);
+});
+
+test("the terminal output of a finished review", async () => {
+  const run = await review([handshake(), accepted, done]);
+  const range = `${shas[1]!.slice(0, 7)}..${shas[2]!.slice(0, 7)}`;
+  assert.deepEqual(run.out, [
+    `\nco-maintainer commit watch · acme/widgets · main · ${range}\n` +
+      "guide unknown · codegraph unknown\n\nNo actionable findings.\n\n" +
+      "Summary: 0 new · 0 open · 0 closed · 0 blocking\n",
+  ]);
+  assert.deepEqual(run.err, []);
 });
