@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Request handling in the dashboard server is split into named steps.** Reading the request, the health and webhook routes, the permission check, the pages, the remote routes, the `/api/` routes and the not found answer each have a function of their own. Responses, their order and errors are the same. The product is unchanged.
 - **The codegraph tools are built by one function each.** The tools offered to the model, their order, their answers and the commands they run are the same. The product is unchanged.
 - **Posting a pull request review is split into named steps.** Sorting the findings, building the comments and the body, choosing approve, comment or request changes and posting each have a function of their own. The review posted, the requests sent, log lines and errors are the same. The product is unchanged.
 - **`review --remote` is split into named steps.** Reading the settings, building the change, the handshake, preparing the tools, submitting, following the job and printing the result each have a function of their own. Output, requests, errors and exit codes are the same. The product is unchanged.
