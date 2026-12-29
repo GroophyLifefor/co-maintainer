@@ -46,6 +46,8 @@ export type FakeRemoteOptions = {
   /** Refuses the submit of a review with this status and error, the way a
    * server refuses a push for a repository without guides. */
   submitRefusal?: { status: number; code: string; message: string };
+  /** Refuses every sync with this status and error. */
+  syncRefusal?: { status: number; code: string; message: string };
 };
 
 const SYNC_DONE = {
@@ -153,6 +155,17 @@ export async function startFakeRemote(
           return;
         }
         if (/^\/api\/remote\/reviews\/[^/]+\/sync$/.test(req.url ?? "")) {
+          const refusal = options.syncRefusal;
+          if (refusal) {
+            send(refusal.status, {
+              error: {
+                code: refusal.code,
+                message: refusal.message,
+                requestId: "fake",
+              },
+            });
+            return;
+          }
           const next = syncQueue.length > 1 ? syncQueue.shift() : syncQueue[0];
           send(200, next);
           return;

@@ -30,6 +30,9 @@ type CliRun = {
   files?: Record<string, string>;
   /** Adds a second checkout, one commit ahead, and passes it as `--with`. */
   companion?: boolean;
+  syncRefusal?: { status: number; code: string; message: string };
+  /** Each read of the CLI's clock is this much later than the one before. */
+  clockStepMs?: number;
 };
 
 /** A checkout of `repo`, one commit ahead of its `origin/main`. */
@@ -63,7 +66,15 @@ async function checkout(
 }
 
 async function runCli(
-  { sync, extraArgs = [], handshake, files = {}, companion }: CliRun,
+  {
+    sync,
+    extraArgs = [],
+    handshake,
+    files = {},
+    companion,
+    syncRefusal,
+    clockStepMs,
+  }: CliRun,
   check: (run: {
     code: number | null;
     stdout: string;
@@ -75,6 +86,7 @@ async function runCli(
     repo: "e2e-exit/remote",
     sync,
     handshake,
+    syncRefusal,
   });
   try {
     const root = await makeTempDir({ prefix: "cm-remote-steps-" });
@@ -107,6 +119,16 @@ async function runCli(
         extraArgs = [...extraArgs, `--${flag}=${root}/${flag}.md`];
       }
 
+      let preload: Record<string, string> = {};
+      if (clockStepMs) {
+        await writeTextFile(
+          `${root}/clock.mjs`,
+          "const real = Date.now;\nlet reads = 0;\n" +
+            `Date.now = () => real() + reads++ * ${clockStepMs};\n`,
+        );
+        preload = { NODE_OPTIONS: `--import=${root}/clock.mjs` };
+      }
+
       const result = await commandOutput(runtimeExecPath(), {
         args: runtimeRunArgs(`${projectRoot}/main.ts`, [
           "review",
@@ -126,6 +148,7 @@ async function runCli(
           // No GitHub is reachable, so the companion counts as private.
           CM_GH_BIN: "false",
           CM_REMOTE_BYOK: "byok-test-key",
+          ...preload,
         },
         stdout: "piped",
         stderr: "piped",
@@ -256,6 +279,75 @@ test("review --remote: more than 200 tool calls end the run", async () => {
     },
   );
 });
+
+/** The `error` of a `--json` run that stopped. */
+function stopped(stdout: string): { code: string; message: string } {
+  const out = JSON.parse(stdout) as {
+    ok: boolean;
+    error: { code: string; message: string };
+  };
+  assert.equal(out.ok, false);
+  return out.error;
+}
+
+test("review --remote: a canceled run that nothing superseded exits 3", async () => {
+  await runCli(
+    { sync: [{ ...running, status: "canceled" }] },
+    ({ code, stdout }) => {
+      assert.equal(code, 3);
+      assert.equal(stopped(stdout).code, "remote_failed");
+      assert.equal(stopped(stdout).message, "Remote review did not complete.");
+    },
+  );
+});
+
+test("review --remote: a refused sync exits 3 with the server's message", async () => {
+  await runCli(
+    {
+      sync: [done],
+      syncRefusal: { status: 500, code: "internal", message: "Job lost." },
+    },
+    ({ code, stdout }) => {
+      assert.equal(code, 3);
+      assert.equal(stopped(stdout).code, "remote_sync_failed");
+      assert.match(stopped(stdout).message, /Job lost\./);
+    },
+  );
+});
+
+test("review --remote: --timeout-minutes ends a run that is still going", async () => {
+  await runCli(
+    {
+      sync: [running],
+      extraArgs: ["--timeout-minutes=1"],
+      clockStepMs: 120_000,
+    },
+    ({ code, stdout }) => {
+      assert.equal(code, 3);
+      assert.equal(stopped(stdout).code, "remote_timeout");
+    },
+  );
+});
+
+for (const [name, handshake, error] of [
+  [
+    "a server that needs a newer CLI",
+    { minClientSchema: 2 },
+    "upgrade_required",
+  ],
+  ["a server that is too old", { schemaVersion: 0 }, "server_too_old"],
+] as const) {
+  test(`review --remote: ${name} stops before the submit`, async () => {
+    await runCli({ sync: [done], handshake }, ({ code, stdout, remote }) => {
+      assert.equal(code, 4);
+      assert.equal(stopped(stdout).code, error);
+      assert.deepEqual(
+        remote.requests.map((r) => r.path),
+        ["/api/remote/handshake"],
+      );
+    });
+  });
+}
 
 /** The submitted body as it was sent, with only the per-run id replaced. */
 function submittedBody(remote: FakeRemote): string {
