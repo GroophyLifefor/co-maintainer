@@ -187,6 +187,352 @@ export function codegraphToolHandlersForBridge(): ToolHandler[] {
   );
 }
 
+/** Runs one codegraph command in the reviewed tree. */
+type RunCodegraph = (args: string[]) => Promise<string>;
+
+function codegraphQueryTool(run: RunCodegraph): ToolHandler {
+  return {
+    name: "codegraph-query",
+    tool: {
+      type: "function",
+      function: {
+        name: "codegraph-query",
+        description:
+          "Search for symbols (functions, classes, types, etc.) by name across the indexed repository.",
+        parameters: {
+          type: "object",
+          properties: {
+            search: {
+              type: "string",
+              description: "The symbol name or search term.",
+            },
+            kind: {
+              type: "string",
+              description: "Restrict to a node kind, e.g. function, class.",
+            },
+            limit: {
+              type: "number",
+              description: "Maximum results (default 10).",
+            },
+          },
+          required: ["search"],
+          additionalProperties: false,
+        },
+      },
+    },
+    run: (args) => {
+      const a = args as Args;
+      const keys = new Set(["search", "kind", "limit"]);
+      const guard = guardToolArgs(a, keys);
+      if (guard) return Promise.resolve(guard);
+      const search = str(a, "search");
+      if (!search) {
+        return Promise.resolve("codegraph-query requires 'search'.");
+      }
+      const flag = rejectFlagLike(search, "search");
+      if (flag) return Promise.resolve(flag);
+      const kind = str(a, "kind");
+      if (kind) {
+        const kindFlag = rejectFlagLike(kind, "kind");
+        if (kindFlag) return Promise.resolve(kindFlag);
+      }
+      const limit = num(a, "limit");
+      return run([
+        "query",
+        search,
+        ...(kind ? ["-k", kind] : []),
+        ...(limit ? ["-l", String(limit)] : []),
+      ]);
+    },
+  };
+}
+
+function codegraphNodeTool(run: RunCodegraph): ToolHandler {
+  return {
+    name: "codegraph-node",
+    tool: {
+      type: "function",
+      function: {
+        name: "codegraph-node",
+        description:
+          "One symbol's source plus its caller/callee trail, given its name. Or, with `file` set instead, that file's own symbol map and dependents.",
+        parameters: {
+          type: "object",
+          properties: {
+            name: {
+              type: "string",
+              description: "A symbol name to look up.",
+            },
+            file: {
+              type: "string",
+              description:
+                "A file path. Reads the file's symbol map instead of a single symbol.",
+            },
+            symbolsOnly: {
+              type: "boolean",
+              description:
+                "With `file`: return only the symbol map, not source text.",
+            },
+          },
+          additionalProperties: false,
+        },
+      },
+    },
+    run: (args) => {
+      const a = args as Args;
+      const keys = new Set(["name", "file", "symbolsOnly"]);
+      const guard = guardToolArgs(a, keys);
+      if (guard) return Promise.resolve(guard);
+      const name = str(a, "name");
+      const file = str(a, "file");
+      if (!name && !file) {
+        return Promise.resolve("codegraph-node requires 'name' or 'file'.");
+      }
+      if (name) {
+        // codegraph reads `name` as a file when it contains a slash, so hold
+        // it to the same in-repo check as `file`.
+        const nameErr = rejectEscapingPath(name);
+        if (nameErr) return Promise.resolve(nameErr);
+      }
+      if (file) {
+        const pathErr = rejectEscapingPath(file);
+        if (pathErr) return Promise.resolve(pathErr);
+      }
+      return run([
+        "node",
+        ...(name ? [name] : []),
+        ...(file ? ["-f", file] : []),
+        ...(a.symbolsOnly ? ["--symbols-only"] : []),
+      ]);
+    },
+  };
+}
+
+function codegraphExploreTool(run: RunCodegraph): ToolHandler {
+  return {
+    name: "codegraph-explore",
+    tool: {
+      type: "function",
+      function: {
+        name: "codegraph-explore",
+        description:
+          "Explore an area of the codebase by a natural-language query: relevant symbols' source and call paths in one shot.",
+        parameters: {
+          type: "object",
+          properties: {
+            query: {
+              type: "string",
+              description: "What to explore, in plain words.",
+            },
+            maxFiles: {
+              type: "number",
+              description: "Maximum number of files to include source from.",
+            },
+          },
+          required: ["query"],
+          additionalProperties: false,
+        },
+      },
+    },
+    run: (args) => {
+      const a = args as Args;
+      const keys = new Set(["query", "maxFiles"]);
+      const guard = guardToolArgs(a, keys);
+      if (guard) return Promise.resolve(guard);
+      const query = str(a, "query");
+      if (!query) {
+        return Promise.resolve("codegraph-explore requires 'query'.");
+      }
+      const flag = rejectFlagLike(query, "query");
+      if (flag) return Promise.resolve(flag);
+      const parts = query.split(/\s+/).filter(Boolean);
+      for (const part of parts) {
+        const partFlag = rejectFlagLike(part, "query");
+        if (partFlag) return Promise.resolve(partFlag);
+      }
+      const maxFiles = num(a, "maxFiles");
+      return run([
+        "explore",
+        ...parts,
+        ...(maxFiles ? ["--max-files", String(maxFiles)] : []),
+      ]);
+    },
+  };
+}
+
+function codegraphCallersTool(run: RunCodegraph): ToolHandler {
+  return {
+    name: "codegraph-callers",
+    tool: {
+      type: "function",
+      function: {
+        name: "codegraph-callers",
+        description:
+          "Find every function or method that calls a specific symbol.",
+        parameters: {
+          type: "object",
+          properties: {
+            symbol: { type: "string" },
+            limit: {
+              type: "number",
+              description: "Maximum results (default 20).",
+            },
+          },
+          required: ["symbol"],
+          additionalProperties: false,
+        },
+      },
+    },
+    run: (args) => {
+      const a = args as Args;
+      const keys = new Set(["symbol", "limit"]);
+      const guard = guardToolArgs(a, keys);
+      if (guard) return Promise.resolve(guard);
+      const symbol = str(a, "symbol");
+      if (!symbol) {
+        return Promise.resolve("codegraph-callers requires 'symbol'.");
+      }
+      const flag = rejectFlagLike(symbol, "symbol");
+      if (flag) return Promise.resolve(flag);
+      const limit = num(a, "limit");
+      return run(["callers", symbol, ...(limit ? ["-l", String(limit)] : [])]);
+    },
+  };
+}
+
+function codegraphCalleesTool(run: RunCodegraph): ToolHandler {
+  return {
+    name: "codegraph-callees",
+    tool: {
+      type: "function",
+      function: {
+        name: "codegraph-callees",
+        description:
+          "Find every function or method that a specific symbol calls.",
+        parameters: {
+          type: "object",
+          properties: {
+            symbol: { type: "string" },
+            limit: {
+              type: "number",
+              description: "Maximum results (default 20).",
+            },
+          },
+          required: ["symbol"],
+          additionalProperties: false,
+        },
+      },
+    },
+    run: (args) => {
+      const a = args as Args;
+      const keys = new Set(["symbol", "limit"]);
+      const guard = guardToolArgs(a, keys);
+      if (guard) return Promise.resolve(guard);
+      const symbol = str(a, "symbol");
+      if (!symbol) {
+        return Promise.resolve("codegraph-callees requires 'symbol'.");
+      }
+      const flag = rejectFlagLike(symbol, "symbol");
+      if (flag) return Promise.resolve(flag);
+      const limit = num(a, "limit");
+      return run(["callees", symbol, ...(limit ? ["-l", String(limit)] : [])]);
+    },
+  };
+}
+
+function codegraphImpactTool(run: RunCodegraph): ToolHandler {
+  return {
+    name: "codegraph-impact",
+    tool: {
+      type: "function",
+      function: {
+        name: "codegraph-impact",
+        description:
+          "Analyze what else in the codebase is affected by changing a specific symbol, meaning its blast radius.",
+        parameters: {
+          type: "object",
+          properties: {
+            symbol: { type: "string" },
+            depth: {
+              type: "number",
+              description: "Traversal depth (default 2).",
+            },
+          },
+          required: ["symbol"],
+          additionalProperties: false,
+        },
+      },
+    },
+    run: (args) => {
+      const a = args as Args;
+      const keys = new Set(["symbol", "depth"]);
+      const guard = guardToolArgs(a, keys);
+      if (guard) return Promise.resolve(guard);
+      const symbol = str(a, "symbol");
+      if (!symbol) {
+        return Promise.resolve("codegraph-impact requires 'symbol'.");
+      }
+      const flag = rejectFlagLike(symbol, "symbol");
+      if (flag) return Promise.resolve(flag);
+      const depth = num(a, "depth");
+      return run(["impact", symbol, ...(depth ? ["-d", String(depth)] : [])]);
+    },
+  };
+}
+
+function codegraphAffectedTool(run: RunCodegraph): ToolHandler {
+  return {
+    name: "codegraph-affected",
+    tool: {
+      type: "function",
+      function: {
+        name: "codegraph-affected",
+        description:
+          "Find test files affected by one or more changed source files. This is the direct way to check whether a change is covered by any test, instead of guessing from the diff.",
+        parameters: {
+          type: "object",
+          properties: {
+            files: {
+              type: "array",
+              items: { type: "string" },
+              description:
+                "Changed file paths, exactly as shown in this pull request.",
+            },
+            depth: {
+              type: "number",
+              description: "Max dependency traversal depth (default 5).",
+            },
+          },
+          required: ["files"],
+          additionalProperties: false,
+        },
+      },
+    },
+    run: (args) => {
+      const a = args as Args;
+      const keys = new Set(["files", "depth"]);
+      const guard = guardToolArgs(a, keys);
+      if (guard) return Promise.resolve(guard);
+      const files = strArray(a, "files");
+      if (files.length === 0) {
+        return Promise.resolve(
+          "codegraph-affected requires a non-empty 'files' array.",
+        );
+      }
+      for (const file of files) {
+        const pathErr = rejectEscapingPath(file);
+        if (pathErr) return Promise.resolve(pathErr);
+      }
+      const depth = num(a, "depth");
+      return run([
+        "affected",
+        ...files,
+        ...(depth ? ["-d", String(depth)] : []),
+      ]);
+    },
+  };
+}
+
 export function codegraphTools(
   binary: string,
   worktree: string,
@@ -195,335 +541,12 @@ export function codegraphTools(
   const run = (args: string[]) =>
     runCodegraphTool(binary, args, worktree, runner);
   return [
-    {
-      name: "codegraph-query",
-      tool: {
-        type: "function",
-        function: {
-          name: "codegraph-query",
-          description:
-            "Search for symbols (functions, classes, types, etc.) by name across the indexed repository.",
-          parameters: {
-            type: "object",
-            properties: {
-              search: {
-                type: "string",
-                description: "The symbol name or search term.",
-              },
-              kind: {
-                type: "string",
-                description: "Restrict to a node kind, e.g. function, class.",
-              },
-              limit: {
-                type: "number",
-                description: "Maximum results (default 10).",
-              },
-            },
-            required: ["search"],
-            additionalProperties: false,
-          },
-        },
-      },
-      run: (args) => {
-        const a = args as Args;
-        const keys = new Set(["search", "kind", "limit"]);
-        const guard = guardToolArgs(a, keys);
-        if (guard) return Promise.resolve(guard);
-        const search = str(a, "search");
-        if (!search) {
-          return Promise.resolve("codegraph-query requires 'search'.");
-        }
-        const flag = rejectFlagLike(search, "search");
-        if (flag) return Promise.resolve(flag);
-        const kind = str(a, "kind");
-        if (kind) {
-          const kindFlag = rejectFlagLike(kind, "kind");
-          if (kindFlag) return Promise.resolve(kindFlag);
-        }
-        const limit = num(a, "limit");
-        return run([
-          "query",
-          search,
-          ...(kind ? ["-k", kind] : []),
-          ...(limit ? ["-l", String(limit)] : []),
-        ]);
-      },
-    },
-    {
-      name: "codegraph-node",
-      tool: {
-        type: "function",
-        function: {
-          name: "codegraph-node",
-          description:
-            "One symbol's source plus its caller/callee trail, given its name. Or, with `file` set instead, that file's own symbol map and dependents.",
-          parameters: {
-            type: "object",
-            properties: {
-              name: {
-                type: "string",
-                description: "A symbol name to look up.",
-              },
-              file: {
-                type: "string",
-                description:
-                  "A file path. Reads the file's symbol map instead of a single symbol.",
-              },
-              symbolsOnly: {
-                type: "boolean",
-                description:
-                  "With `file`: return only the symbol map, not source text.",
-              },
-            },
-            additionalProperties: false,
-          },
-        },
-      },
-      run: (args) => {
-        const a = args as Args;
-        const keys = new Set(["name", "file", "symbolsOnly"]);
-        const guard = guardToolArgs(a, keys);
-        if (guard) return Promise.resolve(guard);
-        const name = str(a, "name");
-        const file = str(a, "file");
-        if (!name && !file) {
-          return Promise.resolve("codegraph-node requires 'name' or 'file'.");
-        }
-        if (name) {
-          // codegraph reads `name` as a file when it contains a slash, so hold
-          // it to the same in-repo check as `file`.
-          const nameErr = rejectEscapingPath(name);
-          if (nameErr) return Promise.resolve(nameErr);
-        }
-        if (file) {
-          const pathErr = rejectEscapingPath(file);
-          if (pathErr) return Promise.resolve(pathErr);
-        }
-        return run([
-          "node",
-          ...(name ? [name] : []),
-          ...(file ? ["-f", file] : []),
-          ...(a.symbolsOnly ? ["--symbols-only"] : []),
-        ]);
-      },
-    },
-    {
-      name: "codegraph-explore",
-      tool: {
-        type: "function",
-        function: {
-          name: "codegraph-explore",
-          description:
-            "Explore an area of the codebase by a natural-language query: relevant symbols' source and call paths in one shot.",
-          parameters: {
-            type: "object",
-            properties: {
-              query: {
-                type: "string",
-                description: "What to explore, in plain words.",
-              },
-              maxFiles: {
-                type: "number",
-                description: "Maximum number of files to include source from.",
-              },
-            },
-            required: ["query"],
-            additionalProperties: false,
-          },
-        },
-      },
-      run: (args) => {
-        const a = args as Args;
-        const keys = new Set(["query", "maxFiles"]);
-        const guard = guardToolArgs(a, keys);
-        if (guard) return Promise.resolve(guard);
-        const query = str(a, "query");
-        if (!query) {
-          return Promise.resolve("codegraph-explore requires 'query'.");
-        }
-        const flag = rejectFlagLike(query, "query");
-        if (flag) return Promise.resolve(flag);
-        const parts = query.split(/\s+/).filter(Boolean);
-        for (const part of parts) {
-          const partFlag = rejectFlagLike(part, "query");
-          if (partFlag) return Promise.resolve(partFlag);
-        }
-        const maxFiles = num(a, "maxFiles");
-        return run([
-          "explore",
-          ...parts,
-          ...(maxFiles ? ["--max-files", String(maxFiles)] : []),
-        ]);
-      },
-    },
-    {
-      name: "codegraph-callers",
-      tool: {
-        type: "function",
-        function: {
-          name: "codegraph-callers",
-          description:
-            "Find every function or method that calls a specific symbol.",
-          parameters: {
-            type: "object",
-            properties: {
-              symbol: { type: "string" },
-              limit: {
-                type: "number",
-                description: "Maximum results (default 20).",
-              },
-            },
-            required: ["symbol"],
-            additionalProperties: false,
-          },
-        },
-      },
-      run: (args) => {
-        const a = args as Args;
-        const keys = new Set(["symbol", "limit"]);
-        const guard = guardToolArgs(a, keys);
-        if (guard) return Promise.resolve(guard);
-        const symbol = str(a, "symbol");
-        if (!symbol) {
-          return Promise.resolve("codegraph-callers requires 'symbol'.");
-        }
-        const flag = rejectFlagLike(symbol, "symbol");
-        if (flag) return Promise.resolve(flag);
-        const limit = num(a, "limit");
-        return run([
-          "callers",
-          symbol,
-          ...(limit ? ["-l", String(limit)] : []),
-        ]);
-      },
-    },
-    {
-      name: "codegraph-callees",
-      tool: {
-        type: "function",
-        function: {
-          name: "codegraph-callees",
-          description:
-            "Find every function or method that a specific symbol calls.",
-          parameters: {
-            type: "object",
-            properties: {
-              symbol: { type: "string" },
-              limit: {
-                type: "number",
-                description: "Maximum results (default 20).",
-              },
-            },
-            required: ["symbol"],
-            additionalProperties: false,
-          },
-        },
-      },
-      run: (args) => {
-        const a = args as Args;
-        const keys = new Set(["symbol", "limit"]);
-        const guard = guardToolArgs(a, keys);
-        if (guard) return Promise.resolve(guard);
-        const symbol = str(a, "symbol");
-        if (!symbol) {
-          return Promise.resolve("codegraph-callees requires 'symbol'.");
-        }
-        const flag = rejectFlagLike(symbol, "symbol");
-        if (flag) return Promise.resolve(flag);
-        const limit = num(a, "limit");
-        return run([
-          "callees",
-          symbol,
-          ...(limit ? ["-l", String(limit)] : []),
-        ]);
-      },
-    },
-    {
-      name: "codegraph-impact",
-      tool: {
-        type: "function",
-        function: {
-          name: "codegraph-impact",
-          description:
-            "Analyze what else in the codebase is affected by changing a specific symbol, meaning its blast radius.",
-          parameters: {
-            type: "object",
-            properties: {
-              symbol: { type: "string" },
-              depth: {
-                type: "number",
-                description: "Traversal depth (default 2).",
-              },
-            },
-            required: ["symbol"],
-            additionalProperties: false,
-          },
-        },
-      },
-      run: (args) => {
-        const a = args as Args;
-        const keys = new Set(["symbol", "depth"]);
-        const guard = guardToolArgs(a, keys);
-        if (guard) return Promise.resolve(guard);
-        const symbol = str(a, "symbol");
-        if (!symbol) {
-          return Promise.resolve("codegraph-impact requires 'symbol'.");
-        }
-        const flag = rejectFlagLike(symbol, "symbol");
-        if (flag) return Promise.resolve(flag);
-        const depth = num(a, "depth");
-        return run(["impact", symbol, ...(depth ? ["-d", String(depth)] : [])]);
-      },
-    },
-    {
-      name: "codegraph-affected",
-      tool: {
-        type: "function",
-        function: {
-          name: "codegraph-affected",
-          description:
-            "Find test files affected by one or more changed source files. This is the direct way to check whether a change is covered by any test, instead of guessing from the diff.",
-          parameters: {
-            type: "object",
-            properties: {
-              files: {
-                type: "array",
-                items: { type: "string" },
-                description:
-                  "Changed file paths, exactly as shown in this pull request.",
-              },
-              depth: {
-                type: "number",
-                description: "Max dependency traversal depth (default 5).",
-              },
-            },
-            required: ["files"],
-            additionalProperties: false,
-          },
-        },
-      },
-      run: (args) => {
-        const a = args as Args;
-        const keys = new Set(["files", "depth"]);
-        const guard = guardToolArgs(a, keys);
-        if (guard) return Promise.resolve(guard);
-        const files = strArray(a, "files");
-        if (files.length === 0) {
-          return Promise.resolve(
-            "codegraph-affected requires a non-empty 'files' array.",
-          );
-        }
-        for (const file of files) {
-          const pathErr = rejectEscapingPath(file);
-          if (pathErr) return Promise.resolve(pathErr);
-        }
-        const depth = num(a, "depth");
-        return run([
-          "affected",
-          ...files,
-          ...(depth ? ["-d", String(depth)] : []),
-        ]);
-      },
-    },
+    codegraphQueryTool(run),
+    codegraphNodeTool(run),
+    codegraphExploreTool(run),
+    codegraphCallersTool(run),
+    codegraphCalleesTool(run),
+    codegraphImpactTool(run),
+    codegraphAffectedTool(run),
   ];
 }
