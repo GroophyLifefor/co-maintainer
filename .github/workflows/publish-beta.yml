@@ -44,7 +44,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    # The commit the dispatch guard below let through; the image is built from it.
+    # The commit the dispatch guard below let through. The image is built from it.
     outputs:
       sha: ${{ steps.head.outputs.sha }}
     steps:
