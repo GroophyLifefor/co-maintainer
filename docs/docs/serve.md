@@ -299,10 +299,15 @@ key to fetch. With a signed-in [GitHub CLI](https://cli.github.com):
 
 ```sh
 gh attestation verify oci://ghcr.io/groophylifefor/co-maintainer:<version> \
-  --repo GroophyLifefor/co-maintainer
+  --repo GroophyLifefor/co-maintainer \
+  --signer-workflow GroophyLifefor/co-maintainer/.github/workflows/publish.yml \
+  --source-ref refs/heads/main
 ```
 
-It fails if the image was not built by a workflow of this repository. The image
+It fails if the image was not built by the release workflow from the `main`
+branch. A beta can be built from another ref: for one, use
+`publish-beta.yml` in `--signer-workflow` and leave out `--source-ref`. That
+shows the workflow built it, not that the code was merged. The image
 also carries an SBOM, the list of what is inside it, in SPDX format:
 
 ```sh

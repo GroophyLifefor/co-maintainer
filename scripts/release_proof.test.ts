@@ -220,3 +220,15 @@ for (const path of [
     assert.deepEqual(fresh.output, ["revision=abc", "pushed=false"]);
   });
 }
+
+test("the beta image is built from the commit the dispatch guard checked", () => {
+  assert.match(
+    dockerJob(".github/workflows/publish-beta.yml"),
+    /^ {10}ref: \$\{\{ needs\.npm\.outputs\.sha \}\}$/m,
+  );
+  assert.ok(
+    read(".github/workflows/publish-beta.yml").includes(
+      "sha: ${{ steps.head.outputs.sha }}",
+    ),
+  );
+});

@@ -44,6 +44,9 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    # The commit the dispatch guard below let through; the image is built from it.
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -62,6 +65,9 @@ jobs:
           fi
           echo "::error::the dispatched ref is not on main, refusing to build with the signing key. Push a prerelease tag instead."
           exit 1
+      - name: Remember the checked commit
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
@@ -148,8 +154,9 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          # On a tag push `inputs.ref` is empty, so fall back to the pushed ref.
-          ref: ${{ inputs.ref || github.ref }}
+          # Not the ref again: a branch can move after the `npm` job checked it,
+          # and this job signs what it builds.
+          ref: ${{ needs.npm.outputs.sha }}
       - name: Require a prerelease version
         id: image
         run: |
