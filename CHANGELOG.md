@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.68] - 2026-12-29
+
+### Changed
+
+- **Init and sync are split into named steps.** Reading the last build, fetching, the AI calls, validation, writing and the summary each have a function of their own. The files, output and errors are the same. The product is unchanged.
+
 ## [0.7.67] - 2026-12-28
 
 ### Added
