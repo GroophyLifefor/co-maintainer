@@ -345,7 +345,7 @@ test("reply jobs make the same calls, posts, logs and records", async () => {
   if (getEnv("UPDATE_FIXTURES")) {
     await writeTextFile(
       FIXTURE.pathname,
-      `${JSON.stringify(actual, null, 2)}\n`,
+      `${JSON.stringify(actual, null, 2).replaceAll(DASH, "\\u2014")}\n`,
     );
   }
   const expected = JSON.parse(await readTextFile(FIXTURE.pathname)) as Record<
