@@ -1,0 +1,611 @@
+{
+  "health": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"ok\":true,\"version\":\"<version>\",\"queue\":{\"queued\":0,\"running\":0},\"db\":\"ok\"}"
+  },
+  "health with POST": {
+    "status": 403,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"csrf\",\"message\":\"every mutating request needs the X-Requested-With header\",\"requestId\":\"<id>\"}}"
+  },
+  "webhook, no CSRF header": {
+    "status": 401,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"unauthorized\",\"message\":\"webhook secret is not configured, so deliveries cannot be verified\",\"requestId\":\"<id>\"}}"
+  },
+  "webhook with GET": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /github/webhook\",\"requestId\":\"<id>\"}}"
+  },
+  "not found, JSON": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /nothing\",\"requestId\":\"<id>\"}}"
+  },
+  "remote handshake, no CSRF": {
+    "status": 401,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"token_invalid\",\"message\":\"invalid or missing token\",\"requestId\":\"<id>\"}}"
+  },
+  "remote unknown": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/remote/nothing\",\"requestId\":\"<id>\"}}"
+  },
+  "no CSRF, before the session": {
+    "status": 403,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"csrf\",\"message\":\"every mutating request needs the X-Requested-With header\",\"requestId\":\"<id>\"}}"
+  },
+  "no session": {
+    "status": 401,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"unauthorized\",\"message\":\"sign in required\",\"requestId\":\"<id>\"}}"
+  },
+  "wrong password": {
+    "status": 401,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"unauthorized\",\"message\":\"wrong password\",\"requestId\":\"<id>\"}}"
+  },
+  "login body is not JSON": {
+    "status": 400,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"bad_request\",\"message\":\"expected a JSON body\",\"requestId\":\"<id>\"}}"
+  },
+  "sign in": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      [
+        "set-cookie",
+        "cm=<token>",
+        " HttpOnly",
+        " SameSite=Lax",
+        " Path=/",
+        " Max-Age=604800"
+      ],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"token\":\"<token>\",\"username\":\"admin\",\"expiresAt\":\"<time>\"}"
+  },
+  "GET /api/me": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"username\":\"admin\",\"setup\":{\"ai\":false,\"github\":false,\"app\":false},\"missing\":[\"ai\",\"github\",\"github app\"]}"
+  },
+  "DELETE /api/account/github": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/account/github\",\"requestId\":\"<id>\"}}"
+  },
+  "GET /api/account/mcp-token": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/account/mcp-token\",\"requestId\":\"<id>\"}}"
+  },
+  "GET /api/users": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/users\",\"requestId\":\"<id>\"}}"
+  },
+  "GET /api/teams": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/teams\",\"requestId\":\"<id>\"}}"
+  },
+  "GET /api/search?q=zz": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"groups\":[]}"
+  },
+  "GET /api/jobs": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"items\":[]}"
+  },
+  "GET /api/jobs/none": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no such job\",\"requestId\":\"<id>\"}}"
+  },
+  "GET /api/repos": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"items\":[]}"
+  },
+  "GET /api/knowledge?repo=a/b": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/knowledge\",\"requestId\":\"<id>\"}}"
+  },
+  "GET /api/installations": {
+    "status": 422,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"app_not_configured\",\"message\":\"GitHub App is not configured. Run: co-maintainer set --github-app-id=... --github-app-private-key=...\",\"requestId\":\"<id>\"}}"
+  },
+  "GET /api/findings/none": {
+    "status": 405,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"method_not_allowed\",\"message\":\"use POST\",\"requestId\":\"<id>\"}}"
+  },
+  "GET /api/extensions/none": {
+    "status": 405,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"method_not_allowed\",\"message\":\"method not allowed\",\"requestId\":\"<id>\"}}"
+  },
+  "PUT /api/settings/none": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/settings/none\",\"requestId\":\"<id>\"}}"
+  },
+  "GET /api/activity": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"items\":[],\"warnings\":{},\"page\":1,\"per\":20,\"total\":0,\"settled\":0}"
+  },
+  "GET /api/analytics": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"days\":30,\"since\":\"<date>\",\"scope\":{\"range\":\"30d\"},\"choices\":{\"repos\":[],\"authors\":[]},\"totals\":{\"reviews\":0,\"completed\":0,\"notPosted\":0,\"pullRequests\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"tokensIn\":0,\"tokensOut\":0,\"failed\":0,\"avgDurationMs\":0},\"previous\":{\"reviews\":0,\"completed\":0,\"notPosted\":0,\"pullRequests\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"tokensIn\":0,\"tokensOut\":0,\"failed\":0,\"avgDurationMs\":0},\"change\":{},\"byRepo\":[],\"byDay\":[{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0},{\"day\":\"<date>\",\"reviews\":0,\"findings\":0,\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0}],\"byModel\":[],\"byRemoteToken\":[],\"bySeverity\":[],\"byKind\":[{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"kind\":\"posted\",\"runs\":0},{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"kind\":\"not_posted\",\"runs\":0},{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"kind\":\"failed\",\"runs\":0},{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"kind\":\"canceled\",\"runs\":0},{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"kind\":\"running\",\"runs\":0},{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"kind\":\"push\",\"runs\":0},{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"kind\":\"cli\",\"runs\":0},{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"kind\":\"local\",\"runs\":0}],\"aiByKind\":[{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"tokensIn\":0,\"tokensOut\":0,\"runs\":0,\"kind\":\"knowledge\"},{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"tokensIn\":0,\"tokensOut\":0,\"runs\":0,\"kind\":\"reply\"},{\"cost\":0,\"knownCount\":0,\"unknownCount\":0,\"byokUsd\":0,\"byokKnownCount\":0,\"byokUnknownCount\":0,\"tokensIn\":0,\"tokensOut\":0,\"runs\":0,\"kind\":\"watch\"}],\"setupRuns\":0}"
+  },
+  "GET /api/remote-tokens": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "[]"
+  },
+  "GET /api/license": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"tone\":\"neutral\",\"label\":\"Free\",\"headline\":\"FOSS\",\"body\":\"This server runs FOSS. Every review works as usual. A license file for an enterprise installation can be loaded below.\",\"notes\":[]}"
+  },
+  "GET /api/update": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"running\":\"0.7.69\",\"canUpdate\":false}"
+  },
+  "PUT /api/whats-new": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/whats-new\",\"requestId\":\"<id>\"}}"
+  },
+  "GET /api/nothing": {
+    "status": 404,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"not_found\",\"message\":\"no route for /api/nothing\",\"requestId\":\"<id>\"}}"
+  },
+  "POST /api/logout": {
+    "status": 204,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": ""
+  },
+  "GET /api/me?after=logout": {
+    "status": 401,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"unauthorized\",\"message\":\"sign in required\",\"requestId\":\"<id>\"}}"
+  },
+  "inject500 sign in": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      [
+        "set-cookie",
+        "cm=<token>",
+        " HttpOnly",
+        " SameSite=Lax",
+        " Path=/",
+        " Max-Age=604800"
+      ],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"token\":\"<token>\",\"username\":\"admin\",\"expiresAt\":\"<time>\"}"
+  },
+  "inject500, a read": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"username\":\"admin\",\"setup\":{\"ai\":false,\"github\":false,\"app\":false},\"missing\":[\"ai\",\"github\",\"github app\"]}"
+  },
+  "inject500, a change": {
+    "status": 500,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"error\":{\"code\":\"injected\",\"message\":\"The request failed.\",\"requestId\":\"<id>\"}}"
+  },
+  "sign in behind an https proxy": {
+    "status": 200,
+    "headers": [
+      [
+        "content-security-policy",
+        "frame-ancestors 'none'",
+        " object-src 'none'",
+        " base-uri 'self'"
+      ],
+      ["content-type", "application/json"],
+      [
+        "set-cookie",
+        "cm=<token>",
+        " HttpOnly",
+        " SameSite=Lax",
+        " Path=/",
+        " Max-Age=604800",
+        " Secure"
+      ],
+      ["x-content-type-options", "nosniff"],
+      ["x-frame-options", "DENY"]
+    ],
+    "body": "{\"token\":\"<token>\",\"username\":\"admin\",\"expiresAt\":\"<time>\"}"
+  }
+}
