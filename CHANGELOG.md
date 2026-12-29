@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Init and sync are split into named steps.** Reading the last build, fetching, the AI calls, validation, writing and the summary each have a function of their own. The files, output and errors are the same. The product is unchanged.
 - **The push review job is split into named steps.** Reading the push, reviewing the range and posting and recording the result each have a function of their own, and check runs, comments and stored results are the same. The product is unchanged.
+- **The CI push review command is split into named steps.** Reading the checkout, the handshake, the submit and the wait for the result each have a function of their own. Requests, output, errors and exit codes are the same. The product is unchanged.
 - **undici 8.** The HTTP client, the one runtime dependency, moves from 7 to 8 (8.14.1). AI requests keep their timeouts, stay on HTTP/1.1 and `serve` still refuses a private address.
 - **The remote review job and its submit are split into named steps.** Job results, saved records, log lines, error messages and recorded costs are the same. The product is unchanged.
 
