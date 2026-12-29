@@ -584,26 +584,34 @@ async function priorLearnedPrs(
   return { priorBuild: present.some(Boolean), list };
 }
 
-async function initOrRemake(
-  options: Options,
-  signal?: AbortSignal,
-  appClient?: GitHubClient,
-): Promise<void> {
-  const guideOutcome: { mode?: "full" | "edit" | "unchanged" } = {};
-  // Turning review references on re-reads every pull request once, so the
-  // guide rules get links to the review comments they came from.
+type AiProvider = NonNullable<ReturnType<typeof createAiProvider>>;
+type AiUsage = (job: string, response: AiResponse) => Promise<void>;
+type CollectedSource = Awaited<ReturnType<typeof collectSource>>;
+type SkillValidation = Awaited<ReturnType<typeof validateSkill>>;
+
+/** Turning review references on re-reads every pull request once, so the
+ * guide rules get links to the review comments they came from. */
+function decideReferenceBackfill(options: Options): {
+  options: Options;
+  backfillLinks: boolean;
+} {
   const repoConfig = readConfig().repos?.[options.repo];
   const backfillLinks =
     repoConfig?.reviewReferences === true && !repoConfig.referencesBackfilledAt;
-  if (backfillLinks) {
-    options = { ...options, refreshCommentLinks: true };
-    log(
-      "fetch",
-      "review references are on: reading every pull request again once for comment links",
-    );
-  }
-  const operationStarted = performance.now();
-  const aiMetrics = emptyAiMetrics();
+  if (!backfillLinks) return { options, backfillLinks };
+  log(
+    "fetch",
+    "review references are on: reading every pull request again once for comment links",
+  );
+  return {
+    options: { ...options, refreshCommentLinks: true },
+    backfillLinks,
+  };
+}
+
+/** The state of the last build. A sync needs one, and takes from it the
+ * limits this run was not given, written into `options`. */
+async function readPreviousState(options: Options): Promise<State | undefined> {
   const previous = await readState(options.repo);
   if (options.command === "remake" && !previous) {
     throw new Error(
@@ -616,14 +624,16 @@ async function initOrRemake(
     options.maxPullRequestChangeLines ??=
       previous.options.maxPullRequestChangeLines;
   }
-  const checkpoint = previous ?? emptyState(options);
-  // Read before anything is written: what the earlier build learned from
-  // still reaches this one through its rules and kept guide.
-  const priorLearned = await priorLearnedPrs(options.repo);
-  const client = appClient ?? clientFor(options);
+  return previous ?? undefined;
+}
+
+/** Every guide is AI-authored: with no provider there is nothing to build. */
+function createAiProviders(options: Options): {
+  lowAi: AiProvider;
+  highAi: AiProvider;
+} {
   const lowAi = createAiProvider(options, options.lowModel ?? "");
   const highAi = createAiProvider(options, options.highModel ?? "");
-  // Every guide is AI-authored: with no provider there is nothing to build.
   if (!lowAi || !highAi) {
     throw new Error(
       "init requires an AI provider. Run: co-maintainer set --ai=openrouter --token=... --low-model=... --high-model=...",
@@ -633,8 +643,22 @@ async function initOrRemake(
     "ai",
     `${aiProviderName(options)} providers configured · low=${options.lowModel} · high=${options.highModel}`,
   );
+  return { lowAi, highAi };
+}
 
-  log("fetch", `${options.repo} via ${appClient ? "app" : options.auth}`);
+/** The repository data of this run, and the skill the last one wrote. */
+async function fetchRepositoryData(
+  client: GitHubClient,
+  options: Options,
+  previous: State | undefined,
+  via: string,
+): Promise<{
+  source: CollectedSource;
+  path: string;
+  previousMarkdown: string | undefined;
+}> {
+  const checkpoint = previous ?? emptyState(options);
+  log("fetch", `${options.repo} via ${via}`);
   const source = await timed("fetch repository data", options.logTime, () =>
     collectSource(client, options, previous, async (codebase) => {
       // `instructionFiles` is set even when missing: it is checked against
@@ -662,107 +686,163 @@ async function initOrRemake(
   } catch {
     // init can create the first output.
   }
-  const factsStarted = performance.now();
-  let facts = extractFacts(source, options);
+  return { source, path, previousMarkdown };
+}
+
+function extractDeterministicFacts(
+  source: CollectedSource,
+  options: Options,
+): Fact[] {
+  const started = performance.now();
+  const facts = extractFacts(source, options);
   if (options.logTime) {
     log(
       "time",
-      `extract deterministic facts · ${((performance.now() - factsStarted) / 1000).toFixed(2)}s`,
+      `extract deterministic facts · ${((performance.now() - started) / 1000).toFixed(2)}s`,
     );
   }
-  const usage = async (job: string, response: AiResponse) => {
-    addAiMetrics(aiMetrics, response);
-    await recordAiCost(options.repo, job, response);
+  return facts;
+}
+
+/** What the AI steps work from. */
+type GuideInput = {
+  options: Options;
+  previous: State | undefined;
+  previousMarkdown: string | undefined;
+  source: CollectedSource;
+  facts: Fact[];
+  lowAi: AiProvider;
+  highAi: AiProvider;
+  usage: AiUsage;
+  signal: AbortSignal | undefined;
+};
+
+async function enrichExtractedFacts(
+  input: GuideInput,
+): Promise<{ facts: Fact[]; droppedClaims: number }> {
+  const { options, source, lowAi, usage, signal } = input;
+  stopIfAsked(signal, "the AI extraction");
+  log("ai", "starting extract_unit jobs");
+  const extracted = await timed("extract_unit AI", options.logTime, () =>
+    enrichFacts(lowAi, options.repo, input.facts, source, options, usage),
+  );
+  // Before anything is synthesized or written: the guides of the last
+  // build stay, and the failed units, never cached, are sent again.
+  if (extracted.failed > 0) {
+    throw new ExtractionFailedError(extracted.failed, extracted.units);
+  }
+  log("ai", `extract_unit complete · ${extracted.facts.length} facts`);
+  return {
+    facts: extracted.facts,
+    droppedClaims: extracted.droppedClaims,
   };
-  let overrides: Record<string, string> = {};
-  let reviewDocuments: ReviewDocuments | undefined;
-  let unchangedSections = new Set<string>();
-  let instructions: InstructionsOutcome = { status: "failed" };
-  let rulesResult: RulesWriteResult | undefined;
-  let droppedClaims = 0;
+}
+
+/** The rebuilt sections, and the ones whose previous text is kept. */
+async function synthesizeDirtySections(
+  input: GuideInput,
+  facts: Fact[],
+): Promise<{
+  overrides: Record<string, string>;
+  unchangedSections: Set<string>;
+}> {
+  const { options, previous, previousMarkdown, highAi, usage, signal } = input;
+  const hashes = await factSectionHashes(facts);
+  const dirtySections = dirtySectionKeys(
+    previous,
+    options,
+    hashes,
+    await readCodebaseDocument(options.repo),
+  );
+  const unchangedSections = unchangedSectionKeys(hashes, dirtySections);
+  stopIfAsked(signal, "the section synthesis");
+  log(
+    "ai",
+    `starting synth_section jobs${
+      dirtySections ? ` · ${dirtySections.size} dirty sections` : ""
+    }`,
+  );
+  const synth = await timed("synth_section AI", options.logTime, () =>
+    synthesizeSections(
+      highAi,
+      options.repo,
+      facts,
+      previousMarkdown,
+      options.ai,
+      options.highModel ?? "",
+      options.aiConcurrent,
+      usage,
+      dirtySections,
+    ),
+  );
+  // A section whose call failed keeps its CODEBASE.md text, as SKILL.md
+  // keeps a dropped unit's text.
+  for (const key of synth.failed) unchangedSections.add(key);
+  log(
+    "ai",
+    `synth_section complete · ${Object.keys(synth.overrides).length} sections`,
+  );
+  return { overrides: synth.overrides, unchangedSections };
+}
+
+async function synthesizeGuideDocuments(
+  input: GuideInput,
+  facts: Fact[],
+): Promise<{
+  reviewDocuments: ReviewDocuments | undefined;
+  guideOutcome: { mode?: "full" | "edit" | "unchanged" };
+}> {
+  const { options, previous, highAi, usage, signal } = input;
+  const guideOutcome: { mode?: "full" | "edit" | "unchanged" } = {};
+  stopIfAsked(signal, "the review guide");
+  log("ai", "starting synth_guide jobs");
+  // The last build's rules let the guide AI say which old rule a new line
+  // goes against. Read outside the lock: it only shapes the prompt, the ids
+  // are mapped under the lock in `writeKnowledgeFiles`.
+  const previousRules = (await readRulesFile(options.repo))?.rules;
+  const edit = await guideEditInput(options, previous, previousRules);
+  const reviewDocuments = await timed("synth_guide AI", options.logTime, () =>
+    synthesizeReviewGuides(
+      highAi,
+      options.repo,
+      options.ai,
+      options.highModel ?? "",
+      options.aiConcurrent,
+      facts,
+      usage,
+      previousRules,
+      edit,
+      guideOutcome,
+    ),
+  );
+  log(
+    "ai",
+    reviewDocuments
+      ? `synth_guide complete · ${
+          reviewDocuments.detailed ? "short + detailed" : "single guide"
+        }`
+      : reviewSignalCount(facts) > 2
+        ? "synth_guide produced no guide"
+        : "synth_guide skipped · fewer than 3 review signals",
+  );
+  return { reviewDocuments, guideOutcome };
+}
+
+/** Every AI answer the guides are built from. Nothing is written here. */
+async function assembleGuideWithAi(input: GuideInput) {
+  const { options, source, highAi, usage, signal } = input;
   try {
-    stopIfAsked(signal, "the AI extraction");
-    log("ai", "starting extract_unit jobs");
-    const extracted = await timed("extract_unit AI", options.logTime, () =>
-      enrichFacts(lowAi, options.repo, facts, source, options, usage),
-    );
-    // Before anything is synthesized or written: the guides of the last
-    // build stay, and the failed units, never cached, are sent again.
-    if (extracted.failed > 0) {
-      throw new ExtractionFailedError(extracted.failed, extracted.units);
-    }
-    facts = extracted.facts;
-    droppedClaims = extracted.droppedClaims;
-    log("ai", `extract_unit complete · ${facts.length} facts`);
-    const hashes = await factSectionHashes(facts);
-    const dirtySections = dirtySectionKeys(
-      previous,
-      options,
-      hashes,
-      await readCodebaseDocument(options.repo),
-    );
-    unchangedSections = unchangedSectionKeys(hashes, dirtySections);
-    stopIfAsked(signal, "the section synthesis");
-    log(
-      "ai",
-      `starting synth_section jobs${
-        dirtySections ? ` · ${dirtySections.size} dirty sections` : ""
-      }`,
-    );
-    const synth = await timed("synth_section AI", options.logTime, () =>
-      synthesizeSections(
-        highAi,
-        options.repo,
-        facts,
-        previousMarkdown,
-        options.ai,
-        options.highModel ?? "",
-        options.aiConcurrent,
-        usage,
-        dirtySections,
-      ),
-    );
-    overrides = synth.overrides;
-    // A section whose call failed keeps its CODEBASE.md text, as SKILL.md
-    // keeps a dropped unit's text.
-    for (const key of synth.failed) unchangedSections.add(key);
-    log(
-      "ai",
-      `synth_section complete · ${Object.keys(overrides).length} sections`,
-    );
-    stopIfAsked(signal, "the review guide");
-    log("ai", "starting synth_guide jobs");
-    // The last build's rules let the guide AI say which old rule a new line
-    // goes against. Read outside the lock: it only shapes the prompt, the ids
-    // are mapped under the lock below.
-    const previousRules = (await readRulesFile(options.repo))?.rules;
-    const edit = await guideEditInput(options, previous, previousRules);
-    reviewDocuments = await timed("synth_guide AI", options.logTime, () =>
-      synthesizeReviewGuides(
-        highAi,
-        options.repo,
-        options.ai,
-        options.highModel ?? "",
-        options.aiConcurrent,
-        facts,
-        usage,
-        previousRules,
-        edit,
-        guideOutcome,
-      ),
-    );
-    log(
-      "ai",
-      reviewDocuments
-        ? `synth_guide complete · ${
-            reviewDocuments.detailed ? "short + detailed" : "single guide"
-          }`
-        : reviewSignalCount(facts) > 2
-          ? "synth_guide produced no guide"
-          : "synth_guide skipped · fewer than 3 review signals",
-    );
+    const { facts, droppedClaims } = await enrichExtractedFacts(input);
+    const sections = await synthesizeDirtySections(input, facts);
+    const guides = await synthesizeGuideDocuments(input, facts);
     stopIfAsked(signal, "the instructions");
-    instructions = await buildInstructions(highAi, options, source, usage);
+    const instructions = await buildInstructions(
+      highAi,
+      options,
+      source,
+      usage,
+    );
+    return { facts, droppedClaims, ...sections, ...guides, instructions };
   } catch (error) {
     if (error instanceof StoppedError) throw error;
     if (error instanceof ExtractionFailedError) throw error;
@@ -773,27 +853,18 @@ async function initOrRemake(
         "Fetching and extraction are cached, so rerunning `co-maintainer sync <owner/repo>` continues without re-fetching.",
     );
   }
-  let result = await timed("assemble skill", options.logTime, () =>
-    assembleSkill(
-      options.repo,
-      facts,
-      previousMarkdown,
-      previous?.sectionHashes ?? {},
-      overrides,
-    ),
-  );
-  const guideStatus = await reviewGuideStatus(
-    options.repo,
-    reviewDocuments,
-    reviewSignalCount(facts),
-  );
-  result.markdown = addReviewLink(result.markdown, guideStatus);
-  // What maintainers said on commit watch issues since the last sync.
-  const noteLines = await applyWatchNotes(options.repo, lowAi, (response) =>
-    usage("watch_note", response),
-  );
+}
+
+type AssembledGuide = Awaited<ReturnType<typeof assembleGuideWithAi>>;
+
+/** Logs what is wrong with the skill and returns the final verdict. */
+async function validateAssembledSkill(
+  options: Options,
+  markdown: string,
+  source: CollectedSource,
+): Promise<SkillValidation> {
   const validation = await timed("validate skill", options.logTime, () =>
-    validateSkill(result.markdown, source),
+    validateSkill(markdown, source),
   );
   // There is no deterministic fallback to reassemble from: a skill the AI could
   // not write correctly is reported rather than rebuilt from facts.
@@ -803,7 +874,7 @@ async function initOrRemake(
   const finalValidation = await timed(
     "final skill validation",
     options.logTime,
-    () => validateSkill(result.markdown, source, "warning"),
+    () => validateSkill(markdown, source, "warning"),
   );
   if (finalValidation.warnings.length) {
     log(
@@ -817,119 +888,183 @@ async function initOrRemake(
       `skill problems kept: ${finalValidation.errors.join(", ")}`,
     );
   }
-  stopIfAsked(signal, "writing the files");
-  await timed("write skill and state", options.logTime, async () => {
-    const { withKnowledgeLock } = await import("../review/guides.ts");
-    const { writeTextFileAtomic } = await import("../util/atomic.ts");
-    await withKnowledgeLock(options.repo, async () => {
-      // Ids are mapped onto the last build's before the guides are written,
-      // so a review that cited R4 still points at the same rule.
-      const stable = await stabilizeRuleIds(
-        options.repo,
-        reviewDocuments,
-        instructions,
-      );
-      reviewDocuments = stable.documents;
-      instructions = stable.instructions;
-      await writeTextFileAtomic(path, result.markdown);
-      await writeCodebaseDocument(options.repo, overrides, unchangedSections);
-      await writeReviewDocuments(
-        options.repo,
-        reviewDocuments,
-        reviewSignalCount(facts),
-      );
-      if (noteLines.length > 0) {
-        await writeMaintainerNotes(options.repo, noteLines);
-      }
-      rulesResult = await writeInstructionsAndRules({
-        repo: options.repo,
-        command: options.command,
-        documents: reviewDocuments,
-        signalCount: reviewSignalCount(facts),
-        instructions,
-        source,
-        lastIds: stable.lastIds,
-      });
-      const head = source.commits[0] as { sha?: string } | undefined;
-      const baseSha = head?.sha ? String(head.sha) : new Date().toISOString();
-      // A CLI init has no app.db row for the repository yet. Without one the
-      // dashboard never sees what it built. A dashboard job already has one.
-      registerCliRepo(options.repo);
-      markKnowledgeBuilt(options.repo, baseSha);
-      setDefaultBranch(options.repo, String(source.repo.default_branch ?? ""));
-      // The dashboard repo page lists guide rules a newer rule went against.
-      recordContradictions(options.repo, rulesResult.contradicted);
-      await writeTextFileAtomic(
-        `${reposDir()}/${options.repo}/${LEARNED_PRS_FILE}`,
-        formatLearnedPrs(
-          learnedPrs(
-            source.pullRequests.map((pr) => pr.number),
-            priorLearned.priorBuild,
-            priorLearned.list,
-          ),
-        ),
-      );
-    });
-    await writeState({
-      version: 1,
+  return finalValidation;
+}
+
+/** What one build puts on disk. */
+type BuildOutput = {
+  options: Options;
+  previous: State | undefined;
+  source: CollectedSource;
+  path: string;
+  markdown: string;
+  hashes: Record<string, string>;
+  guide: AssembledGuide;
+  noteLines: string[];
+  backfillLinks: boolean;
+};
+
+/** The guides, rules and their rows, under the knowledge lock. Returns the
+ * documents and instructions as written, with their stable rule ids. */
+async function writeKnowledgeFiles(
+  output: BuildOutput,
+  priorLearned: Awaited<ReturnType<typeof priorLearnedPrs>>,
+): Promise<{
+  reviewDocuments: ReviewDocuments | undefined;
+  instructions: InstructionsOutcome;
+  rulesResult: RulesWriteResult;
+}> {
+  const { options, source, path, guide, noteLines } = output;
+  const { facts, overrides, unchangedSections } = guide;
+  const { withKnowledgeLock } = await import("../review/guides.ts");
+  const { writeTextFileAtomic } = await import("../util/atomic.ts");
+  return await withKnowledgeLock(options.repo, async () => {
+    // Ids are mapped onto the last build's before the guides are written,
+    // so a review that cited R4 still points at the same rule.
+    const stable = await stabilizeRuleIds(
+      options.repo,
+      guide.reviewDocuments,
+      guide.instructions,
+    );
+    const reviewDocuments = stable.documents;
+    const instructions = stable.instructions;
+    await writeTextFileAtomic(path, output.markdown);
+    await writeCodebaseDocument(options.repo, overrides, unchangedSections);
+    await writeReviewDocuments(
+      options.repo,
+      reviewDocuments,
+      reviewSignalCount(facts),
+    );
+    if (noteLines.length > 0) {
+      await writeMaintainerNotes(options.repo, noteLines);
+    }
+    const rulesResult = await writeInstructionsAndRules({
       repo: options.repo,
-      options: optionsForState(options),
+      command: options.command,
+      documents: reviewDocuments,
+      signalCount: reviewSignalCount(facts),
+      instructions,
       source,
-      facts,
-      sectionHashes: result.hashes,
-      ...guideState(previous, guideOutcome, reviewDocuments, facts),
-      scanDone: {
-        pullRequests: source.pullRequests.length,
-        commits: source.commits.length,
-        updatedAt: new Date().toISOString(),
-      },
-      updatedAt: new Date().toISOString(),
+      lastIds: stable.lastIds,
     });
-    // Remember everything but the token, so `sync owner/repo` alone
-    // (no flags, no prompts) reuses what this run resolved.
-    // AI, models and auth are not copied as the repository's own values: a
-    // copy outranked every later account change. They are kept as the init
-    // fallback instead, used only where the account has no value.
-    await writeRepoConfig(options.repo, {
-      initFallback: {
-        ai: options.ai,
-        lowModel: options.lowModel,
-        highModel: options.highModel,
-        auth: options.auth,
-      },
-      maxCommits: options.maxCommits,
-      maxPrMonths: options.maxPrMonths,
-      maxPullRequestChangeLines: options.maxPullRequestChangeLines,
-      maxComments: options.maxComments,
-      includeCodebase: options.includeCodebase,
-      includePullRequests: options.includePullRequests,
-      includePullRequestChanges: options.includePullRequestChanges,
-      includeCommitHistory: options.includeCommitHistory,
-      includeHowRepoWorks: options.includeHowRepoWorks,
-      onlyRequestChangedPr: options.onlyRequestChangedPr,
-      prState: options.prState,
-      agentInstructions: options.agentInstructions,
-      agentInstructionsMaxChars: options.agentInstructionsMaxChars,
-      ...(backfillLinks
-        ? { referencesBackfilledAt: new Date().toISOString() }
-        : {}),
-    });
+    const head = source.commits[0] as { sha?: string } | undefined;
+    const baseSha = head?.sha ? String(head.sha) : new Date().toISOString();
+    // A CLI init has no app.db row for the repository yet. Without one the
+    // dashboard never sees what it built. A dashboard job already has one.
+    registerCliRepo(options.repo);
+    markKnowledgeBuilt(options.repo, baseSha);
+    setDefaultBranch(options.repo, String(source.repo.default_branch ?? ""));
+    // The dashboard repo page lists guide rules a newer rule went against.
+    recordContradictions(options.repo, rulesResult.contradicted);
+    await writeTextFileAtomic(
+      `${reposDir()}/${options.repo}/${LEARNED_PRS_FILE}`,
+      formatLearnedPrs(
+        learnedPrs(
+          source.pullRequests.map((pr) => pr.number),
+          priorLearned.priorBuild,
+          priorLearned.list,
+        ),
+      ),
+    );
+    return { reviewDocuments, instructions, rulesResult };
   });
+}
+
+/** Remember everything but the token, so `sync owner/repo` alone
+ * (no flags, no prompts) reuses what this run resolved.
+ * AI, models and auth are not copied as the repository's own values: a
+ * copy outranked every later account change. They are kept as the init
+ * fallback instead, used only where the account has no value. */
+async function saveRepoOptions(
+  options: Options,
+  backfillLinks: boolean,
+): Promise<void> {
+  await writeRepoConfig(options.repo, {
+    initFallback: {
+      ai: options.ai,
+      lowModel: options.lowModel,
+      highModel: options.highModel,
+      auth: options.auth,
+    },
+    maxCommits: options.maxCommits,
+    maxPrMonths: options.maxPrMonths,
+    maxPullRequestChangeLines: options.maxPullRequestChangeLines,
+    maxComments: options.maxComments,
+    includeCodebase: options.includeCodebase,
+    includePullRequests: options.includePullRequests,
+    includePullRequestChanges: options.includePullRequestChanges,
+    includeCommitHistory: options.includeCommitHistory,
+    includeHowRepoWorks: options.includeHowRepoWorks,
+    onlyRequestChangedPr: options.onlyRequestChangedPr,
+    prState: options.prState,
+    agentInstructions: options.agentInstructions,
+    agentInstructionsMaxChars: options.agentInstructionsMaxChars,
+    ...(backfillLinks
+      ? { referencesBackfilledAt: new Date().toISOString() }
+      : {}),
+  });
+}
+
+async function writeGuideAndState(
+  output: BuildOutput,
+  priorLearned: Awaited<ReturnType<typeof priorLearnedPrs>>,
+) {
+  const { options, previous, source, guide } = output;
+  const written = await writeKnowledgeFiles(output, priorLearned);
+  await writeState({
+    version: 1,
+    repo: options.repo,
+    options: optionsForState(options),
+    source,
+    facts: guide.facts,
+    sectionHashes: output.hashes,
+    ...guideState(
+      previous,
+      guide.guideOutcome,
+      written.reviewDocuments,
+      guide.facts,
+    ),
+    scanDone: {
+      pullRequests: source.pullRequests.length,
+      commits: source.commits.length,
+      updatedAt: new Date().toISOString(),
+    },
+    updatedAt: new Date().toISOString(),
+  });
+  await saveRepoOptions(options, output.backfillLinks);
+  return written;
+}
+
+/** The closing log lines, the run summary and, with `--json`, the document. */
+function reportBuild(report: {
+  options: Options;
+  source: CollectedSource;
+  path: string;
+  changed: string[];
+  facts: number;
+  droppedClaims: number;
+  reviewGuide: ReviewGuideStatus["reviewGuide"];
+  validation: SkillValidation;
+  instructions: InstructionsOutcome;
+  rulesResult: RulesWriteResult;
+  aiMetrics: AiMetrics;
+  started: number;
+}): void {
+  const { options, source, path, changed, facts, droppedClaims } = report;
+  const { validation, rulesResult, aiMetrics, started } = report;
   log(
     "write",
     `${path} · ${
-      result.changed.length
-        ? `updated ${result.changed.join(", ")}`
-        : "already current"
+      changed.length ? `updated ${changed.join(", ")}` : "already current"
     }`,
   );
   log(
     "done",
-    `${facts.length} facts kept · ${droppedClaims} claims dropped for naming an identifier or path the repository lacks`,
+    `${facts} facts kept · ${droppedClaims} claims dropped for naming an identifier or path the repository lacks`,
   );
   log(
     "done",
-    `${facts.length} facts · ${source.pullRequests.length} pull requests · ${source.commits.length} commits`,
+    `${facts} facts · ${source.pullRequests.length} pull requests · ${source.commits.length} commits`,
   );
   if (source.treePartial) {
     log(
@@ -937,10 +1072,7 @@ async function initOrRemake(
       "partial result: GitHub truncated the file list, so some files of the repository were not seen",
     );
   }
-  const summary = summaryFromMetrics(
-    aiMetrics,
-    performance.now() - operationStarted,
-  );
+  const summary = summaryFromMetrics(aiMetrics, performance.now() - started);
   printRunSummary(summary);
   if (options.json) {
     console.log(
@@ -948,22 +1080,22 @@ async function initOrRemake(
         command: options.command === "remake" ? "sync" : "init",
         repo: options.repo,
         skillPath: path,
-        changed: result.changed,
-        facts: facts.length,
+        changed,
+        facts,
         droppedClaims,
         pullRequests: source.pullRequests.length,
         commits: source.commits.length,
         partial: source.treePartial,
-        reviewGuide: guideStatus.reviewGuide,
+        reviewGuide: report.reviewGuide,
         validation: {
-          errors: finalValidation.errors,
-          warnings: finalValidation.warnings,
+          errors: validation.errors,
+          warnings: validation.warnings,
         },
         // Only when the instructions did something, so `sync --json` for a
         // repository without instruction files prints what it printed before.
-        ...(rulesResult?.reported
+        ...(rulesResult.reported
           ? {
-              instructions: instructionsJson(instructions),
+              instructions: instructionsJson(report.instructions),
               ruleChanges: rulesResult.changes,
               contradicted: rulesResult.contradicted,
             }
@@ -981,9 +1113,88 @@ async function initOrRemake(
     );
     log(
       "time",
-      `total init/sync · ${((performance.now() - operationStarted) / 1000).toFixed(2)}s`,
+      `total init/sync · ${((performance.now() - started) / 1000).toFixed(2)}s`,
     );
   }
+}
+
+async function initOrRemake(
+  requested: Options,
+  signal?: AbortSignal,
+  appClient?: GitHubClient,
+): Promise<void> {
+  const { options, backfillLinks } = decideReferenceBackfill(requested);
+  const started = performance.now();
+  const aiMetrics = emptyAiMetrics();
+  const previous = await readPreviousState(options);
+  // Read before anything is written: what the earlier build learned from
+  // still reaches this one through its rules and kept guide.
+  const priorLearned = await priorLearnedPrs(options.repo);
+  const client = appClient ?? clientFor(options);
+  const { lowAi, highAi } = createAiProviders(options);
+  const { source, path, previousMarkdown } = await fetchRepositoryData(
+    client,
+    options,
+    previous,
+    appClient ? "app" : options.auth,
+  );
+  const usage: AiUsage = async (job, response) => {
+    addAiMetrics(aiMetrics, response);
+    await recordAiCost(options.repo, job, response);
+  };
+  const guide = await assembleGuideWithAi({
+    options,
+    previous,
+    previousMarkdown,
+    source,
+    facts: extractDeterministicFacts(source, options),
+    lowAi,
+    highAi,
+    usage,
+    signal,
+  });
+  const skill = await timed("assemble skill", options.logTime, () =>
+    assembleSkill(
+      options.repo,
+      guide.facts,
+      previousMarkdown,
+      previous?.sectionHashes ?? {},
+      guide.overrides,
+    ),
+  );
+  const { reviewGuide, detailed } = await reviewGuideStatus(
+    options.repo,
+    guide.reviewDocuments,
+    reviewSignalCount(guide.facts),
+  );
+  const markdown = addReviewLink(skill.markdown, { reviewGuide, detailed });
+  // What maintainers said on commit watch issues since the last sync.
+  const noteLines = await applyWatchNotes(options.repo, lowAi, (response) =>
+    usage("watch_note", response),
+  );
+  const validation = await validateAssembledSkill(options, markdown, source);
+  stopIfAsked(signal, "writing the files");
+  const output = { options, previous, source, path, markdown, guide };
+  const written = await timed("write skill and state", options.logTime, () =>
+    writeGuideAndState(
+      { ...output, hashes: skill.hashes, noteLines, backfillLinks },
+      priorLearned,
+    ),
+  );
+  reportBuild({
+    options,
+    source,
+    path,
+    changed: skill.changed,
+    facts: guide.facts.length,
+    droppedClaims: guide.droppedClaims,
+    reviewGuide,
+    validation,
+    instructions: written.instructions,
+    rulesResult: written.rulesResult,
+    aiMetrics,
+    started,
+  });
 }
 
 /** Builds `Options` for a server-triggered `init`/`remake` from config
