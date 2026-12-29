@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FakeAiProvider } from "../ai/fake.ts";
-import { reposDir } from "../config.ts";
+import { reposDir, writeUserConfig } from "../config.ts";
 import { GitHubHttpError } from "../github/client.ts";
 import { closeAppDb, openAppDb } from "../store/app_db.ts";
 import { listFindingsForReview } from "../store/findings.ts";
@@ -53,6 +53,8 @@ interface Plan {
   noList?: boolean;
   /** The model the job is pinned to, which the review body names. */
   model?: string;
+  /** The reviewEvent setting is `comment` from this round on. */
+  commentMode?: boolean;
 }
 
 class FakeGithub implements GitHubClient {
@@ -161,6 +163,7 @@ async function round(
     superseded_by: null,
     cancel_reason: null,
   };
+  if (plan.commentMode) await writeUserConfig({ reviewEvent: "comment" });
   github.round(plan);
   const logs: string[] = [];
   const model = new FakeAiProvider(JSON.stringify({ findings }));
@@ -243,10 +246,21 @@ function stable(value: unknown): unknown {
   ) as unknown;
 }
 
+const FIRST = [finding("P1", 10), finding("P2", 20), finding("P3", 25)];
+const SECOND = [
+  finding("P1", 10),
+  finding("P2", 20, "stale"),
+  finding("P0", 30),
+];
+
 const SCENARIOS: Record<string, [unknown[], Plan?][]> = {
   "a second round with a repeated, a changed, a new and a still open finding": [
-    [[finding("P1", 10), finding("P2", 20), finding("P3", 25)]],
-    [[finding("P1", 10), finding("P2", 20, "stale"), finding("P0", 30)]],
+    [FIRST],
+    [SECOND],
+  ],
+  "comment mode posts a second round as a comment": [
+    [FIRST, { commentMode: true }],
+    [SECOND, { commentMode: true }],
   ],
   "a held approval answered 422 is posted again": [
     [[finding("P3", 10)], { moved: true, refuse: [422] }],
@@ -282,5 +296,7 @@ for (const [name, rounds] of Object.entries(SCENARIOS)) {
       );
     }
     assert.deepEqual(actual, all[name]);
+    // As text too, so the order of the fields sent to GitHub is held.
+    assert.equal(JSON.stringify(actual), JSON.stringify(all[name]));
   });
 }
