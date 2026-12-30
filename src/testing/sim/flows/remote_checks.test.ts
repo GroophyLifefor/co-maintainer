@@ -21,35 +21,41 @@ type Row = [
 /** `app.db` with one job, review and finding per step. */
 function database(path: string, steps: string[]) {
   const db = new DatabaseSync(path);
-  for (const table of [
-    "jobs (id, status, cancel_reason)",
-    "reviews (id, job_id, kind, status, billed_to, findings_count, tokens_in)",
-    "findings (id, review_id)",
-    "remote_review_inputs (job_id)",
-  ]) {
-    db.exec(`CREATE TABLE ${table}`);
-  }
-  steps.forEach((_, at) => {
-    db.prepare("INSERT INTO jobs VALUES (?, ?, ?)").run(
-      `job-${at}`,
-      `status${at}`,
-      `reason${at}`,
-    );
-    db.prepare("INSERT INTO reviews VALUES (?, ?, ?, ?, ?, ?, ?)").run(
-      `review-${at}`,
-      `job-${at}`,
-      `kind${at}`,
-      `done${at}`,
-      `billed${at}`,
-      at,
-      at * 10,
-    );
-    for (let row = 0; row <= at; row++) {
-      db.prepare("INSERT INTO findings VALUES (?, ?)").run(row, `review-${at}`);
+  try {
+    for (const table of [
+      "jobs (id, status, cancel_reason)",
+      "reviews (id, job_id, kind, status, billed_to, findings_count, tokens_in)",
+      "findings (id, review_id)",
+      "remote_review_inputs (job_id)",
+    ]) {
+      db.exec(`CREATE TABLE ${table}`);
     }
-  });
-  db.prepare("INSERT INTO remote_review_inputs VALUES (?)").run("job-0");
-  db.close();
+    steps.forEach((_, at) => {
+      db.prepare("INSERT INTO jobs VALUES (?, ?, ?)").run(
+        `job-${at}`,
+        `status${at}`,
+        `reason${at}`,
+      );
+      db.prepare("INSERT INTO reviews VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+        `review-${at}`,
+        `job-${at}`,
+        `kind${at}`,
+        `done${at}`,
+        `billed${at}`,
+        at,
+        at * 10,
+      );
+      for (let row = 0; row <= at; row++) {
+        db.prepare("INSERT INTO findings VALUES (?, ?)").run(
+          row,
+          `review-${at}`,
+        );
+      }
+    });
+    db.prepare("INSERT INTO remote_review_inputs VALUES (?)").run("job-0");
+  } finally {
+    db.close();
+  }
 }
 
 /** Everything the checks read about one step. `at` sets every value. */
