@@ -314,6 +314,24 @@ test("remote: the real routes and faults", async () => {
   });
 });
 
+test("faults see the GraphQL query and the AI prompt", async () => {
+  await withFetch(async ({ faults }) => {
+    faults.add({ target: "github", kind: 502, query: "viewer" });
+    faults.add({ target: "ai", kind: 503, prompt: "needle" });
+    const query = (text: string) =>
+      fetch(`${GITHUB}/graphql`, {
+        method: "POST",
+        body: JSON.stringify({ query: text }),
+      });
+    assert.equal((await query("repository")).status, 200);
+    assert.equal((await query("viewer")).status, 502);
+    const other = await fetch(CHAT, chat("hay"));
+    await other.text();
+    assert.notEqual(other.status, 503);
+    assert.equal((await fetch(CHAT, chat("a needle"))).status, 503);
+  });
+});
+
 test("anything else is refused and recorded as a leak", async () => {
   await withFetch(async ({ trace, events }) => {
     const refused = [
