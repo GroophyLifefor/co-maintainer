@@ -470,7 +470,7 @@
       ["x-content-type-options", "nosniff"],
       ["x-frame-options", "DENY"]
     ],
-    "body": "{\"running\":\"0.7.69\",\"canUpdate\":false}"
+    "body": "{\"running\":\"<version>\",\"canUpdate\":false}"
   },
   "PUT /api/whats-new": {
     "status": 404,
