@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Storing a review round's findings is split into named steps.** Stopping on an unreadable answer, reading the last round, dropping repeats of withdrawn findings, storing the findings and building the result each have a function of their own. The stored findings, the log lines and the result are the same. The product is unchanged.
 - **The permission check is split into named steps.** Token routes, a server without roles, the refusals, the access check notice, `can()`, the narrowed lists, the page answers and the route's permission each have a function of their own. Responses, their order and errors are the same. The product is unchanged.
 - **The pull request review command is split into named steps.** Reading the companions, starting the carry-over, running the review, building the report, each of the three outputs, recording the run and setting the exit code each have a function of their own. Requests, output, errors and exit codes are the same. The product is unchanged.
+- **The webhook's decision to start a review is split into named steps.** The inactive repository, reviews turned off, the policy decision, the skip reasons and queuing the review each have a function of their own. Answers, their order and the queued jobs are the same. The product is unchanged.
 
 ### Fixed
 
