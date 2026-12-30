@@ -96,7 +96,7 @@ function passing(): World {
         json: {
           error: {
             code: "remote_handshake_failed",
-        // punctuation: code, an ANSI control sequence uses semicolons as separators
+            // punctuation: code, an ANSI control sequence uses semicolons as separators
             message: "]52;c;aGk=bad[2Jgateway",
           },
         },
