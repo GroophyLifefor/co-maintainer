@@ -58,7 +58,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -75,7 +77,9 @@
           "in_reply_to": 10
         },
         "status": "posting",
-        "findings": ["new/"]
+        "findings": [
+          "new/"
+        ]
       },
       "info: posted conversation reply 900"
     ],
@@ -86,7 +90,9 @@
       "error": null,
       "attempts": 2
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -156,7 +162,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -173,7 +181,9 @@
           "in_reply_to": 10
         },
         "status": "posting",
-        "findings": ["new/"]
+        "findings": [
+          "new/"
+        ]
       },
       "info: posted conversation reply 900"
     ],
@@ -184,7 +194,9 @@
       "error": null,
       "attempts": 2
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -254,7 +266,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -274,7 +288,9 @@
           "event": "APPROVE"
         },
         "status": "ready",
-        "findings": ["closed/dismissed"]
+        "findings": [
+          "closed/dismissed"
+        ]
       },
       "info: approved: the withdrawn finding was the last blocking one",
       "info: finding finding- closed, asked in its thread",
@@ -285,7 +301,9 @@
           "in_reply_to": 10
         },
         "status": "posting",
-        "findings": ["closed/dismissed"]
+        "findings": [
+          "closed/dismissed"
+        ]
       },
       "info: posted conversation reply 900"
     ],
@@ -296,7 +314,9 @@
       "error": null,
       "attempts": 2
     },
-    "findings": ["closed/dismissed"],
+    "findings": [
+      "closed/dismissed"
+    ],
     "audit": [
       {
         "summary": "Closed a finding",
@@ -379,7 +399,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -396,7 +418,9 @@
           "in_reply_to": 10
         },
         "status": "posting",
-        "findings": ["new/"]
+        "findings": [
+          "new/"
+        ]
       },
       "info: posted conversation reply 900",
       "info: finding finding- withdrawn, the reply agreed it was wrong",
@@ -411,7 +435,9 @@
           "event": "APPROVE"
         },
         "status": "posted",
-        "findings": ["closed/withdrawn"]
+        "findings": [
+          "closed/withdrawn"
+        ]
       },
       "info: approved: the withdrawn finding was the last blocking one"
     ],
@@ -422,7 +448,9 @@
       "error": null,
       "attempts": 2
     },
-    "findings": ["closed/withdrawn"],
+    "findings": [
+      "closed/withdrawn"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -492,7 +520,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -508,7 +538,9 @@
           "in_reply_to": 10
         },
         "status": "posting",
-        "findings": ["new/"]
+        "findings": [
+          "new/"
+        ]
       },
       "info: posted conversation reply 900",
       "info: finding finding- withdrawn, the reply agreed it was wrong",
@@ -523,7 +555,9 @@
           "event": "APPROVE"
         },
         "status": "posted",
-        "findings": ["closed/withdrawn"]
+        "findings": [
+          "closed/withdrawn"
+        ]
       },
       "info: approved: the withdrawn finding was the last blocking one"
     ],
@@ -534,7 +568,9 @@
       "error": null,
       "attempts": 2
     },
-    "findings": ["closed/withdrawn"],
+    "findings": [
+      "closed/withdrawn"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -604,7 +640,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -620,7 +658,9 @@
           "in_reply_to": 10
         },
         "status": "posting",
-        "findings": ["new/"]
+        "findings": [
+          "new/"
+        ]
       },
       "info: posted conversation reply 900",
       "info: finding finding- withdrawn, the reply agreed it was wrong",
@@ -634,7 +674,9 @@
       "error": null,
       "attempts": 2
     },
-    "findings": ["closed/withdrawn"],
+    "findings": [
+      "closed/withdrawn"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -704,7 +746,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -724,7 +768,9 @@
           "event": "APPROVE"
         },
         "status": "ready",
-        "findings": ["closed/dismissed"]
+        "findings": [
+          "closed/dismissed"
+        ]
       },
       "info: approved: the withdrawn finding was the last blocking one",
       "info: finding finding- closed, asked in its thread",
@@ -735,7 +781,9 @@
           "in_reply_to": 10
         },
         "status": "posting",
-        "findings": ["closed/dismissed"]
+        "findings": [
+          "closed/dismissed"
+        ]
       },
       "info: posted conversation reply 900"
     ],
@@ -746,7 +794,9 @@
       "error": null,
       "attempts": 2
     },
-    "findings": ["closed/dismissed"],
+    "findings": [
+      "closed/dismissed"
+    ],
     "audit": [
       {
         "summary": "Closed a finding",
@@ -829,7 +879,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -845,7 +897,9 @@
           "in_reply_to": 10
         },
         "status": "posting",
-        "findings": ["closed/dismissed"]
+        "findings": [
+          "closed/dismissed"
+        ]
       },
       "info: posted conversation reply 900"
     ],
@@ -856,7 +910,9 @@
       "error": null,
       "attempts": 2
     },
-    "findings": ["closed/dismissed"],
+    "findings": [
+      "closed/dismissed"
+    ],
     "audit": [
       {
         "summary": "Feedback on a closed finding",
@@ -937,7 +993,9 @@
           "in_reply_to": 10
         },
         "status": "posting",
-        "findings": ["new/"]
+        "findings": [
+          "new/"
+        ]
       },
       "info: posted conversation reply 900"
     ],
@@ -948,7 +1006,9 @@
       "error": null,
       "attempts": 1
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 0,
     "spend": []
@@ -962,7 +1022,9 @@
       "error": null,
       "attempts": 0
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 0,
     "spend": []
@@ -979,7 +1041,9 @@
       "error": null,
       "attempts": 0
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 0,
     "spend": []
@@ -996,7 +1060,9 @@
       "error": null,
       "attempts": 0
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 0,
     "spend": []
@@ -1059,7 +1125,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1077,7 +1145,9 @@
       "error": null,
       "attempts": 1
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -1147,7 +1217,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1165,7 +1237,9 @@
       "error": "model down",
       "attempts": 1
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 0,
     "spend": []
@@ -1228,7 +1302,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1246,7 +1322,9 @@
       "error": "stopped",
       "attempts": 1
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -1316,7 +1394,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1334,7 +1414,9 @@
       "error": "AI returned an empty reply",
       "attempts": 1
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -1404,7 +1486,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1420,7 +1504,9 @@
           "in_reply_to": 10
         },
         "status": "posting",
-        "findings": ["new/"]
+        "findings": [
+          "new/"
+        ]
       }
     ],
     "error": "refused 500",
@@ -1431,7 +1517,9 @@
       "error": "refused 500",
       "attempts": 2
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -1501,7 +1589,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1519,7 +1609,9 @@
       "error": "this GitHub client cannot post",
       "attempts": 2
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -1589,7 +1681,9 @@
                       "maxItems": 5
                     }
                   },
-                  "required": ["tools"],
+                  "required": [
+                    "tools"
+                  ],
                   "additionalProperties": false
                 }
               }
@@ -1607,7 +1701,9 @@
       "error": "review reply is missing its thread target",
       "attempts": 2
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 1,
     "spend": [
@@ -1629,7 +1725,9 @@
       "error": null,
       "attempts": 0
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 0,
     "spend": []
@@ -1644,7 +1742,9 @@
       "error": null,
       "attempts": 0
     },
-    "findings": ["new/"],
+    "findings": [
+      "new/"
+    ],
     "audit": [],
     "costs": 0,
     "spend": []

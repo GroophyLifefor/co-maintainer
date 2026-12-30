@@ -353,10 +353,9 @@ test("reply jobs make the same calls, posts, logs and records", async () => {
       `${JSON.stringify(actual, null, 2).replaceAll(DASH, "\\u2014")}\n`,
     );
   }
-  const expected = JSON.parse(await readTextFile(fileURLToPath(FIXTURE))) as Record<
-    string,
-    Json
-  >;
+  const expected = JSON.parse(
+    await readTextFile(fileURLToPath(FIXTURE)),
+  ) as Record<string, Json>;
   assert.deepEqual(actual, expected);
   // The order of the fields of what is sent counts too.
   assert.equal(JSON.stringify(actual), JSON.stringify(expected));
