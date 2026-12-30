@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The text `probe` prints is built by one function per section.** Research, the init estimate, the review estimate, the commit watch line and the commands each have a function of their own. The text, its colors and the order of its lines are the same. The product is unchanged.
 - **Reading a repository for `probe` is split into named steps.** The metadata, the pull request counts and sample, the commit history, the analysis, the recommended flags and the report each have a function of their own. Requests, output, log lines and errors are the same. The product is unchanged.
 - **The pull request listing is split into named steps.** Reading the cached listing, counting, reading a page over GraphQL or REST and reusing the cached pull requests each have a function of their own. Requests and their order, the pull requests listed, log lines and errors are the same. The product is unchanged.
+- **Drawing a flowchart is split into named steps.** Placing the boxes, routing the edges, ordering the layers, sizing the gaps and writing the SVG each have a function of their own. The pictures are the same. The product is unchanged.
 
 ### Fixed
 
@@ -34,7 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Drawing a flowchart is split into named steps.** Placing the boxes, routing the edges, ordering the layers, sizing the gaps and writing the SVG each have a function of their own. The pictures are the same. The product is unchanged.
 - **Request handling in the dashboard server is split into named steps.** Reading the request, the health and webhook routes, the permission check, the pages, the remote routes, the `/api/` routes and the not found answer each have a function of their own. Responses, their order and errors are the same. The product is unchanged.
 - **The codegraph tools are built by one function each.** The tools offered to the model, their order, their answers and the commands they run are the same. The product is unchanged.
 - **Posting a pull request review is split into named steps.** Sorting the findings, building the comments and the body, choosing approve, comment or request changes and posting each have a function of their own. The review posted, the requests sent, log lines and errors are the same. The product is unchanged.
