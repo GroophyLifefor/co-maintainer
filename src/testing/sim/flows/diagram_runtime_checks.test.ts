@@ -266,11 +266,14 @@ let databases = 0;
 function made(world: World, mode: "fake" | "live"): Sim {
   const appDb = join(dir, `${databases++}.db`);
   const database = new DatabaseSync(appDb);
-  database.exec("CREATE TABLE job_logs (message TEXT)");
-  for (const line of world.logs) {
-    database.prepare("INSERT INTO job_logs VALUES (?)").run(line);
+  try {
+    database.exec("CREATE TABLE job_logs (message TEXT)");
+    for (const line of world.logs) {
+      database.prepare("INSERT INTO job_logs VALUES (?)").run(line);
+    }
+  } finally {
+    database.close();
   }
-  database.close();
   const runs = new Map(
     Object.entries(world.runs).map(([label, run]) => [
       label,
