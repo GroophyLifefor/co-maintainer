@@ -10,55 +10,62 @@ import { TEST_PKCS1_PEM } from "../fixtures/rsa_key.ts";
 import { AI_HOSTS, createWorld } from "./world.ts";
 
 test("the sandbox and the environment the world owns, and dispose", () => {
-  process.env.GH_TOKEN = "shell-token";
-  process.env.WORLD_SETUP_KEPT = "kept";
-  const shell = { ...process.env };
-  const world = createWorld();
-  const { root } = world;
+  const before = { ...process.env };
   try {
-    assert.equal(dirname(root), tmpdir());
-    assert.match(basename(root), /^cm-simulate-/);
-    assert.deepEqual(readdirSync(root).sort(), ["github", "home"]);
-    assert.equal(world.gitTracePath, join(root, "git-trace.jsonl"));
-    const owned = {
-      CI: "1",
-      CM_CONFIG_PATH: join(root, "config.json"),
-      CM_REPOS_DIR: join(root, "repos"),
-      CM_APP_DB: join(root, "app.db"),
-      CM_CLONES_DIR: join(root, "clones"),
-      CM_TOOLS_DIR: join(root, "tools"),
-      XDG_CONFIG_HOME: join(root, "xdg-config"),
-      XDG_CACHE_HOME: join(root, "xdg-cache"),
-      XDG_DATA_HOME: join(root, "xdg-data"),
-      APPDATA: join(root, "appdata"),
-      LOCALAPPDATA: join(root, "localappdata"),
-      HOME: join(root, "home"),
-      USERPROFILE: join(root, "home"),
-      GIT_AUTHOR_NAME: "e2e simulate",
-      GIT_AUTHOR_EMAIL: "simulate@example.com",
-      GIT_COMMITTER_NAME: "e2e simulate",
-      GIT_COMMITTER_EMAIL: "simulate@example.com",
-      GIT_TRACE2_EVENT: world.gitTracePath,
-      GIT_CONFIG_COUNT: "1",
-      GIT_CONFIG_KEY_0: `url.${pathToFileURL(join(root, "github")).href}/.insteadOf`,
-      GIT_CONFIG_VALUE_0: "https://github.com/",
-      GIT_ALLOW_PROTOCOL: "file",
-      GIT_SSH_COMMAND: "false",
-      GIT_TERMINAL_PROMPT: "0",
-    };
-    for (const [key, value] of Object.entries(owned)) {
-      assert.equal(process.env[key], value, key);
+    process.env.GH_TOKEN = "shell-token";
+    process.env.WORLD_SETUP_KEPT = "kept";
+    const shell = { ...process.env };
+    const world = createWorld();
+    const { root } = world;
+    try {
+      assert.equal(dirname(root), tmpdir());
+      assert.match(basename(root), /^cm-simulate-/);
+      assert.deepEqual(readdirSync(root).sort(), ["github", "home"]);
+      assert.equal(world.gitTracePath, join(root, "git-trace.jsonl"));
+      const owned = {
+        CI: "1",
+        CM_CONFIG_PATH: join(root, "config.json"),
+        CM_REPOS_DIR: join(root, "repos"),
+        CM_APP_DB: join(root, "app.db"),
+        CM_CLONES_DIR: join(root, "clones"),
+        CM_TOOLS_DIR: join(root, "tools"),
+        XDG_CONFIG_HOME: join(root, "xdg-config"),
+        XDG_CACHE_HOME: join(root, "xdg-cache"),
+        XDG_DATA_HOME: join(root, "xdg-data"),
+        APPDATA: join(root, "appdata"),
+        LOCALAPPDATA: join(root, "localappdata"),
+        HOME: join(root, "home"),
+        USERPROFILE: join(root, "home"),
+        GIT_AUTHOR_NAME: "e2e simulate",
+        GIT_AUTHOR_EMAIL: "simulate@example.com",
+        GIT_COMMITTER_NAME: "e2e simulate",
+        GIT_COMMITTER_EMAIL: "simulate@example.com",
+        GIT_TRACE2_EVENT: world.gitTracePath,
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: `url.${pathToFileURL(join(root, "github")).href}/.insteadOf`,
+        GIT_CONFIG_VALUE_0: "https://github.com/",
+        GIT_ALLOW_PROTOCOL: "file",
+        GIT_SSH_COMMAND: "false",
+        GIT_TERMINAL_PROMPT: "0",
+      };
+      for (const [key, value] of Object.entries(owned)) {
+        assert.equal(process.env[key], value, key);
+      }
+      assert.equal(process.env.GH_TOKEN, undefined);
+      assert.equal(process.env.WORLD_SETUP_KEPT, "kept");
+      process.env.WORLD_SETUP_ADDED = "added inside";
+    } finally {
+      world.dispose();
     }
-    assert.equal(process.env.GH_TOKEN, undefined);
-    assert.equal(process.env.WORLD_SETUP_KEPT, "kept");
-    process.env.WORLD_SETUP_ADDED = "added inside";
+    assert.equal(existsSync(root), false);
+    assert.deepEqual({ ...process.env }, shell);
   } finally {
-    world.dispose();
+    // Also when `createWorld` or an assertion fails.
+    for (const key of Object.keys(process.env)) {
+      if (!(key in before)) delete process.env[key];
+    }
+    Object.assign(process.env, before);
   }
-  assert.equal(existsSync(root), false);
-  assert.deepEqual({ ...process.env }, shell);
-  delete process.env.GH_TOKEN;
-  delete process.env.WORLD_SETUP_KEPT;
 });
 
 test("the members of the world, its secrets, config and step summary", () => {
