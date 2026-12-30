@@ -39,14 +39,15 @@ function shell(
     for (const [name, body] of Object.entries(fakes)) {
       writeFileSync(
         join(bin, name),
-        `#!/usr/bin/env bash\necho "${name} $*" >> "${log}"\n${body}\n`,
+        `#!/usr/bin/env bash\necho "${name} $*" >> "$FAKE_LOG"\n${body}\n`,
       );
       chmodSync(join(bin, name), 0o755);
     }
     // Git Bash on Windows puts its own folders before the PATH it is given, so
     // the script sets it again, with `bin` as a POSIX path (/c/...).
+    // The paths come from the environment: Bash expands no `$` or backtick in them.
     const posixBin = bin.replaceAll("\\", "/").replace(/^([A-Za-z]):/, "/$1");
-    const first = `export PATH="${posixBin}:$PATH"\n`;
+    const first = 'export PATH="$FAKE_BIN:$PATH"\n';
     const result = spawnSync(
       "bash",
       ["-eo", "pipefail", "-c", first + script],
@@ -56,6 +57,8 @@ function shell(
         env: {
           ...process.env,
           PATH: `${bin}${delimiter}${process.env.PATH ?? ""}`,
+          FAKE_BIN: posixBin,
+          FAKE_LOG: log,
           GITHUB_OUTPUT: output,
           ...env,
         },
