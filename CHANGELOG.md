@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.70] - 2026-12-30
+
+### Changed
+
+- **Deciding what happens to earlier findings is split into named steps.** Numbering the carried findings, deciding each one, merging the new findings and storing file-level findings have a function of their own. Which findings stay open or close is the same. The product is unchanged.
+- **Answering a comment is split into named steps.** Reading the request, getting the answer, preparing it, closing or withdrawing a finding and posting each have a function of their own. The reply posted, the requests and their order, log lines, statuses and errors are the same. The product is unchanged.
+- **Storing a review round's findings is split into named steps.** Stopping on an unreadable answer, reading the last round, dropping repeats of withdrawn findings, storing the findings and building the result each have a function of their own. The stored findings, the log lines and the result are the same. The product is unchanged.
+- **The permission check is split into named steps.** Token routes, a server without roles, the refusals, the access check notice, `can()`, the narrowed lists, the page answers and the route's permission each have a function of their own. Responses, their order and errors are the same. The product is unchanged.
+- **The pull request review command is split into named steps.** Reading the companions, starting the carry-over, running the review, building the report, each of the three outputs, recording the run and setting the exit code each have a function of their own. Requests, output, errors and exit codes are the same. The product is unchanged.
+- **The webhook's decision to start a review is split into named steps.** The inactive repository, reviews turned off, the policy decision, the skip reasons and queuing the review each have a function of their own. Answers, their order and the queued jobs are the same. The product is unchanged.
+- **Queuing a push review is split into named steps.** The inactive repository, existing job, missing knowledge, folded pushes, queuing and superseding steps each have a function of their own. Outcomes, stored rows, their order and errors are the same. The product is unchanged.
+- **The text `probe` prints is built by one function per section.** Research, the init estimate, the review estimate, the commit watch line and the commands each have a function of their own. The text, its colors and the order of its lines are the same. The product is unchanged.
+
+### Fixed
+
+- **The docs pages count their visits again.** Every content page on docs.co-maintainer.com loads the Umami script and recorder, limited to that domain, so a local preview is not counted. Redirect pages load neither. The CLI, `serve` and the dashboard are unchanged.
+
 ## [0.7.69] - 2026-12-29
 
 ### Added
@@ -26,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The CI push review command is split into named steps.** Reading the checkout, the handshake, the submit and the wait for the result each have a function of their own. Requests, output, errors and exit codes are the same. The product is unchanged.
 - **The local review is split into named steps.** Reading the setup, loading the guides, building the change, reading the last round, preparing the tools, calling the model, saving the carry-over and printing the result each have a function of their own. Output, requests, errors and exit codes are the same. The product is unchanged.
 - **Reading a repository for `probe` is split into named steps.** The metadata, the pull request counts and sample, the commit history, the analysis, the recommended flags and the report each have a function of their own. Requests, output, log lines and errors are the same. The product is unchanged.
+
+### Fixed
+
+- **Three tests of the release, the remote client and review posting pass on Windows.** The product is unchanged.
 
 ## [0.7.68] - 2026-12-29
 
