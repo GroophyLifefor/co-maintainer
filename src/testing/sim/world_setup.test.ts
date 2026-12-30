@@ -1,74 +1,90 @@
 /** What `createWorld` builds: the sandbox, the environment it owns, every
  * member of the returned world, its failure messages and `dispose`. */
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { TEST_PKCS1_PEM } from "../fixtures/rsa_key.ts";
 import { AI_HOSTS, createWorld } from "./world.ts";
 
-test("the sandbox and the environment the world owns, and dispose", () => {
+/** Puts the environment back and removes the sandboxes after the test, also
+ * when `createWorld` itself or an assertion fails. */
+function isolate(t: TestContext): void {
   const before = { ...process.env };
-  try {
-    process.env.GH_TOKEN = "shell-token";
-    process.env.WORLD_SETUP_KEPT = "kept";
-    const shell = { ...process.env };
-    const world = createWorld();
-    const { root } = world;
-    try {
-      assert.equal(dirname(root), tmpdir());
-      assert.match(basename(root), /^cm-simulate-/);
-      assert.deepEqual(readdirSync(root).sort(), ["github", "home"]);
-      assert.equal(world.gitTracePath, join(root, "git-trace.jsonl"));
-      const owned = {
-        CI: "1",
-        CM_CONFIG_PATH: join(root, "config.json"),
-        CM_REPOS_DIR: join(root, "repos"),
-        CM_APP_DB: join(root, "app.db"),
-        CM_CLONES_DIR: join(root, "clones"),
-        CM_TOOLS_DIR: join(root, "tools"),
-        XDG_CONFIG_HOME: join(root, "xdg-config"),
-        XDG_CACHE_HOME: join(root, "xdg-cache"),
-        XDG_DATA_HOME: join(root, "xdg-data"),
-        APPDATA: join(root, "appdata"),
-        LOCALAPPDATA: join(root, "localappdata"),
-        HOME: join(root, "home"),
-        USERPROFILE: join(root, "home"),
-        GIT_AUTHOR_NAME: "e2e simulate",
-        GIT_AUTHOR_EMAIL: "simulate@example.com",
-        GIT_COMMITTER_NAME: "e2e simulate",
-        GIT_COMMITTER_EMAIL: "simulate@example.com",
-        GIT_TRACE2_EVENT: world.gitTracePath,
-        GIT_CONFIG_COUNT: "1",
-        GIT_CONFIG_KEY_0: `url.${pathToFileURL(join(root, "github")).href}/.insteadOf`,
-        GIT_CONFIG_VALUE_0: "https://github.com/",
-        GIT_ALLOW_PROTOCOL: "file",
-        GIT_SSH_COMMAND: "false",
-        GIT_TERMINAL_PROMPT: "0",
-      };
-      for (const [key, value] of Object.entries(owned)) {
-        assert.equal(process.env[key], value, key);
-      }
-      assert.equal(process.env.GH_TOKEN, undefined);
-      assert.equal(process.env.WORLD_SETUP_KEPT, "kept");
-      process.env.WORLD_SETUP_ADDED = "added inside";
-    } finally {
-      world.dispose();
-    }
-    assert.equal(existsSync(root), false);
-    assert.deepEqual({ ...process.env }, shell);
-  } finally {
-    // Also when `createWorld` or an assertion fails.
+  const scratch = mkdtempSync(join(tmpdir(), "cm-world-setup-"));
+  t.after(() => {
     for (const key of Object.keys(process.env)) {
       if (!(key in before)) delete process.env[key];
     }
     Object.assign(process.env, before);
+    rmSync(scratch, { recursive: true, force: true });
+  });
+  // `os.tmpdir()` reads these, so every sandbox is made inside `scratch`.
+  Object.assign(process.env, { TMPDIR: scratch, TMP: scratch, TEMP: scratch });
+}
+
+test("the sandbox and the environment the world owns, and dispose", (t) => {
+  isolate(t);
+  process.env.GH_TOKEN = "shell-token";
+  process.env.WORLD_SETUP_KEPT = "kept";
+  const shell = { ...process.env };
+  const world = createWorld();
+  const { root } = world;
+  try {
+    assert.equal(dirname(root), tmpdir());
+    assert.match(basename(root), /^cm-simulate-/);
+    assert.deepEqual(readdirSync(root).sort(), ["github", "home"]);
+    assert.equal(world.gitTracePath, join(root, "git-trace.jsonl"));
+    const owned = {
+      CI: "1",
+      CM_CONFIG_PATH: join(root, "config.json"),
+      CM_REPOS_DIR: join(root, "repos"),
+      CM_APP_DB: join(root, "app.db"),
+      CM_CLONES_DIR: join(root, "clones"),
+      CM_TOOLS_DIR: join(root, "tools"),
+      XDG_CONFIG_HOME: join(root, "xdg-config"),
+      XDG_CACHE_HOME: join(root, "xdg-cache"),
+      XDG_DATA_HOME: join(root, "xdg-data"),
+      APPDATA: join(root, "appdata"),
+      LOCALAPPDATA: join(root, "localappdata"),
+      HOME: join(root, "home"),
+      USERPROFILE: join(root, "home"),
+      GIT_AUTHOR_NAME: "e2e simulate",
+      GIT_AUTHOR_EMAIL: "simulate@example.com",
+      GIT_COMMITTER_NAME: "e2e simulate",
+      GIT_COMMITTER_EMAIL: "simulate@example.com",
+      GIT_TRACE2_EVENT: world.gitTracePath,
+      GIT_CONFIG_COUNT: "1",
+      GIT_CONFIG_KEY_0: `url.${pathToFileURL(join(root, "github")).href}/.insteadOf`,
+      GIT_CONFIG_VALUE_0: "https://github.com/",
+      GIT_ALLOW_PROTOCOL: "file",
+      GIT_SSH_COMMAND: "false",
+      GIT_TERMINAL_PROMPT: "0",
+    };
+    for (const [key, value] of Object.entries(owned)) {
+      assert.equal(process.env[key], value, key);
+    }
+    assert.equal(process.env.GH_TOKEN, undefined);
+    assert.equal(process.env.WORLD_SETUP_KEPT, "kept");
+    process.env.WORLD_SETUP_ADDED = "added inside";
+  } finally {
+    world.dispose();
   }
+  assert.equal(existsSync(root), false);
+  assert.deepEqual({ ...process.env }, shell);
 });
 
-test("the members of the world, its secrets, config and step summary", () => {
+test("the members of the world, its secrets, config and step summary", (t) => {
+  isolate(t);
   const world = createWorld({ aiKey: "live-ai-key" });
   try {
     assert.deepEqual(Object.keys(world), [
@@ -136,7 +152,8 @@ test("the members of the world, its secrets, config and step summary", () => {
   }
 });
 
-test("repositories, checkouts and a failing git command", () => {
+test("repositories, checkouts and a failing git command", (t) => {
+  isolate(t);
   const world = createWorld();
   try {
     const repo = world.createRepo("acme/app", { "src/a.txt": "a\n" });
