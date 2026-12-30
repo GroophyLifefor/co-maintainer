@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Deciding what happens to earlier findings is split into named steps.** Numbering the carried findings, deciding each one, merging the new findings and storing file-level findings have a function of their own. Which findings stay open or close is the same. The product is unchanged.
 - **Answering a comment is split into named steps.** Reading the request, getting the answer, preparing it, closing or withdrawing a finding and posting each have a function of their own. The reply posted, the requests and their order, log lines, statuses and errors are the same. The product is unchanged.
 - **Storing a review round's findings is split into named steps.** Stopping on an unreadable answer, reading the last round, dropping repeats of withdrawn findings, storing the findings and building the result each have a function of their own. The stored findings, the log lines and the result are the same. The product is unchanged.
 - **The permission check is split into named steps.** Token routes, a server without roles, the refusals, the access check notice, `can()`, the narrowed lists, the page answers and the route's permission each have a function of their own. Responses, their order and errors are the same. The product is unchanged.
