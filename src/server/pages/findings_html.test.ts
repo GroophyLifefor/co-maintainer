@@ -2,9 +2,10 @@
  * page script, and the whole `<title>` and menu around it. The expected page
  * is in `findings_html.expected.xml`. */
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { test } from "node:test";
-import { writeUserConfig } from "../../config.ts";
+import { configPath, writeUserConfig } from "../../config.ts";
 import { isolateTestFile } from "../../testing/locations.ts";
 import type { FindingListRow } from "../../store/finding_list.ts";
 import { renderFindings } from "./findings.ts";
@@ -121,4 +122,19 @@ test("the findings lists render the same HTML", async (t) => {
   const got = `${pages.join("\n<!-- next page -->\n")}\n`;
   if (process.env.UPDATE_EXPECTED) writeFileSync(EXPECTED, got);
   assert.equal(got, readFileSync(EXPECTED, "utf8"));
+});
+
+test("a config file that cannot be read fails the findings list", () => {
+  mkdirSync(dirname(configPath()), { recursive: true });
+  writeFileSync(configPath(), "{");
+  assert.throws(
+    () =>
+      renderFindings("ada", {
+        query: { state: "open", page: 1 },
+        items: ROWS,
+        total: 4,
+        repos: [],
+      }),
+    /^Error: Could not read config .*config\.json: SyntaxError/,
+  );
 });
