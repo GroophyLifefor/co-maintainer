@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The pull request carry-over simulation's checks are split into one function per group.** The two terminal runs, the JSON and annotation runs, what the model was sent, the four runs, what is stored, starting over, the rebuilt guide, the force-push, the local review, clear and the read-only checks each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
 - **Deciding what happens to earlier findings is split into named steps.** Numbering the carried findings, deciding each one, merging the new findings and storing file-level findings have a function of their own. Which findings stay open or close is the same. The product is unchanged.
 - **Answering a comment is split into named steps.** Reading the request, getting the answer, preparing it, closing or withdrawing a finding and posting each have a function of their own. The reply posted, the requests and their order, log lines, statuses and errors are the same. The product is unchanged.
 - **Storing a review round's findings is split into named steps.** Stopping on an unreadable answer, reading the last round, dropping repeats of withdrawn findings, storing the findings and building the result each have a function of their own. The stored findings, the log lines and the result are the same. The product is unchanged.
