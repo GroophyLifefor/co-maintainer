@@ -284,12 +284,12 @@ function reach(item: Box, shift: number, across: boolean): number {
   return main;
 }
 
-function draw(chart: Chart): string {
-  // In a top to bottom chart the layers run down the page.
-  const down = chart.direction === "TD" || chart.direction === "TB";
-  const mirrored = chart.direction === "RL";
-  const back = backEdges(chart);
-  const layerIndex = layerOf(chart, back);
+/** One box for each node, in its layer. */
+function boxLayers(
+  chart: Chart,
+  layerIndex: Map<string, number>,
+  down: boolean,
+): { layers: Box[][]; boxes: Map<string, Box> } {
   const layers: Box[][] = [];
   const boxes = new Map<string, Box>();
   for (const node of chart.nodes.values()) {
@@ -298,7 +298,48 @@ function draw(chart: Chart): string {
     boxes.set(node.id, item);
     (layers[layerIndex.get(node.id)!] ??= []).push(item);
   }
+  return { layers, boxes };
+}
 
+/** The boxes an edge passes. Adds its lanes to the layers it crosses. */
+function edgePath(
+  layers: Box[][],
+  layerIndex: Map<string, number>,
+  boxes: Map<string, Box>,
+  first: string,
+  last: string,
+): Box[] {
+  const path = [boxes.get(first)!];
+  // A long edge gets a narrow lane of its own in each layer it crosses, so
+  // it does not run through the boxes there.
+  for (let i = layerIndex.get(first)! + 1; i < layerIndex.get(last)!; i++) {
+    const lane: Box = { lines: [], w: 0, h: 0, m: 0, c: 0, room: 4 };
+    layers[i].push(lane);
+    path.push(lane);
+  }
+  path.push(boxes.get(last)!);
+  return path;
+}
+
+/** Moves apart the edges of each pair of boxes. */
+function shiftPairs(pairs: Iterable<Route[]>): void {
+  for (const same of pairs) {
+    same.forEach((route, i) => {
+      route.shift = (i - (same.length - 1) / 2) * (LINE_HEIGHT + 4);
+    });
+  }
+}
+
+/** The routes between boxes, and the loops of nodes that point to themselves.
+ * Makes room in the layers for both. */
+function edgeRoutes(
+  chart: Chart,
+  back: Set<Edge>,
+  layerIndex: Map<string, number>,
+  layers: Box[][],
+  boxes: Map<string, Box>,
+  down: boolean,
+): { routes: Route[]; loops: Route[] } {
   const pairs = new Map<string, Route[]>();
   const routes: Route[] = [];
   const loops: Route[] = [];
@@ -318,15 +359,7 @@ function draw(chart: Chart): string {
     const [first, last] = reversed
       ? [edge.to, edge.from]
       : [edge.from, edge.to];
-    const path = [boxes.get(first)!];
-    // A long edge gets a narrow lane of its own in each layer it crosses, so
-    // it does not run through the boxes there.
-    for (let i = layerIndex.get(first)! + 1; i < layerIndex.get(last)!; i++) {
-      const lane: Box = { lines: [], w: 0, h: 0, m: 0, c: 0, room: 4 };
-      layers[i].push(lane);
-      path.push(lane);
-    }
-    path.push(boxes.get(last)!);
+    const path = edgePath(layers, layerIndex, boxes, first, last);
     const route = { edge, path, reversed, lines, shift: 0 };
     routes.push(route);
     const key = [edge.from, edge.to].sort().join(" ");
@@ -334,13 +367,13 @@ function draw(chart: Chart): string {
     if (same) same.push(route);
     else pairs.set(key, [route]);
   }
-  for (const same of pairs.values()) {
-    same.forEach((route, i) => {
-      route.shift = (i - (same.length - 1) / 2) * (LINE_HEIGHT + 4);
-    });
-  }
+  shiftPairs(pairs.values());
+  return { routes, loops };
+}
 
-  // Order each layer by where its parents are, which avoids most crossings.
+/** Orders each layer by where its parents are, which avoids most crossings.
+ * Returns the parents of each box. */
+function orderLayers(layers: Box[][], routes: Route[]): Map<Box, Box[]> {
   const parents = new Map<Box, Box[]>();
   for (const { path } of routes) {
     for (let i = 1; i < path.length; i++) {
@@ -363,7 +396,16 @@ function draw(chart: Chart): string {
     layer.sort((a, b) => weight.get(a)! - weight.get(b)!);
     layer.forEach((item, i) => order.set(item, i));
   }
+  return parents;
+}
 
+/** The gap after each layer, wide enough for the labels in it. */
+function layerGaps(
+  layers: Box[][],
+  routes: Route[],
+  layerIndex: Map<string, number>,
+  down: boolean,
+): number[] {
   // Down the page, a label needs its width across the layer.
   if (down) {
     for (const { path, lines } of routes) {
@@ -381,13 +423,22 @@ function draw(chart: Chart): string {
       : Math.max(...lines.map(textWidth)) + 24;
     gaps[gap] = Math.max(gaps[gap], need);
   }
+  return gaps;
+}
 
+interface Band {
+  start: number;
+  end: number;
+}
+
+/** Gives each layer a band along the main axis, and each box its position. */
+function placeBands(layers: Box[][], gaps: number[], down: boolean): Band[] {
   const spans = layers.map(
     (layer) =>
       layer.reduce((sum, item) => sum + item.room, 0) + 16 * (layer.length - 1),
   );
   const widest = Math.max(...spans);
-  const bands: { start: number; end: number }[] = [];
+  const bands: Band[] = [];
   let main = 0;
   layers.forEach((layer, i) => {
     const size = Math.max(...layer.map((item) => (down ? item.h : item.w)));
@@ -401,145 +452,194 @@ function draw(chart: Chart): string {
     }
     main = band.end + gaps[i];
   });
-  const length = bands[bands.length - 1].end;
+  return bands;
+}
 
-  const bounds = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
-  const point = (m: number, c: number): [number, number] => {
-    const along = mirrored ? length - m : m;
-    const [x, y] = down ? [c, along] : [along, c];
-    bounds.x1 = Math.min(bounds.x1, x);
-    bounds.y1 = Math.min(bounds.y1, y);
-    bounds.x2 = Math.max(bounds.x2, x);
-    bounds.y2 = Math.max(bounds.y2, y);
-    return [x, y];
-  };
-  const n = (value: number) => Math.round(value * 10) / 10;
-  const pointList = (points: [number, number][]) =>
-    points.map(([x, y]) => `${n(x)},${n(y)}`).join(" ");
+interface Bounds {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
 
-  const textSvg = (lines: string[], x: number, y: number, kind: string) => {
-    const top = y - ((lines.length - 1) * LINE_HEIGHT) / 2;
-    return `<text class="${kind}" text-anchor="middle">${lines
-      .map(
-        (line, i) =>
-          `<tspan x="${n(x)}" y="${n(top + i * LINE_HEIGHT)}" dy="0.35em">${escapeHtml(line)}</tspan>`,
-      )
-      .join("")}</text>`;
-  };
+/** Widens the bounds to hold a point. */
+function include(bounds: Bounds, x: number, y: number): void {
+  bounds.x1 = Math.min(bounds.x1, x);
+  bounds.y1 = Math.min(bounds.y1, y);
+  bounds.x2 = Math.max(bounds.x2, x);
+  bounds.y2 = Math.max(bounds.y2, y);
+}
 
-  const edgeSvg: string[] = [];
-  const labelSvg: string[] = [];
-  const label = (lines: string[], [x, y]: [number, number]) => {
-    if (!lines.length) return;
-    const w = Math.max(...lines.map(textWidth)) + 8;
-    const h = lines.length * LINE_HEIGHT;
-    for (const [dx, dy] of [
-      [-w / 2, -h / 2],
-      [w / 2, h / 2],
-    ]) {
-      bounds.x1 = Math.min(bounds.x1, x + dx);
-      bounds.y1 = Math.min(bounds.y1, y + dy);
-      bounds.x2 = Math.max(bounds.x2, x + dx);
-      bounds.y2 = Math.max(bounds.y2, y + dy);
-    }
-    labelSvg.push(
-      `<rect class="fc-label-bg" x="${n(x - w / 2)}" y="${n(y - h / 2)}" width="${n(w)}" height="${h}"/>${textSvg(lines, x, y, "fc-label")}`,
-    );
-  };
-  const line = (edge: Edge, points: [number, number][]) => {
-    const kind =
-      edge.line === "-.->"
-        ? "fc-edge fc-dotted"
-        : edge.line === "==>"
-          ? "fc-edge fc-thick"
-          : "fc-edge";
-    edgeSvg.push(`<polyline class="${kind}" points="${pointList(points)}"/>`);
-    if (edge.line === "---") return;
-    const [x, y] = points[points.length - 1];
-    const [px, py] = points[points.length - 2];
-    const size = Math.hypot(x - px, y - py) || 1;
-    const [ux, uy] = [(x - px) / size, (y - py) / size];
-    const base: [number, number] = [x - ux * 8, y - uy * 8];
-    edgeSvg.push(
-      `<polygon class="fc-head" points="${pointList([
-        [x, y],
-        [base[0] - uy * 4, base[1] + ux * 4],
-        [base[0] + uy * 4, base[1] - ux * 4],
-      ])}"/>`,
-    );
-  };
+/** How the two axes of the layout map to the page, and what is drawn so far. */
+interface View {
+  down: boolean;
+  mirrored: boolean;
+  length: number;
+  bounds: Bounds;
+}
 
+type Point = [number, number];
+
+function point(view: View, m: number, c: number): Point {
+  const along = view.mirrored ? view.length - m : m;
+  const [x, y] = view.down ? [c, along] : [along, c];
+  include(view.bounds, x, y);
+  return [x, y];
+}
+
+const n = (value: number) => Math.round(value * 10) / 10;
+
+const pointList = (points: Point[]) =>
+  points.map(([x, y]) => `${n(x)},${n(y)}`).join(" ");
+
+function textSvg(lines: string[], x: number, y: number, kind: string): string {
+  const top = y - ((lines.length - 1) * LINE_HEIGHT) / 2;
+  return `<text class="${kind}" text-anchor="middle">${lines
+    .map(
+      (line, i) =>
+        `<tspan x="${n(x)}" y="${n(top + i * LINE_HEIGHT)}" dy="0.35em">${escapeHtml(line)}</tspan>`,
+    )
+    .join("")}</text>`;
+}
+
+/** Adds the label of an edge, centred on `at`. */
+function pushLabel(
+  labelSvg: string[],
+  bounds: Bounds,
+  lines: string[],
+  [x, y]: Point,
+): void {
+  if (!lines.length) return;
+  const w = Math.max(...lines.map(textWidth)) + 8;
+  const h = lines.length * LINE_HEIGHT;
+  include(bounds, x - w / 2, y - h / 2);
+  include(bounds, x + w / 2, y + h / 2);
+  labelSvg.push(
+    `<rect class="fc-label-bg" x="${n(x - w / 2)}" y="${n(y - h / 2)}" width="${n(w)}" height="${h}"/>${textSvg(lines, x, y, "fc-label")}`,
+  );
+}
+
+/** Adds the line of an edge and its arrow head. */
+function pushLine(edgeSvg: string[], edge: Edge, points: Point[]): void {
+  const kind =
+    edge.line === "-.->"
+      ? "fc-edge fc-dotted"
+      : edge.line === "==>"
+        ? "fc-edge fc-thick"
+        : "fc-edge";
+  edgeSvg.push(`<polyline class="${kind}" points="${pointList(points)}"/>`);
+  if (edge.line === "---") return;
+  const [x, y] = points[points.length - 1];
+  const [px, py] = points[points.length - 2];
+  const size = Math.hypot(x - px, y - py) || 1;
+  const [ux, uy] = [(x - px) / size, (y - py) / size];
+  const base: Point = [x - ux * 8, y - uy * 8];
+  edgeSvg.push(
+    `<polygon class="fc-head" points="${pointList([
+      [x, y],
+      [base[0] - uy * 4, base[1] + ux * 4],
+      [base[0] + uy * 4, base[1] - ux * 4],
+    ])}"/>`,
+  );
+}
+
+/** Draws the edges between boxes, with their labels. */
+function drawRoutes(
+  routes: Route[],
+  layerIndex: Map<string, number>,
+  bands: Band[],
+  parents: Map<Box, Box[]>,
+  view: View,
+  edgeSvg: string[],
+  labelSvg: string[],
+): void {
+  const { down } = view;
   for (const { edge, path, reversed, lines, shift } of routes) {
     const first = path[0];
     const last = path[path.length - 1];
-    let labelAt: [number, number] | undefined;
+    let labelAt: Point | undefined;
     const points = [
-      point(first.m + reach(first, shift, down), first.c + shift),
+      point(view, first.m + reach(first, shift, down), first.c + shift),
     ];
     for (let i = 1; i < path.length; i++) {
       const gap = layerIndex.get(first.node!.id)! + i - 1;
       const from = [bands[gap].end, path[i - 1].c + shift];
       const to = [bands[gap + 1].start, path[i].c + shift];
-      points.push(point(from[0], from[1]), point(to[0], to[1]));
+      points.push(point(view, from[0], from[1]), point(view, to[0], to[1]));
       if (i === 1) {
         // Down the page the edges of one node part slowly, so a label goes
         // nearer the end where its edge is alone.
         const t = !down ? 0.5 : parents.get(path[i])!.length > 1 ? 0.3 : 0.7;
         labelAt = point(
+          view,
           from[0] + (to[0] - from[0]) * t,
           from[1] + (to[1] - from[1]) * t,
         );
       }
     }
-    points.push(point(last.m - reach(last, shift, down), last.c + shift));
-    line(edge, reversed ? points.reverse() : points);
-    label(lines, labelAt!);
+    points.push(point(view, last.m - reach(last, shift, down), last.c + shift));
+    pushLine(edgeSvg, edge, reversed ? points.reverse() : points);
+    pushLabel(labelSvg, view.bounds, lines, labelAt!);
   }
+}
 
+/** Draws the edges from a node to itself, with their labels. */
+function drawLoops(
+  loops: Route[],
+  view: View,
+  edgeSvg: string[],
+  labelSvg: string[],
+): void {
+  const { down } = view;
   for (const { edge, path, lines } of loops) {
     const item = path[0];
     // Below a box in a left to right chart, beside it in a top to bottom one.
     const side = (down ? item.w : item.h) / 2;
     const inner = item.c + side / 2;
     const outer = item.c + side + 20;
-    line(edge, [
-      point(item.m - 8, item.node!.shape === "rect" ? item.c + side : inner),
-      point(item.m - 8, outer),
-      point(item.m + 8, outer),
-      point(item.m + 8, item.node!.shape === "rect" ? item.c + side : inner),
+    const start = item.node!.shape === "rect" ? item.c + side : inner;
+    pushLine(edgeSvg, edge, [
+      point(view, item.m - 8, start),
+      point(view, item.m - 8, outer),
+      point(view, item.m + 8, outer),
+      point(view, item.m + 8, start),
     ]);
-    const [x, y] = point(item.m, outer);
+    const [x, y] = point(view, item.m, outer);
     const labelW = Math.max(0, ...lines.map(textWidth));
-    label(
+    pushLabel(
+      labelSvg,
+      view.bounds,
       lines,
       down
         ? [x + labelW / 2 + 8, y]
         : [x, y + (lines.length * LINE_HEIGHT) / 2 + 2],
     );
   }
+}
 
-  const nodeSvg = [...boxes.values()].map((item) => {
-    const [x, y] = point(item.m, item.c);
-    const [w, h] = [item.w / 2, item.h / 2];
-    bounds.x1 = Math.min(bounds.x1, x - w);
-    bounds.y1 = Math.min(bounds.y1, y - h);
-    bounds.x2 = Math.max(bounds.x2, x + w);
-    bounds.y2 = Math.max(bounds.y2, y + h);
-    const shape = item.node!.shape;
-    const outline =
-      shape === "diamond"
-        ? `<polygon class="fc-node" points="${pointList([
-            [x, y - h],
-            [x + w, y],
-            [x, y + h],
-            [x - w, y],
-          ])}"/>`
-        : shape === "circle"
-          ? `<circle class="fc-node" cx="${n(x)}" cy="${n(y)}" r="${n(w)}"/>`
-          : `<rect class="fc-node" x="${n(x - w)}" y="${n(y - h)}" width="${n(item.w)}" height="${n(item.h)}" rx="${shape === "round" ? 14 : 4}"/>`;
-    return `${outline}${textSvg(item.lines, x, y, "fc-text")}`;
-  });
+/** The outline and the text of one box. */
+function boxSvg(item: Box, view: View): string {
+  const [x, y] = point(view, item.m, item.c);
+  const [w, h] = [item.w / 2, item.h / 2];
+  include(view.bounds, x - w, y - h);
+  include(view.bounds, x + w, y + h);
+  const shape = item.node!.shape;
+  const outline =
+    shape === "diamond"
+      ? `<polygon class="fc-node" points="${pointList([
+          [x, y - h],
+          [x + w, y],
+          [x, y + h],
+          [x - w, y],
+        ])}"/>`
+      : shape === "circle"
+        ? `<circle class="fc-node" cx="${n(x)}" cy="${n(y)}" r="${n(w)}"/>`
+        : `<rect class="fc-node" x="${n(x - w)}" y="${n(y - h)}" width="${n(item.w)}" height="${n(item.h)}" rx="${shape === "round" ? 14 : 4}"/>`;
+  return `${outline}${textSvg(item.lines, x, y, "fc-text")}`;
+}
 
+/** The `<svg>` around the parts, sized to the bounds. */
+function svgElement(chart: Chart, bounds: Bounds, parts: string): string {
   // The picture is one image to a screen reader, so its name says the links.
   const name = (id: string) => chart.nodes.get(id)!.text;
   const spoken = chart.edges.length
@@ -554,7 +654,42 @@ function draw(chart: Chart): string {
   const pad = 4;
   const width = Math.ceil(bounds.x2 - bounds.x1) + 2 * pad;
   const height = Math.ceil(bounds.y2 - bounds.y1) + 2 * pad;
-  return `<div class="flowchart" tabindex="0"><svg role="img" aria-label="${escapeHtml(`Flowchart: ${spoken}`)}" width="${width}" height="${height}" style="min-width:${Math.round(width * 0.8)}px" viewBox="${n(bounds.x1 - pad)} ${n(bounds.y1 - pad)} ${width} ${height}">${edgeSvg.join("")}${nodeSvg.join("")}${labelSvg.join("")}</svg></div>`;
+  return `<div class="flowchart" tabindex="0"><svg role="img" aria-label="${escapeHtml(`Flowchart: ${spoken}`)}" width="${width}" height="${height}" style="min-width:${Math.round(width * 0.8)}px" viewBox="${n(bounds.x1 - pad)} ${n(bounds.y1 - pad)} ${width} ${height}">${parts}</svg></div>`;
+}
+
+function draw(chart: Chart): string {
+  // In a top to bottom chart the layers run down the page.
+  const down = chart.direction === "TD" || chart.direction === "TB";
+  const back = backEdges(chart);
+  const layerIndex = layerOf(chart, back);
+  const { layers, boxes } = boxLayers(chart, layerIndex, down);
+  const { routes, loops } = edgeRoutes(
+    chart,
+    back,
+    layerIndex,
+    layers,
+    boxes,
+    down,
+  );
+  const parents = orderLayers(layers, routes);
+  const gaps = layerGaps(layers, routes, layerIndex, down);
+  const bands = placeBands(layers, gaps, down);
+  const view: View = {
+    down,
+    mirrored: chart.direction === "RL",
+    length: bands[bands.length - 1].end,
+    bounds: { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity },
+  };
+  const edgeSvg: string[] = [];
+  const labelSvg: string[] = [];
+  drawRoutes(routes, layerIndex, bands, parents, view, edgeSvg, labelSvg);
+  drawLoops(loops, view, edgeSvg, labelSvg);
+  const nodeSvg = [...boxes.values()].map((item) => boxSvg(item, view));
+  return svgElement(
+    chart,
+    view.bounds,
+    `${edgeSvg.join("")}${nodeSvg.join("")}${labelSvg.join("")}`,
+  );
 }
 
 /** The SVG of a flowchart, or undefined when the source is not one that can be
