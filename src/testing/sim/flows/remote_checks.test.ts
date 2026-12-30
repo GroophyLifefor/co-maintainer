@@ -21,12 +21,14 @@ type Row = [
 /** `app.db` with one job, review and finding per step. */
 function database(path: string, steps: string[]) {
   const db = new DatabaseSync(path);
-  db.exec(
-    "CREATE TABLE jobs (id, status, cancel_reason);" +
-      "CREATE TABLE reviews (id, job_id, kind, status, billed_to, findings_count, tokens_in);" +
-      "CREATE TABLE findings (id, review_id);" +
-      "CREATE TABLE remote_review_inputs (job_id);",
-  );
+  for (const table of [
+    "jobs (id, status, cancel_reason)",
+    "reviews (id, job_id, kind, status, billed_to, findings_count, tokens_in)",
+    "findings (id, review_id)",
+    "remote_review_inputs (job_id)",
+  ]) {
+    db.exec(`CREATE TABLE ${table}`);
+  }
   steps.forEach((_, at) => {
     db.prepare("INSERT INTO jobs VALUES (?, ?, ?)").run(
       `job-${at}`,
