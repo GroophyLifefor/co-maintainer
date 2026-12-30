@@ -2,7 +2,8 @@
  * page script, and the whole `<title>` and menu around it. The expected page
  * is in `findings_html.expected.xml`. */
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import fs, { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { dirname } from "node:path";
 import { test } from "node:test";
 import { configPath, writeUserConfig } from "../../config.ts";
@@ -118,10 +119,45 @@ test("the findings lists render the same HTML", async (t) => {
       total: 0,
       repos: [],
     }),
+    // Every repository, unfiltered, with rows.
+    await page({
+      query: { state: "open", page: 1 },
+      items: ROWS,
+      total: 4,
+      repos: ["acme/gadgets", "acme/widgets"],
+    }),
+    // A repository tab with every chip, on a page in the middle.
+    await page({
+      repo: "acme/widgets",
+      query: { state: "open", pr: 136, days: 30, author: "octo", page: 2 },
+      items: ROWS,
+      total: 80,
+      repos: [],
+    }),
   ];
   const got = `${pages.join("\n<!-- next page -->\n")}\n`;
   if (process.env.UPDATE_EXPECTED) writeFileSync(EXPECTED, got);
   assert.equal(got, readFileSync(EXPECTED, "utf8"));
+});
+
+test("the findings list reads the config file once per page", async (t) => {
+  await writeUserConfig({ auth: "gh", ai: "none", reviewBlocking: "severity" });
+  const read = t.mock.method(fs, "readFileSync");
+  syncBuiltinESMExports();
+  t.after(() => {
+    read.mock.restore();
+    syncBuiltinESMExports();
+  });
+  renderFindings("ada", {
+    query: { state: "open", page: 1 },
+    items: ROWS,
+    total: 4,
+    repos: [],
+  });
+  const reads = read.mock.calls.filter(
+    (call) => call.arguments[0] === configPath(),
+  );
+  assert.equal(reads.length, 1);
 });
 
 test("a config file that cannot be read fails the findings list", () => {
