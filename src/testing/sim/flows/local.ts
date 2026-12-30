@@ -1490,7 +1490,7 @@ function exitChecks(sim: Sim): CheckResult[] {
   ];
 }
 
-function carryChecks(sim: Sim): CheckResult[] {
+export function carryChecks(sim: Sim): CheckResult[] {
   const r1h = runOf(sim, L.r1h);
   const r1j = runOf(sim, L.r1j);
   const r2 = runOf(sim, L.r2);
