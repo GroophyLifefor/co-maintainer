@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.69] - 2026-12-29
+
+### Added
+
+- **A release can be verified.** The Docker image is published with an SBOM and a signed GitHub artifact attestation, and the GitHub Release carries a CycloneDX SBOM of the npm package. [Verify a release](docs/md/serve.md#verify-a-release) shows the commands.
+
+### Changed
+
+- **Request handling in the dashboard server is split into named steps.** Reading the request, the health and webhook routes, the permission check, the pages, the remote routes, the `/api/` routes and the not found answer each have a function of their own. Responses, their order and errors are the same. The product is unchanged.
+- **The codegraph tools are built by one function each.** The tools offered to the model, their order, their answers and the commands they run are the same. The product is unchanged.
+- **Posting a pull request review is split into named steps.** Sorting the findings, building the comments and the body, choosing approve, comment or request changes and posting each have a function of their own. The review posted, the requests sent, log lines and errors are the same. The product is unchanged.
+- **`review --remote` is split into named steps.** Reading the settings, building the change, the handshake, preparing the tools, submitting, following the job and printing the result each have a function of their own. Output, requests, errors and exit codes are the same. The product is unchanged.
+- **Fact extraction is split into named steps.** Each source of repository facts has a function of its own. The facts, their text and their order are the same. The product is unchanged.
+- **The Usage page is split into one renderer per section.** The page, its links and its numbers are the same. The product is unchanged.
+- **`set --repo` is split into one function per group of repository settings.** Flags, messages, saved settings and exit codes are the same. The product is unchanged.
+- **Reading each pull request is split into named steps.** Building it from the cache, deciding what changed, loading the discussion, reading the diff and saving each have a function of their own. Requests, cached rows, log lines and errors are the same. The product is unchanged.
+- **The CI push review command is split into named steps.** Reading the checkout, the handshake, the submit and the wait for the result each have a function of their own. Requests, output, errors and exit codes are the same. The product is unchanged.
+- **The local review is split into named steps.** Reading the setup, loading the guides, building the change, reading the last round, preparing the tools, calling the model, saving the carry-over and printing the result each have a function of their own. Output, requests, errors and exit codes are the same. The product is unchanged.
+
+### Fixed
+
+- **Three tests of the release, the remote client and review posting pass on Windows.** The product is unchanged.
+
 ## [0.7.68] - 2026-12-29
 
 ### Added

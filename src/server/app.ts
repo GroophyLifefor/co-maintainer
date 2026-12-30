@@ -244,6 +244,299 @@ function liveGithubConfig() {
   };
 }
 
+/** What `createApp` builds once and every request reads. */
+type AppContext = {
+  deps: AppDeps;
+  passwords: PasswordStore;
+  publicRepos: ReturnType<typeof createPublicRepos>;
+};
+
+type GithubApp = ReturnType<typeof liveGithubConfig>["githubApp"];
+
+/** What the steps below read off one request before any route is chosen. A
+ * login that shows a proxy this process does not trust is named here. */
+function requestFacts(deps: AppDeps, request: Request, socketAddress: string) {
+  const url = new URL(request.url);
+  const remoteAddr = deps.trustProxy
+    ? clientAddress(request, socketAddress)
+    : socketAddress;
+  const secureCookie =
+    Boolean(deps.secureCookie) ||
+    (Boolean(deps.trustProxy) && forwardedHttps(request));
+  const { githubApp, webhookSecret } = liveGithubConfig();
+  const mutating = ["POST", "PATCH", "PUT", "DELETE"].includes(request.method);
+
+  if (
+    !deps.trustProxy &&
+    request.method === "POST" &&
+    LOGIN_PATHS.includes(url.pathname)
+  ) {
+    warnUntrustedProxy(request);
+  }
+  return {
+    url,
+    remoteAddr,
+    secureCookie,
+    githubApp,
+    webhookSecret,
+    mutating,
+  };
+}
+
+type RequestFacts = ReturnType<typeof requestFacts>;
+
+/** The routes that need no sign-in and no permission. */
+async function openRoute(
+  deps: AppDeps,
+  request: Request,
+  url: URL,
+  webhookSecret: string | undefined,
+): Promise<Response | undefined> {
+  if (url.pathname === "/api/health" && request.method === "GET") {
+    return await health(deps.healthRead ?? readAppDb);
+  }
+
+  if (url.pathname === "/github/webhook" && request.method === "POST") {
+    return await handleWebhookRequest(request, webhookSecret);
+  }
+  return undefined;
+}
+
+/** With the rbac module, the route's permission is asked here, before any
+ * handler runs (`./permit.ts`). */
+async function permissionRefusal(
+  context: AppContext,
+  request: Request,
+  url: URL,
+  githubApp: GithubApp,
+): Promise<Response | undefined> {
+  return await authorize(
+    request,
+    url,
+    async () => (await requireSession(request))?.username,
+    { ...context.deps, githubApp, publicRepos: context.publicRepos },
+  );
+}
+
+async function pageRoute(
+  context: AppContext,
+  request: Request,
+  facts: RequestFacts,
+) {
+  const { deps, passwords } = context;
+  return await handlePageRequest(
+    request,
+    {
+      ...deps,
+      githubApp: facts.githubApp,
+      passwordStore: passwords,
+      secureCookie: facts.secureCookie,
+      trustProxy: deps.trustProxy,
+    },
+    facts.remoteAddr,
+  );
+}
+
+async function remoteRoute(
+  context: AppContext,
+  request: Request,
+  facts: RequestFacts,
+): Promise<Response> {
+  const { deps, publicRepos } = context;
+  const { url, remoteAddr, githubApp } = facts;
+  return await handleRemoteRoute(request, url, remoteAddr, {
+    open: () => rbacOpen(deps.licenseKeys),
+    sees: (userId, repo) =>
+      userSeesRepo(userId, repo, { ...deps, githubApp, publicRepos }),
+  });
+}
+
+/** The routes about the signed-in account, and the users and teams. */
+async function accountRoute(
+  deps: AppDeps,
+  request: Request,
+  url: URL,
+  session: { username: string },
+): Promise<Response | undefined> {
+  if (url.pathname === "/api/logout" && request.method === "POST") {
+    return await handleLogout(request);
+  }
+  if (url.pathname === "/api/me" && request.method === "GET") {
+    return Response.json({
+      username: session.username,
+      ...setupStatus(),
+    });
+  }
+  if (url.pathname === "/api/account/github" && request.method === "DELETE") {
+    const userId = linkingUser(session.username, deps.licenseKeys);
+    if (userId !== undefined) {
+      unlinkGithub(userId);
+      audit("sign-in", "Unlinked the GitHub account");
+      return new Response(null, { status: 204 });
+    }
+  }
+  if (url.pathname === "/api/account/mcp-token") {
+    const userId = linkingUser(session.username, deps.licenseKeys);
+    const handled =
+      userId === undefined
+        ? undefined
+        : await handleMcpTokenRoute(request, userId);
+    if (handled) return handled;
+  }
+  if (url.pathname.startsWith("/api/users") && rbacOpen(deps.licenseKeys)) {
+    const handled = await handleUsersRoute(request, url, liveAuth(deps).auth);
+    if (handled) return handled;
+  }
+  if (url.pathname.startsWith("/api/teams") && rbacOpen(deps.licenseKeys)) {
+    const handled = await handleTeamsRoute(request, url);
+    if (handled) return handled;
+  }
+  return undefined;
+}
+
+/** The routes over the product's data. Anything left is not a route. */
+async function dataRoute(
+  context: AppContext,
+  request: Request,
+  facts: RequestFacts,
+): Promise<Response> {
+  const { deps, passwords } = context;
+  const { url, remoteAddr, githubApp } = facts;
+  if (url.pathname === "/api/search" && request.method === "GET") {
+    return Response.json(
+      searchAll(url.searchParams.get("q") ?? "", allowsPage),
+    );
+  }
+  if (url.pathname.startsWith("/api/jobs")) {
+    return handleJobsRoute(request, url);
+  }
+  if (url.pathname.startsWith("/api/repos")) {
+    return await handleReposRoute(request, url, githubApp);
+  }
+  if (url.pathname === "/api/knowledge") {
+    return await handleKnowledgeRoute(request, url);
+  }
+  if (url.pathname === "/api/installations") {
+    return await handleInstallationsRoute(request, githubApp);
+  }
+  if (url.pathname.startsWith("/api/findings/")) {
+    const handled = await handleFindingsRoute(request, url);
+    if (handled) return handled;
+  }
+  if (url.pathname.startsWith("/api/extensions")) {
+    const handled = await handleExtensionsRoute(request, url);
+    if (handled) return handled;
+  }
+  if (url.pathname.startsWith("/api/settings")) {
+    return await handleSettingsRoute(
+      request,
+      url,
+      deps,
+      passwords,
+      remoteAddr,
+      deps,
+    );
+  }
+  if (url.pathname.startsWith("/api/activity")) {
+    return await handleActivityRoute(request, url);
+  }
+  if (url.pathname === "/api/analytics") {
+    return handleAnalyticsRoute(request, url);
+  }
+  if (url.pathname.startsWith("/api/remote-tokens")) {
+    return await handleRemoteTokensRoute(request, url);
+  }
+  if (url.pathname === "/api/license") {
+    return await handleLicenseRoute(
+      request,
+      url,
+      deps.licenseKeys,
+      Date.now,
+      deps.eeManifest,
+    );
+  }
+  if (url.pathname === "/api/update" || url.pathname === "/api/whats-new") {
+    return await handleUpdateRoute(request, url);
+  }
+
+  return errorResponse(404, "not_found", `no route for ${url.pathname}`);
+}
+
+/** `/api/`: the CSRF header for a change, then signing in, then a session for
+ * everything else. */
+async function apiRoute(
+  context: AppContext,
+  request: Request,
+  facts: RequestFacts,
+): Promise<Response> {
+  const { deps, passwords } = context;
+  const { url, remoteAddr, secureCookie, mutating } = facts;
+  if (mutating && !hasCsrfHeader(request)) {
+    return errorResponse(
+      403,
+      "csrf",
+      `every mutating request needs the X-Requested-With header`,
+    );
+  }
+
+  if (url.pathname === "/api/login" && request.method === "POST") {
+    return await handleLogin(
+      request,
+      { ...deps, secureCookie },
+      passwords,
+      remoteAddr,
+    );
+  }
+
+  const session = await requireSession(request);
+  if (!session) {
+    return errorResponse(401, "unauthorized", "sign in required");
+  }
+  setAuditActor(session.username);
+
+  if (deps.inject500 && mutating && url.pathname !== "/api/login") {
+    return errorResponse(500, "injected", "The request failed.");
+  }
+
+  const account = await accountRoute(deps, request, url, session);
+  if (account) return account;
+  return await dataRoute(context, request, facts);
+}
+
+function notFound(request: Request, url: URL): Response {
+  if (request.headers.get("accept")?.includes("text/html")) {
+    return notFoundFocus();
+  }
+  return errorResponse(404, "not_found", `no route for ${url.pathname}`);
+}
+
+/** One request, step by step. The first step that answers ends it. */
+async function handleRequest(
+  context: AppContext,
+  request: Request,
+  socketAddress = "unknown",
+): Promise<Response> {
+  const facts = requestFacts(context.deps, request, socketAddress);
+  const { url, githubApp, webhookSecret } = facts;
+
+  const open = await openRoute(context.deps, request, url, webhookSecret);
+  if (open) return open;
+
+  const refused = await permissionRefusal(context, request, url, githubApp);
+  if (refused) return refused;
+
+  const page = await pageRoute(context, request, facts);
+  if (page) return page;
+
+  if (url.pathname.startsWith("/api/remote/")) {
+    return await remoteRoute(context, request, facts);
+  }
+  if (url.pathname.startsWith("/api/")) {
+    return await apiRoute(context, request, facts);
+  }
+  return notFound(request, url);
+}
+
 export function createApp(deps: AppDeps): App {
   const passwords = deps.passwordStore ?? memoryPasswordStore(deps.password);
   setNavSource(() => navCounts(deps));
@@ -257,220 +550,14 @@ export function createApp(deps: AppDeps): App {
         .banner,
   );
   const publicRepos = createPublicRepos();
-  const app: App = {
-    async fetch(
-      request: Request,
-      socketAddress = "unknown",
-    ): Promise<Response> {
-      const url = new URL(request.url);
-      const remoteAddr = deps.trustProxy
-        ? clientAddress(request, socketAddress)
-        : socketAddress;
-      const secureCookie =
-        Boolean(deps.secureCookie) ||
-        (Boolean(deps.trustProxy) && forwardedHttps(request));
-      const { githubApp, webhookSecret } = liveGithubConfig();
-      const mutating = ["POST", "PATCH", "PUT", "DELETE"].includes(
-        request.method,
-      );
-
-      if (
-        !deps.trustProxy &&
-        request.method === "POST" &&
-        LOGIN_PATHS.includes(url.pathname)
-      ) {
-        warnUntrustedProxy(request);
-      }
-
-      if (url.pathname === "/api/health" && request.method === "GET") {
-        return await health(deps.healthRead ?? readAppDb);
-      }
-
-      if (url.pathname === "/github/webhook" && request.method === "POST") {
-        return await handleWebhookRequest(request, webhookSecret);
-      }
-
-      // With the rbac module, the route's permission is asked here, before
-      // any handler runs (`./permit.ts`).
-      const refused = await authorize(
-        request,
-        url,
-        async () => (await requireSession(request))?.username,
-        { ...deps, githubApp, publicRepos },
-      );
-      if (refused) return refused;
-
-      const page = await handlePageRequest(
-        request,
-        {
-          ...deps,
-          githubApp,
-          passwordStore: passwords,
-          secureCookie,
-          trustProxy: deps.trustProxy,
-        },
-        remoteAddr,
-      );
-      if (page) return page;
-
-      if (url.pathname.startsWith("/api/remote/")) {
-        return await handleRemoteRoute(request, url, remoteAddr, {
-          open: () => rbacOpen(deps.licenseKeys),
-          sees: (userId, repo) =>
-            userSeesRepo(userId, repo, { ...deps, githubApp, publicRepos }),
-        });
-      }
-
-      if (url.pathname.startsWith("/api/")) {
-        if (mutating && !hasCsrfHeader(request)) {
-          return errorResponse(
-            403,
-            "csrf",
-            `every mutating request needs the X-Requested-With header`,
-          );
-        }
-
-        if (url.pathname === "/api/login" && request.method === "POST") {
-          return await handleLogin(
-            request,
-            { ...deps, secureCookie },
-            passwords,
-            remoteAddr,
-          );
-        }
-
-        const session = await requireSession(request);
-        if (!session) {
-          return errorResponse(401, "unauthorized", "sign in required");
-        }
-        setAuditActor(session.username);
-
-        if (deps.inject500 && mutating && url.pathname !== "/api/login") {
-          return errorResponse(500, "injected", "The request failed.");
-        }
-
-        if (url.pathname === "/api/logout" && request.method === "POST") {
-          return await handleLogout(request);
-        }
-        if (url.pathname === "/api/me" && request.method === "GET") {
-          return Response.json({
-            username: session.username,
-            ...setupStatus(),
-          });
-        }
-        if (
-          url.pathname === "/api/account/github" &&
-          request.method === "DELETE"
-        ) {
-          const userId = linkingUser(session.username, deps.licenseKeys);
-          if (userId !== undefined) {
-            unlinkGithub(userId);
-            audit("sign-in", "Unlinked the GitHub account");
-            return new Response(null, { status: 204 });
-          }
-        }
-        if (url.pathname === "/api/account/mcp-token") {
-          const userId = linkingUser(session.username, deps.licenseKeys);
-          const handled =
-            userId === undefined
-              ? undefined
-              : await handleMcpTokenRoute(request, userId);
-          if (handled) return handled;
-        }
-        if (
-          url.pathname.startsWith("/api/users") &&
-          rbacOpen(deps.licenseKeys)
-        ) {
-          const handled = await handleUsersRoute(
-            request,
-            url,
-            liveAuth(deps).auth,
-          );
-          if (handled) return handled;
-        }
-        if (
-          url.pathname.startsWith("/api/teams") &&
-          rbacOpen(deps.licenseKeys)
-        ) {
-          const handled = await handleTeamsRoute(request, url);
-          if (handled) return handled;
-        }
-        if (url.pathname === "/api/search" && request.method === "GET") {
-          return Response.json(
-            searchAll(url.searchParams.get("q") ?? "", allowsPage),
-          );
-        }
-        if (url.pathname.startsWith("/api/jobs")) {
-          return handleJobsRoute(request, url);
-        }
-        if (url.pathname.startsWith("/api/repos")) {
-          return await handleReposRoute(request, url, githubApp);
-        }
-        if (url.pathname === "/api/knowledge") {
-          return await handleKnowledgeRoute(request, url);
-        }
-        if (url.pathname === "/api/installations") {
-          return await handleInstallationsRoute(request, githubApp);
-        }
-        if (url.pathname.startsWith("/api/findings/")) {
-          const handled = await handleFindingsRoute(request, url);
-          if (handled) return handled;
-        }
-        if (url.pathname.startsWith("/api/extensions")) {
-          const handled = await handleExtensionsRoute(request, url);
-          if (handled) return handled;
-        }
-        if (url.pathname.startsWith("/api/settings")) {
-          return await handleSettingsRoute(
-            request,
-            url,
-            deps,
-            passwords,
-            remoteAddr,
-            deps,
-          );
-        }
-        if (url.pathname.startsWith("/api/activity")) {
-          return await handleActivityRoute(request, url);
-        }
-        if (url.pathname === "/api/analytics") {
-          return handleAnalyticsRoute(request, url);
-        }
-        if (url.pathname.startsWith("/api/remote-tokens")) {
-          return await handleRemoteTokensRoute(request, url);
-        }
-        if (url.pathname === "/api/license") {
-          return await handleLicenseRoute(
-            request,
-            url,
-            deps.licenseKeys,
-            Date.now,
-            deps.eeManifest,
-          );
-        }
-        if (
-          url.pathname === "/api/update" ||
-          url.pathname === "/api/whats-new"
-        ) {
-          return await handleUpdateRoute(request, url);
-        }
-
-        return errorResponse(404, "not_found", `no route for ${url.pathname}`);
-      }
-
-      if (request.headers.get("accept")?.includes("text/html")) {
-        return notFoundFocus();
-      }
-      return errorResponse(404, "not_found", `no route for ${url.pathname}`);
-    },
-  };
+  const context: AppContext = { deps, passwords, publicRepos };
   // Each request has room for its signed-in user, so the audit log can name
   // who did what without passing the session to every handler.
   return {
     fetch: async (request, socketAddress) =>
       withSecurityHeaders(
         await inAuditScope(() =>
-          inPermitScope(() => app.fetch(request, socketAddress)),
+          inPermitScope(() => handleRequest(context, request, socketAddress)),
         ),
       ),
   };

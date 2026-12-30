@@ -4,7 +4,7 @@
 
 ## Facts
 
-- Latest version: 0.7.68, released 2026-12-29. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
+- Latest version: 0.7.69, released 2026-12-29. Changelog: https://github.com/GroophyLifefor/co-maintainer/blob/main/CHANGELOG.md
 - License: MIT. Source: https://github.com/GroophyLifefor/co-maintainer
 - Install: `npm install -g co-maintainer`. Needs Node 24 or newer.
 - Commands: `probe`, `estimate`, `add`, `init`, `sync`, `import-state`, `review`, `config`, `mcp`, `view`, `clear`, `uninstall`, `oauth`, `set`, `serve`, `extension`, `rollback`, `login-link`, `version`. `sync` keeps the review guides up to date (its old name was `remake`).
@@ -4572,6 +4572,45 @@ dashboard on another address, add `--origin=https://your-address`.
   inline, as file contents, or as a path. The path form keeps the key out of
   `config.json`, and a missing file is warned about at startup. See
   [Configuration: App private key](configuration.md#app-private-key-inline-file-contents-or-path).
+
+## Verify a release
+
+Releases after 0.7.68 can be checked as follows. Replace `<version>` with the
+release you use.
+
+The Docker image is signed by the workflow that built it, so there is no public
+key to fetch. With a signed-in [GitHub CLI](https://cli.github.com):
+
+```sh
+gh attestation verify oci://ghcr.io/groophylifefor/co-maintainer:<version> \
+  --repo GroophyLifefor/co-maintainer \
+  --signer-workflow GroophyLifefor/co-maintainer/.github/workflows/publish.yml \
+  --source-ref refs/heads/main
+```
+
+It fails if the image was not built by the release workflow from the `main`
+branch. A beta can be built from another ref: for one, use
+`publish-beta.yml` in `--signer-workflow` and leave out `--source-ref`. That
+shows the workflow built it, not that the code was merged. The image
+also carries an SBOM, the list of what is inside it, in SPDX format:
+
+```sh
+docker buildx imagetools inspect ghcr.io/groophylifefor/co-maintainer:<version> \
+  --format '{{ json .SBOM.SPDX }}'
+```
+
+The npm package is published with signed provenance. In an empty folder:
+
+```sh
+npm init -y
+npm install co-maintainer@<version>
+npm audit signatures
+```
+
+The SBOM of the npm package, in CycloneDX format, is the
+`co-maintainer-<version>.cdx.json` file on the
+[GitHub Release](https://github.com/GroophyLifefor/co-maintainer/releases) of
+that version. A beta has no GitHub Release, so it has no such file.
 
 ## Extensions
 
