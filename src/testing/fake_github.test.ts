@@ -50,9 +50,14 @@ before(async () => {
   fake = await startFakeGithub({ repos, bare: dir });
 });
 
+// The setup can fail before the fake starts, and a failed stop must not keep
+// the directory.
 after(async () => {
-  await fake.stop();
-  rmSync(dir, { recursive: true, force: true });
+  try {
+    await fake?.stop();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 /** Status and the raw body, so that field order is compared too. */
