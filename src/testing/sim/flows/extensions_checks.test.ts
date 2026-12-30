@@ -365,6 +365,16 @@ function made(dir: string, scenario: Scenario, mode: "fake" | "live"): Sim {
   return sim;
 }
 
+/** A detail without what differs between machines. On Windows a path has
+ * backslashes, doubled where the detail quotes it as JSON. */
+function portable(detail: string, dir: string): string {
+  return detail
+    .replaceAll("\\\\", "\\")
+    .replaceAll(dir, "<root>")
+    .replaceAll(process.execPath, "<node>")
+    .replaceAll("\\", "/");
+}
+
 const EXPECTED = new URL("./extensions_checks.expected.json", import.meta.url);
 
 test("the extensions flow returns the same checks, in the same order", async () => {
@@ -378,9 +388,9 @@ test("the extensions flow returns the same checks, in the same order", async () 
           process.env.CM_CONFIG_PATH = join(dir, "config.json");
           const results = await extensions.checks!(made(dir, scenario, mode));
           actual[`${scenario} ${mode}`] = JSON.parse(
-            JSON.stringify(results)
-              .replaceAll(dir, "<root>")
-              .replaceAll(process.execPath, "<node>"),
+            JSON.stringify(results),
+            (_, value) =>
+              typeof value === "string" ? portable(value, dir) : value,
           );
         } finally {
           rmSync(dir, { recursive: true, force: true });
