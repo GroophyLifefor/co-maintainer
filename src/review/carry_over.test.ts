@@ -4,6 +4,7 @@ import {
   guideRebuiltSince,
   incrementalDiffPaths,
   parsePreviousVerdicts,
+  resolveCarryOutcomes,
   type CarryItem,
   type StoredFinding,
   withoutWithdrawn,
@@ -16,6 +17,7 @@ import {
 } from "../pr/diff_plan.ts";
 import { pathsSeenInRound, visiblePathsToSave } from "./visible_paths.ts";
 import { test } from "node:test";
+import assert from "node:assert/strict";
 
 test("carry_over: parse previous verdict lines", () => {
   const text = `## Findings
@@ -295,4 +297,138 @@ test("a withdrawn finding blocks a repeat only while its lines are unchanged", (
   if (raised.kept.length !== 1) {
     throw new Error("a finding on changed lines was blocked");
   }
+});
+
+test("resolveCarryOutcomes: every row, its fields and its order for each class", () => {
+  const file = (path: string, patch: string) => ({
+    path,
+    previousPath: null,
+    status: "modified" as const,
+    binary: false,
+    additions: 1,
+    deletions: 0,
+    patch,
+  });
+  const current: Revision = {
+    files: [
+      file("src/same.ts", "@@ -1,1 +5,2 @@\n+const moved = compute()\n+tail()"),
+      file("src/changed.ts", "@@ -1,1 +1,3 @@\n+alpha()\n+beta()\n+gamma()"),
+    ],
+    title: "",
+    description: "",
+    baseLabel: "main",
+    producer: "local",
+  };
+  const item = (
+    id: string,
+    klass: CarryItem["class"],
+    path: string | null,
+    line: number,
+    anchorText: string | null = null,
+  ): CarryItem => ({
+    id,
+    class: klass,
+    targetPath: path,
+    lineFrom: line,
+    lineTo: line,
+    finding: {
+      id,
+      path,
+      lineFrom: line || null,
+      lineTo: line || null,
+      title: `title ${id}`,
+      bodyMd: `body ${id}`,
+      anchorText,
+      severity: "P1",
+      firstSeenReviewId: `review ${id}`,
+    },
+  });
+  const referenced = item("open", "verify_present", "src/changed.ts", 3);
+  referenced.finding.references = [];
+  const items = [
+    item("reverted", "file_reverted", "src/gone.ts", 2, "+old"),
+    item("removed", "file_removed", "src/removed.ts", 4),
+    item("hidden", "unverifiable", "src/changed.ts", 2, "+stale"),
+    item("same", "unchanged", "src/same.ts", 1, "const moved = compute()"),
+    item("closed", "verify_present", "src/changed.ts", 1, "+kept"),
+    referenced,
+    item("filewide", "verify_unlocated", "src/changed.ts", 0),
+  ];
+  // F1 is "same": reverted, removed and unverifiable items take no prompt id.
+  const verdicts = parsePreviousVerdicts(
+    "## Previous findings\n- F2: closed\n- F3: open src/changed.ts:2\n",
+  );
+  const added = (path: string, from: number, excerpt: string) => ({
+    path,
+    from,
+    to: from,
+    heading: "",
+    excerpt,
+  });
+  const rows = resolveCarryOutcomes(items, current, new Set(), verdicts, [
+    added("src/changed.ts", 2, "rewritten"),
+    added("src/changed.ts", 1, "beside a closed one"),
+    added("src/new.ts", 0, "file-level"),
+  ]);
+
+  const carried = (
+    id: string,
+    state: string,
+    path: string,
+    line: number | null,
+    anchorText: string | null,
+  ) => ({
+    state,
+    path,
+    lineFrom: line,
+    lineTo: line,
+    title: `title ${id}`,
+    bodyMd: `body ${id}`,
+    anchorText,
+    severity: "P1",
+    carriedFromId: id,
+    firstSeenReviewId: `review ${id}`,
+  });
+  const fresh = (path: string, line: number | null, bodyMd: string) => ({
+    state: "new",
+    path,
+    lineFrom: line,
+    lineTo: line,
+    title: path,
+    bodyMd,
+    anchorText: null,
+    severity: "P2",
+    carriedFromId: null,
+    firstSeenReviewId: null,
+    referenceIds: [],
+  });
+  assert.deepStrictEqual(
+    rows.map(({ id: _id, ...row }) => row),
+    [
+      {
+        ...carried("reverted", "closed", "src/gone.ts", 2, "+old"),
+        closeReason: "file_reverted",
+      },
+      {
+        ...carried("removed", "closed", "src/removed.ts", 4, null),
+        closeReason: "fixed",
+      },
+      {
+        ...carried("hidden", "open", "src/changed.ts", 2, "beta()"),
+        title: "src/changed.ts",
+        bodyMd: "rewritten",
+        references: undefined,
+        referenceIds: [],
+      },
+      carried("same", "open", "src/same.ts", 5, "const moved = compute()"),
+      carried("closed", "closed", "src/changed.ts", 1, "+kept"),
+      {
+        ...carried("open", "open", "src/changed.ts", 2, "beta()"),
+        references: [],
+      },
+      carried("filewide", "open", "src/changed.ts", null, null),
+      fresh("src/changed.ts", 1, "beside a closed one"),
+      fresh("src/new.ts", null, "file-level"),
+    ],
+  );
 });
