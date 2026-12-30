@@ -1,6 +1,6 @@
 /** Pins the whole HTML of the Findings lists, from the page heading to the
  * page script, and the whole `<title>` and menu around it. The expected page
- * is in `findings_html.expected.html`. */
+ * is in `findings_html.expected.xml`. */
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
@@ -11,7 +11,7 @@ import { renderFindings } from "./findings.ts";
 
 isolateTestFile();
 
-const EXPECTED = new URL("./findings_html.expected.html", import.meta.url);
+const EXPECTED = new URL("./findings_html.expected.xml", import.meta.url);
 
 function row(id: string, patch: Partial<FindingListRow>): FindingListRow {
   return {
