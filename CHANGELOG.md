@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The permission check is split into named steps.** Token routes, a server without roles, the refusals, the access check notice, `can()`, the narrowed lists, the page answers and the route's permission each have a function of their own. Responses, their order and errors are the same. The product is unchanged.
 - **The pull request review command is split into named steps.** Reading the companions, starting the carry-over, running the review, building the report, each of the three outputs, recording the run and setting the exit code each have a function of their own. Requests, output, errors and exit codes are the same. The product is unchanged.
 - **The webhook's decision to start a review is split into named steps.** The inactive repository, reviews turned off, the policy decision, the skip reasons and queuing the review each have a function of their own. Answers, their order and the queued jobs are the same. The product is unchanged.
+- **Queuing a push review is split into named steps.** The inactive repository, existing job, missing knowledge, folded pushes, queuing and superseding steps each have a function of their own. Outcomes, stored rows, their order and errors are the same. The product is unchanged.
 
 ### Fixed
 
@@ -30,7 +31,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Queuing a push review is split into named steps.** The inactive repository, existing job, missing knowledge, folded pushes, queuing and superseding steps each have a function of their own. Outcomes, stored rows, their order and errors are the same. The product is unchanged.
 - **Request handling in the dashboard server is split into named steps.** Reading the request, the health and webhook routes, the permission check, the pages, the remote routes, the `/api/` routes and the not found answer each have a function of their own. Responses, their order and errors are the same. The product is unchanged.
 - **The codegraph tools are built by one function each.** The tools offered to the model, their order, their answers and the commands they run are the same. The product is unchanged.
 - **Posting a pull request review is split into named steps.** Sorting the findings, building the comments and the body, choosing approve, comment or request changes and posting each have a function of their own. The review posted, the requests sent, log lines and errors are the same. The product is unchanged.
