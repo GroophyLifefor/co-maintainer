@@ -2,6 +2,7 @@
  * review payloads, the log lines, the errors and the stored rows of each way
  * it can go. The expected exchange is in fixtures/publish_exchange.json. */
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { FakeAiProvider } from "../ai/fake.ts";
 import { reposDir, writeUserConfig } from "../config.ts";
@@ -284,14 +285,16 @@ for (const [name, rounds] of Object.entries(SCENARIOS)) {
     const actual = stable(await exchange(rounds));
     let all: Record<string, unknown> = {};
     try {
-      all = JSON.parse(await readTextFile(FIXTURE.pathname)) as typeof all;
+      all = JSON.parse(
+        await readTextFile(fileURLToPath(FIXTURE)),
+      ) as typeof all;
     } catch (error) {
       if (!getEnv("UPDATE_FIXTURES")) throw error;
     }
     if (getEnv("UPDATE_FIXTURES")) {
       all[name] = actual;
       await writeTextFile(
-        FIXTURE.pathname,
+        fileURLToPath(FIXTURE),
         `${JSON.stringify(all, null, 2)}\n`,
       );
     }
