@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Drawing a flowchart is split into named steps.** Placing the boxes, routing the edges, ordering the layers, sizing the gaps and writing the SVG each have a function of their own. The pictures are the same. The product is unchanged.
 - **The Add repository page is split into named parts.** The notice, the repository list, the review policy choices, the form and the plan script each have a function of their own. The page is the same. The product is unchanged.
 - **The pull request page is split into one function per part.** The counts, the finding list, the rounds, the reviews table, the failed review notice, the page and its scripts each have a function of their own. The page, its links and its scripts are the same. The product is unchanged.
+- **The checks of the CLI review simulation are split into one function per group.** The checks, their order, their results and their messages are the same. The product is unchanged.
 
 ### Fixed
 
