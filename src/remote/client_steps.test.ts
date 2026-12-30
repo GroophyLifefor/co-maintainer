@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { startFakeRemote, writeCaCert } from "../testing/fake_remote.ts";
 import type { FakeRemote } from "../testing/fake_remote.ts";
 import {
@@ -126,7 +126,9 @@ async function runCli(
           "const real = Date.now;\nlet reads = 0;\n" +
             `Date.now = () => real() + reads++ * ${clockStepMs};\n`,
         );
-        preload = { NODE_OPTIONS: `--import=${root}/clock.mjs` };
+        // A Windows path is no module specifier: `--import` takes a file URL.
+        const clock = pathToFileURL(`${root}/clock.mjs`).href;
+        preload = { NODE_OPTIONS: `--import=${clock}` };
       }
 
       const result = await commandOutput(runtimeExecPath(), {

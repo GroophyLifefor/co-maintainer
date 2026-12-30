@@ -149,11 +149,8 @@ async function saveListing(
   );
 }
 
-async function listPullRequestPages(
-  client: GitHubClient,
-  options: Options,
-  phase?: FetchPhase,
-): Promise<Json[]> {
+/** The cached listing of the repository, and whether this run can stop at it. */
+async function readCachedListing(options: Options) {
   const cached = await loadListing(options.repo);
   const canCatchUp =
     cached !== undefined &&
@@ -162,9 +159,16 @@ async function listPullRequestPages(
   const cachedByNumber = new Map(
     (cached?.items ?? []).map((pr) => [Number(pr.number), pr]),
   );
-  const selected: Json[] = [];
-  const seen = new Set<number>();
-  const concurrency = Math.max(1, options.ghConcurrent);
+  return { cached, canCatchUp, cachedByNumber };
+}
+
+/** Logs what is about to be listed and counts it. The count comes first, so
+ * the progress line has a total. Without GraphQL it stays unknown. */
+async function startListing(
+  client: GitHubClient,
+  options: Options,
+  concurrency: number,
+): Promise<number | undefined> {
   const states = stateKey(options.prState) || "all";
   const window = options.maxPrMonths
     ? `last ${options.maxPrMonths} month${options.maxPrMonths === 1 ? "" : "s"}`
@@ -173,67 +177,93 @@ async function listPullRequestPages(
     "fetch",
     `pull request listing · states ${states} · window ${window} · concurrency=${concurrency}`,
   );
-  // One count first, so the progress line has a total. Without GraphQL it
-  // stays unknown, as before.
-  const total = await graphqlOr<number | undefined>(
+  return graphqlOr<number | undefined>(
     client,
     "counting pull requests",
     () => countPullRequests(client, options),
     async () => undefined,
   );
-  const fetched = () =>
-    total === undefined
-      ? `fetched ${selected.length}`
-      : `fetched ${selected.length.toLocaleString("en-US")} / ${total.toLocaleString("en-US")}`;
+}
 
-  const fetchPage = async (page: number): Promise<Json[]> => {
-    const pageItems = await client.request<Json[]>(
-      `repos/${options.repo}/pulls?state=${listQueryState(options.prState)}&sort=updated&direction=desc&per_page=100&page=${page}`,
-    );
-    return Array.isArray(pageItems) ? pageItems : [];
-  };
+function fetchedText(selected: Json[], total: number | undefined): string {
+  return total === undefined
+    ? `fetched ${selected.length}`
+    : `fetched ${selected.length.toLocaleString("en-US")} / ${total.toLocaleString("en-US")}`;
+}
 
-  const ingest = (
-    page: number,
-    pageItems: Json[],
-    last = pageItems.length < 100,
-  ): boolean => {
-    if (pageItems.length === 0) {
-      const message = `pull request listing · page ${page} · ${fetched()} · done`;
-      if (phase) phase.text = message;
-      log("fetch", message);
-      return true;
-    }
-    let stop = false;
-    let reason = total === undefined ? "total unknown" : "listing";
-    for (const pr of pageItems) {
-      const updatedAt = String(pr.updated_at ?? "");
-      if (!withinPrWindow(updatedAt, options.maxPrMonths)) {
-        stop = true;
-        reason = "window reached";
-        break;
-      }
-      if (!matchesPrState(pr, options.prState)) continue;
-      const number = Number(pr.number);
-      selected.push(pr);
-      seen.add(number);
-      const prior = cachedByNumber.get(number);
-      if (canCatchUp && String(prior?.updated_at ?? "") === updatedAt) {
-        stop = true;
-        reason = "cache catch-up";
-        break;
-      }
-    }
-    const message = `pull request listing · page ${page} · ${fetched()} · ${reason}`;
+async function fetchListingPage(
+  client: GitHubClient,
+  options: Options,
+  page: number,
+): Promise<Json[]> {
+  const pageItems = await client.request<Json[]>(
+    `repos/${options.repo}/pulls?state=${listQueryState(options.prState)}&sort=updated&direction=desc&per_page=100&page=${page}`,
+  );
+  return Array.isArray(pageItems) ? pageItems : [];
+}
+
+/** What every page of one listing is read against. */
+type ListingRun = {
+  options: Options;
+  phase: FetchPhase | undefined;
+  total: number | undefined;
+  canCatchUp: boolean;
+  cachedByNumber: Map<number, Json>;
+};
+
+/** Keeps the wanted pull requests of one page. True when the listing ends
+ * with this page. */
+function ingestListingPage(
+  run: ListingRun,
+  selected: Json[],
+  seen: Set<number>,
+  page: number,
+  pageItems: Json[],
+  last = pageItems.length < 100,
+): boolean {
+  const { options, phase, total, canCatchUp, cachedByNumber } = run;
+  if (pageItems.length === 0) {
+    const message = `pull request listing · page ${page} · ${fetchedText(selected, total)} · done`;
     if (phase) phase.text = message;
     log("fetch", message);
-    return stop || last;
-  };
+    return true;
+  }
+  let stop = false;
+  let reason = total === undefined ? "total unknown" : "listing";
+  for (const pr of pageItems) {
+    const updatedAt = String(pr.updated_at ?? "");
+    if (!withinPrWindow(updatedAt, options.maxPrMonths)) {
+      stop = true;
+      reason = "window reached";
+      break;
+    }
+    if (!matchesPrState(pr, options.prState)) continue;
+    const number = Number(pr.number);
+    selected.push(pr);
+    seen.add(number);
+    const prior = cachedByNumber.get(number);
+    if (canCatchUp && String(prior?.updated_at ?? "") === updatedAt) {
+      stop = true;
+      reason = "cache catch-up";
+      break;
+    }
+  }
+  const message = `pull request listing · page ${page} · ${fetchedText(selected, total)} · ${reason}`;
+  if (phase) phase.text = message;
+  log("fetch", message);
+  return stop || last;
+}
 
-  // GraphQL pages bring each pull request's line counts and discussion, so
-  // the per pull request calls are not needed. A failure part way starts the
-  // listing over with REST.
-  const listedWithGraphql = await graphqlOr(
+/** GraphQL pages bring each pull request's line counts and discussion, so the
+ * per pull request calls are not needed. False when the listing is left to
+ * REST: a failure part way drops what was read, to start over. */
+async function listWithGraphql(
+  client: GitHubClient,
+  run: ListingRun,
+  selected: Json[],
+  seen: Set<number>,
+): Promise<boolean> {
+  return graphqlOr(
     client,
     "listing pull requests",
     async () => {
@@ -241,11 +271,14 @@ async function listPullRequestPages(
       for (let page = 1; ; page++) {
         const { items, next } = await listingPage(
           client,
-          options.repo,
-          options.prState,
+          run.options.repo,
+          run.options.prState,
           after,
         );
-        if (ingest(page, items, next === undefined)) return true;
+        const last = next === undefined;
+        if (ingestListingPage(run, selected, seen, page, items, last)) {
+          return true;
+        }
         after = next;
       }
     },
@@ -255,51 +288,88 @@ async function listPullRequestPages(
       return false;
     },
   );
+}
 
-  let done = listedWithGraphql;
-  let page = 1;
-  if (!done) {
-    done = ingest(1, await fetchPage(1));
-    page = 2;
-  }
+/** The first REST page alone, then `concurrency` pages at a time, read in
+ * order until one ends the listing. */
+async function listWithRest(
+  client: GitHubClient,
+  run: ListingRun,
+  selected: Json[],
+  seen: Set<number>,
+  concurrency: number,
+): Promise<void> {
+  const fetchPage = (page: number) =>
+    fetchListingPage(client, run.options, page);
+  let done = ingestListingPage(run, selected, seen, 1, await fetchPage(1));
+  let page = 2;
   while (!done) {
     const batch = Array.from(
       { length: concurrency },
       (_, index) => page + index,
     );
-    const pages = await mapWithLimit(batch, concurrency, (item) =>
-      fetchPage(item),
-    );
+    const pages = await mapWithLimit(batch, concurrency, fetchPage);
     for (let index = 0; index < pages.length; index++) {
-      if (ingest(batch[index], pages[index])) {
+      if (ingestListingPage(run, selected, seen, batch[index], pages[index])) {
         done = true;
         break;
       }
     }
     page += concurrency;
   }
+}
 
-  if (canCatchUp) {
-    let reused = 0;
-    for (const pr of cached?.items ?? []) {
-      const number = Number(pr.number);
-      if (seen.has(number)) continue;
-      if (!withinPrWindow(String(pr.updated_at ?? ""), options.maxPrMonths)) {
-        continue;
-      }
-      if (!matchesPrState(pr, options.prState)) continue;
-      selected.push(pr);
-      seen.add(number);
-      reused++;
+/** After a catch-up stop, the cached pull requests the pages did not bring. */
+function addCachedNotSeen(
+  options: Options,
+  cachedItems: Json[],
+  selected: Json[],
+  seen: Set<number>,
+): void {
+  let reused = 0;
+  for (const pr of cachedItems) {
+    const number = Number(pr.number);
+    if (seen.has(number)) continue;
+    if (!withinPrWindow(String(pr.updated_at ?? ""), options.maxPrMonths)) {
+      continue;
     }
-    if (reused > 0) {
-      log(
-        "fetch",
-        `pull request listing · reused ${reused} cached PRs · ${selected.length} total`,
-      );
-    }
+    if (!matchesPrState(pr, options.prState)) continue;
+    selected.push(pr);
+    seen.add(number);
+    reused++;
   }
+  if (reused > 0) {
+    log(
+      "fetch",
+      `pull request listing · reused ${reused} cached PRs · ${selected.length} total`,
+    );
+  }
+}
 
+async function listPullRequestPages(
+  client: GitHubClient,
+  options: Options,
+  phase?: FetchPhase,
+): Promise<Json[]> {
+  const { cached, canCatchUp, cachedByNumber } =
+    await readCachedListing(options);
+  const selected: Json[] = [];
+  const seen = new Set<number>();
+  const concurrency = Math.max(1, options.ghConcurrent);
+  const total = await startListing(client, options, concurrency);
+  const run: ListingRun = {
+    options,
+    phase,
+    total,
+    canCatchUp,
+    cachedByNumber,
+  };
+  if (!(await listWithGraphql(client, run, selected, seen))) {
+    await listWithRest(client, run, selected, seen, concurrency);
+  }
+  if (canCatchUp) {
+    addCachedNotSeen(options, cached?.items ?? [], selected, seen);
+  }
   await saveListing(
     options.repo,
     options.maxPrMonths,

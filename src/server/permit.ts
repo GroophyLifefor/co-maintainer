@@ -152,54 +152,65 @@ function rbacOpen(deps: PermitDeps): boolean {
   return requireModule(state, RBAC_MODULE);
 }
 
-/** The refusal of a request, or undefined to let its handler run. `session`
- * reads the signed in user's login. Without one the handlers answer (sign-in
- * page or 401). */
-export async function authorize(
+type User = NonNullable<ReturnType<typeof signedInUser>>;
+type Route = NonNullable<ReturnType<typeof routeFor>>;
+type Can = ReturnType<typeof createCan>;
+type RbacModel = ReturnType<typeof readRbacModel>;
+type GithubView = Awaited<ReturnType<typeof githubView>>;
+
+/** A remote token has no user behind it, so no cost goes out with a sync.
+ * Only the sync: a submit starts a job, which would carry this with it. */
+function permitTokenRoute(path: string, deps: PermitDeps): void {
+  if (path.endsWith("/sync") && rbacOpen(deps)) hideCosts();
+}
+
+/** Without the `rbac` module only the sessions of admins last on a server
+ * that has users from it. */
+async function endSessionWithoutRbac(
+  request: Request,
+  login: string,
+): Promise<void> {
+  const token = readSessionToken(request);
+  if (
+    token &&
+    hasUsers() &&
+    !signedInUser(login, login === USERNAME)?.isAdmin
+  ) {
+    await logout(token);
+  }
+}
+
+/** The answer for something that is not there, or that the user must not
+ * learn is there. */
+function missingAnswer(
+  login: string,
+  page: boolean,
+  message: string,
+): Response {
+  return page
+    ? notFound(login, message, undefined)
+    : // No request id: the answer for a hidden repository must be the
+      // same, byte for byte, as for one that does not exist.
+      new Response(JSON.stringify({ error: { code: "not_found", message } }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      });
+}
+
+function refusedAnswer(login: string, page: boolean): Response {
+  return page
+    ? forbidden(login, REFUSAL)
+    : errorResponse(403, "forbidden", REFUSAL);
+}
+
+/** The Repositories list of a browser does not stay blank while GitHub is
+ * asked: it says so first. */
+async function accessCheckNotice(
   request: Request,
   url: URL,
-  session: () => Promise<string | undefined>,
+  user: User | undefined,
   deps: PermitDeps,
 ): Promise<Response | undefined> {
-  if (OPEN.has(url.pathname)) return undefined;
-  const route = routeFor(request.method, url.pathname);
-  if (route?.rule.token) {
-    // A remote token has no user behind it, so no cost goes out with a sync.
-    // Only the sync: a submit starts a job, which would carry this with it.
-    if (route.rule.path.endsWith("/sync") && rbacOpen(deps)) hideCosts();
-    return undefined;
-  }
-  const login = await session();
-  if (login === undefined) return undefined;
-  if (!rbacOpen(deps)) {
-    const token = readSessionToken(request);
-    if (
-      token &&
-      hasUsers() &&
-      !signedInUser(login, login === USERNAME)?.isAdmin
-    ) {
-      await logout(token);
-    }
-    return undefined;
-  }
-
-  const page = !url.pathname.startsWith("/api/");
-  const missing = (message: string) =>
-    page
-      ? notFound(login, message, undefined)
-      : // No request id: the answer for a hidden repository must be the
-        // same, byte for byte, as for one that does not exist.
-        new Response(
-          JSON.stringify({ error: { code: "not_found", message } }),
-          { status: 404, headers: { "content-type": "application/json" } },
-        );
-  const refuse = () =>
-    page ? forbidden(login, REFUSAL) : errorResponse(403, "forbidden", REFUSAL);
-
-  const user = signedInUser(login, login === USERNAME);
-  if (user) touchUser(user.id);
-  // The Repositories list of a browser does not stay blank while GitHub is
-  // asked: it says so first.
   if (
     user &&
     !user.isAdmin &&
@@ -212,8 +223,16 @@ export async function authorize(
     void refreshRepoAccess(user.id, githubClient(deps.githubOAuth));
     return renderAccessCheck();
   }
-  // A page asks about every repository, each with several permissions: the
-  // visibility of one is read once per request.
+  return undefined;
+}
+
+/** `can()` for this request. A page asks about every repository, each with
+ * several permissions: the visibility of one is read once per request. */
+async function requestCan(
+  request: Request,
+  user: User | undefined,
+  deps: PermitDeps,
+): Promise<{ can: Can; model: RbacModel; github: GithubView | undefined }> {
   const github =
     user && !user.isAdmin && !deps.sees
       ? await githubView(user.id, deps, request.method === "GET")
@@ -226,40 +245,59 @@ export async function authorize(
     if (!seen.has(key)) seen.set(key, sees(who, name));
     return seen.get(key)!;
   });
-  // A repository the user names in a request (a companion) must be one they
-  // could read: the same answer as a GET of it.
-  if (user && !user.isAdmin) {
-    const reads = createCan(model, deps.sees ?? github?.reads ?? (() => false));
-    setViewer((name) => reads(user, "repo.view", name));
-  }
-  // Every list narrows to what the user sees. Only for requests that start no
-  // job: a job would carry the narrowing into its own work.
-  const lists =
-    request.method === "GET" || url.pathname === "/api/activity/dismiss";
-  if (user && !user.isAdmin && lists) {
-    const visible = new Set<string>();
-    const led = new Set<string>();
-    const costs = new Set<string>();
-    for (const { full_name } of listAllRepoRows()) {
-      if (!(await can(user, "repo.view", full_name))) continue;
-      visible.add(full_name.toLowerCase());
-      if (leadsRepo(model, user, full_name)) led.add(full_name.toLowerCase());
-      if (await can(user, "cost.view", full_name)) {
-        costs.add(full_name.toLowerCase());
-      }
+  return { can, model, github };
+}
+
+/** A repository the user names in a request (a companion) must be one they
+ * could read: the same answer as a GET of it. */
+function checkNamedRepos(
+  model: RbacModel,
+  user: User,
+  github: GithubView | undefined,
+  deps: PermitDeps,
+): void {
+  const reads = createCan(model, deps.sees ?? github?.reads ?? (() => false));
+  setViewer((name) => reads(user, "repo.view", name));
+}
+
+/** Every list narrows to what the user sees. */
+async function narrowLists(
+  can: Can,
+  model: RbacModel,
+  user: User,
+  github: GithubView | undefined,
+): Promise<void> {
+  const visible = new Set<string>();
+  const led = new Set<string>();
+  const costs = new Set<string>();
+  for (const { full_name } of listAllRepoRows()) {
+    if (!(await can(user, "repo.view", full_name))) continue;
+    visible.add(full_name.toLowerCase());
+    if (leadsRepo(model, user, full_name)) led.add(full_name.toLowerCase());
+    if (await can(user, "cost.view", full_name)) {
+      costs.add(full_name.toLowerCase());
     }
-    setRepoView({
-      visible,
-      led,
-      costs,
-      linked: github?.access.linked ?? true,
-      failed: github?.access.failed ?? false,
-      sso: github?.access.sso ?? false,
-    });
   }
-  // A page's menu and controls read the answers, the refusal pages too, and
-  // so does the Ctrl K palette. A team request reads them too: what it may
-  // change depends on who asks (`./api/teams.ts`).
+  setRepoView({
+    visible,
+    led,
+    costs,
+    linked: github?.access.linked ?? true,
+    failed: github?.access.failed ?? false,
+    sso: github?.access.sso ?? false,
+  });
+}
+
+/** A page's menu and controls read the answers, the refusal pages too, and
+ * so does the Ctrl K palette. A team request reads them too: what it may
+ * change depends on who asks (`./api/teams.ts`). */
+async function answerPage(
+  url: URL,
+  route: Route | undefined,
+  user: User | undefined,
+  can: Can,
+): Promise<void> {
+  const page = !url.pathname.startsWith("/api/");
   const teamIds = listTeams().map((team) => team.id);
   const onTeam =
     route !== undefined && scopeOf(route.rule.permission) === "team";
@@ -272,17 +310,20 @@ export async function authorize(
         : { plain: new Set(), repos: new Map(), teams: new Set() },
     );
   }
+}
 
-  if (!route) {
-    return page
-      ? missing(`Nothing is at ${url.pathname}.`)
-      : errorResponse(404, "not_found", `no route for ${url.pathname}`);
-  }
-  if (!user) return refuse();
+/** The permission the route names, asked on its repository or team. */
+async function permitRoute(
+  route: Route,
+  user: User,
+  can: Can,
+  login: string,
+  page: boolean,
+): Promise<Response | undefined> {
   const { permission } = route.rule;
   const repo = repoOfRoute(route);
   if (repo !== undefined && !(await can(user, "repo.view", repo))) {
-    return missing(REPO_MISSING);
+    return missingAnswer(login, page, REPO_MISSING);
   }
   // A team permission is asked on the team the path names. The list of teams
   // names none: any team the user holds it on opens it.
@@ -292,7 +333,7 @@ export async function authorize(
       team === undefined
         ? allows(permission)
         : await can(user, permission, undefined, Number(team));
-    return held ? undefined : refuse();
+    return held ? undefined : refusedAnswer(login, page);
   }
   const asked = scopeOf(permission) === "repo" ? repo : undefined;
   // A `cost.view` route that names no repository opens with any one of them.
@@ -300,6 +341,53 @@ export async function authorize(
     permission === "cost.view" && repo === undefined
       ? user.isAdmin || seesAnyCost()
       : await can(user, permission, asked);
-  if (!held) return refuse();
+  if (!held) return refusedAnswer(login, page);
   return undefined;
+}
+
+/** The refusal of a request, or undefined to let its handler run. `session`
+ * reads the signed in user's login. Without one the handlers answer (sign-in
+ * page or 401). */
+export async function authorize(
+  request: Request,
+  url: URL,
+  session: () => Promise<string | undefined>,
+  deps: PermitDeps,
+): Promise<Response | undefined> {
+  if (OPEN.has(url.pathname)) return undefined;
+  const route = routeFor(request.method, url.pathname);
+  if (route?.rule.token) {
+    permitTokenRoute(route.rule.path, deps);
+    return undefined;
+  }
+  const login = await session();
+  if (login === undefined) return undefined;
+  if (!rbacOpen(deps)) {
+    await endSessionWithoutRbac(request, login);
+    return undefined;
+  }
+
+  const page = !url.pathname.startsWith("/api/");
+  const user = signedInUser(login, login === USERNAME);
+  if (user) touchUser(user.id);
+  const notice = await accessCheckNotice(request, url, user, deps);
+  if (notice) return notice;
+  const { can, model, github } = await requestCan(request, user, deps);
+  if (user && !user.isAdmin) checkNamedRepos(model, user, github, deps);
+  // Only for requests that start no job: a job would carry the narrowing into
+  // its own work.
+  const lists =
+    request.method === "GET" || url.pathname === "/api/activity/dismiss";
+  if (user && !user.isAdmin && lists) {
+    await narrowLists(can, model, user, github);
+  }
+  await answerPage(url, route, user, can);
+
+  if (!route) {
+    return page
+      ? missingAnswer(login, page, `Nothing is at ${url.pathname}.`)
+      : errorResponse(404, "not_found", `no route for ${url.pathname}`);
+  }
+  if (!user) return refusedAnswer(login, page);
+  return await permitRoute(route, user, can, login, page);
 }
