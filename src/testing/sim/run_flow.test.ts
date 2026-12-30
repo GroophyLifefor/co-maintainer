@@ -152,15 +152,18 @@ test("the sandbox and its env go when the flow ends, unless it is kept", async (
       name: "look",
       run: (sim) => void (root = sim.world.root),
     };
-    await runFlow({ ...empty, steps: [look] }, settings(), quiet, keep);
-    assert.equal(existsSync(root), keep);
-    assert.equal(globalThis.fetch, before.fetch);
-    assert.equal(globalThis.setTimeout, before.setTimeout);
-    // A kept sandbox keeps the env that points into it.
-    assert.equal(sandboxRoot() === root, keep);
-    if (keep) {
-      rmSync(root, { recursive: true, force: true });
-      process.env = shellEnv;
+    try {
+      await runFlow({ ...empty, steps: [look] }, settings(), quiet, keep);
+      assert.equal(existsSync(root), keep);
+      assert.equal(globalThis.fetch, before.fetch);
+      assert.equal(globalThis.setTimeout, before.setTimeout);
+      // A kept sandbox keeps the env that points into it.
+      assert.equal(sandboxRoot() === root, keep);
+    } finally {
+      if (keep) {
+        if (root) rmSync(root, { recursive: true, force: true });
+        process.env = shellEnv;
+      }
     }
   }
 });
