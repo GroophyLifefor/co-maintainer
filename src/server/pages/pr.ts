@@ -278,7 +278,6 @@ function failedReviewNotice(newest: Review | undefined): string {
 }
 
 /** Opens the round named in the address. */
-// punctuation: code, a script the page runs in the browser
 const OPEN_TARGET_SCRIPT = `// A link to a round or a finding opens the round it sits in.
 function openTarget() {
   var id = decodeURIComponent(location.hash.slice(1));
