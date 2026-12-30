@@ -9,7 +9,18 @@ import { buildHistory, HISTORY_REPO } from "./init_sync.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const worlds: ReturnType<typeof createWorld>[] = [];
-after(() => worlds.forEach((world) => world.dispose()));
+// Every world is disposed even when one disposal fails.
+after(() => {
+  const failures = worlds.flatMap((world) => {
+    try {
+      world.dispose();
+      return [];
+    } catch (error) {
+      return [error];
+    }
+  });
+  if (failures.length > 0) throw new AggregateError(failures);
+});
 
 function built(files?: Record<string, string>) {
   const world = createWorld();
@@ -38,10 +49,10 @@ function built(files?: Record<string, string>) {
       };
     }),
     comments: world.github.comments.map(
-      ({ createdAt, updatedAt, commitId, ...comment }) => comment,
+      ({ createdAt: _c, updatedAt: _u, commitId: _i, ...comment }) => comment,
     ),
     reviews: world.github.reviews.map(
-      ({ submittedAt, commitId, ...review }) => review,
+      ({ submittedAt: _s, commitId: _i, ...review }) => review,
     ),
     returned: {
       pulls: Object.entries(history.pulls).map(([name, p]) => [name, p.number]),
