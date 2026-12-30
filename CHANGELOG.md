@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The `serve` start is split into named steps.** Reading the port, checking the GitHub App and sign-in settings, opening the database, building the app, starting the background work and shutting down each have a function of their own. Output, errors, exit codes and their order are the same. The product is unchanged.
 
+### Fixed
+
+- **The docs pages count their visits again.** Every content page on docs.co-maintainer.com loads the Umami script and recorder, limited to that domain, so a local preview is not counted. Redirect pages load neither. The CLI, `serve` and the dashboard are unchanged.
+
 ## [0.7.69] - 2026-12-29
 
 ### Added

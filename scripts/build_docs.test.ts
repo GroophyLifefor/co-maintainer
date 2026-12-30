@@ -214,6 +214,48 @@ test("every page is written under docs/ with a description and canonical", async
   }
 });
 
+test("content pages carry both Umami tags, redirect pages carry none", async () => {
+  const tags = ["script.js", "recorder.js"].map(
+    (file) =>
+      `<script defer src="https://umami.ordu.dev/${file}" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="docs.co-maintainer.com"></script>`,
+  );
+  const outDir = await buildInto();
+  try {
+    const sitemap = await readTextFile(join(outDir, "sitemap.xml"));
+    const content = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
+      .map((match) => match[1])
+      .filter((url) => url.startsWith(`${DOCS_ORIGIN}/docs/`))
+      .map((url) => join(outDir, url.slice(DOCS_ORIGIN.length + 1)));
+    if (content.length === 0) throw new Error("the sitemap lists no doc page");
+    for (const page of content) {
+      const html = await readTextFile(page);
+      const head = html.slice(0, html.indexOf("</head>"));
+      for (const tag of tags) {
+        if (!head.includes(tag)) {
+          throw new Error(`${relative(outDir, page)} lacks ${tag}`);
+        }
+      }
+      if (html.split("umami.ordu.dev").length - 1 !== tags.length) {
+        throw new Error(`${relative(outDir, page)} has an extra Umami tag`);
+      }
+    }
+    const listed = new Set(content);
+    const others = (await htmlFiles(outDir)).filter((p) => !listed.has(p));
+    if (others.length === 0) throw new Error("found no redirect page");
+    for (const page of others) {
+      const html = await readTextFile(page);
+      if (!html.includes('http-equiv="refresh"')) {
+        throw new Error(`${relative(outDir, page)} is not in the sitemap`);
+      }
+      if (html.includes("umami")) {
+        throw new Error(`${relative(outDir, page)} is a redirect with a tag`);
+      }
+    }
+  } finally {
+    await remove(outDir, { recursive: true });
+  }
+});
+
 test("every page of the site has a meta description", async () => {
   const root = fileURLToPath(new URL("../docs/", import.meta.url));
   const missing: string[] = [];
