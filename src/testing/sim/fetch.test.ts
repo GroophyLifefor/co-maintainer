@@ -28,45 +28,52 @@ async function withFetch(
   const real = globalThis.fetch;
   const before: typeof fetch =
     live ?? (() => Promise.reject(new Error("the real network")));
-  globalThis.fetch = before;
-  const events: string[] = [];
-  const routed: RouteRequest[] = [];
-  const trace = new Trace(performance.now());
-  trace.step = "judge";
-  const faults = new Faults();
-  const take = faults.take.bind(faults);
-  faults.take = (call, step) => {
-    events.push(`fault ${call.target}`);
-    return take(call, step);
-  };
-  const fakeAi = new FakeAi();
-  const world = {
-    secretValues() {
-      events.push("secrets");
-      return [{ name: "GitHub token", value: SECRET, hosts: [] }];
-    },
-    github: {
-      route(request: RouteRequest): RouteResult | undefined {
-        events.push("route");
-        routed.push(request);
-        if (request.url.pathname === "/missing") return undefined;
-        if (request.url.pathname.endsWith("/access_tokens")) {
-          return { status: 201, body: { token: "minted-token", id: 1 } };
-        }
-        return { status: 200, body: { ok: true }, headers: { "x-route": "1" } };
-      },
-      rateHeaders() {
-        events.push("rate headers");
-        return { "x-ratelimit-limit": "5000", "x-route": "0" };
-      },
-    },
-  } as unknown as World;
-  const restore = installFetch({ world, trace, ai, fakeAi, faults });
   try {
-    await run({ trace, faults, fakeAi, routed, events });
+    globalThis.fetch = before;
+    const events: string[] = [];
+    const routed: RouteRequest[] = [];
+    const trace = new Trace(performance.now());
+    trace.step = "judge";
+    const faults = new Faults();
+    const take = faults.take.bind(faults);
+    faults.take = (call, step) => {
+      events.push(`fault ${call.target}`);
+      return take(call, step);
+    };
+    const fakeAi = new FakeAi();
+    const world = {
+      secretValues() {
+        events.push("secrets");
+        return [{ name: "GitHub token", value: SECRET, hosts: [] }];
+      },
+      github: {
+        route(request: RouteRequest): RouteResult | undefined {
+          events.push("route");
+          routed.push(request);
+          if (request.url.pathname === "/missing") return undefined;
+          if (request.url.pathname.endsWith("/access_tokens")) {
+            return { status: 201, body: { token: "minted-token", id: 1 } };
+          }
+          return {
+            status: 200,
+            body: { ok: true },
+            headers: { "x-route": "1" },
+          };
+        },
+        rateHeaders() {
+          events.push("rate headers");
+          return { "x-ratelimit-limit": "5000", "x-route": "0" };
+        },
+      },
+    } as unknown as World;
+    const restore = installFetch({ world, trace, ai, fakeAi, faults });
+    try {
+      await run({ trace, faults, fakeAi, routed, events });
+    } finally {
+      restore();
+      assert.equal(globalThis.fetch, before);
+    }
   } finally {
-    restore();
-    assert.equal(globalThis.fetch, before);
     globalThis.fetch = real;
   }
 }
