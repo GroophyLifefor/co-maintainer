@@ -1,0 +1,3250 @@
+{
+  "inactive repository and new branch": [
+    {
+      "name": "unknown repository",
+      "outcome": {
+        "kind": "skipped",
+        "reason": "repo-not-active",
+        "message": "This repository is not active on the server.",
+        "checkRun": false
+      },
+      "rows": {
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": null,
+            "knowledge_base_sha": null,
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "new branch",
+      "outcome": {
+        "kind": "no_changes"
+      },
+      "rows": {
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": null,
+            "knowledge_base_sha": null,
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "inactive",
+      "outcome": {
+        "kind": "skipped",
+        "reason": "repo-not-active",
+        "message": "This repository is not active on the server.",
+        "checkRun": false
+      },
+      "rows": {
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 0,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": null,
+            "knowledge_base_sha": null,
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ]
+      }
+    }
+  ],
+  "no knowledge, no App": [
+    {
+      "name": "first",
+      "outcome": {
+        "kind": "skipped",
+        "reason": "not-initialized",
+        "message": "This repository is not initialized.",
+        "checkRun": false
+      },
+      "rows": {
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": null,
+            "job_id": null,
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": null,
+            "knowledge_base_sha": null,
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "again",
+      "outcome": {
+        "kind": "skipped",
+        "reason": "not-initialized",
+        "message": "This repository is not initialized.",
+        "checkRun": false
+      },
+      "rows": {
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": null,
+            "job_id": null,
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": null,
+            "knowledge_base_sha": null,
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ]
+      }
+    }
+  ],
+  "no knowledge, App": [
+    {
+      "name": "first",
+      "outcome": {
+        "kind": "skipped",
+        "reason": "not-initialized",
+        "message": "This repository is not initialized.",
+        "checkRun": true
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_check",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"after\":\"2222222222222222222222222222222222222222\",\"title\":\"This repository is not initialized.\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": null,
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": null,
+            "job_id": null,
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": null,
+            "knowledge_base_sha": null,
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "again",
+      "outcome": {
+        "kind": "skipped",
+        "reason": "not-initialized",
+        "message": "This repository is not initialized.",
+        "checkRun": true
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_check",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"after\":\"2222222222222222222222222222222222222222\",\"title\":\"This repository is not initialized.\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": null,
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": null,
+            "job_id": null,
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": null,
+            "knowledge_base_sha": null,
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "after the knowledge is built",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-2",
+        "reviewId": "id-3"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_check",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"after\":\"2222222222222222222222222222222222222222\",\"title\":\"This repository is not initialized.\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": null,
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-2",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-3\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-3",
+            "job_id": "id-2",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "subject_id": "id-4",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-2",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-4",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    }
+  ],
+  "existing job": [
+    {
+      "name": "queued by CI",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-1",
+        "reviewId": "id-2"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": "d-1",
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "App joins a queued review",
+      "outcome": {
+        "kind": "skipped",
+        "reason": "already-reviewed",
+        "message": "This push is already reviewed.",
+        "checkRun": false
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": "d-1",
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\",\"app\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "CI attaches",
+      "outcome": {
+        "kind": "attached",
+        "jobId": "id-1",
+        "reviewId": "id-2"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": "d-1",
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\",\"app\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "queued by CI",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-4",
+        "reviewId": "id-5"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": "d-1",
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-4",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-5\",\"before\":\"2222222222222222222222222222222222222222\",\"after\":\"3333333333333333333333333333333333333333\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:3333333333333333333333333333333333333333",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\",\"app\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          },
+          {
+            "repo": "acme/widgets",
+            "after_sha": "3333333333333333333333333333333333333333",
+            "before_sha": "2222222222222222222222222222222222222222",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-5",
+            "job_id": "id-4",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          },
+          {
+            "id": "id-5",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-4",
+            "head_sha": "3333333333333333333333333333333333333333",
+            "base_sha": "2222222222222222222222222222222222222222",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "CI attaches to a done review",
+      "outcome": {
+        "kind": "attached",
+        "jobId": "id-4",
+        "reviewId": "id-5"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": "d-1",
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-4",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-5\",\"before\":\"2222222222222222222222222222222222222222\",\"after\":\"3333333333333333333333333333333333333333\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:3333333333333333333333333333333333333333",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\",\"app\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          },
+          {
+            "repo": "acme/widgets",
+            "after_sha": "3333333333333333333333333333333333333333",
+            "before_sha": "2222222222222222222222222222222222222222",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-5",
+            "job_id": "id-4",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          },
+          {
+            "id": "id-5",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-4",
+            "head_sha": "3333333333333333333333333333333333333333",
+            "base_sha": "2222222222222222222222222222222222222222",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "done",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "App joins a done review",
+      "outcome": {
+        "kind": "skipped",
+        "reason": "already-reviewed",
+        "message": "This push is already reviewed.",
+        "checkRun": false
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": "d-1",
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-4",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-5\",\"before\":\"2222222222222222222222222222222222222222\",\"after\":\"3333333333333333333333333333333333333333\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:3333333333333333333333333333333333333333",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-6",
+            "type": "push_check",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"after\":\"3333333333333333333333333333333333333333\",\"reviewId\":\"id-5\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": null,
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\",\"app\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          },
+          {
+            "repo": "acme/widgets",
+            "after_sha": "3333333333333333333333333333333333333333",
+            "before_sha": "2222222222222222222222222222222222222222",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\",\"app\"]",
+            "review_id": "id-5",
+            "job_id": "id-4",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          },
+          {
+            "id": "id-5",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-4",
+            "head_sha": "3333333333333333333333333333333333333333",
+            "base_sha": "2222222222222222222222222222222222222222",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "done",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "App reports again",
+      "outcome": {
+        "kind": "skipped",
+        "reason": "already-reviewed",
+        "message": "This push is already reviewed.",
+        "checkRun": false
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": "d-1",
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-4",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-5\",\"before\":\"2222222222222222222222222222222222222222\",\"after\":\"3333333333333333333333333333333333333333\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:3333333333333333333333333333333333333333",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-6",
+            "type": "push_check",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"after\":\"3333333333333333333333333333333333333333\",\"reviewId\":\"id-5\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": null,
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\",\"app\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          },
+          {
+            "repo": "acme/widgets",
+            "after_sha": "3333333333333333333333333333333333333333",
+            "before_sha": "2222222222222222222222222222222222222222",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\",\"app\"]",
+            "review_id": "id-5",
+            "job_id": "id-4",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          },
+          {
+            "id": "id-5",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-4",
+            "head_sha": "3333333333333333333333333333333333333333",
+            "base_sha": "2222222222222222222222222222222222222222",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "done",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    }
+  ],
+  "separate reviews": [
+    {
+      "name": "client diff",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-1",
+        "reviewId": "id-2"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          }
+        ],
+        "push_inputs": [
+          {
+            "job_id": "id-1",
+            "revision_json": "{\"files\":[],\"title\":\"\",\"description\":\"\",\"baseLabel\":\"main\",\"producer\":\"remote\"}",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "other branch",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-4",
+        "reviewId": "id-5"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-4",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-5\",\"before\":\"2222222222222222222222222222222222222222\",\"after\":\"3333333333333333333333333333333333333333\",\"branch\":\"next\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:3333333333333333333333333333333333333333",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          },
+          {
+            "repo": "acme/widgets",
+            "after_sha": "3333333333333333333333333333333333333333",
+            "before_sha": "2222222222222222222222222222222222222222",
+            "ref": "refs/heads/next",
+            "sources": "[\"ci\"]",
+            "review_id": "id-5",
+            "job_id": "id-4",
+            "created_at": "time"
+          }
+        ],
+        "push_inputs": [
+          {
+            "job_id": "id-1",
+            "revision_json": "{\"files\":[],\"title\":\"\",\"description\":\"\",\"baseLabel\":\"main\",\"producer\":\"remote\"}",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "queue",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          },
+          {
+            "id": "id-5",
+            "kind": "push",
+            "subject_id": "id-6",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "next",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-4",
+            "head_sha": "3333333333333333333333333333333333333333",
+            "base_sha": "2222222222222222222222222222222222222222",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          },
+          {
+            "id": "id-6",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "next",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    }
+  ],
+  "cancel-and-merge, no App": [
+    {
+      "name": "first",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-1",
+        "reviewId": "id-2"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          }
+        ],
+        "push_inputs": [
+          {
+            "job_id": "id-1",
+            "revision_json": "{\"files\":[],\"title\":\"\",\"description\":\"\",\"baseLabel\":\"main\",\"producer\":\"remote\"}",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "cancel-and-merge",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "narrow diff",
+      "outcome": {
+        "kind": "extend",
+        "before": "1111111111111111111111111111111111111111"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          }
+        ],
+        "push_inputs": [
+          {
+            "job_id": "id-1",
+            "revision_json": "{\"files\":[],\"title\":\"\",\"description\":\"\",\"baseLabel\":\"main\",\"producer\":\"remote\"}",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "cancel-and-merge",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "wide diff",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-4",
+        "reviewId": "id-5"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "canceled",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": "time",
+            "error": null,
+            "superseded_by": "id-4",
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": "merged",
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-4",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-5\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"3333333333333333333333333333333333333333\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:3333333333333333333333333333333333333333",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-5",
+            "job_id": "id-4",
+            "created_at": "time"
+          },
+          {
+            "repo": "acme/widgets",
+            "after_sha": "3333333333333333333333333333333333333333",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-5",
+            "job_id": "id-4",
+            "created_at": "time"
+          }
+        ],
+        "push_inputs": [
+          {
+            "job_id": "id-4",
+            "revision_json": "{\"files\":[],\"title\":\"\",\"description\":\"\",\"baseLabel\":\"main\",\"producer\":\"remote\"}",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "cancel-and-merge",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "canceled",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          },
+          {
+            "id": "id-5",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-4",
+            "head_sha": "3333333333333333333333333333333333333333",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "folds a running push",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-6",
+        "reviewId": "id-7"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "canceled",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": "time",
+            "error": null,
+            "superseded_by": "id-4",
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": "merged",
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-4",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "running",
+            "args": "{\"reviewId\":\"id-5\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"3333333333333333333333333333333333333333\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": "time",
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:3333333333333333333333333333333333333333",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-6",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-7\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"4444444444444444444444444444444444444444\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:4444444444444444444444444444444444444444",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-7",
+            "job_id": "id-6",
+            "created_at": "time"
+          },
+          {
+            "repo": "acme/widgets",
+            "after_sha": "3333333333333333333333333333333333333333",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-7",
+            "job_id": "id-6",
+            "created_at": "time"
+          },
+          {
+            "repo": "acme/widgets",
+            "after_sha": "4444444444444444444444444444444444444444",
+            "before_sha": "3333333333333333333333333333333333333333",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-7",
+            "job_id": "id-6",
+            "created_at": "time"
+          }
+        ],
+        "push_inputs": [
+          {
+            "job_id": "id-4",
+            "revision_json": "{\"files\":[],\"title\":\"\",\"description\":\"\",\"baseLabel\":\"main\",\"producer\":\"remote\"}",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "cancel-and-merge",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "canceled",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          },
+          {
+            "id": "id-5",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-4",
+            "head_sha": "3333333333333333333333333333333333333333",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          },
+          {
+            "id": "id-7",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-6",
+            "head_sha": "4444444444444444444444444444444444444444",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    }
+  ],
+  "cancel-and-merge, App": [
+    {
+      "name": "first",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-1",
+        "reviewId": "id-2"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "cancel-and-merge",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "merged diff is dropped",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-4",
+        "reviewId": "id-5"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "canceled",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": "time",
+            "error": null,
+            "superseded_by": "id-4",
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": "merged",
+            "seen_at": null,
+            "resolved_by": null
+          },
+          {
+            "id": "id-4",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-5\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"3333333333333333333333333333333333333333\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:3333333333333333333333333333333333333333",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-5",
+            "job_id": "id-4",
+            "created_at": "time"
+          },
+          {
+            "repo": "acme/widgets",
+            "after_sha": "3333333333333333333333333333333333333333",
+            "before_sha": "2222222222222222222222222222222222222222",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-5",
+            "job_id": "id-4",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": 1,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "cancel-and-merge",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "canceled",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          },
+          {
+            "id": "id-5",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-4",
+            "head_sha": "3333333333333333333333333333333333333333",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    }
+  ],
+  "a failed write leaves nothing behind": [
+    {
+      "name": "first",
+      "outcome": {
+        "kind": "enqueued",
+        "jobId": "id-1",
+        "reviewId": "id-2"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          }
+        ],
+        "push_inputs": [
+          {
+            "job_id": "id-1",
+            "revision_json": "{\"files\":[],\"title\":\"\",\"description\":\"\",\"baseLabel\":\"main\",\"producer\":\"remote\"}",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "cancel-and-merge",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "job insert fails",
+      "outcome": {
+        "threw": "no jobs"
+      },
+      "rows": {
+        "jobs": [
+          {
+            "id": "id-1",
+            "type": "push_review",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "status": "queued",
+            "args": "{\"reviewId\":\"id-2\",\"before\":\"1111111111111111111111111111111111111111\",\"after\":\"2222222222222222222222222222222222222222\",\"branch\":\"main\"}",
+            "delivery_id": null,
+            "attempt": 0,
+            "created_at": "time",
+            "started_at": null,
+            "finished_at": null,
+            "error": null,
+            "superseded_by": null,
+            "queue_key": "push:acme/widgets:2222222222222222222222222222222222222222",
+            "cancel_reason": null,
+            "seen_at": null,
+            "resolved_by": null
+          }
+        ],
+        "push_events": [
+          {
+            "repo": "acme/widgets",
+            "after_sha": "2222222222222222222222222222222222222222",
+            "before_sha": "1111111111111111111111111111111111111111",
+            "ref": "refs/heads/main",
+            "sources": "[\"ci\"]",
+            "review_id": "id-2",
+            "job_id": "id-1",
+            "created_at": "time"
+          }
+        ],
+        "push_inputs": [
+          {
+            "job_id": "id-1",
+            "revision_json": "{\"files\":[],\"title\":\"\",\"description\":\"\",\"baseLabel\":\"main\",\"producer\":\"remote\"}",
+            "created_at": "time"
+          }
+        ],
+        "repos": [
+          {
+            "full_name": "acme/widgets",
+            "installation_id": null,
+            "active": 1,
+            "auto_review": 1,
+            "review_scope": "smart",
+            "skip_drafts": 1,
+            "skip_bots": 1,
+            "knowledge_built_at": "time",
+            "knowledge_base_sha": "abc",
+            "settings": "{}",
+            "created_at": "time",
+            "use_codegraph": 0,
+            "review_policy_json": null,
+            "added_from": null,
+            "watch_open_issues": 1,
+            "watch_push_mode": "cancel-and-merge",
+            "default_branch": null,
+            "removed_by_github_at": null,
+            "returned_at": null
+          }
+        ],
+        "reviews": [
+          {
+            "id": "id-2",
+            "kind": "push",
+            "subject_id": "id-3",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "token_name": null,
+            "job_id": "id-1",
+            "head_sha": "2222222222222222222222222222222222222222",
+            "base_sha": "1111111111111111111111111111111111111111",
+            "scope": "push",
+            "model": "fake/high",
+            "findings_count": 0,
+            "open_count": 0,
+            "closed_count": 0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "cost": null,
+            "duration_ms": null,
+            "posted_review_id": null,
+            "status": "queued",
+            "created_at": "time",
+            "round": 1,
+            "trigger": "push",
+            "check_run_id": null,
+            "posted_fallback": 0,
+            "guide_built_at": null,
+            "codegraph": null,
+            "cost_status": "unknown",
+            "cost_note": "not_recorded",
+            "billed_to": "server",
+            "note_comment_id": null,
+            "seen_at": null,
+            "resolved_by": null,
+            "missing_files": null
+          }
+        ],
+        "subjects": [
+          {
+            "id": "id-3",
+            "kind": "push",
+            "repo": "acme/widgets",
+            "pr_number": null,
+            "branch": "main",
+            "token_id": null,
+            "created_at": "time",
+            "updated_at": "time",
+            "reviews_off_at": null,
+            "reviews_off_by": null,
+            "coverage_gaps_json": null
+          }
+        ]
+      }
+    }
+  ]
+}

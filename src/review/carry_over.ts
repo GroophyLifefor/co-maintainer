@@ -399,14 +399,8 @@ export function findingsMarkdownForParse(markdown: string): string {
   return cut === -1 ? markdown : markdown.slice(0, cut);
 }
 
-export function resolveCarryOutcomes(
-  items: CarryItem[],
-  current: Revision,
-  visiblePaths: Set<string>,
-  verdicts: PreviousVerdict[],
-  parsedNew: ParsedFinding[],
-): ResolvedFinding[] {
-  const verdictByPromptId = new Map(verdicts.map((v) => [v.id, v]));
+/** The `F1`, `F2` ids by finding id, for the items the prompt listed. */
+function numberPromptIds(items: CarryItem[]): Map<string, string> {
   const promptIds = new Map<string, string>();
   let seq = 0;
   for (const item of items) {
@@ -420,7 +414,17 @@ export function resolveCarryOutcomes(
     seq++;
     promptIds.set(item.finding.id, `F${seq}`);
   }
+  return promptIds;
+}
 
+/** One row per carried item, in order. `openForMerge` holds the rows that are
+ * still open, the same objects as in `resolved`. */
+function decideCarriedOutcomes(
+  items: CarryItem[],
+  current: Revision,
+  verdictByPromptId: Map<string, PreviousVerdict>,
+  promptIds: Map<string, string>,
+): { resolved: ResolvedFinding[]; openForMerge: ResolvedFinding[] } {
   const resolved: ResolvedFinding[] = [];
   const openForMerge: ResolvedFinding[] = [];
 
@@ -531,7 +535,16 @@ export function resolveCarryOutcomes(
     resolved.push(row);
     if (state === "open") openForMerge.push(row);
   }
+  return { resolved, openForMerge };
+}
 
+/** A new finding that overlaps an open row rewrites that row. Any other is
+ * appended to `resolved`. */
+function mergeNewFindings(
+  parsedNew: ParsedFinding[],
+  openForMerge: ResolvedFinding[],
+  resolved: ResolvedFinding[],
+): void {
   for (const finding of parsedNew) {
     const overlap = openForMerge.find((open) =>
       finding.from <= 0
@@ -571,11 +584,34 @@ export function resolveCarryOutcomes(
       referenceIds: finding.references ?? [],
     });
   }
+}
 
+function storeFileLevelWithoutLine(
+  resolved: ResolvedFinding[],
+): ResolvedFinding[] {
   // A file-level finding has no line, which is stored as none, not as 0.
   return resolved.map((row) =>
     row.lineFrom === 0 ? { ...row, lineFrom: null, lineTo: null } : row,
   );
+}
+
+export function resolveCarryOutcomes(
+  items: CarryItem[],
+  current: Revision,
+  visiblePaths: Set<string>,
+  verdicts: PreviousVerdict[],
+  parsedNew: ParsedFinding[],
+): ResolvedFinding[] {
+  const verdictByPromptId = new Map(verdicts.map((v) => [v.id, v]));
+  const promptIds = numberPromptIds(items);
+  const { resolved, openForMerge } = decideCarriedOutcomes(
+    items,
+    current,
+    verdictByPromptId,
+    promptIds,
+  );
+  mergeNewFindings(parsedNew, openForMerge, resolved);
+  return storeFileLevelWithoutLine(resolved);
 }
 
 /** Splits the current files into the ones to send and the ones an earlier
