@@ -256,13 +256,16 @@ test("completeSignIn follows the authorize redirect to the callback", () =>
       response.end();
     });
     await new Promise<void>((done) => callback.listen(0, "127.0.0.1", done));
-    const { port } = callback.address() as AddressInfo;
-    const redirect = encodeURIComponent(`http://127.0.0.1:${port}/cb`);
-    await fake.completeSignIn(
-      `${fake.url}/api/accounts/authorize?redirect_uri=${redirect}&state=s2`,
-    );
-    await fake.completeSignIn(`${fake.url}/nothing`);
-    callback.close();
+    try {
+      const { port } = callback.address() as AddressInfo;
+      const redirect = encodeURIComponent(`http://127.0.0.1:${port}/cb`);
+      await fake.completeSignIn(
+        `${fake.url}/api/accounts/authorize?redirect_uri=${redirect}&state=s2`,
+      );
+      await fake.completeSignIn(`${fake.url}/nothing`);
+    } finally {
+      callback.close();
+    }
     assert.equal(seen.length, 1);
     assert.match(seen[0]!, /^\/cb\?code=code_[a-z0-9]+&state=s2&client_id=/);
   }));
