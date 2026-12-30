@@ -114,33 +114,36 @@ function coverageCard(coverage: string): string {
   });
 }
 
-export function renderPr(
-  username: string,
-  fullName: string,
-  data: ReturnType<typeof prDetail>,
-  /** The pull request's title, when it is known. */
-  title?: string,
-): Response {
-  const n = data.prNumber;
-  const totalCost = totalOfRows(data.reviews);
-  const anchors = roundAnchors(data.reviews);
-  const latest = latestFindings(data.reviews);
+/** What the card heads count: the cost of all rounds, and each finding once,
+ * open or closed. */
+function pageTotals(reviews: Review[]) {
+  const totalCost = totalOfRows(reviews);
+  const latest = latestFindings(reviews);
   const openCount = latest.filter((f) => isOpenFinding(f.state)).length;
   const closedCount = latest.length - openCount;
-  const findingItem = (review: Review, finding: Finding) => {
-    const links = [
-      locationLink(fullName, review.head_sha, finding),
-      threadLink(fullName, n, finding),
-    ]
-      .filter(Boolean)
-      .join(" ");
-    const action = findingActionButton(
-      finding.id,
-      finding.state,
-      finding.close_reason,
-      fullName,
-    );
-    return `<article class="finding" id="${text(findingAnchor(finding.id))}" tabindex="-1">
+  return { totalCost, openCount, closedCount };
+}
+
+/** One finding of a round: its state, where it is and what it says. */
+function findingItem(
+  fullName: string,
+  n: number,
+  review: Review,
+  finding: Finding,
+): string {
+  const links = [
+    locationLink(fullName, review.head_sha, finding),
+    threadLink(fullName, n, finding),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const action = findingActionButton(
+    finding.id,
+    finding.state,
+    finding.close_reason,
+    fullName,
+  );
+  return `<article class="finding" id="${text(findingAnchor(finding.id))}" tabindex="-1">
       <div class="finding-head"><span data-state>${stateBadge(
         finding.state,
         finding.close_reason,
@@ -156,108 +159,179 @@ export function renderPr(
       ${referencesHtml(finding.references_json)}
       ${action ? `<div>${action}</div>` : ""}
     </article>`;
-  };
-  const findingList = (review: Review) => {
-    // Open first, then closed, each with its own badge.
-    const sorted = [
-      ...review.findings.filter((f) => isOpenFinding(f.state)),
-      ...review.findings.filter((f) => !isOpenFinding(f.state)),
-    ];
-    const items = sorted.length
-      ? sorted.map((finding) => findingItem(review, finding)).join("")
-      : `<div class="finding">${dsEmpty({
-          title: "No findings",
-          lead: "This review did not report anything to fix.",
-          icon: "circle-check",
-        })}</div>`;
-    return `${items}${renderExtensionResults(review.extensions)}`;
-  };
-  const rounds = data.reviews.filter(hasResult);
-  const findingsBlock =
-    rounds.length === 0
-      ? dsEmpty({
-          title: "No findings",
-          lead: "Run a review to post findings on this pull request.",
-          icon: "flag",
-        })
-      : rounds
-          .map(
-            (review, index) =>
-              `<details class="fold round${index === 0 ? " first" : ""}" id="${text(anchors.get(review.id))}"${index === 0 ? " open" : ""}>
+}
+
+/** Everything one round lists: its findings, then its extension results. */
+function findingList(fullName: string, n: number, review: Review): string {
+  // Open first, then closed, each with its own badge.
+  const sorted = [
+    ...review.findings.filter((f) => isOpenFinding(f.state)),
+    ...review.findings.filter((f) => !isOpenFinding(f.state)),
+  ];
+  const items = sorted.length
+    ? sorted
+        .map((finding) => findingItem(fullName, n, review, finding))
+        .join("")
+    : `<div class="finding">${dsEmpty({
+        title: "No findings",
+        lead: "This review did not report anything to fix.",
+        icon: "circle-check",
+      })}</div>`;
+  return `${items}${renderExtensionResults(review.extensions)}`;
+}
+
+/** The findings, one fold per round, the newest open. */
+function findingsBlock(
+  fullName: string,
+  n: number,
+  reviews: Review[],
+  anchors: Map<string, string>,
+): string {
+  const rounds = reviews.filter(hasResult);
+  return rounds.length === 0
+    ? dsEmpty({
+        title: "No findings",
+        lead: "Run a review to post findings on this pull request.",
+        icon: "flag",
+      })
+    : rounds
+        .map(
+          (review, index) =>
+            `<details class="fold round${index === 0 ? " first" : ""}" id="${text(anchors.get(review.id))}"${index === 0 ? " open" : ""}>
         <summary>${icon("chevron-right", "chev")}<span>Round ${text(review.round)} · <code>${text(
           (review.head_sha ?? "").slice(0, 7),
         )}</code></span><span class="sub sp nowrap">${plural(review.findings.length, "finding")}</span></summary>
-        <div class="fold-body flush">${findingList(review)}</div>
+        <div class="fold-body flush">${findingList(fullName, n, review)}</div>
       </details>`,
-          )
-          .join("");
-  const reviewsTable =
-    data.reviews.length === 0
-      ? dsEmpty({
-          title: "Not reviewed yet",
-          lead: "Run a review to post findings on this pull request.",
-          icon: "git-pull-request",
-        })
-      : dsTable({
-          id: `prrev-${n}`,
-          columns: [
-            { label: "Round" },
-            { label: "When" },
-            { label: "Commit" },
-            { label: "Looked at" },
-            { label: "Findings" },
-            ...(seesCost(fullName) ? [{ label: "Cost", right: true }] : []),
-          ],
-          rows: data.reviews.map((review) => {
-            // An imported round ran in serverless CI, so it has no log here.
-            const href =
-              review.trigger === IMPORT_TRIGGER
-                ? undefined
-                : `/activity/${review.job_id}`;
-            return {
-              href,
-              cells: [
-                dsTitleCell(
-                  `Round ${text(review.round)}`,
-                  href,
-                  href ? "Open the log" : "No log",
-                ),
-                `<span class="nowrap">${when(review.created_at)}</span>`,
-                `<code>${text((review.head_sha ?? "").slice(0, 7))}</code>`,
-                text(
-                  review.scope === "incremental"
-                    ? "Changes since the last review"
-                    : "Whole pull request",
-                ),
-                resultCell(
-                  review,
-                  hasResult(review) ? anchors.get(review.id) : undefined,
-                ),
-                ...(seesCost(fullName)
-                  ? [
-                      `<span class="t">${formatCost(review)}${extensionCostNote(review.extensions)}</span>`,
-                    ]
-                  : []),
-              ],
-            };
-          }),
-        });
-  const newest = data.reviews[0];
-  const failedNotice =
-    newest?.status === "failed"
-      ? dsNotice("danger", {
-          title: "The last review failed",
-          body: text(failedSentence(newest)),
-          actions: `<a class="btn" href="/activity/${text(newest.job_id)}">See why</a>`,
-        })
-      : "";
+        )
+        .join("");
+}
+
+/** The Reviews table: one row per round, opening its log. */
+function reviewsTable(
+  fullName: string,
+  n: number,
+  reviews: Review[],
+  anchors: Map<string, string>,
+): string {
+  return reviews.length === 0
+    ? dsEmpty({
+        title: "Not reviewed yet",
+        lead: "Run a review to post findings on this pull request.",
+        icon: "git-pull-request",
+      })
+    : dsTable({
+        id: `prrev-${n}`,
+        columns: [
+          { label: "Round" },
+          { label: "When" },
+          { label: "Commit" },
+          { label: "Looked at" },
+          { label: "Findings" },
+          ...(seesCost(fullName) ? [{ label: "Cost", right: true }] : []),
+        ],
+        rows: reviews.map((review) => {
+          // An imported round ran in serverless CI, so it has no log here.
+          const href =
+            review.trigger === IMPORT_TRIGGER
+              ? undefined
+              : `/activity/${review.job_id}`;
+          return {
+            href,
+            cells: [
+              dsTitleCell(
+                `Round ${text(review.round)}`,
+                href,
+                href ? "Open the log" : "No log",
+              ),
+              `<span class="nowrap">${when(review.created_at)}</span>`,
+              `<code>${text((review.head_sha ?? "").slice(0, 7))}</code>`,
+              text(
+                review.scope === "incremental"
+                  ? "Changes since the last review"
+                  : "Whole pull request",
+              ),
+              resultCell(
+                review,
+                hasResult(review) ? anchors.get(review.id) : undefined,
+              ),
+              ...(seesCost(fullName)
+                ? [
+                    `<span class="t">${formatCost(review)}${extensionCostNote(review.extensions)}</span>`,
+                  ]
+                : []),
+            ],
+          };
+        }),
+      });
+}
+
+/** The notice above the page when the newest review failed, else nothing. */
+function failedReviewNotice(newest: Review | undefined): string {
+  return newest?.status === "failed"
+    ? dsNotice("danger", {
+        title: "The last review failed",
+        body: text(failedSentence(newest)),
+        actions: `<a class="btn" href="/activity/${text(newest.job_id)}">See why</a>`,
+      })
+    : "";
+}
+
+/** Opens the round named in the address. */
+// punctuation: code, a script the page runs in the browser
+const OPEN_TARGET_SCRIPT = `// A link to a round or a finding opens the round it sits in.
+function openTarget() {
+  var id = decodeURIComponent(location.hash.slice(1));
+  var target = id ? document.getElementById(id) : null;
+  if (!target) return;
+  var round = target.tagName === "DETAILS" ? target : target.closest("details");
+  if (round) round.open = true;
+  target.scrollIntoView({ block: "start" });
+}
+openTarget();
+window.addEventListener("hashchange", openTarget);
+`;
+
+/** The page's scripts: Review again, review the whole pull request, the
+ * finding actions and opening the round named in the address. */
+function pageScript(fullName: string, n: number): string {
+  // punctuation: code, a script the page runs in the browser
+  return `<script>
+var again = document.getElementById("again");
+if (again) again.addEventListener("click", function() {
+  postAndGo("/api/repos/" + ${scriptJson(
+    fullName,
+  )} + "/pulls/${n}/review", {}, "/activity", this);
+});
+var whole = document.getElementById("again-whole");
+if (whole) whole.addEventListener("click", function() {
+  postAndGo("/api/repos/" + ${scriptJson(
+    fullName,
+  )} + "/pulls/${n}/review", { scope: "whole-pr" }, "/activity", this);
+});
+${FINDING_ACTIONS_SCRIPT}
+${OPEN_TARGET_SCRIPT}</script>`;
+}
+
+/** The page around the parts built from the reviews. */
+function prPage(
+  username: string,
+  fullName: string,
+  data: ReturnType<typeof prDetail>,
+  title: string | undefined,
+  parts: ReturnType<typeof pageTotals> & {
+    findings: string;
+    table: string;
+    failed: string;
+  },
+): Response {
+  const n = data.prNumber;
   const heading = title ? `#${n} ${title}` : `#${n}`;
   return html(
     layout({
       title: `${heading} · co-maintainer`,
       username,
       active: "/",
-      // punctuation: code, a script the page runs in the browser
       body: `${dsPage(
         `${dsRepoHead({
           fullName,
@@ -278,49 +352,45 @@ export function renderPr(
               : ""
           }
         <a class="btn" href="https://github.com/${text(fullName)}/pull/${n}" target="_blank" rel="noopener noreferrer">${icon("external-link")}Open on GitHub</a>`,
-        })}<div class="contents" data-async>${skSlot()}${failedNotice}${coverageCard(
+        })}<div class="contents" data-async>${skSlot()}${parts.failed}${coverageCard(
           data.coverage,
         )}${dsCard({
           title: "Findings",
-          lead: `${openCount} open, ${closedCount} closed`,
+          lead: `${parts.openCount} open, ${parts.closedCount} closed`,
           id: "findings",
           flush: true,
-          body: findingsBlock,
+          body: parts.findings,
         })}${dsCard({
           title: "Reviews",
           lead: seesCost(fullName)
-            ? `${formatCostTotal(totalCost)} in total`
+            ? `${formatCostTotal(parts.totalCost)} in total`
             : undefined,
           flush: true,
-          body: reviewsTable,
+          body: parts.table,
         })}</div>`,
       )}
-<script>
-var again = document.getElementById("again");
-if (again) again.addEventListener("click", function() {
-  postAndGo("/api/repos/" + ${scriptJson(
-    fullName,
-  )} + "/pulls/${n}/review", {}, "/activity", this);
-});
-var whole = document.getElementById("again-whole");
-if (whole) whole.addEventListener("click", function() {
-  postAndGo("/api/repos/" + ${scriptJson(
-    fullName,
-  )} + "/pulls/${n}/review", { scope: "whole-pr" }, "/activity", this);
-});
-${FINDING_ACTIONS_SCRIPT}
-// A link to a round or a finding opens the round it sits in.
-function openTarget() {
-  var id = decodeURIComponent(location.hash.slice(1));
-  var target = id ? document.getElementById(id) : null;
-  if (!target) return;
-  var round = target.tagName === "DETAILS" ? target : target.closest("details");
-  if (round) round.open = true;
-  target.scrollIntoView({ block: "start" });
-}
-openTarget();
-window.addEventListener("hashchange", openTarget);
-</script>`,
+${pageScript(fullName, n)}`,
     }),
   );
+}
+
+export function renderPr(
+  username: string,
+  fullName: string,
+  data: ReturnType<typeof prDetail>,
+  /** The pull request's title, when it is known. */
+  title?: string,
+): Response {
+  const n = data.prNumber;
+  const totals = pageTotals(data.reviews);
+  const anchors = roundAnchors(data.reviews);
+  const findings = findingsBlock(fullName, n, data.reviews, anchors);
+  const table = reviewsTable(fullName, n, data.reviews, anchors);
+  const failed = failedReviewNotice(data.reviews[0]);
+  return prPage(username, fullName, data, title, {
+    ...totals,
+    findings,
+    table,
+    failed,
+  });
 }
