@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.70] - 2026-12-30
+
+### Fixed
+
+- **The docs pages count their visits again.** Every content page on docs.co-maintainer.com loads the Umami script and recorder, limited to that domain, so a local preview is not counted. Redirect pages load neither. The CLI, `serve` and the dashboard are unchanged.
+
 ## [0.7.69] - 2026-12-29
 
 ### Added

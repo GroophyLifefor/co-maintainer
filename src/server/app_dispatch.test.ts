@@ -51,6 +51,7 @@ async function answer(response: Response): Promise<unknown> {
     .replace(/"token":"[^"]+"/g, '"token":"<token>"')
     .replace(/"expiresAt":("[^"]+"|\d+)/g, '"expiresAt":"<time>"')
     .replaceAll(`"version":"${VERSION}"`, '"version":"<version>"')
+    .replaceAll(`"running":"${VERSION}"`, '"running":"<version>"')
     .replace(/\d{4}-\d\d-\d\d(T[\d:.]+Z)?/g, "<date>");
   return { status: response.status, headers, body };
 }
