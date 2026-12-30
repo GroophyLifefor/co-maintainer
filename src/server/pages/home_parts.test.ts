@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Permission } from "../../ee/rbac/permissions.ts";
+import type { Permission } from "../../../ee/rbac/permissions.ts";
 import { withIsolatedHome } from "../../testing/isolated_home.ts";
 import { inPermitScope, setAnswers } from "../allows.ts";
 import { renderHome } from "./home.ts";
@@ -87,10 +87,7 @@ const CASES: Record<
 };
 
 /** The page's own part exactly as served. The shell around it is left out. */
-async function page(
-  args: Args,
-  permissions?: Permission[],
-): Promise<string> {
+async function page(args: Args, permissions?: Permission[]): Promise<string> {
   const response = inPermitScope(() => {
     if (permissions) {
       setAnswers({
