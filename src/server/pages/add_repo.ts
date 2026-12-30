@@ -11,12 +11,20 @@ export type RepoChoice = {
   alreadyActive: boolean;
 };
 
-export function renderAddRepo(
-  username: string,
-  picker: { repos: RepoChoice[]; error?: string; errorLink?: string },
-): Response {
-  // An error that names a place gets a button to it.
-  const notice = picker.error
+type Picker = {
+  repos: RepoChoice[];
+  error?: string;
+  errorLink?: string;
+};
+
+type PolicyChoices = {
+  choices: { name: string; label: string; description: string }[];
+  initial: string;
+};
+
+// An error that names a place gets a button to it.
+function errorNotice(picker: Picker): string {
+  return picker.error
     ? dsNotice("danger", {
         title: picker.error,
         actions: picker.errorLink
@@ -24,13 +32,16 @@ export function renderAddRepo(
           : "",
       })
     : "";
+}
+
+function repoOptions(all: RepoChoice[]): string {
   const groups = new Map<string, RepoChoice[]>();
-  for (const repo of picker.repos) {
+  for (const repo of all) {
     const list = groups.get(repo.account) ?? [];
     list.push(repo);
     groups.set(repo.account, list);
   }
-  const options = [...groups.entries()]
+  return [...groups.entries()]
     .map(
       ([account, repos]) =>
         `<optgroup label="${text(account)}">${repos
@@ -43,10 +54,12 @@ export function renderAddRepo(
           .join("")}</optgroup>`,
     )
     .join("");
-  const canAdd = picker.repos.some((repo) => !repo.alreadyActive);
-  // What a repository added now would follow if nobody chooses: the server
-  // default when there is one, otherwise the simple switches, which behave
-  // exactly like "everyone".
+}
+
+// What a repository added now would follow if nobody chooses: the server
+// default when there is one, otherwise the simple switches, which behave
+// exactly like "everyone".
+function policyChoices(): PolicyChoices {
   const serverDefault = readConfig().reviewPolicy;
   const choices = [
     ...TEMPLATE_INFO,
@@ -66,39 +79,28 @@ export function renderAddRepo(
       : typeof serverDefault === "object"
         ? "__server"
         : "everyone";
+  return { choices, initial };
+}
+
+function repoForm(options: string, canAdd: boolean): string {
   const select = `<select class="inp" id="repo" aria-describedby="repo-err"${canAdd ? "" : " disabled"}>
           <option value="">Choose a repository</option>
           ${options}
         </select>`;
-  const form = `<div class="fields one"><div class="field">
+  return `<div class="fields one"><div class="field">
         <label for="repo">Repository</label>
         <div class="row">${select}<button type="button" class="btn" id="preview"${canAdd ? "" : " disabled"}>Show the plan</button></div>
         <p class="err" id="repo-err" hidden>Choose a repository first.</p>
         <p class="hint">Not listed? <a href="/settings/github">Install the GitHub App on it</a> and reload this page to see it.</p>
       </div>
       <details class="plain" id="cli-equivalent"><summary>${icon("chevron-right")}CLI equivalent</summary><code>co-maintainer init owner/repo</code></details></div>`;
-  return html(
-    layout({
-      title: "Add repository · co-maintainer",
-      username,
-      active: "/",
-      // punctuation: code, a script the page runs in the browser
-      body: `${dsPage(`${dsHead({
-        title: "Add repository",
-        crumbs: [
-          { label: "Repositories", href: "/" },
-          { label: "Add repository" },
-        ],
-        lead: "Pick a repository this App can access. Nothing is read or written until you confirm the plan.",
-      })}${notice}<div data-async>${skSlot()}${dsCard({
-        title: "Repository",
-        lead: "The list comes from the GitHub App installations. A repository that is missing here needs the App installed on it.",
-        body: form,
-      })}</div>
-  <section class="card" id="plan" aria-live="polite" hidden></section>`)}
-<script>
+}
+
+// punctuation: code, a script the page runs in the browser
+function planScript(policy: PolicyChoices): string {
+  return `<script>
 var plan = null;
-var POLICY = ${scriptJson({ choices, initial })};
+var POLICY = ${scriptJson(policy)};
 function el(tag, cls, content) {
   var node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -219,7 +221,35 @@ document.getElementById("preview").addEventListener("click", function() {
     showPlan(data);
   });
 });
-</script>`,
+</script>`;
+}
+
+function addRepoPage(notice: string, form: string): string {
+  return `${dsPage(`${dsHead({
+    title: "Add repository",
+    crumbs: [{ label: "Repositories", href: "/" }, { label: "Add repository" }],
+    lead: "Pick a repository this App can access. Nothing is read or written until you confirm the plan.",
+  })}${notice}<div data-async>${skSlot()}${dsCard({
+    title: "Repository",
+    lead: "The list comes from the GitHub App installations. A repository that is missing here needs the App installed on it.",
+    body: form,
+  })}</div>
+  <section class="card" id="plan" aria-live="polite" hidden></section>`)}
+`;
+}
+
+export function renderAddRepo(username: string, picker: Picker): Response {
+  const notice = errorNotice(picker);
+  const options = repoOptions(picker.repos);
+  const canAdd = picker.repos.some((repo) => !repo.alreadyActive);
+  const policy = policyChoices();
+  const form = repoForm(options, canAdd);
+  return html(
+    layout({
+      title: "Add repository · co-maintainer",
+      username,
+      active: "/",
+      body: addRepoPage(notice, form) + planScript(policy),
     }),
   );
 }
