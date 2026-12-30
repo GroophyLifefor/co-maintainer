@@ -62,6 +62,15 @@ const CASES: Record<
       ["acme/back", 'ada/"q"'],
     ],
   },
+  // Setup finished and repositories listed: no banner, no setup button.
+  set_up: {
+    args: [
+      "ada",
+      rows,
+      checklist.map((item) => ({ ...item, done: true })),
+      { q: "a", status: "all", total: 3, reviewing: 1 },
+    ],
+  },
   none: {
     args: ["ada", [], [], { q: "", status: "all", total: 0, reviewing: 0 }],
   },
