@@ -89,11 +89,19 @@ const LEDGER = {
 // `gh api <endpoint>`: only the endpoints a snapshot review reads.
 const FAKE_GH = `
 const endpoint = process.argv.slice(2).find((arg) => arg !== "api") ?? "";
+if (/\\/pulls\\/3(\\D|$)/.test(endpoint)) {
+  process.stderr.write("gh: Not Found (HTTP 404)\\n");
+  process.exit(1);
+}
 const out = (body) => process.stdout.write(JSON.stringify(body) + "\\n");
 if (/\\/pulls\\/\\d+$/.test(endpoint)) {
   out({ title: "t", body: "b", state: "open", head: { sha: "b" }, base: { ref: "main" } });
 } else if (/\\/(comments|reviews)/.test(endpoint)) {
   out([]);
+} else if (/\\/contents\\/.*ref=fixed$/.test(endpoint)) {
+  out({ content: Buffer.from("e\\n").toString("base64") });
+} else if (/\\/contents\\/.*ref=broken$/.test(endpoint)) {
+  out({ content: "not base64!" });
 } else if (/\\/compare\\//.test(endpoint)) {
   out({ files: [{ filename: "src/app.ts", changes: 1, additions: 1, deletions: 0,
     patch: "@@ -1,3 +1,4 @@\\n a\\n b\\n c\\n+d" }] });
@@ -114,18 +122,21 @@ type Sandbox = {
   cleanup: () => Promise<void>;
 };
 
-async function sandbox(): Promise<Sandbox> {
-  const root = await makeTempDir({ prefix: "cm-core-v3-" });
-  const server = await startFakeOpenRouter("success", {
+async function sandbox(
+  fake: Parameters<typeof startFakeOpenRouter>[1] = {
     reviewJson: REVIEW_JSON,
-  });
+  },
+  ledger: object = LEDGER,
+): Promise<Sandbox> {
+  const root = await makeTempDir({ prefix: "cm-core-v3-" });
+  const server = await startFakeOpenRouter("success", fake);
   await mkdir(join(root, "repos", REPO), { recursive: true });
   await writeTextFile(
     join(root, "repos", REPO, "PR_REVIEW_GUIDE.md"),
     "# Guide\n\nBe terse.\n",
   );
   await writeTextFile(join(root, "gh.mjs"), FAKE_GH);
-  await writeTextFile(join(root, "ledger.json"), JSON.stringify(LEDGER));
+  await writeTextFile(join(root, "ledger.json"), JSON.stringify(ledger));
   await writeTextFile(join(root, "checks.md"), `${MARKER}\n`);
   await writeTextFile(
     join(root, "config.json"),
@@ -473,6 +484,84 @@ test("a separate judge records every model and is not marked", async () => {
       must(result.judgeSameAsReviewer === false, `${file}: not marked`);
     }
     must(!run.out.includes("SAME-MODEL JUDGED"), "no same-judge line");
+  } finally {
+    await box.cleanup();
+  }
+});
+
+test("a judge match is scored and priced, and a failed review is reported", async () => {
+  const defective = LEDGER.rows[1];
+  const box = await sandbox(
+    {
+      // The judge prompt lists the findings. Every other request is a review.
+      chatContent: (prompt) =>
+        prompt.includes("PREDICTED:")
+          ? '[{"predicted":0,"gold":0}]'
+          : REVIEW_JSON,
+      chatCost: 0.25,
+    },
+    {
+      rows: [
+        {
+          ...defective,
+          // Far from the finding, so only the judge can match the two.
+          defects: [{ ...defective.defects[0], from_line: 90, to_line: 90 }],
+        },
+        { ...defective, pr: 3 },
+      ],
+    },
+  );
+  try {
+    const run = await box.run([]);
+    must(run.code === 0, `run failed: ${run.err}${run.out}`);
+    const result = JSON.parse(await box.read(`${BASE}.json`));
+    const [judged, failed] = result.reports;
+    must(judged.tp === 1 && judged.fp === 0 && judged.fn === 0, "judge match");
+    must(judged.cost === 0.5, `review and judge cost, saw ${judged.cost}`);
+    must(judged.tokens === 30, `review and judge tokens, saw ${judged.tokens}`);
+    must(failed.codegraphState === "failed", "failed state");
+    must(failed.timeKnown === false, "failed time is unknown");
+    must(failed.fn === 1 && failed.tokens === 0, "failed row counts as a miss");
+    must(result.failedDefectivePrs === 1, "failed count");
+    must(run.out.includes(`${REPO}#3  FAILED  `), `failed line: ${run.out}`);
+    const detail = JSON.parse(await box.read(`${BASE}/detail.json`));
+    must(detail.details[0].pairs.length === 1, "the judge pair is kept");
+    must(detail.details[1].review.startsWith("ERROR: "), "error is the review");
+    must(detail.details[1].unmatchedGold.length === 1, "gold left unmatched");
+  } finally {
+    await box.cleanup();
+  }
+});
+
+test("suggestions are counted, and a row whose counts cannot be read has none", async () => {
+  const defective = LEDGER.rows[1];
+  const finding = JSON.parse(REVIEW_JSON).findings[0];
+  const box = await sandbox(
+    {
+      reviewJson: JSON.stringify({
+        findings: [{ ...finding, suggestion: "e" }],
+      }),
+    },
+    {
+      rows: [
+        { ...defective, fix_commit: "fixed" },
+        { ...defective, pr: 4, fix_commit: "broken" },
+      ],
+    },
+  );
+  try {
+    const run = await box.run([]);
+    must(run.code === 0, `run failed: ${run.err}${run.out}`);
+    const result = JSON.parse(await box.read(`${BASE}.json`));
+    const counts = result.reports.map(
+      (r: Record<string, number>) =>
+        `${r.suggested}/${r.validSuggestions}/${r.suggestionsMatchingFix}`,
+    );
+    must(counts.join(" ") === "1/1/1 0/0/0", `suggestion counts: ${counts}`);
+    must(
+      run.out.includes(`${REPO}#4  suggestion stats failed  `),
+      `failed line: ${run.out}`,
+    );
   } finally {
     await box.cleanup();
   }

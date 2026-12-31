@@ -1,0 +1,419 @@
+{
+  "passing fake": [
+    {
+      "name": "the default runtime asks for Mermaid exactly as before",
+      "ok": true,
+      "detail": "Mermaid wording in system and review prompt, only the Mermaid syntax tool, no PlantUML word"
+    },
+    {
+      "name": "a default review holds no PlantUML block",
+      "ok": true,
+      "detail": "no PlantUML block in the output"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps the fenced source",
+      "ok": true,
+      "detail": "PlantUML wording, no tools, the model's fence is in the output unchanged"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps every fence the model wrote",
+      "ok": true,
+      "detail": "PlantUML wording, no tools, each of the model's fences is in the output unchanged"
+    },
+    {
+      "name": "plantuml-server turns the diagram into one image link on the chosen server and format",
+      "ok": true,
+      "detail": "one https://uml.example.com/png link that decodes to the model's source, no fence"
+    },
+    {
+      "name": "plantuml-server puts each link on the chosen server and format, and it decodes to the model's diagram",
+      "ok": true,
+      "detail": "1 https://uml.example.com/png links, each decoding to a diagram the model wrote"
+    },
+    {
+      "name": "set --repo stores the runtime and a review without the flag uses it",
+      "ok": true,
+      "detail": "config.json has diagramRuntime plantuml, the request is the same as with the flag"
+    },
+    {
+      "name": "a review that uses the stored runtime keeps the model's fenced source",
+      "ok": true,
+      "detail": "the fence is in the output"
+    },
+    {
+      "name": "a bad diagram flag, or one with --remote, is a usage error before any call",
+      "ok": true,
+      "detail": "4 refusals, exit 2, the message names the flag, no model call, no write"
+    },
+    {
+      "name": "an App review with plantuml-server posts an image link, no fence and no secret",
+      "ok": true,
+      "detail": "one review, one svg link on the chosen server, the token cut before it was encoded, PlantUML wording, no tools"
+    },
+    {
+      "name": "an App review with plantuml-server posts one review, its links on the chosen server, and no token",
+      "ok": true,
+      "detail": "one review, every link on the chosen server, no token in a link or a post, PlantUML wording, no tools"
+    },
+    {
+      "name": "the product builds the PlantUML link and never fetches it",
+      "ok": true,
+      "detail": "3 calls in the trace, none to https://uml.example.com"
+    },
+    {
+      "name": "a bad stored value does not stop the App review and the job log says why",
+      "ok": true,
+      "detail": "review posted with Mermaid wording and tool, one warning line naming the field"
+    }
+  ],
+  "passing live": [
+    {
+      "name": "the default runtime asks for Mermaid exactly as before",
+      "ok": true,
+      "detail": "Mermaid wording in system and review prompt, only the Mermaid syntax tool, no PlantUML word"
+    },
+    {
+      "name": "a default review holds no PlantUML block",
+      "ok": true,
+      "detail": "no PlantUML block in the output",
+      "skipped": "live AI: what the model writes is its answer"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps the fenced source",
+      "ok": true,
+      "detail": "PlantUML wording, no tools, the model's fence is in the output unchanged",
+      "skipped": "live AI: the diagrams are the model's"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps every fence the model wrote",
+      "ok": true,
+      "detail": "PlantUML wording, no tools, each of the model's fences is in the output unchanged"
+    },
+    {
+      "name": "plantuml-server turns the diagram into one image link on the chosen server and format",
+      "ok": true,
+      "detail": "one https://uml.example.com/png link that decodes to the model's source, no fence",
+      "skipped": "live AI: the diagrams are the model's"
+    },
+    {
+      "name": "plantuml-server puts each link on the chosen server and format, and it decodes to the model's diagram",
+      "ok": true,
+      "detail": "1 https://uml.example.com/png links, each decoding to a diagram the model wrote"
+    },
+    {
+      "name": "set --repo stores the runtime and a review without the flag uses it",
+      "ok": true,
+      "detail": "config.json has diagramRuntime plantuml, the request is the same as with the flag"
+    },
+    {
+      "name": "a review that uses the stored runtime keeps the model's fenced source",
+      "ok": true,
+      "detail": "the fence is in the output",
+      "skipped": "live AI: the diagrams are the model's"
+    },
+    {
+      "name": "a bad diagram flag, or one with --remote, is a usage error before any call",
+      "ok": true,
+      "detail": "4 refusals, exit 2, the message names the flag, no model call, no write"
+    },
+    {
+      "name": "an App review with plantuml-server posts an image link, no fence and no secret",
+      "ok": true,
+      "detail": "one review, one svg link on the chosen server, the token cut before it was encoded, PlantUML wording, no tools",
+      "skipped": "live AI: the diagram, and the token it quotes, are the model's"
+    },
+    {
+      "name": "an App review with plantuml-server posts one review, its links on the chosen server, and no token",
+      "ok": true,
+      "detail": "one review, every link on the chosen server, no token in a link or a post, PlantUML wording, no tools"
+    },
+    {
+      "name": "the product builds the PlantUML link and never fetches it",
+      "ok": true,
+      "detail": "3 calls in the trace, none to https://uml.example.com"
+    },
+    {
+      "name": "a bad stored value does not stop the App review and the job log says why",
+      "ok": true,
+      "detail": "review posted with Mermaid wording and tool, one warning line naming the field"
+    }
+  ],
+  "failing fake": [
+    {
+      "name": "the default runtime asks for Mermaid exactly as before",
+      "ok": false,
+      "detail": "the system prompt lost \"Mermaid selection and minimal syntax:\" · the system prompt lost \"flowchart = decisions, branches, pipelines, and fallback paths.\" · the system prompt lost \"If a diagram is useful, call read-mermaid-syntaxes before writing any Mermaid.\" · the review prompt lost its Mermaid sentence · tools [\"other\"] · PlantUML wording in a default review"
+    },
+    {
+      "name": "a default review holds no PlantUML block",
+      "ok": false,
+      "detail": "a PlantUML block in a default review"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps the fenced source",
+      "ok": false,
+      "detail": "no PlantUML guidance in the system prompt · the review prompt does not ask for @startuml source · Mermaid wording left in the request · tools [\"other\"] · the fenced source is not in the output · plantuml turned the source into an image"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps every fence the model wrote",
+      "ok": false,
+      "detail": "no PlantUML guidance in the system prompt · the review prompt does not ask for @startuml source · Mermaid wording left in the request · tools [\"other\"] · plantuml turned the source into an image · a fence the model wrote is not in the output"
+    },
+    {
+      "name": "plantuml-server turns the diagram into one image link on the chosen server and format",
+      "ok": false,
+      "detail": "a link does not decode to a diagram the model wrote · link https://uml.example.com/svg/SoWkIImgAStDuN9EpCb9BLBGjLD8B4ijIanFLR1IICnJICqjAAbKoCaiBk62YUlgsYb0LLif-2NwSJcavgMKvkO00000 · plantuml-server asked for something other than plantuml · the model was shown or wrote a link · 2 links in the output · a fence is left next to the link"
+    },
+    {
+      "name": "plantuml-server puts each link on the chosen server and format, and it decodes to the model's diagram",
+      "ok": false,
+      "detail": "a link does not decode to a diagram the model wrote · link https://uml.example.com/svg/SoWkIImgAStDuN9EpCb9BLBGjLD8B4ijIanFLR1IICnJICqjAAbKoCaiBk62YUlgsYb0LLif-2NwSJcavgMKvkO00000 · plantuml-server asked for something other than plantuml · the model was shown or wrote a link"
+    },
+    {
+      "name": "set --repo stores the runtime and a review without the flag uses it",
+      "ok": false,
+      "detail": "the request differs from --diagram-runtime=plantuml · config holds {}"
+    },
+    {
+      "name": "a review that uses the stored runtime keeps the model's fenced source",
+      "ok": false,
+      "detail": "the fenced source is not in the output"
+    },
+    {
+      "name": "a bad diagram flag, or one with --remote, is a usage error before any call",
+      "ok": false,
+      "detail": "usage error, --remote with a diagram flag: exit 1 · usage error, --remote with a diagram flag: message \"boom\" · usage error, --remote with a diagram flag: called the model · usage error, --remote with a diagram flag: wrote to GitHub · usage error, unknown runtime: exit 1 · usage error, unknown runtime: message \"boom\" · usage error, unknown runtime: called the model · usage error, unknown runtime: wrote to GitHub · usage error, server that is not http: exit 1 · usage error, server that is not http: message \"boom\" · usage error, server that is not http: called the model · usage error, server that is not http: wrote to GitHub · usage error, unknown format: exit 1 · usage error, unknown format: message \"boom\" · usage error, unknown format: called the model · usage error, unknown format: wrote to GitHub"
+    },
+    {
+      "name": "an App review with plantuml-server posts an image link, no fence and no secret",
+      "ok": false,
+      "detail": "set --repo stored {\"diagramRuntime\":\"mermaid\"} · 0 reviews posted · link https://uml.example.com/png/SoWkIImgAStDuKhFA8WFp3KdYBWSKlDIIdDp0000 · the link carries the token · the token was posted · the App request has no PlantUML wording · Mermaid wording in the App request · tools [\"other\"] · the link source does not show the redaction · the rest of the diagram is gone · a fence was posted · the model never quoted the token, so this proves nothing"
+    },
+    {
+      "name": "an App review with plantuml-server posts one review, its links on the chosen server, and no token",
+      "ok": false,
+      "detail": "set --repo stored {\"diagramRuntime\":\"mermaid\"} · 0 reviews posted · link https://uml.example.com/png/SoWkIImgAStDuKhFA8WFp3KdYBWSKlDIIdDp0000 · the link carries the token · the token was posted · the App request has no PlantUML wording · Mermaid wording in the App request · tools [\"other\"]"
+    },
+    {
+      "name": "the product builds the PlantUML link and never fetches it",
+      "ok": false,
+      "detail": "1 calls to the PlantUML server"
+    },
+    {
+      "name": "a bad stored value does not stop the App review and the job log says why",
+      "ok": false,
+      "detail": "0 reviews posted · no \"Mermaid selection and minimal syntax:\" · no \"flowchart = decisions, branches, pipelines, and fallback paths.\" · no \"If a diagram is useful, call read-mermaid-syntaxes before writing any Mermaid.\" · tools [\"other\"] · PlantUML wording after the fallback · an image link was posted · 0 warning lines"
+    }
+  ],
+  "failing live": [
+    {
+      "name": "the default runtime asks for Mermaid exactly as before",
+      "ok": false,
+      "detail": "the system prompt lost \"Mermaid selection and minimal syntax:\" · the system prompt lost \"flowchart = decisions, branches, pipelines, and fallback paths.\" · the system prompt lost \"If a diagram is useful, call read-mermaid-syntaxes before writing any Mermaid.\" · the review prompt lost its Mermaid sentence · tools [\"other\"] · PlantUML wording in a default review"
+    },
+    {
+      "name": "a default review holds no PlantUML block",
+      "ok": true,
+      "detail": "a PlantUML block in a default review",
+      "skipped": "live AI: what the model writes is its answer"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps the fenced source",
+      "ok": true,
+      "detail": "no PlantUML guidance in the system prompt · the review prompt does not ask for @startuml source · Mermaid wording left in the request · tools [\"other\"] · the fenced source is not in the output · plantuml turned the source into an image",
+      "skipped": "live AI: the diagrams are the model's"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps every fence the model wrote",
+      "ok": false,
+      "detail": "no PlantUML guidance in the system prompt · the review prompt does not ask for @startuml source · Mermaid wording left in the request · tools [\"other\"] · plantuml turned the source into an image · a fence the model wrote is not in the output"
+    },
+    {
+      "name": "plantuml-server turns the diagram into one image link on the chosen server and format",
+      "ok": true,
+      "detail": "a link does not decode to a diagram the model wrote · link https://uml.example.com/svg/SoWkIImgAStDuN9EpCb9BLBGjLD8B4ijIanFLR1IICnJICqjAAbKoCaiBk62YUlgsYb0LLif-2NwSJcavgMKvkO00000 · plantuml-server asked for something other than plantuml · the model was shown or wrote a link · 2 links in the output · a fence is left next to the link",
+      "skipped": "live AI: the diagrams are the model's"
+    },
+    {
+      "name": "plantuml-server puts each link on the chosen server and format, and it decodes to the model's diagram",
+      "ok": false,
+      "detail": "a link does not decode to a diagram the model wrote · link https://uml.example.com/svg/SoWkIImgAStDuN9EpCb9BLBGjLD8B4ijIanFLR1IICnJICqjAAbKoCaiBk62YUlgsYb0LLif-2NwSJcavgMKvkO00000 · plantuml-server asked for something other than plantuml · the model was shown or wrote a link"
+    },
+    {
+      "name": "set --repo stores the runtime and a review without the flag uses it",
+      "ok": false,
+      "detail": "the request differs from --diagram-runtime=plantuml · config holds {}"
+    },
+    {
+      "name": "a review that uses the stored runtime keeps the model's fenced source",
+      "ok": true,
+      "detail": "the fenced source is not in the output",
+      "skipped": "live AI: the diagrams are the model's"
+    },
+    {
+      "name": "a bad diagram flag, or one with --remote, is a usage error before any call",
+      "ok": false,
+      "detail": "usage error, --remote with a diagram flag: exit 1 · usage error, --remote with a diagram flag: message \"boom\" · usage error, --remote with a diagram flag: called the model · usage error, --remote with a diagram flag: wrote to GitHub · usage error, unknown runtime: exit 1 · usage error, unknown runtime: message \"boom\" · usage error, unknown runtime: called the model · usage error, unknown runtime: wrote to GitHub · usage error, server that is not http: exit 1 · usage error, server that is not http: message \"boom\" · usage error, server that is not http: called the model · usage error, server that is not http: wrote to GitHub · usage error, unknown format: exit 1 · usage error, unknown format: message \"boom\" · usage error, unknown format: called the model · usage error, unknown format: wrote to GitHub"
+    },
+    {
+      "name": "an App review with plantuml-server posts an image link, no fence and no secret",
+      "ok": true,
+      "detail": "set --repo stored {\"diagramRuntime\":\"mermaid\"} · 0 reviews posted · link https://uml.example.com/png/SoWkIImgAStDuKhFA8WFp3KdYBWSKlDIIdDp0000 · the link carries the token · the token was posted · the App request has no PlantUML wording · Mermaid wording in the App request · tools [\"other\"] · the link source does not show the redaction · the rest of the diagram is gone · a fence was posted · the model never quoted the token, so this proves nothing",
+      "skipped": "live AI: the diagram, and the token it quotes, are the model's"
+    },
+    {
+      "name": "an App review with plantuml-server posts one review, its links on the chosen server, and no token",
+      "ok": false,
+      "detail": "set --repo stored {\"diagramRuntime\":\"mermaid\"} · 0 reviews posted · link https://uml.example.com/png/SoWkIImgAStDuKhFA8WFp3KdYBWSKlDIIdDp0000 · the link carries the token · the token was posted · the App request has no PlantUML wording · Mermaid wording in the App request · tools [\"other\"]"
+    },
+    {
+      "name": "the product builds the PlantUML link and never fetches it",
+      "ok": false,
+      "detail": "1 calls to the PlantUML server"
+    },
+    {
+      "name": "a bad stored value does not stop the App review and the job log says why",
+      "ok": false,
+      "detail": "0 reviews posted · no \"Mermaid selection and minimal syntax:\" · no \"flowchart = decisions, branches, pipelines, and fallback paths.\" · no \"If a diagram is useful, call read-mermaid-syntaxes before writing any Mermaid.\" · tools [\"other\"] · PlantUML wording after the fallback · an image link was posted · 0 warning lines"
+    }
+  ],
+  "bare fake": [
+    {
+      "name": "the default runtime asks for Mermaid exactly as before",
+      "ok": false,
+      "detail": "no review request"
+    },
+    {
+      "name": "a default review holds no PlantUML block",
+      "ok": true,
+      "detail": "no PlantUML block in the output"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps the fenced source",
+      "ok": false,
+      "detail": "no review request · the fenced source is not in the output"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps every fence the model wrote",
+      "ok": false,
+      "detail": "no review request"
+    },
+    {
+      "name": "plantuml-server turns the diagram into one image link on the chosen server and format",
+      "ok": false,
+      "detail": "0 links in the output"
+    },
+    {
+      "name": "plantuml-server puts each link on the chosen server and format, and it decodes to the model's diagram",
+      "ok": true,
+      "detail": "0 https://uml.example.com/png links, each decoding to a diagram the model wrote"
+    },
+    {
+      "name": "set --repo stores the runtime and a review without the flag uses it",
+      "ok": false,
+      "detail": "the request differs from --diagram-runtime=plantuml · config holds {}"
+    },
+    {
+      "name": "a review that uses the stored runtime keeps the model's fenced source",
+      "ok": false,
+      "detail": "the fenced source is not in the output"
+    },
+    {
+      "name": "a bad diagram flag, or one with --remote, is a usage error before any call",
+      "ok": false,
+      "detail": "usage error, --remote with a diagram flag: exit 0 · usage error, --remote with a diagram flag: message \"\" · usage error, unknown runtime: exit 0 · usage error, unknown runtime: message \"\" · usage error, server that is not http: exit 0 · usage error, server that is not http: message \"\" · usage error, unknown format: exit 0 · usage error, unknown format: message \"\""
+    },
+    {
+      "name": "an App review with plantuml-server posts an image link, no fence and no secret",
+      "ok": false,
+      "detail": "set --repo stored {} · 0 reviews posted · no review request · 0 different image links posted · the model never quoted the token, so this proves nothing"
+    },
+    {
+      "name": "an App review with plantuml-server posts one review, its links on the chosen server, and no token",
+      "ok": false,
+      "detail": "set --repo stored {} · 0 reviews posted · no review request"
+    },
+    {
+      "name": "the product builds the PlantUML link and never fetches it",
+      "ok": true,
+      "detail": "0 calls in the trace, none to https://uml.example.com"
+    },
+    {
+      "name": "a bad stored value does not stop the App review and the job log says why",
+      "ok": false,
+      "detail": "0 reviews posted · no review request · 0 warning lines"
+    }
+  ],
+  "bare live": [
+    {
+      "name": "the default runtime asks for Mermaid exactly as before",
+      "ok": false,
+      "detail": "no review request"
+    },
+    {
+      "name": "a default review holds no PlantUML block",
+      "ok": true,
+      "detail": "no PlantUML block in the output",
+      "skipped": "live AI: what the model writes is its answer"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps the fenced source",
+      "ok": true,
+      "detail": "no review request · the fenced source is not in the output",
+      "skipped": "live AI: the diagrams are the model's"
+    },
+    {
+      "name": "plantuml asks for PlantUML, offers no Mermaid tool and keeps every fence the model wrote",
+      "ok": false,
+      "detail": "no review request"
+    },
+    {
+      "name": "plantuml-server turns the diagram into one image link on the chosen server and format",
+      "ok": true,
+      "detail": "0 links in the output",
+      "skipped": "live AI: the diagrams are the model's"
+    },
+    {
+      "name": "plantuml-server puts each link on the chosen server and format, and it decodes to the model's diagram",
+      "ok": true,
+      "detail": "0 https://uml.example.com/png links, each decoding to a diagram the model wrote"
+    },
+    {
+      "name": "set --repo stores the runtime and a review without the flag uses it",
+      "ok": false,
+      "detail": "the request differs from --diagram-runtime=plantuml · config holds {}"
+    },
+    {
+      "name": "a review that uses the stored runtime keeps the model's fenced source",
+      "ok": true,
+      "detail": "the fenced source is not in the output",
+      "skipped": "live AI: the diagrams are the model's"
+    },
+    {
+      "name": "a bad diagram flag, or one with --remote, is a usage error before any call",
+      "ok": false,
+      "detail": "usage error, --remote with a diagram flag: exit 0 · usage error, --remote with a diagram flag: message \"\" · usage error, unknown runtime: exit 0 · usage error, unknown runtime: message \"\" · usage error, server that is not http: exit 0 · usage error, server that is not http: message \"\" · usage error, unknown format: exit 0 · usage error, unknown format: message \"\""
+    },
+    {
+      "name": "an App review with plantuml-server posts an image link, no fence and no secret",
+      "ok": true,
+      "detail": "set --repo stored {} · 0 reviews posted · no review request · 0 different image links posted · the model never quoted the token, so this proves nothing",
+      "skipped": "live AI: the diagram, and the token it quotes, are the model's"
+    },
+    {
+      "name": "an App review with plantuml-server posts one review, its links on the chosen server, and no token",
+      "ok": false,
+      "detail": "set --repo stored {} · 0 reviews posted · no review request"
+    },
+    {
+      "name": "the product builds the PlantUML link and never fetches it",
+      "ok": true,
+      "detail": "0 calls in the trace, none to https://uml.example.com"
+    },
+    {
+      "name": "a bad stored value does not stop the App review and the job log says why",
+      "ok": false,
+      "detail": "0 reviews posted · no review request · 0 warning lines"
+    }
+  ]
+}

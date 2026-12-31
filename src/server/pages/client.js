@@ -336,6 +336,325 @@ function logClock(at) {
   return date.toTimeString().slice(0, 8);
 }
 
+/** The elements a log panel writes to. All but the log are optional. */
+function findLogPanelElements(panel, log) {
+  const jump = panel.querySelector("[data-log-jump]");
+  return {
+    panel: panel,
+    log: log,
+    jump: jump,
+    jumpN: jump && jump.querySelector("span"),
+    count: panel.querySelector("[data-log-count]"),
+    pause: panel.querySelector("[data-log-pause]"),
+    clear: panel.querySelector("[data-log-clear]"),
+    status: panel.querySelector("[data-log-state]"),
+    errorBox: panel.querySelector("[data-log-error]"),
+  };
+}
+
+/** What one log panel remembers, starting from the rendered page. */
+function createLogView(panel, log) {
+  const view = findLogPanelElements(panel, log);
+  view.id = panel.getAttribute("data-job") || panel.getAttribute("data-log");
+  view.live = panel.getAttribute("data-live") === "1";
+  view.baseStatus = view.live
+    ? "Running"
+    : panel.getAttribute("data-status") || "Done";
+  view.baseClass = view.live
+    ? "run"
+    : view.baseStatus === "Failed"
+      ? "failed"
+      : view.baseStatus === "Not posted" || view.baseStatus === "Canceled"
+        ? "warn"
+        : "done";
+  view.lines = log.querySelectorAll("p[data-seq]").length;
+  view.empty = log.querySelector(".log-empty");
+  view.pending = 0;
+  view.paused = false;
+  view.buffered = [];
+  view.lastSeq = Number(panel.getAttribute("data-seq") || 0);
+  if (!isFinite(view.lastSeq)) view.lastSeq = 0;
+  view.timers = [];
+  view.stream = null;
+  return view;
+}
+
+function showLogEmpty(view) {
+  if (view.empty) return;
+  view.empty = document.createElement("p");
+  view.empty.className = "log-empty dim";
+  const note = document.createElement("span");
+  note.textContent = "No log lines yet. New lines appear here as the job runs.";
+  view.empty.appendChild(note);
+  view.log.appendChild(view.empty);
+}
+
+function hideLogEmpty(view) {
+  if (!view.empty) return;
+  view.empty.remove();
+  view.empty = null;
+}
+
+function setLogError(view, message) {
+  if (!view.errorBox) return;
+  view.errorBox.textContent = message;
+  view.errorBox.hidden = false;
+}
+
+function clearLogError(view) {
+  if (!view.errorBox) return;
+  view.errorBox.textContent = "";
+  view.errorBox.hidden = true;
+}
+
+function logAtBottom(view) {
+  const log = view.log;
+  return log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+}
+
+function setLogCount(view) {
+  if (!view.count) return;
+  view.count.textContent = view.lines + (view.lines === 1 ? " line" : " lines");
+}
+
+function setLogJump(view) {
+  if (!view.jump) return;
+  if (view.pending > 0) {
+    if (view.jumpN) view.jumpN.textContent = "(" + view.pending + ")";
+    view.jump.hidden = false;
+  } else {
+    if (view.jumpN) view.jumpN.textContent = "";
+    view.jump.hidden = true;
+  }
+}
+
+function addLogLine(view, line) {
+  if (!line || typeof line.seq !== "number" || line.seq <= view.lastSeq) return;
+  const wasAtBottom = logAtBottom(view);
+  const el = document.createElement("p");
+  const level = logLevelClass(line.level);
+  el.className = level === "info" ? "" : level;
+  el.setAttribute("data-seq", String(line.seq));
+  const t = document.createElement("time");
+  t.textContent = logClock(line.at);
+  const m = document.createElement("span");
+  m.textContent = String(line.message || "");
+  el.appendChild(t);
+  el.appendChild(m);
+  view.log.appendChild(el);
+  view.lines += 1;
+  view.lastSeq = line.seq;
+  hideLogEmpty(view);
+  clearLogError(view);
+  setLogCount(view);
+  if (wasAtBottom) {
+    view.log.scrollTop = view.log.scrollHeight;
+    view.pending = 0;
+    setLogJump(view);
+  } else {
+    view.pending += 1;
+    setLogJump(view);
+  }
+}
+
+/** A line from the stream or the poll. A paused panel holds it back. */
+function receiveLogLine(view, line) {
+  if (!line || typeof line.seq !== "number" || line.seq <= view.lastSeq) return;
+  if (view.paused) {
+    for (let index = 0; index < view.buffered.length; index++) {
+      if (view.buffered[index].seq === line.seq) return;
+    }
+    view.buffered.push(line);
+    return;
+  }
+  addLogLine(view, line);
+}
+
+function flushLogLines(view) {
+  view.buffered.sort(function (a, b) {
+    return a.seq - b.seq;
+  });
+  for (let index = 0; index < view.buffered.length; index++) {
+    addLogLine(view, view.buffered[index]);
+  }
+  view.buffered = [];
+}
+
+function stopLiveLog(view) {
+  if (view.stream) {
+    const current = view.stream;
+    view.stream = null;
+    try {
+      current.abort();
+    } catch {
+      // the stream was already closed
+    }
+  }
+  for (let index = 0; index < view.timers.length; index++) {
+    clearInterval(view.timers[index]);
+  }
+  view.timers.length = 0;
+}
+
+function finishLiveLog(view, next) {
+  view.live = false;
+  view.panel.setAttribute("data-live", "0");
+  view.baseStatus =
+    next === "failed" ? "Failed" : next === "canceled" ? "Canceled" : "Done";
+  view.baseClass =
+    next === "failed" ? "failed" : next === "canceled" ? "warn" : "done";
+  view.panel.setAttribute("data-status", view.baseStatus);
+  // A finished log stops growing, so Clear goes away with the job.
+  if (view.clear) view.clear.hidden = true;
+  if (!view.paused && view.status) {
+    view.status.className = "badge " + logTone(view.baseClass);
+    view.status.textContent = view.baseStatus;
+  }
+  clearLogError(view);
+  stopLiveLog(view);
+}
+
+function pollLog(view) {
+  if (!view.id) return;
+  fetch("/api/jobs/" + encodeURIComponent(view.id), {
+    headers: { "x-requested-with": "co-maintainer" },
+  })
+    .then(function (res) {
+      if (!res.ok) throw new Error("could not poll the job log");
+      return res.json();
+    })
+    .then(function (job) {
+      if (!job) return;
+      clearLogError(view);
+      (job.logs || []).forEach(function (line) {
+        receiveLogLine(view, line);
+      });
+      if (job.status !== "running" && job.status !== "queued") {
+        finishLiveLog(view, job.status);
+      }
+    })
+    .catch(function () {
+      if (view.live) setLogError(view, "Log connection lost. Reconnecting...");
+    });
+}
+
+function receiveLogFrame(view, frame) {
+  const data = [];
+  frame.split("\n").forEach(function (line) {
+    if (line.indexOf("data:") === 0) {
+      data.push(line.slice(5).replace(/^ /, ""));
+    }
+  });
+  if (!data.length) return;
+  try {
+    receiveLogLine(view, JSON.parse(data.join("\n")));
+  } catch {
+    // a malformed frame is skipped, not fatal
+  }
+}
+
+/** Reads server-sent events off the response body until it ends. */
+function readLogStream(view, body) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  function pump() {
+    return reader.read().then(function (chunk) {
+      if (chunk.done) return;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() || "";
+      frames.forEach(function (frame) {
+        receiveLogFrame(view, frame);
+      });
+      return pump();
+    });
+  }
+  return pump();
+}
+
+function connectLogStream(view) {
+  if (!view.id || typeof fetch !== "function") return;
+  const controller =
+    typeof AbortController === "function" ? new AbortController() : null;
+  view.stream = controller;
+  fetch(
+    "/api/jobs/" +
+      encodeURIComponent(view.id) +
+      "/logs/stream?from=" +
+      encodeURIComponent(String(view.lastSeq)),
+    {
+      headers: {
+        accept: "text/event-stream",
+        "x-requested-with": "co-maintainer",
+      },
+      signal: controller ? controller.signal : undefined,
+    },
+  )
+    .then(function (res) {
+      if (!res.ok || !res.body || typeof res.body.getReader !== "function") {
+        setLogError(view, "Log connection lost. Reconnecting...");
+        return;
+      }
+      return readLogStream(view, res.body);
+    })
+    .catch(function () {
+      if (view.stream === controller) {
+        setLogError(view, "Log connection lost. Reconnecting...");
+      }
+    });
+}
+
+/** Jump to latest, and scrolling to the bottom by hand. */
+function bindLogJump(view) {
+  if (view.jump) {
+    view.jump.addEventListener("click", function () {
+      view.log.scrollTop = view.log.scrollHeight;
+      view.pending = 0;
+      setLogJump(view);
+    });
+  }
+  view.log.addEventListener("scroll", function () {
+    if (logAtBottom(view)) {
+      view.pending = 0;
+      setLogJump(view);
+    }
+  });
+}
+
+function bindLogPause(view) {
+  const pause = view.pause;
+  if (!pause) return;
+  pause.addEventListener("click", function () {
+    view.paused = !view.paused;
+    pause.textContent = view.paused ? "Resume" : "Pause";
+    if (view.status) {
+      view.status.className =
+        "badge " + logTone(view.paused ? "paused" : view.baseClass);
+      view.status.textContent = view.paused ? "Paused" : view.baseStatus;
+    }
+    if (!view.paused) flushLogLines(view);
+  });
+}
+
+function bindLogClear(view) {
+  if (!view.clear) return;
+  view.clear.addEventListener("click", function () {
+    for (let index = 0; index < view.buffered.length; index++) {
+      if (view.buffered[index].seq > view.lastSeq) {
+        view.lastSeq = view.buffered[index].seq;
+      }
+    }
+    view.log.replaceChildren();
+    view.lines = 0;
+    view.pending = 0;
+    view.buffered = [];
+    showLogEmpty(view);
+    setLogCount(view);
+    setLogJump(view);
+  });
+}
+
 /** One append-only log panel. The rendered lines are the starting point, the
  * SSE stream resumes after their last seq, and a slow poll catches lines
  * written by another process (the CLI or a direct database write). */
@@ -344,290 +663,19 @@ function startLogPanel(panel) {
   panel.setAttribute("data-started", "1");
   const log = panel.querySelector(".log");
   if (!log) return;
-  const jump = panel.querySelector("[data-log-jump]");
-  const jumpN = jump && jump.querySelector("span");
-  const count = panel.querySelector("[data-log-count]");
-  const pause = panel.querySelector("[data-log-pause]");
-  const clear = panel.querySelector("[data-log-clear]");
-  const status = panel.querySelector("[data-log-state]");
-  const errorBox = panel.querySelector("[data-log-error]");
-  const id = panel.getAttribute("data-job") || panel.getAttribute("data-log");
-  let live = panel.getAttribute("data-live") === "1";
-  let baseStatus = live
-    ? "Running"
-    : panel.getAttribute("data-status") || "Done";
-  let baseClass = live
-    ? "run"
-    : baseStatus === "Failed"
-      ? "failed"
-      : baseStatus === "Not posted" || baseStatus === "Canceled"
-        ? "warn"
-        : "done";
-  let lines = log.querySelectorAll("p[data-seq]").length;
-  let empty = log.querySelector(".log-empty");
-  let pending = 0;
-  let paused = false;
-  let buffered = [];
-  let lastSeq = Number(panel.getAttribute("data-seq") || 0);
-  if (!isFinite(lastSeq)) lastSeq = 0;
-  const timers = [];
-  let stream = null;
-
-  function showEmpty() {
-    if (empty) return;
-    empty = document.createElement("p");
-    empty.className = "log-empty dim";
-    const note = document.createElement("span");
-    note.textContent =
-      "No log lines yet. New lines appear here as the job runs.";
-    empty.appendChild(note);
-    log.appendChild(empty);
-  }
-
-  function hideEmpty() {
-    if (!empty) return;
-    empty.remove();
-    empty = null;
-  }
-
-  function setError(message) {
-    if (!errorBox) return;
-    errorBox.textContent = message;
-    errorBox.hidden = false;
-  }
-
-  function clearError() {
-    if (!errorBox) return;
-    errorBox.textContent = "";
-    errorBox.hidden = true;
-  }
-
-  function atBottom() {
-    return log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
-  }
-
-  function setCount() {
-    if (!count) return;
-    count.textContent = lines + (lines === 1 ? " line" : " lines");
-  }
-
-  function setJump() {
-    if (!jump) return;
-    if (pending > 0) {
-      if (jumpN) jumpN.textContent = "(" + pending + ")";
-      jump.hidden = false;
-    } else {
-      if (jumpN) jumpN.textContent = "";
-      jump.hidden = true;
-    }
-  }
-
-  function add(line) {
-    if (!line || typeof line.seq !== "number" || line.seq <= lastSeq) return;
-    const wasAtBottom = atBottom();
-    const el = document.createElement("p");
-    const level = logLevelClass(line.level);
-    el.className = level === "info" ? "" : level;
-    el.setAttribute("data-seq", String(line.seq));
-    const t = document.createElement("time");
-    t.textContent = logClock(line.at);
-    const m = document.createElement("span");
-    m.textContent = String(line.message || "");
-    el.appendChild(t);
-    el.appendChild(m);
-    log.appendChild(el);
-    lines += 1;
-    lastSeq = line.seq;
-    hideEmpty();
-    clearError();
-    setCount();
-    if (wasAtBottom) {
-      log.scrollTop = log.scrollHeight;
-      pending = 0;
-      setJump();
-    } else {
-      pending += 1;
-      setJump();
-    }
-  }
-
-  function receive(line) {
-    if (!line || typeof line.seq !== "number" || line.seq <= lastSeq) return;
-    if (paused) {
-      for (let index = 0; index < buffered.length; index++) {
-        if (buffered[index].seq === line.seq) return;
-      }
-      buffered.push(line);
-      return;
-    }
-    add(line);
-  }
-
-  function flush() {
-    buffered.sort(function (a, b) {
-      return a.seq - b.seq;
-    });
-    for (let index = 0; index < buffered.length; index++) add(buffered[index]);
-    buffered = [];
-  }
-
-  function stopLive() {
-    if (stream) {
-      const current = stream;
-      stream = null;
-      try {
-        current.abort();
-      } catch {
-        // the stream was already closed
-      }
-    }
-    for (let index = 0; index < timers.length; index++) {
-      clearInterval(timers[index]);
-    }
-    timers.length = 0;
-  }
-
-  function setLiveStatus(next) {
-    live = false;
-    panel.setAttribute("data-live", "0");
-    baseStatus =
-      next === "failed" ? "Failed" : next === "canceled" ? "Canceled" : "Done";
-    baseClass =
-      next === "failed" ? "failed" : next === "canceled" ? "warn" : "done";
-    panel.setAttribute("data-status", baseStatus);
-    // A finished log stops growing, so Clear goes away with the job.
-    if (clear) clear.hidden = true;
-    if (!paused && status) {
-      status.className = "badge " + logTone(baseClass);
-      status.textContent = baseStatus;
-    }
-    clearError();
-    stopLive();
-  }
-
-  function poll() {
-    if (!id) return;
-    fetch("/api/jobs/" + encodeURIComponent(id), {
-      headers: { "x-requested-with": "co-maintainer" },
-    })
-      .then(function (res) {
-        if (!res.ok) throw new Error("could not poll the job log");
-        return res.json();
-      })
-      .then(function (job) {
-        if (!job) return;
-        clearError();
-        (job.logs || []).forEach(receive);
-        if (job.status !== "running" && job.status !== "queued") {
-          setLiveStatus(job.status);
-        }
-      })
-      .catch(function () {
-        if (live) setError("Log connection lost. Reconnecting...");
-      });
-  }
-
-  function connect() {
-    if (!id || typeof fetch !== "function") return;
-    const controller =
-      typeof AbortController === "function" ? new AbortController() : null;
-    stream = controller;
-    fetch(
-      "/api/jobs/" +
-        encodeURIComponent(id) +
-        "/logs/stream?from=" +
-        encodeURIComponent(String(lastSeq)),
-      {
-        headers: {
-          accept: "text/event-stream",
-          "x-requested-with": "co-maintainer",
-        },
-        signal: controller ? controller.signal : undefined,
-      },
-    )
-      .then(function (res) {
-        if (!res.ok || !res.body || typeof res.body.getReader !== "function") {
-          setError("Log connection lost. Reconnecting...");
-          return;
-        }
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        function pump() {
-          return reader.read().then(function (chunk) {
-            if (chunk.done) return;
-            buffer += decoder.decode(chunk.value, { stream: true });
-            const frames = buffer.split("\n\n");
-            buffer = frames.pop() || "";
-            frames.forEach(function (frame) {
-              const data = [];
-              frame.split("\n").forEach(function (line) {
-                if (line.indexOf("data:") === 0) {
-                  data.push(line.slice(5).replace(/^ /, ""));
-                }
-              });
-              if (!data.length) return;
-              try {
-                receive(JSON.parse(data.join("\n")));
-              } catch {
-                // a malformed frame is skipped, not fatal
-              }
-            });
-            return pump();
-          });
-        }
-        return pump();
-      })
-      .catch(function () {
-        if (stream === controller) {
-          setError("Log connection lost. Reconnecting...");
-        }
-      });
-  }
-
-  if (jump) {
-    jump.addEventListener("click", function () {
-      log.scrollTop = log.scrollHeight;
-      pending = 0;
-      setJump();
-    });
-  }
-  log.addEventListener("scroll", function () {
-    if (atBottom()) {
-      pending = 0;
-      setJump();
-    }
-  });
-  if (pause) {
-    pause.addEventListener("click", function () {
-      paused = !paused;
-      pause.textContent = paused ? "Resume" : "Pause";
-      if (status) {
-        status.className = "badge " + logTone(paused ? "paused" : baseClass);
-        status.textContent = paused ? "Paused" : baseStatus;
-      }
-      if (!paused) flush();
-    });
-  }
-  if (clear) {
-    clear.addEventListener("click", function () {
-      for (let index = 0; index < buffered.length; index++) {
-        if (buffered[index].seq > lastSeq) lastSeq = buffered[index].seq;
-      }
-      log.replaceChildren();
-      lines = 0;
-      pending = 0;
-      buffered = [];
-      showEmpty();
-      setCount();
-      setJump();
-    });
-  }
-  setCount();
-  setJump();
-  if (live) {
-    connect();
-    timers.push(setInterval(poll, 1000));
+  const view = createLogView(panel, log);
+  bindLogJump(view);
+  bindLogPause(view);
+  bindLogClear(view);
+  setLogCount(view);
+  setLogJump(view);
+  if (view.live) {
+    connectLogStream(view);
+    view.timers.push(
+      setInterval(function () {
+        pollLog(view);
+      }, 1000),
+    );
   }
 }
 
