@@ -17,12 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Pull requests tab is split into one renderer per part.** The pager, the two lists, the review by number form and the script are the same. The product is unchanged.
 - **The fake identity provider of the sign-in tests is split into one handler per endpoint.** Its responses, tokens and lifetimes are the same. The product is unchanged.
 - **The fake SAML identity provider of the sign-in tests is split into one handler per endpoint.** Its answers, the assertions and the sessions are the same. The product is unchanged.
+- **The `serve` start is split into named steps.** Reading the port, checking the GitHub App and sign-in settings, opening the database, building the app, starting the background work and shutting down each have a function of their own. Output, errors, exit codes and their order are the same. The product is unchanged.
 
 ## [0.7.70] - 2026-12-30
 
 ### Changed
 
-- **The `serve` start is split into named steps.** Reading the port, checking the GitHub App and sign-in settings, opening the database, building the app, starting the background work and shutting down each have a function of their own. Output, errors, exit codes and their order are the same. The product is unchanged.
 - **Deciding what happens to earlier findings is split into named steps.** Numbering the carried findings, deciding each one, merging the new findings and storing file-level findings have a function of their own. Which findings stay open or close is the same. The product is unchanged.
 - **Answering a comment is split into named steps.** Reading the request, getting the answer, preparing it, closing or withdrawing a finding and posting each have a function of their own. The reply posted, the requests and their order, log lines, statuses and errors are the same. The product is unchanged.
 - **Storing a review round's findings is split into named steps.** Stopping on an unreadable answer, reading the last round, dropping repeats of withdrawn findings, storing the findings and building the result each have a function of their own. The stored findings, the log lines and the result are the same. The product is unchanged.
