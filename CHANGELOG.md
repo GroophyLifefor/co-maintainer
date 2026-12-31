@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **One run of the core v3 benchmark is split into named steps.** Preparing a row, reviewing it, scoring a control row, matching findings with the judge, the entries and log lines, the totals, the console summary and the result files each have a function of their own. Reports, log lines and files are the same. The product is unchanged.
 - **The Findings page is split into one renderer per part.** The page, its links and its numbers are the same. The product is unchanged.
 - **The repository overview is split into one function per part.** The page, its links and its numbers are the same. The product is unchanged.
 - **The Repositories page is split into named parts.** The lead line, the setup banner, the returned repositories, the tabs and search, the table and the page each have a function of their own. The page is the same. The product is unchanged.
