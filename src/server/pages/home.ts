@@ -234,51 +234,56 @@ export function renderMemberHome(
   );
 }
 
-export function renderHome(
-  username: string,
-  rows: {
-    fullName: string;
-    state: RepoState;
-    autoOn: boolean;
-    fromCli?: boolean;
-    knowledge: string;
-    knowledgeAt?: string;
-    reviews: string;
-    failed: number;
-    cost: string;
-  }[],
-  checklist: SetupItem[],
-  /** `rows` is already filtered, `total` and `reviewing` count every
-   * repository so the lead and the tabs do not shrink with the filter. */
-  filter: { q: string; status: string; total: number; reviewing: number },
-  /** Repositories GitHub put back in the App's installation, still off. */
-  returned: string[] = [],
-): Response {
-  const lead =
-    filter.total === 0
-      ? "No repositories yet. Add one to start."
-      : `${plural(filter.total, "repository", "repositories")} · ${filter.reviewing} reviewing pull requests automatically`;
+type HomeRow = {
+  fullName: string;
+  state: RepoState;
+  autoOn: boolean;
+  fromCli?: boolean;
+  knowledge: string;
+  knowledgeAt?: string;
+  reviews: string;
+  failed: number;
+  cost: string;
+};
+
+/** `rows` is already filtered, `total` and `reviewing` count every
+ * repository so the lead and the tabs do not shrink with the filter. */
+type HomeFilter = {
+  q: string;
+  status: string;
+  total: number;
+  reviewing: number;
+};
+
+function leadLine(filter: HomeFilter): string {
+  return filter.total === 0
+    ? "No repositories yet. Add one to start."
+    : `${plural(filter.total, "repository", "repositories")} · ${filter.reviewing} reviewing pull requests automatically`;
+}
+
+// One compact banner pointing at /setup, where the steps live. It is
+// hidden entirely once everything is done, so a finished install is not
+// told to "finish" anything.
+function setupBanner(checklist: SetupItem[]): string {
   const remaining = checklist.filter((item) => !item.done);
-  // One compact banner pointing at /setup, where the steps live. It is
-  // hidden entirely once everything is done, so a finished install is not
-  // told to "finish" anything.
-  const setupCard =
-    remaining.length === 0
-      ? ""
-      : `<div id="finish-setup">${dsNotice("warn", {
-          title: "Setup is not finished",
-          body: `${checklist.length - remaining.length}/${checklist.length} done · ${text(
-            remaining[0]!.detail,
-          )}`,
-          icon: "list-checks",
-          actions: allowsPage("/setup")
-            ? `<a class="btn" href="/setup">Continue</a>`
-            : undefined,
-        })}</div>`;
-  // A repository back in the installation stays off until someone resumes
-  // it, so the owner is told here, where the list no longer shows it.
-  const add = allows("repos.manage");
-  const returnedCards = returned
+  return remaining.length === 0
+    ? ""
+    : `<div id="finish-setup">${dsNotice("warn", {
+        title: "Setup is not finished",
+        body: `${checklist.length - remaining.length}/${checklist.length} done · ${text(
+          remaining[0]!.detail,
+        )}`,
+        icon: "list-checks",
+        actions: allowsPage("/setup")
+          ? `<a class="btn" href="/setup">Continue</a>`
+          : undefined,
+      })}</div>`;
+}
+
+// A repository back in the installation stays off until someone resumes
+// it, so the owner is told here, where the list no longer shows it.
+function returnedCards(returned: string[]): string {
+  return returned
     .map(
       (name) =>
         `<div class="returned">${dsNotice("warn", {
@@ -291,7 +296,10 @@ export function renderHome(
         })}</div>`,
     )
     .join("");
-  const returnedScript = returned.length
+}
+
+function returnedScript(returned: string[]): string {
+  return returned.length
     ? `<script>
 document.querySelectorAll("[data-resume]").forEach(function (button) {
   button.addEventListener("click", function () {
@@ -301,20 +309,24 @@ document.querySelectorAll("[data-resume]").forEach(function (button) {
 });
 </script>`
     : "";
-  // Tabs keep the search and the search keeps the tab, so both filters
-  // combine without JS.
-  const tabHref = (status: string) => {
-    const params = new URLSearchParams();
-    if (status !== "all") params.set("status", status);
-    if (filter.q) params.set("q", filter.q);
-    const query = params.toString();
-    return query ? `/?${query}` : "/";
-  };
+}
+
+// Tabs keep the search and the search keeps the tab, so both filters
+// combine without JS.
+function tabHref(status: string, q: string): string {
+  const params = new URLSearchParams();
+  if (status !== "all") params.set("status", status);
+  if (q) params.set("q", q);
+  const query = params.toString();
+  return query ? `/?${query}` : "/";
+}
+
+function listFilters(filter: HomeFilter): string {
   const current =
     filter.status === "reviewing" || filter.status === "paused"
       ? filter.status
       : "all";
-  const filters = `<div class="filters">
+  return `<div class="filters">
     ${dsSearch({
       action: "/",
       name: "q",
@@ -323,22 +335,31 @@ document.querySelectorAll("[data-resume]").forEach(function (button) {
       keep: current === "all" ? {} : { status: current },
     })}
     <div class="push">${dsSeg("Show", [
-      { label: "All", href: tabHref("all"), on: current === "all" },
+      { label: "All", href: tabHref("all", filter.q), on: current === "all" },
       {
         label: "Reviewing",
-        href: tabHref("reviewing"),
+        href: tabHref("reviewing", filter.q),
         on: current === "reviewing",
       },
-      { label: "Paused", href: tabHref("paused"), on: current === "paused" },
+      {
+        label: "Paused",
+        href: tabHref("paused", filter.q),
+        on: current === "paused",
+      },
     ])}</div>
   </div>`;
-  const subLine = (row: (typeof rows)[number]): string =>
-    row.fromCli
-      ? "Added from CLI"
-      : row.autoOn
-        ? "Automatic review on"
-        : "Automatic review off";
-  const table = dsTable({
+}
+
+function subLine(row: HomeRow): string {
+  return row.fromCli
+    ? "Added from CLI"
+    : row.autoOn
+      ? "Automatic review on"
+      : "Automatic review off";
+}
+
+function repoTable(rows: HomeRow[]): string {
+  return dsTable({
     id: "repos",
     columns: [
       { label: "Repository" },
@@ -374,31 +395,52 @@ document.querySelectorAll("[data-resume]").forEach(function (button) {
       ],
     })),
   });
-  const body =
-    filter.total === 0
-      ? dsCard({
+}
+
+/** The card under the head: nothing added, nothing matching, or the table. */
+function repoList(
+  shown: number,
+  total: number,
+  parts: { filters: string; table: string; add: boolean },
+): string {
+  const { filters, table, add } = parts;
+  return total === 0
+    ? dsCard({
+        body: dsEmpty({
+          title: "No repositories",
+          lead: "Add a repository to generate knowledge and review pull requests.",
+          icon: "layout-grid",
+          actions: add
+            ? `<a class="btn pri sm" href="/repos/new">${icon("plus")}Add repository</a>`
+            : undefined,
+        }),
+      })
+    : shown === 0
+      ? `${filters}${dsCard({
           body: dsEmpty({
-            title: "No repositories",
-            lead: "Add a repository to generate knowledge and review pull requests.",
-            icon: "layout-grid",
-            actions: add
-              ? `<a class="btn pri sm" href="/repos/new">${icon("plus")}Add repository</a>`
-              : undefined,
+            title: "No repositories match",
+            lead: "Try another search or tab.",
+            icon: "search-x",
           }),
-        })
-      : rows.length === 0
-        ? `${filters}${dsCard({
-            body: dsEmpty({
-              title: "No repositories match",
-              lead: "Try another search or tab.",
-              icon: "search-x",
-            }),
-          })}`
-        : `${filters}<section class="card" data-async>
+        })}`
+      : `${filters}<section class="card" data-async>
     ${skSlot("table")}
     <div class="card-body flush">${table}</div>
-    <div class="card-foot"><span>Showing ${rows.length} of ${plural(filter.total, "repository", "repositories")}</span></div>
+    <div class="card-foot"><span>Showing ${shown} of ${plural(total, "repository", "repositories")}</span></div>
   </section>`;
+}
+
+function homePage(
+  username: string,
+  parts: {
+    lead: string;
+    shown: number;
+    add: boolean;
+    cards: string;
+    script: string;
+  },
+): Response {
+  const { lead, shown, add, cards, script } = parts;
   return html(
     layout({
       title: "Repositories · co-maintainer",
@@ -409,12 +451,39 @@ document.querySelectorAll("[data-resume]").forEach(function (button) {
           title: "Repositories",
           lead,
           actions: `${
-            rows.length === 0 && allowsPage("/setup")
+            shown === 0 && allowsPage("/setup")
               ? `<a class="btn" href="/setup">Get started</a>`
               : ""
           }${add ? `<a class="btn pri" href="/repos/new">${icon("plus")}Add repository</a>` : ""}`,
-        })}${setupCard}${returnedCards}${body}`,
-      )}${returnedScript}`,
+        })}${cards}`,
+      )}${script}`,
     }),
   );
+}
+
+export function renderHome(
+  username: string,
+  rows: HomeRow[],
+  checklist: SetupItem[],
+  filter: HomeFilter,
+  /** Repositories GitHub put back in the App's installation, still off. */
+  returned: string[] = [],
+): Response {
+  const lead = leadLine(filter);
+  const setupCard = setupBanner(checklist);
+  const add = allows("repos.manage");
+  const back = returnedCards(returned);
+  const script = returnedScript(returned);
+  const body = repoList(rows.length, filter.total, {
+    filters: listFilters(filter),
+    table: repoTable(rows),
+    add,
+  });
+  return homePage(username, {
+    lead,
+    shown: rows.length,
+    add,
+    cards: `${setupCard}${back}${body}`,
+    script,
+  });
 }

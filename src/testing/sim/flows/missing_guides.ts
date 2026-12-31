@@ -12,7 +12,13 @@
  * The remote server is the real one, with the repository known to it and no
  * guides written. Only the hostile text is scripted, by answering one
  * handshake in the flow itself. */
-import { check, defineFlow, type CheckResult, type CliRun } from "../flow.ts";
+import {
+  check,
+  defineFlow,
+  type CheckResult,
+  type CliRun,
+  type Sim,
+} from "../flow.ts";
 import { REMOTE_HOST } from "../fetch.ts";
 import { SAMPLE_REPO } from "../sample_repo.ts";
 import { remoteWire } from "./remote_support.ts";
@@ -129,6 +135,259 @@ function hasControlChars(text: string): boolean {
     }
   }
   return false;
+}
+
+/** The error a server call was answered with, empty when it had none. */
+function errorOf(call: { response: unknown } | undefined): Json {
+  return ((call?.response as Json | null)?.error ?? {}) as Json;
+}
+
+/** What all twelve runs, four modes in three outputs, have in common. */
+function everyRunChecks(s: State): CheckResult[] {
+  const results: CheckResult[] = [];
+  const failing = (ok: (c: Case) => boolean) =>
+    s.cases.filter((c) => !ok(c)).map((c) => c.id);
+  const every = (name: string, ok: (c: Case) => boolean, detail: string) => {
+    const bad = failing(ok);
+    results.push(
+      check(
+        name,
+        s.cases.length === 12 && bad.length === 0,
+        bad.length
+          ? `fails in: ${bad.join(", ")}`
+          : `${s.cases.length} runs: ${detail}`,
+      ),
+    );
+  };
+
+  every(
+    "every mode and output stops with exit code 2",
+    (c) => c.run.exitCode === 2,
+    "local, pull request, remote and push, in human, json and github",
+  );
+  every(
+    "every mode names the repository and says its guides are missing",
+    (c) => {
+      const text = c.format === "json" ? c.run.stdout : c.run.stderr;
+      return text.includes(MESSAGE);
+    },
+    MESSAGE,
+  );
+  every(
+    "every --json run prints the error code not_initialized and the hint of its mode",
+    (c) => {
+      if (c.format !== "json") return true;
+      const error = jsonError(c.run);
+      return error?.code === "not_initialized" && error.hint === c.hint;
+    },
+    "same code in all four modes",
+  );
+  every(
+    "every human and github run prints the hint of its mode on a Hint line",
+    (c) => c.format === "json" || c.run.stderr.includes(`Hint: ${c.hint}`),
+    "co-maintainer init for local and pull request, on the server for remote and push",
+  );
+  every(
+    "human and github runs print nothing on stdout, json prints one error document",
+    (c) =>
+      c.format === "json"
+        ? c.run.stdout.trim().split("\n").length === 1
+        : c.run.stdout === "",
+    "stdout is empty or one JSON line",
+  );
+  every(
+    "no mode calls a model",
+    (c) => c.run.completions().length === 0 && c.run.ai().length === 0,
+    "0 AI calls in each run",
+  );
+  every(
+    "no mode writes to GitHub",
+    (c) => c.run.github().every((call) => call.method === "GET"),
+    "reads only",
+  );
+  return results;
+}
+
+/** The exact text of the local and the pull request review. */
+function localTextChecks(sim: Sim, s: State): CheckResult[] {
+  const localHuman = s.cases.find((c) => c.id === "local human");
+  const localGithub = s.cases.find((c) => c.id === "local github");
+  const plain = `${MESSAGE}.\n` + `Hint: ${LOCAL_HINT}\n`;
+  const prHuman = s.cases.find((c) => c.id === "pull request human");
+  return [
+    check(
+      "local review prints exactly the two lines it always has, with no [error] prefix",
+      localHuman?.run.stderr === plain && localGithub?.run.stderr === plain,
+      JSON.stringify(localHuman?.run.stderr ?? "no run"),
+    ),
+    check(
+      "pull request review prints the error with the usual [error] prefix, after its log lines",
+      runsOf(sim, STEP.pr).length === 3 &&
+        prHuman?.run.stderr.includes(
+          `\n[error] ${MESSAGE}.\nHint: ${LOCAL_HINT}\n`,
+        ) === true,
+      JSON.stringify(prHuman?.run.stderr.split("\n").slice(-3) ?? "no run"),
+    ),
+  ];
+}
+
+/** The server's own answers to a remote and a push review. */
+function serverAnswerChecks(sim: Sim): CheckResult[] {
+  const remoteHandshakes = remoteCalls(
+    sim,
+    STEP.remote,
+    "/api/remote/handshake",
+    "POST",
+  );
+  const pushCalls = remoteCalls(sim, STEP.push);
+  const pushHandshakes = pushCalls.filter((call) =>
+    call.url.endsWith("/api/remote/handshake"),
+  );
+  const pushSubmits = pushCalls.filter((call) =>
+    call.url.endsWith("/api/remote/reviews"),
+  );
+  return [
+    check(
+      "the server refuses a remote review at the handshake with 409 not_initialized, which older clients read",
+      remoteHandshakes.length === 3 &&
+        remoteHandshakes.every(
+          (call) =>
+            call.status === 409 && errorOf(call).code === "not_initialized",
+        ),
+      remoteHandshakes
+        .map((call) => `${call.status} ${errorOf(call).code}`)
+        .join(", "),
+    ),
+    check(
+      "the server accepts a push at the handshake and refuses its submit with 409 not_initialized",
+      pushHandshakes.length === 3 &&
+        pushHandshakes.every((call) => call.status === 200) &&
+        pushSubmits.length === 3 &&
+        pushSubmits.every(
+          (call) =>
+            call.status === 409 && errorOf(call).code === "not_initialized",
+        ),
+      `handshakes ${pushHandshakes.map((c) => c.status).join(",")} · submits ${pushSubmits
+        .map((c) => `${c.status} ${errorOf(c).code}`)
+        .join(", ")}`,
+    ),
+    check(
+      "a refused run starts no review job on the server",
+      sim.trace.jobs.filter((job) =>
+        [STEP.remote, STEP.unknown, STEP.push, STEP.hostile].includes(
+          job.step as never,
+        ),
+      ).length === 0,
+      `${sim.trace.jobs.length} jobs in the whole flow`,
+    ),
+  ];
+}
+
+/** Unknown repository against no guides. */
+function unknownRepoChecks(sim: Sim, s: State): CheckResult[] {
+  const unknown = s.remote.get("unknown");
+  const unknownError = unknown?.json?.error as Json | undefined;
+  const unknownHandshake = remoteCalls(
+    sim,
+    STEP.unknown,
+    "/api/remote/handshake",
+    "POST",
+  )[0];
+  return [
+    check(
+      "a repository the server does not know is repo_unavailable, not not_initialized",
+      unknown?.exitCode === 2 &&
+        unknownError?.code === "repo_unavailable" &&
+        errorOf(unknownHandshake).code === "repo_unavailable" &&
+        unknownHandshake?.status === 404 &&
+        String(unknownError?.message).includes(
+          `does not have ${UNKNOWN} available for review.`,
+        ) &&
+        !String(unknownError?.hint).includes("init"),
+      unknownError
+        ? `${unknownError.code}: ${unknownError.message}`
+        : "no error",
+    ),
+    check(
+      "the two refusals have different codes and different messages",
+      unknownError?.code !== undefined &&
+        unknownError.code !== jsonError(s.remote.get("remote json")!)?.code &&
+        unknownError.message !==
+          (jsonError(s.remote.get("remote json")!) as Json | undefined)
+            ?.message,
+      `${unknownError?.code} against ${jsonError(s.remote.get("remote json")!)?.code}`,
+    ),
+  ];
+}
+
+/** A push the App covers is not an error. */
+function coveredPushChecks(sim: Sim, s: State): CheckResult[] {
+  const skipped = s.remote.get("skipped");
+  const skippedSubmit = remoteCalls(
+    sim,
+    STEP.skipped,
+    "/api/remote/reviews",
+    "POST",
+  )[0];
+  return [
+    check(
+      "a push the App covers still exits 0 with not_initialized_skipped and a skipped check run",
+      skipped?.exitCode === 0 &&
+        skippedSubmit?.status === 409 &&
+        errorOf(skippedSubmit).code === "not_initialized_skipped" &&
+        skipped.stdout.includes("The commit got a skipped check run.") &&
+        skipped.completions().length === 0 &&
+        skipped
+          .github()
+          .filter((call) => call.method !== "GET")
+          .every((call) => call.url.includes("/check-runs")),
+      skipped
+        ? `exit ${skipped.exitCode} · ${skipped.stdout.trim()}`
+        : "no run",
+    ),
+  ];
+}
+
+/** Control characters from the server. */
+function hostileTextChecks(s: State): CheckResult[] {
+  const hostileHuman = s.remote.get("hostile human");
+  const hostileJson = s.remote.get("hostile json");
+  return [
+    check(
+      "a server's error text reaches the terminal without control characters",
+      hostileHuman?.exitCode === 2 &&
+        hostileHuman.stderr === `[error] ${HOSTILE_CLEAN}\n` &&
+        !hasControlChars(hostileHuman.stderr.replace(/\n$/, "")) &&
+        hostileJson?.exitCode === 2 &&
+        (hostileJson.json?.error as Json | undefined)?.code ===
+          "remote_handshake_failed" &&
+        (hostileJson.json?.error as Json | undefined)?.message ===
+          HOSTILE_CLEAN,
+      JSON.stringify(hostileHuman?.stderr ?? "no run"),
+    ),
+  ];
+}
+
+/** No model call and one kind of write, over the whole flow. */
+function wholeFlowChecks(sim: Sim): CheckResult[] {
+  return [
+    check(
+      "the whole flow made no model call",
+      sim.trace.completions.length === 0 && sim.trace.ai.length === 0,
+      `${sim.trace.ai.length} AI calls`,
+    ),
+    check(
+      "the only write to GitHub is the skipped check run of the covered repository",
+      sim.github.writes.length >= 1 &&
+        sim.github.writes.every(
+          (write) =>
+            write.path.includes("/check-runs") && write.path.includes(COVERED),
+        ),
+      `${sim.github.writes.length} writes: ${[
+        ...new Set(sim.github.writes.map((w) => w.path)),
+      ].join(", ")}`,
+    ),
+  ];
 }
 
 export default defineFlow({
@@ -340,241 +599,14 @@ export default defineFlow({
   ],
   checks(sim) {
     const s = state(sim);
-    const results: CheckResult[] = [];
-    const failing = (ok: (c: Case) => boolean) =>
-      s.cases.filter((c) => !ok(c)).map((c) => c.id);
-    const every = (name: string, ok: (c: Case) => boolean, detail: string) => {
-      const bad = failing(ok);
-      results.push(
-        check(
-          name,
-          s.cases.length === 12 && bad.length === 0,
-          bad.length
-            ? `fails in: ${bad.join(", ")}`
-            : `${s.cases.length} runs: ${detail}`,
-        ),
-      );
-    };
-
-    every(
-      "every mode and output stops with exit code 2",
-      (c) => c.run.exitCode === 2,
-      "local, pull request, remote and push, in human, json and github",
-    );
-    every(
-      "every mode names the repository and says its guides are missing",
-      (c) => {
-        const text = c.format === "json" ? c.run.stdout : c.run.stderr;
-        return text.includes(MESSAGE);
-      },
-      MESSAGE,
-    );
-    every(
-      "every --json run prints the error code not_initialized and the hint of its mode",
-      (c) => {
-        if (c.format !== "json") return true;
-        const error = jsonError(c.run);
-        return error?.code === "not_initialized" && error.hint === c.hint;
-      },
-      "same code in all four modes",
-    );
-    every(
-      "every human and github run prints the hint of its mode on a Hint line",
-      (c) => c.format === "json" || c.run.stderr.includes(`Hint: ${c.hint}`),
-      "co-maintainer init for local and pull request, on the server for remote and push",
-    );
-    every(
-      "human and github runs print nothing on stdout, json prints one error document",
-      (c) =>
-        c.format === "json"
-          ? c.run.stdout.trim().split("\n").length === 1
-          : c.run.stdout === "",
-      "stdout is empty or one JSON line",
-    );
-    every(
-      "no mode calls a model",
-      (c) => c.run.completions().length === 0 && c.run.ai().length === 0,
-      "0 AI calls in each run",
-    );
-    every(
-      "no mode writes to GitHub",
-      (c) => c.run.github().every((call) => call.method === "GET"),
-      "reads only",
-    );
-
-    const localHuman = s.cases.find((c) => c.id === "local human");
-    const localGithub = s.cases.find((c) => c.id === "local github");
-    const plain = `${MESSAGE}.\n` + `Hint: ${LOCAL_HINT}\n`;
-    results.push(
-      check(
-        "local review prints exactly the two lines it always has, with no [error] prefix",
-        localHuman?.run.stderr === plain && localGithub?.run.stderr === plain,
-        JSON.stringify(localHuman?.run.stderr ?? "no run"),
-      ),
-    );
-    const prHuman = s.cases.find((c) => c.id === "pull request human");
-    results.push(
-      check(
-        "pull request review prints the error with the usual [error] prefix, after its log lines",
-        runsOf(sim, STEP.pr).length === 3 &&
-          prHuman?.run.stderr.includes(
-            `\n[error] ${MESSAGE}.\nHint: ${LOCAL_HINT}\n`,
-          ) === true,
-        JSON.stringify(prHuman?.run.stderr.split("\n").slice(-3) ?? "no run"),
-      ),
-    );
-
-    // The server's own answers.
-    const remoteHandshakes = remoteCalls(
-      sim,
-      STEP.remote,
-      "/api/remote/handshake",
-      "POST",
-    );
-    const pushCalls = remoteCalls(sim, STEP.push);
-    const pushHandshakes = pushCalls.filter((call) =>
-      call.url.endsWith("/api/remote/handshake"),
-    );
-    const pushSubmits = pushCalls.filter((call) =>
-      call.url.endsWith("/api/remote/reviews"),
-    );
-    const errorOf = (call: { response: unknown } | undefined) =>
-      ((call?.response as Json | null)?.error ?? {}) as Json;
-    results.push(
-      check(
-        "the server refuses a remote review at the handshake with 409 not_initialized, which older clients read",
-        remoteHandshakes.length === 3 &&
-          remoteHandshakes.every(
-            (call) =>
-              call.status === 409 && errorOf(call).code === "not_initialized",
-          ),
-        remoteHandshakes
-          .map((call) => `${call.status} ${errorOf(call).code}`)
-          .join(", "),
-      ),
-      check(
-        "the server accepts a push at the handshake and refuses its submit with 409 not_initialized",
-        pushHandshakes.length === 3 &&
-          pushHandshakes.every((call) => call.status === 200) &&
-          pushSubmits.length === 3 &&
-          pushSubmits.every(
-            (call) =>
-              call.status === 409 && errorOf(call).code === "not_initialized",
-          ),
-        `handshakes ${pushHandshakes.map((c) => c.status).join(",")} · submits ${pushSubmits
-          .map((c) => `${c.status} ${errorOf(c).code}`)
-          .join(", ")}`,
-      ),
-      check(
-        "a refused run starts no review job on the server",
-        sim.trace.jobs.filter((job) =>
-          [STEP.remote, STEP.unknown, STEP.push, STEP.hostile].includes(
-            job.step as never,
-          ),
-        ).length === 0,
-        `${sim.trace.jobs.length} jobs in the whole flow`,
-      ),
-    );
-
-    // Unknown repository against no guides.
-    const unknown = s.remote.get("unknown");
-    const unknownError = unknown?.json?.error as Json | undefined;
-    const unknownHandshake = remoteCalls(
-      sim,
-      STEP.unknown,
-      "/api/remote/handshake",
-      "POST",
-    )[0];
-    results.push(
-      check(
-        "a repository the server does not know is repo_unavailable, not not_initialized",
-        unknown?.exitCode === 2 &&
-          unknownError?.code === "repo_unavailable" &&
-          errorOf(unknownHandshake).code === "repo_unavailable" &&
-          unknownHandshake?.status === 404 &&
-          String(unknownError?.message).includes(
-            `does not have ${UNKNOWN} available for review.`,
-          ) &&
-          !String(unknownError?.hint).includes("init"),
-        unknownError
-          ? `${unknownError.code}: ${unknownError.message}`
-          : "no error",
-      ),
-      check(
-        "the two refusals have different codes and different messages",
-        unknownError?.code !== undefined &&
-          unknownError.code !== jsonError(s.remote.get("remote json")!)?.code &&
-          unknownError.message !==
-            (jsonError(s.remote.get("remote json")!) as Json | undefined)
-              ?.message,
-        `${unknownError?.code} against ${jsonError(s.remote.get("remote json")!)?.code}`,
-      ),
-    );
-
-    // A push the App covers is not an error.
-    const skipped = s.remote.get("skipped");
-    const skippedSubmit = remoteCalls(
-      sim,
-      STEP.skipped,
-      "/api/remote/reviews",
-      "POST",
-    )[0];
-    results.push(
-      check(
-        "a push the App covers still exits 0 with not_initialized_skipped and a skipped check run",
-        skipped?.exitCode === 0 &&
-          skippedSubmit?.status === 409 &&
-          errorOf(skippedSubmit).code === "not_initialized_skipped" &&
-          skipped.stdout.includes("The commit got a skipped check run.") &&
-          skipped.completions().length === 0 &&
-          skipped
-            .github()
-            .filter((call) => call.method !== "GET")
-            .every((call) => call.url.includes("/check-runs")),
-        skipped
-          ? `exit ${skipped.exitCode} · ${skipped.stdout.trim()}`
-          : "no run",
-      ),
-    );
-
-    // Control characters from the server.
-    const hostileHuman = s.remote.get("hostile human");
-    const hostileJson = s.remote.get("hostile json");
-    results.push(
-      check(
-        "a server's error text reaches the terminal without control characters",
-        hostileHuman?.exitCode === 2 &&
-          hostileHuman.stderr === `[error] ${HOSTILE_CLEAN}\n` &&
-          !hasControlChars(hostileHuman.stderr.replace(/\n$/, "")) &&
-          hostileJson?.exitCode === 2 &&
-          (hostileJson.json?.error as Json | undefined)?.code ===
-            "remote_handshake_failed" &&
-          (hostileJson.json?.error as Json | undefined)?.message ===
-            HOSTILE_CLEAN,
-        JSON.stringify(hostileHuman?.stderr ?? "no run"),
-      ),
-    );
-
-    // Whole flow.
-    results.push(
-      check(
-        "the whole flow made no model call",
-        sim.trace.completions.length === 0 && sim.trace.ai.length === 0,
-        `${sim.trace.ai.length} AI calls`,
-      ),
-      check(
-        "the only write to GitHub is the skipped check run of the covered repository",
-        sim.github.writes.length >= 1 &&
-          sim.github.writes.every(
-            (write) =>
-              write.path.includes("/check-runs") &&
-              write.path.includes(COVERED),
-          ),
-        `${sim.github.writes.length} writes: ${[
-          ...new Set(sim.github.writes.map((w) => w.path)),
-        ].join(", ")}`,
-      ),
-    );
-    return results;
+    return [
+      ...everyRunChecks(s),
+      ...localTextChecks(sim, s),
+      ...serverAnswerChecks(sim),
+      ...unknownRepoChecks(sim, s),
+      ...coveredPushChecks(sim, s),
+      ...hostileTextChecks(s),
+      ...wholeFlowChecks(sim),
+    ];
   },
 });
