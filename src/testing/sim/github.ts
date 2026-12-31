@@ -153,7 +153,7 @@ const MAX_COMPARE_FILES = 300;
 const MAX_COMPARE_COMMITS = 250;
 
 /** The shapes of the repository routes `repoRoute` answers, after
- * `repos/<owner>/<name>`. Kept next to it: a route added there is added here,
+ * `repos/<owner>/<name>`. A route added to one of its groups is added here,
  * so an unknown repository answers it with a 404. */
 const REPO_ROUTES = [
   /^$/,
@@ -1195,19 +1195,50 @@ export class SimGithub {
     };
   }
 
+  /** Each group answers its own routes or returns undefined. The first
+   * answer wins. */
   private repoRoute(
     request: RouteRequest,
     repo: SimRepo,
     rest: string,
     body: Json,
   ): RouteResult | undefined {
-    const { method, url } = request;
-    const name = repo.fullName;
+    return (
+      this.repositoryRoute(request, repo, rest, body) ??
+      this.contentRoute(request, repo, rest, body) ??
+      this.commitRoute(request, repo, rest, body) ??
+      this.metadataRoute(request, repo, rest, body) ??
+      this.pullsRoute(request, repo, rest, body) ??
+      this.issuesRoute(request, repo, rest, body) ??
+      this.checkRunRoute(request, repo, rest, body)
+    );
+  }
+
+  /** The repository itself and its installation. */
+  private repositoryRoute(
+    request: RouteRequest,
+    repo: SimRepo,
+    rest: string,
+    _body: Json,
+  ): RouteResult | undefined {
+    const { method } = request;
     const get = method === "GET";
-    let m: RegExpExecArray | null;
 
     if (get && rest === "") return ok(this.repoJson(repo));
     if (get && rest === "/installation") return ok(this.installationJson());
+    return undefined;
+  }
+
+  /** Git trees and file contents. */
+  private contentRoute(
+    request: RouteRequest,
+    repo: SimRepo,
+    rest: string,
+    _body: Json,
+  ): RouteResult | undefined {
+    const { method, url } = request;
+    const get = method === "GET";
+    let m: RegExpExecArray | null;
 
     if (get && (m = /^\/git\/trees\/(.+)$/.exec(rest))) {
       const ref = decodeURIComponent(m[1]!);
@@ -1245,6 +1276,20 @@ export class SimGithub {
         return notFound();
       }
     }
+    return undefined;
+  }
+
+  /** Commits, their check runs and compare. */
+  private commitRoute(
+    request: RouteRequest,
+    repo: SimRepo,
+    rest: string,
+    _body: Json,
+  ): RouteResult | undefined {
+    const { method, url } = request;
+    const name = repo.fullName;
+    const get = method === "GET";
+    let m: RegExpExecArray | null;
 
     if (get && rest === "/commits") {
       const sha = url.searchParams.get("sha") ?? repo.defaultBranch;
@@ -1329,6 +1374,20 @@ export class SimGithub {
         files: this.files(repo, mergeBase, head).slice(0, MAX_COMPARE_FILES),
       });
     }
+    return undefined;
+  }
+
+  /** Releases, labels and collaborator permissions. */
+  private metadataRoute(
+    request: RouteRequest,
+    repo: SimRepo,
+    rest: string,
+    _body: Json,
+  ): RouteResult | undefined {
+    const { method } = request;
+    const name = repo.fullName;
+    const get = method === "GET";
+    let m: RegExpExecArray | null;
 
     if (get && rest === "/releases") return ok([]);
     if (get && rest === "/labels") {
@@ -1340,6 +1399,20 @@ export class SimGithub {
     if (get && (m = /^\/collaborators\/([^/]+)\/permission$/.exec(rest))) {
       return ok(collaboratorPermission(this.roles, decodeURIComponent(m[1]!)));
     }
+    return undefined;
+  }
+
+  /** Pull requests, their review comments and reactions. */
+  private pullsRoute(
+    request: RouteRequest,
+    repo: SimRepo,
+    rest: string,
+    body: Json,
+  ): RouteResult | undefined {
+    const { method, url } = request;
+    const name = repo.fullName;
+    const get = method === "GET";
+    let m: RegExpExecArray | null;
 
     if (get && rest === "/pulls") {
       const state = url.searchParams.get("state") ?? "open";
@@ -1368,6 +1441,20 @@ export class SimGithub {
     ) {
       return this.react(request, body);
     }
+    return undefined;
+  }
+
+  /** Issues, issue comments and new labels. */
+  private issuesRoute(
+    request: RouteRequest,
+    repo: SimRepo,
+    rest: string,
+    body: Json,
+  ): RouteResult | undefined {
+    const { method } = request;
+    const name = repo.fullName;
+    const get = method === "GET";
+    let m: RegExpExecArray | null;
 
     if ((m = /^\/issues\/comments\/(\d+)(\/reactions)?$/.exec(rest))) {
       if (m[2] && method === "POST") return this.react(request, body);
@@ -1409,6 +1496,20 @@ export class SimGithub {
     if ((m = /^\/issues\/(\d+)(\/.*)?$/.exec(rest))) {
       return this.issueRoute(request, name, Number(m[1]), m[2] ?? "", body);
     }
+    return undefined;
+  }
+
+  /** Writing and reading check runs. */
+  private checkRunRoute(
+    request: RouteRequest,
+    repo: SimRepo,
+    rest: string,
+    body: Json,
+  ): RouteResult | undefined {
+    const { method } = request;
+    const name = repo.fullName;
+    const get = method === "GET";
+    let m: RegExpExecArray | null;
 
     // Check runs belong to GitHub Apps. A person's token, `gh` included, is
     // refused.
@@ -1457,7 +1558,6 @@ export class SimGithub {
       run.updates.push(body);
       return ok(this.checkRunJson(run));
     }
-
     return undefined;
   }
 
