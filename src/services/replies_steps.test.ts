@@ -60,8 +60,9 @@ interface Scenario {
   args?: string;
 }
 
-async function run(scenario: Scenario): Promise<Json> {
-  const events: unknown[] = [];
+/** Queues the reply request of a scenario and leaves the row as the scenario
+ * found it. */
+function createScenarioRequest(scenario: Scenario) {
   const result = createReplyRequestAndJob({
     repo: REPO,
     prNumber: 1,
@@ -76,8 +77,6 @@ async function run(scenario: Scenario): Promise<Json> {
     sourceLine: scenario.path ? 4 : undefined,
     mayClose: scenario.mayClose,
   });
-  const requestId = result.request.id;
-  const marker = `<!-- co-maintainer:reply:${requestId} -->`;
   getAppDb()
     .prepare(
       `UPDATE reply_requests SET answer_md = ?, status = ?,
@@ -87,54 +86,66 @@ async function run(scenario: Scenario): Promise<Json> {
       scenario.saved ?? null,
       scenario.posted ? "posted" : "queued",
       null,
-      requestId,
+      result.request.id,
     );
-  // Every status the request is set to, in order with the GitHub calls.
-  const status = () =>
-    getAppDb()
-      .prepare<{ status: string }>(
-        `SELECT status FROM reply_requests WHERE id = ?`,
-      )
-      .get(requestId)!.status;
-  const findingState = () =>
-    listFindingsForPr(REPO, 1).map(
-      (row) => `${row.state}/${row.close_reason ?? ""}`,
-    );
+  return result;
+}
 
-  let findingId = "";
-  if (scenario.finding !== "none") {
-    insertReview({
-      id: "review-1",
-      repo: REPO,
-      prNumber: 1,
-      jobId: result.request.job_id!,
-      headSha: "head1",
-      baseSha: "base1",
-      scope: "full",
-      model: "fake",
-    });
-    setReviewStatus("review-1", "posted", { posted_review_id: "500" });
-    findingId = "finding-0001";
-    insertFinding({
-      id: findingId,
-      reviewId: "review-1",
-      severity: "P1",
-      path: "src/app.ts",
-      lineFrom: 4,
-      lineTo: 4,
-      title: "[P1] `src/app.ts`: `run()`",
-      bodyMd: "The original finding.",
-      state: "new",
-    });
-    setFindingPosted(findingId, "10");
-    if (scenario.finding === "dismissed") {
-      setFindingDismissed(findingId, true);
-    }
+function requestStatus(requestId: string): string {
+  return getAppDb()
+    .prepare<{ status: string }>(
+      `SELECT status FROM reply_requests WHERE id = ?`,
+    )
+    .get(requestId)!.status;
+}
+
+function findingStates(): string[] {
+  return listFindingsForPr(REPO, 1).map(
+    (row) => `${row.state}/${row.close_reason ?? ""}`,
+  );
+}
+
+/** The posted review and finding a scenario replies to. Returns the id of the
+ * finding, or an empty string when the scenario has none. */
+function seedFinding(scenario: Scenario, jobId: string): string {
+  if (scenario.finding === "none") return "";
+  insertReview({
+    id: "review-1",
+    repo: REPO,
+    prNumber: 1,
+    jobId,
+    headSha: "head1",
+    baseSha: "base1",
+    scope: "full",
+    model: "fake",
+  });
+  setReviewStatus("review-1", "posted", { posted_review_id: "500" });
+  const findingId = "finding-0001";
+  insertFinding({
+    id: findingId,
+    reviewId: "review-1",
+    severity: "P1",
+    path: "src/app.ts",
+    lineFrom: 4,
+    lineTo: 4,
+    title: "[P1] `src/app.ts`: `run()`",
+    bodyMd: "The original finding.",
+    state: "new",
+  });
+  setFindingPosted(findingId, "10");
+  if (scenario.finding === "dismissed") {
+    setFindingDismissed(findingId, true);
   }
+  return findingId;
+}
 
-  const stop = new AbortController();
-  if (scenario.stop === "before") stop.abort();
-
+/** A GitHub client that records every call in `events`. */
+function fakeGitHub(
+  scenario: Scenario,
+  requestId: string,
+  events: unknown[],
+): GitHubClient {
+  const marker = `<!-- co-maintainer:reply:${requestId} -->`;
   const github: GitHubClient = {
     request<T>(endpoint: string): Promise<T> {
       events.push(`GET ${endpoint}`);
@@ -169,7 +180,7 @@ async function run(scenario: Scenario): Promise<Json> {
         ] as T[]);
       }
       if (endpoint.endsWith("/reviews")) {
-        if (scenario.approveError && status() === "posted") {
+        if (scenario.approveError && requestStatus(requestId) === "posted") {
           return Promise.reject(new Error("reviews are unavailable"));
         }
         return Promise.resolve([
@@ -187,8 +198,8 @@ async function run(scenario: Scenario): Promise<Json> {
       events.push({
         POST: endpoint,
         body,
-        status: status(),
-        findings: findingState(),
+        status: requestStatus(requestId),
+        findings: findingStates(),
       });
       if (scenario.postError) return Promise.reject(new Error("refused 500"));
       return Promise.resolve({ id: 900 } as T);
@@ -199,11 +210,22 @@ async function run(scenario: Scenario): Promise<Json> {
     },
   };
   if (scenario.noWrite) delete github.write;
+  return github;
+}
 
-  const ai: AiProvider = {
+/** A model that records its request and answers, or fails, as the scenario
+ * says. */
+function fakeAi(
+  scenario: Scenario,
+  requestId: string,
+  findingId: string,
+  stop: AbortController,
+  events: unknown[],
+): AiProvider {
+  return {
     supportsTools: scenario.noTools ? false : undefined,
     complete: (request) => {
-      events.push({ AI: request, status: status() });
+      events.push({ AI: request, status: requestStatus(requestId) });
       if (scenario.stop === "during") stop.abort();
       if (scenario.closedMeanwhile) setFindingDismissed(findingId, true);
       if (scenario.aiError) return Promise.reject(scenario.aiError);
@@ -217,22 +239,40 @@ async function run(scenario: Scenario): Promise<Json> {
       });
     },
   };
+}
 
-  const stored = getJob(result.request.job_id!)!;
+/** Runs the reply job and returns the message of the error it throws. */
+async function runReplySteps(
+  scenario: Scenario,
+  jobId: string,
+  github: GitHubClient,
+  ai: AiProvider,
+  signal: AbortSignal,
+  events: unknown[],
+): Promise<string | undefined> {
+  const stored = getJob(jobId)!;
   const job =
     scenario.args === undefined ? stored : { ...stored, args: scenario.args };
-  let error: string | undefined;
   try {
     await runReplyJob(
       job,
       (level, message) => events.push(`${level}: ${message}`),
       github,
       ai,
-      stop.signal,
+      signal,
     );
   } catch (thrown) {
-    error = (thrown as Error).message;
+    return (thrown as Error).message;
   }
+  return undefined;
+}
+
+/** What the job did and left behind, with the request id masked. */
+async function collectExchange(
+  requestId: string,
+  events: unknown[],
+  error: string | undefined,
+): Promise<Json> {
   const row = getAppDb()
     .prepare<Json>(
       `SELECT status, answer_md, posted_comment_id, error, attempts
@@ -243,7 +283,7 @@ async function run(scenario: Scenario): Promise<Json> {
     events,
     error,
     row,
-    findings: findingState(),
+    findings: findingStates(),
     audit: listAudit({}, 50, 0)
       .items.map(({ summary, target, actor, changes }) => ({
         summary,
@@ -262,6 +302,25 @@ async function run(scenario: Scenario): Promise<Json> {
   return JSON.parse(
     JSON.stringify(exchange).replaceAll(requestId, "<request>"),
   ) as Json;
+}
+
+async function run(scenario: Scenario): Promise<Json> {
+  const events: unknown[] = [];
+  const { request } = createScenarioRequest(scenario);
+  const findingId = seedFinding(scenario, request.job_id!);
+  const stop = new AbortController();
+  if (scenario.stop === "before") stop.abort();
+  const github = fakeGitHub(scenario, request.id, events);
+  const ai = fakeAi(scenario, request.id, findingId, stop, events);
+  const error = await runReplySteps(
+    scenario,
+    request.job_id!,
+    github,
+    ai,
+    stop.signal,
+    events,
+  );
+  return collectExchange(request.id, events, error);
 }
 
 const stopped = Object.assign(new Error("stopped"), {
