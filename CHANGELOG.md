@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.71] - 2026-12-31
+
+### Changed
+
+- **The Findings page is split into one renderer per part.** The page, its links and its numbers are the same. The product is unchanged.
+
 ## [0.7.70] - 2026-12-30
 
 ### Changed
