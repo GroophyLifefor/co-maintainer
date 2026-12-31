@@ -2,6 +2,7 @@
  * every log line, the files sent to the model and the error, for each way a
  * round can read the pull request or fail to. */
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { closeAppDb, openAppDb } from "../store/app_db.ts";
@@ -202,6 +203,9 @@ async function round(id: string, github: Fake) {
     error,
     scope: row?.scope,
     status: row?.status,
+    requests: createHash("sha256")
+      .update(JSON.stringify(steady(ai.requests)))
+      .digest("hex"),
     sent: [...new Set(JSON.stringify(ai.requests).match(/marker\w+/g))],
   };
 }
@@ -266,8 +270,10 @@ test("a review round collects its files with the same calls, logs and errors", a
       steady(await round("job-1", new Fake("head1", { files }))),
     );
   }
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(actual)),
-    JSON.parse(readFileSync(EXPECTED, "utf8")),
+  // Compared as text, so the order of the fields in a body counts too.
+  const expected: unknown = JSON.parse(readFileSync(EXPECTED, "utf8"));
+  assert.equal(
+    JSON.stringify(actual, null, 1),
+    JSON.stringify(expected, null, 1),
   );
 });

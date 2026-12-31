@@ -62,6 +62,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
     "sent": ["markerFoxtrot"]
   },
   "incremental: compare has no file": {
@@ -127,6 +128,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
     "sent": ["markerFoxtrot"]
   },
   "incremental: compare without the status ahead": {
@@ -192,6 +194,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
     "sent": ["markerFoxtrot"]
   },
   "incremental: compare at the file cap": {
@@ -241,6 +244,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "incremental: compare gone": {
@@ -290,6 +294,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "incremental: compare refused": {
@@ -339,6 +344,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "incremental: compare rate limited": {
@@ -376,6 +382,7 @@
     "error": "GitHubHttpError: GitHub API 403: rate limit",
     "scope": "incremental",
     "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "incremental: compare fails": {
@@ -413,6 +420,7 @@
     "error": "GitHubHttpError: GitHub API 500: Server Error",
     "scope": "incremental",
     "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "incremental: file list denied after the compare": {
@@ -457,6 +465,7 @@
     "logs": ["info pull request files were denied, posting one issue comment"],
     "scope": "incremental",
     "status": "access_denied",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "incremental: file list fails after the compare": {
@@ -495,6 +504,7 @@
     "error": "GitHubHttpError: GitHub API 500: Server Error",
     "scope": "incremental",
     "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "incremental: file list denied after an unread compare": {
@@ -544,6 +554,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "incremental: mostly new": {
@@ -609,6 +620,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "4febabe57c647165fbc45bece784177c2093d66b34ee5c6df05a568c394b4277",
     "sent": ["markerFoxtrot"]
   },
   "incremental: only comments": {
@@ -674,6 +686,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "abf6cca87610815ddbd48a4ea639b1c62de8b4efda837229c8618b7f9181f2ef",
     "sent": ["markerComment"]
   },
   "incremental: only excluded files": {
@@ -740,6 +753,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "f1b7a8fcbdc2b085b0c63e6f4f53a9f1c1d3fd37792ce39fc8a11467676643ef",
     "sent": []
   },
   "incremental: large pull request": {
@@ -805,6 +819,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "79eeb1271400ba53ca6e530847037c667e2a921b253cc86a653514943164ab20",
     "sent": ["markerFoxtrot", "markerMany"]
   },
   "incremental: large pull request rewritten": {
@@ -870,6 +885,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "79eeb1271400ba53ca6e530847037c667e2a921b253cc86a653514943164ab20",
     "sent": ["markerFoxtrot", "markerMany"]
   },
   "smart: compare read": {
@@ -936,6 +952,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
     "sent": ["markerFoxtrot"]
   },
   "smart: compare has no file": {
@@ -1002,6 +1019,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
     "sent": ["markerFoxtrot"]
   },
   "smart: compare without the status ahead": {
@@ -1068,6 +1086,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
     "sent": ["markerFoxtrot"]
   },
   "smart: compare at the file cap": {
@@ -1134,6 +1153,7 @@
     ],
     "scope": "whole-pr",
     "status": "posted",
+    "requests": "bb8de29720df6573b86bd793905743c3bd4282c2a7ef37cece2b922a046aaf6e",
     "sent": ["markerCharlie", "markerDelta", "markerFoxtrot"]
   },
   "smart: compare gone": {
@@ -1200,6 +1220,7 @@
     ],
     "scope": "whole-pr",
     "status": "posted",
+    "requests": "bb8de29720df6573b86bd793905743c3bd4282c2a7ef37cece2b922a046aaf6e",
     "sent": ["markerCharlie", "markerDelta", "markerFoxtrot"]
   },
   "smart: compare refused": {
@@ -1266,6 +1287,7 @@
     ],
     "scope": "whole-pr",
     "status": "posted",
+    "requests": "bb8de29720df6573b86bd793905743c3bd4282c2a7ef37cece2b922a046aaf6e",
     "sent": ["markerCharlie", "markerDelta", "markerFoxtrot"]
   },
   "smart: compare rate limited": {
@@ -1303,6 +1325,7 @@
     "error": "GitHubHttpError: GitHub API 403: rate limit",
     "scope": "incremental",
     "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "smart: compare fails": {
@@ -1340,6 +1363,7 @@
     "error": "GitHubHttpError: GitHub API 500: Server Error",
     "scope": "incremental",
     "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "smart: file list denied after the compare": {
@@ -1384,6 +1408,7 @@
     "logs": ["info pull request files were denied, posting one issue comment"],
     "scope": "incremental",
     "status": "access_denied",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "smart: file list fails after the compare": {
@@ -1422,6 +1447,7 @@
     "error": "GitHubHttpError: GitHub API 500: Server Error",
     "scope": "incremental",
     "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "smart: file list denied after an unread compare": {
@@ -1469,6 +1495,7 @@
     ],
     "scope": "incremental",
     "status": "access_denied",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "smart: mostly new": {
@@ -1534,6 +1561,7 @@
     ],
     "scope": "whole-pr",
     "status": "posted",
+    "requests": "bb8de29720df6573b86bd793905743c3bd4282c2a7ef37cece2b922a046aaf6e",
     "sent": ["markerCharlie", "markerDelta", "markerFoxtrot"]
   },
   "smart: only comments": {
@@ -1600,6 +1628,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "abf6cca87610815ddbd48a4ea639b1c62de8b4efda837229c8618b7f9181f2ef",
     "sent": ["markerComment"]
   },
   "smart: only excluded files": {
@@ -1667,6 +1696,7 @@
     ],
     "scope": "incremental",
     "status": "posted",
+    "requests": "f1b7a8fcbdc2b085b0c63e6f4f53a9f1c1d3fd37792ce39fc8a11467676643ef",
     "sent": []
   },
   "smart: large pull request": {
@@ -1732,6 +1762,7 @@
     ],
     "scope": "whole-pr",
     "status": "posted",
+    "requests": "2870e3e07d57d25657c298ed70fb564032fa75ef9811a13c57fc0d0867f0dc07",
     "sent": ["markerMany", "markerFoxtrot"]
   },
   "smart: large pull request rewritten": {
@@ -1797,6 +1828,7 @@
     ],
     "scope": "whole-pr",
     "status": "posted",
+    "requests": "2870e3e07d57d25657c298ed70fb564032fa75ef9811a13c57fc0d0867f0dc07",
     "sent": ["markerMany", "markerFoxtrot"]
   },
   "first round, file list read": {
@@ -1861,6 +1893,7 @@
     ],
     "scope": "whole-pr",
     "status": "posted",
+    "requests": "00b9b3139dd9d9bc05891866f590867d8643f1bb9d3142c47a5314c211a561c4",
     "sent": ["markerCharlie", "markerDelta"]
   },
   "first round, file list denied": {
@@ -1904,6 +1937,7 @@
     "logs": ["info pull request files were denied, posting one issue comment"],
     "scope": "whole-pr",
     "status": "access_denied",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "first round, file list gone": {
@@ -1947,6 +1981,7 @@
     "logs": ["info pull request files were denied, posting one issue comment"],
     "scope": "whole-pr",
     "status": "access_denied",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "first round, file list rate limited": {
@@ -1984,6 +2019,7 @@
     "error": "GitHubHttpError: GitHub API 403: rate limit",
     "scope": "whole-pr",
     "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   },
   "first round, file list fails": {
@@ -2021,6 +2057,7 @@
     "error": "GitHubHttpError: GitHub API 500: Server Error",
     "scope": "whole-pr",
     "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "sent": []
   }
 }
