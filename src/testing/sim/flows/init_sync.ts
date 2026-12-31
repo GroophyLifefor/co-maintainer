@@ -140,12 +140,8 @@ function mergedPull(
   return pull;
 }
 
-/** Creates the repository with its history. `files` adds or replaces files
- * in the first commit, such as an instruction file a feature flow reads. */
-export function buildHistory(
-  sim: Sim,
-  files: Record<string, string> = {},
-): History {
+/** The repository with its first commits on the default branch. */
+function createHistoryRepo(sim: Sim, files: Record<string, string>): void {
   const { github } = sim;
   sim.repo(HISTORY_REPO, { ...HISTORY_FILES, ...files });
   github.commitToDefault(
@@ -162,9 +158,12 @@ export function buildHistory(
     },
     "test: cover formatPercent above one",
   );
+}
 
-  let percentComment: SimComment | undefined;
-  const clamp = mergedPull(
+/** The `clamp` pull request, with more issue comments than the cap. */
+function mergeClampPull(sim: Sim): SimPull {
+  const { github } = sim;
+  return mergedPull(
     sim,
     {
       title: "Throw when clamp bounds are reversed",
@@ -197,7 +196,13 @@ export function buildHistory(
       review(github, pull, { state: "APPROVED", body: "" });
     },
   );
-  const percent = mergedPull(
+}
+
+/** The `formatPercent` pull request and the line comment on it. */
+function mergePercentPull(sim: Sim): { pull: SimPull; comment: SimComment } {
+  const { github } = sim;
+  let percentComment: SimComment | undefined;
+  const pull = mergedPull(
     sim,
     {
       title: "Round formatPercent half up",
@@ -221,7 +226,13 @@ export function buildHistory(
       });
     },
   );
-  const exports = mergedPull(
+  return { pull, comment: percentComment! };
+}
+
+/** The export pull request, its rule in a review that requested changes. */
+function mergeExportsPull(sim: Sim): SimPull {
+  const { github } = sim;
+  return mergedPull(
     sim,
     {
       title: "Export clamp from the index",
@@ -237,6 +248,11 @@ export function buildHistory(
       });
     },
   );
+}
+
+/** A commit on the default branch that pins typescript. */
+function commitPinnedTypescript(sim: Sim): void {
+  const { github } = sim;
   github.commitToDefault(
     HISTORY_REPO,
     {
@@ -244,7 +260,11 @@ export function buildHistory(
     },
     "chore: pin typescript",
   );
+}
 
+/** The generated table pull request, over the line cap and closed. */
+function closeTablePull(sim: Sim): SimPull {
+  const { github } = sim;
   const tableLines = Array.from(
     { length: 150 },
     (_, index) => `  ${index}, // ${SENTINELS.bigDiff}`,
@@ -266,8 +286,13 @@ export function buildHistory(
     body: "Generate this at build time instead.",
   });
   github.close(table);
+  return table;
+}
 
-  const old = mergedPull(
+/** A pull request with the sentinel, to be aged out of the window. */
+function mergeOldPull(sim: Sim): SimPull {
+  const { github } = sim;
+  return mergedPull(
     sim,
     {
       title: `Old change ${SENTINELS.oldWindow}`,
@@ -289,18 +314,35 @@ export function buildHistory(
       });
     },
   );
+}
 
+/** Sets how long ago each pull request was last changed. */
+function agePulls(pulls: History["pulls"]): void {
   // GitHub lists pull requests by `updated_at`, newest first. Distinct ages
   // keep that order fixed, and the oldest falls outside `--max-pr-months`.
-  age(clamp, 10);
-  age(percent, 9);
-  age(exports, 8);
-  age(table, 7);
-  age(old, 730);
-  return {
-    pulls: { clamp, percent, exports, table, old },
-    percentComment: percentComment!,
-  };
+  age(pulls.clamp, 10);
+  age(pulls.percent, 9);
+  age(pulls.exports, 8);
+  age(pulls.table, 7);
+  age(pulls.old, 730);
+}
+
+/** Creates the repository with its history. `files` adds or replaces files
+ * in the first commit, such as an instruction file a feature flow reads. */
+export function buildHistory(
+  sim: Sim,
+  files: Record<string, string> = {},
+): History {
+  createHistoryRepo(sim, files);
+  const clamp = mergeClampPull(sim);
+  const percent = mergePercentPull(sim);
+  const exports = mergeExportsPull(sim);
+  commitPinnedTypescript(sim);
+  const table = closeTablePull(sim);
+  const old = mergeOldPull(sim);
+  const pulls = { clamp, percent: percent.pull, exports, table, old };
+  agePulls(pulls);
+  return { pulls, percentComment: percent.comment };
 }
 
 export type Moved = {
