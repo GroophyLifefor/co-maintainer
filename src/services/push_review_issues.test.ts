@@ -71,6 +71,13 @@ async function pushReview(createStatus: number) {
   const calls: string[] = [];
   const sent: string[] = [];
   let opened = 100;
+  const restoreEnv = setEnvFor({
+    CM_APP_DB: `${root}/app.db`,
+    CM_CONFIG_PATH: `${root}/config.json`,
+    CM_FAKE_AI: "1",
+    CM_FAKE_AI_DIR: fakes,
+    CM_REPOS_DIR: repos,
+  });
   globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
     const url = new URL(String(input));
     const method = init?.method ?? "GET";
@@ -109,13 +116,6 @@ async function pushReview(createStatus: number) {
     }
     return Response.json({ id: 1 });
   }) as typeof fetch;
-  const restoreEnv = setEnvFor({
-    CM_APP_DB: `${root}/app.db`,
-    CM_CONFIG_PATH: `${root}/config.json`,
-    CM_FAKE_AI: "1",
-    CM_FAKE_AI_DIR: fakes,
-    CM_REPOS_DIR: repos,
-  });
   try {
     await mkdirPath(fakes, { recursive: true });
     await openAppDb();
