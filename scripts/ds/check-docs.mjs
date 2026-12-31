@@ -33,6 +33,9 @@ const token = (name, prop = 'color') => probe(prop + ':var(' + name + ')').color
 const rendered = (e) => e.getClientRects().length > 0 && !e.closest('svg');
 `;
 
+// The one other site a docs page loads from: the page views of the docs domain (scripts/build_docs.ts).
+const analytics = (u) => u.startsWith("https://umami.ordu.dev/");
+
 const tolerance = 0.51;
 const near = (a, b) => Math.abs(a - b) <= tolerance;
 const transparent = (c) =>
@@ -592,10 +595,11 @@ export const RULES = [
   },
   {
     id: "no-third-party",
-    text: "no request, stylesheet, script or image goes to another site (a link to read is not one)",
+    text: "no request, stylesheet, script or image goes to another site, except the page view analytics (a link to read is not one)",
     async run(t) {
       const own = REMOTE ? new URL(ROOT).host : "";
-      const foreign = (u) => /^https?:/.test(u) && new URL(u).host !== own;
+      const foreign = (u) =>
+        /^https?:/.test(u) && new URL(u).host !== own && !analytics(u);
       const out = t.requests
         .filter((r) => foreign(r.url))
         .map((r) => `a ${r.type} request to ${r.url}`);
@@ -618,6 +622,7 @@ export const RULES = [
       let scripts = 0;
       for (const r of t.requests) {
         if (!types.has(r.type) || !/^(https?|file):/.test(r.url)) continue;
+        if (analytics(r.url)) continue;
         if (r.type === "Script") scripts += 1;
         if (!new URL(r.url).pathname.includes("/assets/"))
           out.push(`a ${r.type} from ${r.url}, not from assets/`);

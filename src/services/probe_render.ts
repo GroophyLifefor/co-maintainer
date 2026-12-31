@@ -88,15 +88,33 @@ function windowLabel(option: InitOption): string {
 export function renderProbe(input: RenderInput): string {
   const p = painter(input.color);
   const { plan, estimate } = input;
+  const reason = costReason(
+    input.ai,
+    estimate.pricesUnavailable,
+    !estimate.modelsMissing,
+  );
+  return [
+    ...researchSection(plan, estimate, input.given, p),
+    ...initEstimateSection(estimate, reason, p),
+    ...reviewEstimateSection(plan, estimate, reason, p),
+    ...commitWatchSection(input.commitWatch, p),
+    ...commandsSection(input.repo, estimate, p),
+  ].join("\n");
+}
+
+/** What the probe read: pull requests, commits, the windows and why. */
+function researchSection(
+  plan: ProbePlan,
+  estimate: ProbeEstimate,
+  given: RenderInput["given"],
+  p: ReturnType<typeof painter>,
+): string[] {
   const { analysis } = plan;
   const lines: string[] = [];
-  const out = (line = "") => lines.push(line);
-
-  // research
   const months = analysis.maxPrMonths;
   const inWindow = estimate.recommended.pullRequests;
-  out(p.head("research"));
-  out(
+  lines.push(p.head("research"));
+  lines.push(
     `  ${p.dim("PRs")} ${p.bold(String(analysis.report.pullRequests ?? 0))}` +
       (months
         ? ` ${p.dim("· in window")} ${p.bold(String(inWindow))} ${p.dim(
@@ -105,7 +123,7 @@ export function renderProbe(input: RenderInput): string {
         : "") +
       ` ${p.dim(`· sampled ${analysis.report.sampledPullRequests ?? 0}`)}`,
   );
-  out(
+  lines.push(
     `  ${p.dim("commits")} ${p.bold(String(analysis.report.commits ?? 0))} ${p.dim(
       "· useful",
     )} ${p.bold(
@@ -118,130 +136,167 @@ export function renderProbe(input: RenderInput): string {
         : ""
     }`,
   );
-  out(
+  lines.push(
     `  ${p.dim(
       `windows: PR months=${months ?? "all"} · commits=${
         analysis.maxCommits ?? "all"
       } · diff lines=${analysis.maxPullRequestChangeLines ?? "all"}`,
     )}`,
   );
-  const given = givenLimitsLine(input.given, analysis);
-  if (given) out(`  ${p.dim(given)}`);
-  for (const reason of analysis.reasons) out(`  - ${reason}`);
+  const limits = givenLimitsLine(given, analysis);
+  if (limits) lines.push(`  ${p.dim(limits)}`);
+  for (const why of analysis.reasons) lines.push(`  - ${why}`);
+  return lines;
+}
 
-  // init estimate
-  const reason = costReason(
-    input.ai,
-    estimate.pricesUnavailable,
-    !estimate.modelsMissing,
-  );
-  const missing = (text: string) => p.yellow(text);
-  const option = (
-    mark: string,
-    item: InitOption,
-    note: string,
-    costNote: string,
-  ) => {
-    out(`  ${mark}  ${p.blue(windowLabel(item))}${note ? `  ${note}` : ""}`);
-    out(
-      `    ${p.dim("time    ")}${p.bold(durationRange(item.seconds))}  ${bottleneckNote(
-        item,
-        p,
-      )}`,
-    );
-    out(`    ${p.dim("github  ")}${githubLine(item, p, estimate.own)}`);
-    out(
-      `    ${p.dim("cost    ")}${
-        item.ai.usd
-          ? `${p.bold(`${money(item.ai.usd[0])}-${money(item.ai.usd[1])}`)} ${p.dim(
-              `· ${costNote}`,
-            )}`
-          : missing(reason)
-      }`,
-    );
-  };
-  out();
-  out(p.head("init estimate"));
-  out();
+/** One init option: its windows, time, GitHub calls and cost. `reason` says
+ * why there is no dollar figure. */
+function initOptionLines(
+  mark: string,
+  item: InitOption,
+  note: string,
+  costNote: string,
+  own: ProbeEstimate["own"],
+  reason: string,
+  p: ReturnType<typeof painter>,
+): string[] {
+  return [
+    `  ${mark}  ${p.blue(windowLabel(item))}${note ? `  ${note}` : ""}`,
+    `    ${p.dim("time    ")}${p.bold(durationRange(item.seconds))}  ${bottleneckNote(
+      item,
+      p,
+    )}`,
+    `    ${p.dim("github  ")}${githubLine(item, p, own)}`,
+    `    ${p.dim("cost    ")}${
+      item.ai.usd
+        ? `${p.bold(`${money(item.ai.usd[0])}-${money(item.ai.usd[1])}`)} ${p.dim(
+            `· ${costNote}`,
+          )}`
+        : p.yellow(reason)
+    }`,
+  ];
+}
+
+/** The recommended init and, when there is one, the faster one. */
+function initEstimateSection(
+  estimate: ProbeEstimate,
+  reason: string,
+  p: ReturnType<typeof painter>,
+): string[] {
   const rec = estimate.recommended;
-  option(
-    p.boldGreen("● recommended"),
-    rec,
+  const lines = [
     "",
-    `${count(rec.ai.extract)} extract + ${count(rec.ai.synth)} synth jobs`,
-  );
+    p.head("init estimate"),
+    "",
+    ...initOptionLines(
+      p.boldGreen("● recommended"),
+      rec,
+      "",
+      `${count(rec.ai.extract)} extract + ${count(rec.ai.synth)} synth jobs`,
+      estimate.own,
+      reason,
+      p,
+    ),
+  ];
   const fast = estimate.faster;
   if (fast) {
-    out();
     const fits = fast.seconds[1] <= 30 * 60;
-    option(
-      `${p.boldCyan("◆ faster")}     `,
-      fast,
-      fits
-        ? p.green("fits in 30 minutes")
-        : p.yellow(`still about ${duration(fast.seconds[1])}`),
-      `learns from ${fast.maxPrMonths} months of review history instead of ${
-        rec.maxPrMonths ?? "all"
-      }`,
+    lines.push(
+      "",
+      ...initOptionLines(
+        `${p.boldCyan("◆ faster")}     `,
+        fast,
+        fits
+          ? p.green("fits in 30 minutes")
+          : p.yellow(`still about ${duration(fast.seconds[1])}`),
+        `learns from ${fast.maxPrMonths} months of review history instead of ${
+          rec.maxPrMonths ?? "all"
+        }`,
+        estimate.own,
+        reason,
+        p,
+      ),
     );
   }
+  return lines;
+}
 
-  // review estimate
-  out();
+/** The cost of one review, then the basis of all the figures above. */
+function reviewEstimateSection(
+  plan: ProbePlan,
+  estimate: ProbeEstimate,
+  reason: string,
+  p: ReturnType<typeof painter>,
+): string[] {
+  const lines = [""];
   const review = estimate.review;
   if (!review) {
-    out(
+    lines.push(
       `${p.head("review estimate")}  ${p.dim(
         `not enough recent pull requests to estimate (${plan.reviewSample.length} found)`,
       )}`,
     );
   } else {
-    out(
+    lines.push(
       `${p.head("review estimate")}  ${p.dim(
         `per pull request, from ${review.sampled} of the 30 most recently updated, bots and drafts left out`,
       )}`,
     );
     if (review.median.usd === undefined) {
-      out(`    ${missing(reason)}`);
+      lines.push(`    ${p.yellow(reason)}`);
     } else {
-      out(`    ${p.dim("median  ")}${reviewLine(review.median, p)}`);
-      out(`    ${p.dim("highest ")}${reviewLine(review.highest, p)}`);
+      lines.push(`    ${p.dim("median  ")}${reviewLine(review.median, p)}`);
+      lines.push(`    ${p.dim("highest ")}${reviewLine(review.highest, p)}`);
     }
   }
-  out();
-  out(
-    `  ${p.dim(`basis: ${basisText(rec.ai.basis)}, an estimate, not a bill`)}`,
+  lines.push("");
+  lines.push(
+    `  ${p.dim(`basis: ${basisText(estimate.recommended.ai.basis)}, an estimate, not a bill`)}`,
   );
+  return lines;
+}
 
-  if (input.commitWatch) {
-    const watch = input.commitWatch;
-    out();
-    out(
-      `${p.head("commit watch")}   ${
-        watch.app === "on" ? "✓ App (push event on)" : "○ App (push event off)"
-      }   ${watch.branch ?? ""}`.trimEnd(),
-    );
-  }
+/** Whether pushes are watched. Nothing when the caller does not know. */
+function commitWatchSection(
+  watch: RenderInput["commitWatch"],
+  p: ReturnType<typeof painter>,
+): string[] {
+  if (!watch) return [];
+  return [
+    "",
+    `${p.head("commit watch")}   ${
+      watch.app === "on" ? "✓ App (push event on)" : "○ App (push event off)"
+    }   ${watch.branch ?? ""}`.trimEnd(),
+  ];
+}
 
-  // commands
-  out();
-  out(p.head(fast ? "run one" : "run"));
-  out(`  ${p.green("● recommended")}`);
-  out(`       ${command(input.repo, rec, p)}`);
+/** The commands to run, and what running them does. */
+function commandsSection(
+  repo: string,
+  estimate: ProbeEstimate,
+  p: ReturnType<typeof painter>,
+): string[] {
+  const rec = estimate.recommended;
+  const fast = estimate.faster;
+  const lines = [
+    "",
+    p.head(fast ? "run one" : "run"),
+    `  ${p.green("● recommended")}`,
+    `       ${command(repo, rec, p)}`,
+  ];
   if (fast) {
-    out();
-    out(`  ${p.cyan("◆ faster")}`);
-    out(`       ${command(input.repo, fast, p)}`);
+    lines.push("", `  ${p.cyan("◆ faster")}`);
+    lines.push(`       ${command(repo, fast, p)}`);
   }
-  out();
-  out(
+  lines.push(
+    "",
     `  ${p.dim(
-      `or run the recommended one now: co-maintainer probe ${input.repo} --run`,
+      `or run the recommended one now: co-maintainer probe ${repo} --run`,
     )}`,
+    `  ${p.yellow(runWarning(estimate.modelsMissing))}`,
+    `  ${p.dim("Probe only reads. It does not write guides.")}`,
   );
-  out(`  ${p.yellow(runWarning(estimate.modelsMissing))}`);
-  out(`  ${p.dim("Probe only reads. It does not write guides.")}`);
-  return lines.join("\n");
+  return lines;
 }
 
 /** The basis label the text and the JSON both carry: `--json` has the
