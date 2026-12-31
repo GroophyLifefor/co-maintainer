@@ -497,22 +497,13 @@ function scripted(
 
 // ------------------------------------------------------------------- checks
 
-function flowChecks(sim: Sim): CheckResult[] {
-  const results: CheckResult[] = [];
-  const add = (...items: CheckResult[]) => results.push(...items);
-  const stored = storedBy(sim);
-  const heads = headsBy(sim);
-  const human = pullOf(sim, "human");
-  const json = pullOf(sim, "json");
-  const four = pullOf(sim, "four");
-  const force = pullOf(sim, "force");
-
-  // ---- run 1 and run 2 in the terminal
+/** Run 1 and run 2 in the terminal. */
+function terminalChecks(sim: Sim): CheckResult[] {
   const h1 = firstRun(sim, S.humanOne);
   const h2 = firstRun(sim, S.humanTwo);
   const out1 = h1?.stdout ?? "";
   const out2 = h2?.stdout ?? "";
-  add(
+  return [
     scripted(
       sim,
       "run 1 of a pull request calls both findings new and exits 1 on the blocking one",
@@ -541,13 +532,15 @@ function flowChecks(sim: Sim): CheckResult[] {
       h2?.exitCode === 1,
       `exit ${h2?.exitCode}`,
     ),
-  );
+  ];
+}
 
-  // ---- run 2 in JSON
+/** Run 2 in JSON. */
+function jsonChecks(sim: Sim, json: SimPull): CheckResult[] {
   const j1 = firstRun(sim, S.jsonOne);
   const j2 = firstRun(sim, S.jsonTwo);
   const jsonDoc = parseJsonOutput(j2?.stdout ?? "");
-  add(
+  return [
     scripted(
       sim,
       "run 2 in JSON has one closed, one open and no new finding, and exits 1",
@@ -574,12 +567,14 @@ function flowChecks(sim: Sim): CheckResult[] {
         rowsOf(j1).every((row) => row.state === "new"),
       counts(j1),
     ),
-  );
+  ];
+}
 
-  // ---- run 2 as GitHub annotations
+/** Run 2 as GitHub annotations. */
+function annotationChecks(sim: Sim): CheckResult[] {
   const github2 = firstRun(sim, S.githubTwo);
   const summary = String(sim.state.githubSummary ?? "");
-  add(
+  return [
     scripted(
       sim,
       "run 2 with --output=github annotates the open finding, not the closed one, and counts both",
@@ -592,13 +587,15 @@ function flowChecks(sim: Sim): CheckResult[] {
       summary.split("\n").find((line) => line.includes("Summary")) ??
         "no summary",
     ),
-  );
+  ];
+}
 
-  // ---- what the model is sent in run 2
+/** What the model is sent in run 2. */
+function secondPromptChecks(sim: Sim): CheckResult[] {
   const p1 = promptOf(sim, S.humanOne);
   const p2 = promptOf(sim, S.humanTwo);
   const entries2 = carryEntries(p2);
-  add(
+  return [
     check(
       "run 1 sends no carry-over section and both changed files",
       !hasCarry(p1) &&
@@ -653,9 +650,11 @@ function flowChecks(sim: Sim): CheckResult[] {
         ),
       "the guides did not change",
     ),
-  );
+  ];
+}
 
-  // ---- four runs
+/** Four runs. */
+function fourRunChecks(sim: Sim): CheckResult[] {
   const f1 = firstRun(sim, S.fourOne);
   const f2 = firstRun(sim, S.fourTwo);
   const f3 = firstRun(sim, S.fourThree);
@@ -663,7 +662,7 @@ function flowChecks(sim: Sim): CheckResult[] {
   const fp2 = promptOf(sim, S.fourTwo);
   const fp3 = promptOf(sim, S.fourThree);
   const fp4 = promptOf(sim, S.fourFour);
-  add(
+  return [
     scripted(
       sim,
       "four runs: run 1 has two new findings",
@@ -728,15 +727,22 @@ function flowChecks(sim: Sim): CheckResult[] {
         .map((entry) => entry.path)
         .join(),
     ),
-  );
+  ];
+}
 
-  // ---- what is stored
+/** What is stored. */
+function storedChecks(
+  sim: Sim,
+  stored: Record<string, Stored | null>,
+  heads: Record<string, string>,
+  four: SimPull,
+): CheckResult[] {
   const s1 = stored[S.fourOne];
   const s2 = stored[S.fourTwo];
   const s3 = stored[S.fourThree];
   const s4 = stored[S.fourFour];
   const key = JSON.stringify(storeKey(four.number));
-  add(
+  return [
     check(
       "the stored run is one row in the local-review cache, keyed by repository and pull request number",
       (keysBy(sim)[S.fourOne] ?? []).includes(storeKey(four.number)) &&
@@ -841,15 +847,21 @@ function flowChecks(sim: Sim): CheckResult[] {
       s4 !== null && s4.headSha === heads[S.fourFour],
       s4 ? `head ${s4.headSha?.slice(0, 7)}` : "nothing stored",
     ),
-  );
+  ];
+}
 
-  // ---- starting over
+/** Starting over. */
+function freshChecks(
+  sim: Sim,
+  stored: Record<string, Stored | null>,
+  heads: Record<string, string>,
+): CheckResult[] {
   const fr1 = firstRun(sim, S.freshOne);
   const fr2 = firstRun(sim, S.freshTwo);
   const frp = promptOf(sim, S.freshTwo);
   const frS1 = stored[S.freshOne];
   const frS2 = stored[S.freshTwo];
-  add(
+  return [
     check(
       "--fresh sends no carry section and every changed file, and lists none as unchanged",
       !hasCarry(frp) &&
@@ -891,14 +903,19 @@ function flowChecks(sim: Sim): CheckResult[] {
       !githubCalls(sim, S.freshTwo).some((call) => call.includes("/compare/")),
       "no compare call",
     ),
-  );
+  ];
+}
 
-  // A guide rebuilt between the runs.
+/** A guide rebuilt between the runs. */
+function guideChecks(
+  sim: Sim,
+  stored: Record<string, Stored | null>,
+): CheckResult[] {
   const g2 = firstRun(sim, S.guideTwo);
   const gp = promptOf(sim, S.guideTwo);
   const gs1 = stored[S.guideOne];
   const gs2 = stored[S.guideTwo];
-  add(
+  return [
     check(
       "a guide rebuilt since the last run sends no carry section and every changed file",
       !hasCarry(gp) &&
@@ -931,16 +948,23 @@ function flowChecks(sim: Sim): CheckResult[] {
       !githubCalls(sim, S.guideTwo).some((call) => call.includes("/compare/")),
       "no compare call",
     ),
-  );
+  ];
+}
 
-  // A force-push, and an ordinary push for contrast.
+/** A force-push, and an ordinary push for contrast. */
+function forcePushChecks(
+  sim: Sim,
+  stored: Record<string, Stored | null>,
+  heads: Record<string, string>,
+  force: SimPull,
+): CheckResult[] {
   const x2 = firstRun(sim, S.forceTwo);
   const xp = promptOf(sim, S.forceTwo);
   const xs2 = stored[S.forceTwo];
   const pushedOnce = [S.humanTwo, S.jsonTwo, S.fourThree, S.fourFour].map(
     (step) => firstRun(sim, step),
   );
-  add(
+  return [
     check(
       "a force-push sends no carry section and says why the run started fresh",
       !hasCarry(xp) &&
@@ -991,9 +1015,11 @@ function flowChecks(sim: Sim): CheckResult[] {
       ),
       "no compare call",
     ),
-  );
+  ];
+}
 
-  // ---- a local review of the same repository
+/** A local review of the same repository. */
+function localReviewChecks(sim: Sim): CheckResult[] {
   const local = sim.state.localRun as CliRun | undefined;
   const localPrompt =
     local?.completions().find((call) => call.job === "review_local")
@@ -1006,7 +1032,7 @@ function flowChecks(sim: Sim): CheckResult[] {
   const localRows = afterLocal.filter(
     (row) => !row.key.includes("\0pull-request\0"),
   );
-  add(
+  return [
     scripted(
       sim,
       "a local review of the same repository does not see the pull request runs",
@@ -1024,11 +1050,13 @@ function flowChecks(sim: Sim): CheckResult[] {
         ),
       `${localRows.length} local row, ${Object.keys(localBefore).length} pull request rows unchanged`,
     ),
-  );
+  ];
+}
 
-  // ---- clear
+/** Clear. */
+function clearChecks(sim: Sim): CheckResult[] {
   const cleared = runsOf(sim, S.clear)[0];
-  add(
+  return [
     check(
       "clear --include-cache removes the stored pull request runs and the local one",
       cleared?.exitCode === 0 &&
@@ -1036,12 +1064,14 @@ function flowChecks(sim: Sim): CheckResult[] {
         cacheRows(sim).length === 0,
       `${sim.state.rowsBeforeClear} rows before, ${cacheRows(sim).length} after`,
     ),
-  );
+  ];
+}
 
-  // ---- no writes, one way in
+/** No writes, one way in. */
+function accessChecks(sim: Sim, human: SimPull): CheckResult[] {
   const cliCalls = sim.cliRuns.flatMap((run) => run.github());
   const prRuns = sim.cliRuns.filter((run) => run.args[0] === "review");
-  add(
+  return [
     check(
       "nothing is written to GitHub in any run",
       sim.github.writes.length === 0 &&
@@ -1077,8 +1107,30 @@ function flowChecks(sim: Sim): CheckResult[] {
       prRuns.every((run) => run.exitCode === 0 || run.exitCode === 1),
       prRuns.map((run) => run.exitCode).join(" "),
     ),
-  );
-  return results;
+  ];
+}
+
+function flowChecks(sim: Sim): CheckResult[] {
+  const stored = storedBy(sim);
+  const heads = headsBy(sim);
+  const human = pullOf(sim, "human");
+  const json = pullOf(sim, "json");
+  const four = pullOf(sim, "four");
+  const force = pullOf(sim, "force");
+  return [
+    ...terminalChecks(sim),
+    ...jsonChecks(sim, json),
+    ...annotationChecks(sim),
+    ...secondPromptChecks(sim),
+    ...fourRunChecks(sim),
+    ...storedChecks(sim, stored, heads, four),
+    ...freshChecks(sim, stored, heads),
+    ...guideChecks(sim, stored),
+    ...forcePushChecks(sim, stored, heads, force),
+    ...localReviewChecks(sim),
+    ...clearChecks(sim),
+    ...accessChecks(sim, human),
+  ];
 }
 
 // ------------------------------------------------------------------- scores
