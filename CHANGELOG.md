@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The design system audit's element check is split into one function per group of rules.** The same problems are reported in the same order with the same texts. The product is unchanged.
 - **The Findings page is split into one renderer per part.** The page, its links and its numbers are the same. The product is unchanged.
 - **The repository overview is split into one function per part.** The page, its links and its numbers are the same. The product is unchanged.
 - **The Repositories page is split into named parts.** The lead line, the setup banner, the returned repositories, the tabs and search, the table and the page each have a function of their own. The page is the same. The product is unchanged.
