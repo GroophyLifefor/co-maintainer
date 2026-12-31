@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The carry-over checks of the local review simulation are split by group.** The first record, `--fresh`, rounds 2, 3 and 5, the unreadable cache and the rebuilt guide have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
 - **The missing guides simulation flow's checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
 - **The review checks simulation flow's checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
+- **The diagram runtime simulation flow's local checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
 
 ## [0.7.71] - 2026-12-31
 
