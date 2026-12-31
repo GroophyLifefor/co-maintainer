@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The Findings page is split into one renderer per part.** The page, its links and its numbers are the same. The product is unchanged.
 - **The repository overview is split into one function per part.** The page, its links and its numbers are the same. The product is unchanged.
+- **The Repositories page is split into named parts.** The lead line, the setup banner, the returned repositories, the tabs and search, the table and the page each have a function of their own. The page is the same. The product is unchanged.
+- **The Pull requests tab is split into one renderer per part.** The pager, the two lists, the review by number form and the script are the same. The product is unchanged.
 - **The job log panel's set-up is split into named steps.** Finding its elements, adding and holding lines, the count, jump and empty notes, the error line, the live status, the poll, the stream and the buttons each have a function of their own. The lines, their order, the texts and the requests are the same. The product is unchanged.
 
 ## [0.7.70] - 2026-12-30
