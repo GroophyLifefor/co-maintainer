@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The checks of the CLI review simulation are split into one function per group.** The checks, their order, their results and their messages are the same. The product is unchanged.
 - **The model retry test's review helper is split into named steps.** The environment, the fake model server, the review run and the clean-up each have a function of their own. Its test cases and expectations are the same. The product is unchanged.
 - **One run of the core v3 benchmark is split into named steps.** Preparing a row, reviewing it, scoring a control row, matching findings with the judge, the entries and log lines, the totals, the console summary and the result files each have a function of their own. Reports, log lines and files are the same. The product is unchanged.
+- **The scores of the review checks simulation are built by one function per group.** Catches, false findings, tagged catches, other findings, usage, system prompt, run and per check scores each have a function of their own. The scores, their order, names, values and messages are the same. The product is unchanged.
 
 ## [0.7.72] - 2026-12-31
 
@@ -52,7 +53,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The fake sign-in provider of the tests is split into one handler per endpoint.** Its answers are the same. The product is unchanged.
 - **The fake GitHub the smoke test uses is split into one handler per endpoint group.** The installation and token, code reading, labels, issues and comments, and check runs each have a function of their own. Answers, their order, recorded requests and the returned object are the same. The product is unchanged.
 - **The pull request carry-over simulation's checks are split into one function per group.** The two terminal runs, the JSON and annotation runs, what the model was sent, the four runs, what is stored, starting over, the rebuilt guide, the force-push, the local review, clear and the read-only checks each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
-- **The scores of the review checks simulation are built by one function per group.** Catches, false findings, tagged catches, other findings, usage, system prompt, run and per check scores each have a function of their own. The scores, their order, names, values and messages are the same. The product is unchanged.
 
 ### Fixed
 
