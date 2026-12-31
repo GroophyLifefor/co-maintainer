@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.72] - 2026-12-31
+
+### Changed
+
+- **The checks of the remote review simulation are split by group.** Each group of checks, from the first review to the sync call that times out, has a function of its own. The checks, their order and their messages are the same. The product is unchanged.
+- **The checks of the extensions simulation are split by group.** Each group of checks, from the review without extensions to the remote review, has a function of its own. The checks, their order and their messages are the same. The product is unchanged.
+- **The commit watch smoke test is split into one function per scenario.** Setup, each scenario and teardown have a function of their own. The scenarios, their order, messages and exit code are the same. The product is unchanged.
+- **The carry-over checks of the local review simulation are split by group.** The first record, `--fresh`, rounds 2, 3 and 5, the unreadable cache and the rebuilt guide have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
+- **The missing guides simulation flow's checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
+- **The review checks simulation flow's checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
+- **The diagram runtime simulation flow's local checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
+
+## [0.7.71] - 2026-12-31
+
+### Changed
+
+- **The Findings page is split into one renderer per part.** The page, its links and its numbers are the same. The product is unchanged.
+- **The repository overview is split into one function per part.** The page, its links and its numbers are the same. The product is unchanged.
+- **The Repositories page is split into named parts.** The lead line, the setup banner, the returned repositories, the tabs and search, the table and the page each have a function of their own. The page is the same. The product is unchanged.
+- **The Pull requests tab is split into one renderer per part.** The pager, the two lists, the review by number form and the script are the same. The product is unchanged.
+- **The fake identity provider of the sign-in tests is split into one handler per endpoint.** Its responses, tokens and lifetimes are the same. The product is unchanged.
+- **The fake SAML identity provider of the sign-in tests is split into one handler per endpoint.** Its answers, the assertions and the sessions are the same. The product is unchanged.
+- **The `serve` start is split into named steps.** Reading the port, checking the GitHub App and sign-in settings, opening the database, building the app, starting the background work and shutting down each have a function of their own. Output, errors, exit codes and their order are the same. The product is unchanged.
+- **The simulation's network is answered by one function per destination.** The simulated GitHub, the AI provider or fake AI, injected faults, the simulated remote server and refused hosts each have a function of their own. What each call gets back, what is recorded, the order and the messages are the same. The product is unchanged.
+- **The simulated GitHub's repository routes are split by group.** Repository, contents, commits, metadata, pull requests, issues and check runs each have a function of their own. Routes, their order and answers are the same. The product is unchanged.
+- **Running a simulation flow is split into named steps.** Preparing the sandbox, running a step, the flow's own checks, the inherited checks and cleaning up each have a function of their own. Results, their order and messages are the same. The product is unchanged.
+- **The fake sign-in provider of the tests is split into one handler per endpoint.** Its answers are the same. The product is unchanged.
+- **The fake GitHub the smoke test uses is split into one handler per endpoint group.** The installation and token, code reading, labels, issues and comments, and check runs each have a function of their own. Answers, their order, recorded requests and the returned object are the same. The product is unchanged.
+- **The pull request carry-over simulation's checks are split into one function per group.** The two terminal runs, the JSON and annotation runs, what the model was sent, the four runs, what is stored, starting over, the rebuilt guide, the force-push, the local review, clear and the read-only checks each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
+
+### Fixed
+
+- **The `serve` output test passes on Windows.** It builds the platform warning with the same function `serve` uses. The product is unchanged.
+
 ## [0.7.70] - 2026-12-30
 
 ### Changed
