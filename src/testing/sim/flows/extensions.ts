@@ -345,6 +345,456 @@ function postedReview(
   return write?.body as never;
 }
 
+type ReviewRow = {
+  id: string;
+  job_id: string;
+  cost: number | null;
+  status: string;
+};
+
+/** The App reviews of the first pull request, by round. */
+function appReviews(sim: Sim, s: State): ReviewRow[] {
+  return appRows<ReviewRow>(
+    sim,
+    "SELECT id, job_id, cost, status FROM reviews WHERE pr_number = ? ORDER BY round, created_at",
+    s.pulls.get(STEP.app1)?.number ?? -1,
+  );
+}
+
+/** No extension registered. */
+function plainChecks(sim: Sim, s: State): CheckResult[] {
+  const plain = s.local.get(STEP.plain);
+  const plainFindings = (plain?.json?.findings as Json[] | undefined) ?? [];
+  return [
+    check(
+      "without a registration --json has extensions [] and every finding extensionId null, and nothing runs",
+      plain?.json !== undefined &&
+        JSON.stringify(plain.json.extensions) === "[]" &&
+        plainFindings.every((row) => row.extensionId === null) &&
+        !("reviewCostUsd" in ((plain.json.usage as Json) ?? {})) &&
+        recordsIn(sim, STEP.plain).length === 0 &&
+        s.plainLeftNoFolder === true,
+      `extensions ${JSON.stringify(plain?.json?.extensions)} · ${plainFindings.length} findings · ${recordsIn(sim, STEP.plain).length} script runs · run folder ${s.plainLeftNoFolder ? "never made" : "made"}`,
+    ),
+  ];
+}
+
+/** Local review with one blocking extension. */
+function localChecks(
+  sim: Sim,
+  s: State,
+  local: ReviewRun | undefined,
+  root: string,
+): CheckResult[] {
+  const localRecord = recordsIn(sim, STEP.local)[0];
+  const localExt = ((local?.json?.findings as Json[] | undefined) ?? []).find(
+    (row) => row.extensionId === "probe",
+  );
+  return [
+    check(
+      "extension register saves the registration in config.json",
+      s.cli.get(STEP.register)?.exitCode === 0 &&
+        JSON.stringify(s.saved) ===
+          JSON.stringify([`probe ${command(sim, "blocking")}`]),
+      `exit ${s.cli.get(STEP.register)?.exitCode} · saved ${JSON.stringify(s.saved)}`,
+    ),
+    check(
+      "a request_changes verdict makes the local review exit 1 with the finding in --json",
+      local?.cli.exitCode === 1 &&
+        localExt?.blocking === true &&
+        localExt.key === "k-local" &&
+        (local.json?.extensions as Json[] | undefined)?.[0]?.verdict ===
+          "request_changes",
+      `exit ${local?.cli.exitCode} · ${JSON.stringify(localExt)}`,
+    ),
+    check(
+      "details.json holds the review's context the way the issue describes it",
+      localRecord !== undefined &&
+        localRecord.details.schemaVersion === 1 &&
+        localRecord.details.reviewType === "local" &&
+        localRecord.details.repo === APP_REPO &&
+        localRecord.details.prNumber === null &&
+        localRecord.details.branch === "feature/average" &&
+        localRecord.details.workdir === localRecord.cwd &&
+        String(localRecord.details.diffPath).endsWith("/diff.patch") &&
+        String(localRecord.details.reviewResultPath).endsWith(
+          "/cm-review.json",
+        ) &&
+        localRecord.files["diff.patch"]?.includes(
+          "diff --git a/src/math.ts",
+        ) === true &&
+        localRecord.review !== null,
+      localRecord
+        ? JSON.stringify(localRecord.details)
+        : "the script did not run",
+    ),
+    check(
+      "the run folder is gone after every review",
+      leftovers(root).length === 0,
+      `${leftovers(root).length} left in ${root}`,
+    ),
+  ];
+}
+
+/** What the command received. */
+function commandChecks(
+  sim: Sim,
+  all: Record_[],
+  root: string,
+  secrets: string[],
+): CheckResult[] {
+  const leaks: string[] = [];
+  for (const record of all) {
+    const seen = JSON.stringify({
+      argv: record.argv,
+      env: record.env,
+      files: record.files,
+    });
+    for (const secret of secrets) {
+      if (seen.includes(secret))
+        leaks.push(`${record.mode}: ${secret.slice(0, 12)}`);
+    }
+  }
+  const envKeys = new Set(all.flatMap((record) => Object.keys(record.env)));
+  const argsOk = all.every(
+    (record) =>
+      record.argv.length === 5 &&
+      record.argv[0]!.startsWith(root) &&
+      record.argv[0]!.endsWith("/details.json") &&
+      (record.argv[1] === "" || record.argv[1]!.endsWith("/cm-review.json")) &&
+      record.argv[2]!.endsWith("/diff.patch") &&
+      record.argv[4] === paths(sim).log,
+  );
+  return [
+    check(
+      "the command gets only the three paths and an empty environment, with no token, key, secret or key path anywhere it can read",
+      all.length > 0 &&
+        argsOk &&
+        [...envKeys].every((key) =>
+          // Node itself adds NODE_V8_COVERAGE to a child under coverage.
+          ["PWD", "SHLVL", "_", "OLDPWD", "NODE_V8_COVERAGE"].includes(key),
+        ) &&
+        leaks.length === 0,
+      `${all.length} runs · env keys ${[...envKeys].join(",") || "none"} · leaks ${leaks.join(", ") || "none"}`,
+    ),
+  ];
+}
+
+/** The off switch. */
+function disabledChecks(sim: Sim, s: State): CheckResult[] {
+  const refused = s.cli.get(STEP.disabled);
+  const disabled = s.local.get(STEP.disabled);
+  return [
+    check(
+      "CM_EXTENSIONS_DISABLED=1: register refuses and a review runs no script",
+      refused?.exitCode === 2 &&
+        refused.stderr.includes("CM_EXTENSIONS_DISABLED=1") &&
+        JSON.stringify(disabled?.json?.extensions) === "[]" &&
+        recordsIn(sim, STEP.disabled).length === 0,
+      `register exit ${refused?.exitCode} · review extensions ${JSON.stringify(disabled?.json?.extensions)} · ${recordsIn(sim, STEP.disabled).length} runs`,
+    ),
+  ];
+}
+
+/** CLI pull request review. */
+function pullRequestChecks(sim: Sim, s: State): CheckResult[] {
+  const prRun = s.cli.get(STEP.pr) as
+    | (ReturnType<State["cli"]["get"]> & {
+        github?: () => { method: string; url: string }[];
+      })
+    | undefined;
+  const prJson = prRun ? parseJsonOutput(prRun.stdout) : undefined;
+  const pull = s.pulls.get(STEP.pr);
+  const prCalls = sim.cliRuns
+    .filter((run) => run.step === STEP.pr)
+    .flatMap((run) => run.github())
+    .map((call) => `${call.method} ${new URL(call.url).pathname}`);
+  const reads = (suffix: string) =>
+    prCalls.filter(
+      (call) =>
+        call === `GET /repos/${APP_REPO}/pulls/${pull?.number}${suffix}`,
+    ).length;
+  const prRecord = recordsIn(sim, STEP.pr)[0];
+  return [
+    check(
+      "a CLI pull request review joins the extension's findings and reads the pull request once",
+      ((prJson?.findings as Json[] | undefined) ?? []).some(
+        (row) =>
+          row.extensionId === "pr-probe" && row.title === "PR extension note",
+      ) &&
+        reads("") === 1 &&
+        reads("/files") === 1 &&
+        prRecord?.details.prNumber === pull?.number &&
+        prRecord?.details.reviewType === "pr" &&
+        String(prRecord?.details.headSha ?? "").length === 40,
+      `pull read ${reads("")} · files read ${reads("/files")} · details ${prRecord ? JSON.stringify(prRecord.details) : "none"}`,
+    ),
+  ];
+}
+
+/** App review. */
+function appReviewChecks(sim: Sim): CheckResult[] {
+  const posted1 = postedReview(sim, STEP.app1);
+  const inline = posted1?.comments.find((comment) =>
+    comment.body.startsWith("[P1 · blocking] · extension: app-probe"),
+  );
+  return [
+    check(
+      "the App review carries the Extensions section, an inline comment, a summary entry, the Metadata lines, and the verdict's event",
+      posted1 !== undefined &&
+        posted1.event === "REQUEST_CHANGES" &&
+        inline?.path === "src/math.ts" &&
+        inline.line === 10 &&
+        posted1.body.includes(
+          "- [P2 · non-blocking] · extension: app-probe: Extension finding off the diff (README.md)",
+        ) &&
+        posted1.body.includes("#### Extensions") &&
+        posted1.body.includes("<details><summary>app-probe</summary>") &&
+        posted1.body.includes("- Extensions: [app-probe]") &&
+        posted1.body.includes("- Requested changes: [app-probe]"),
+      posted1
+        ? `${posted1.event} · ${posted1.comments.length} comments`
+        : "no review posted",
+    ),
+  ];
+}
+
+/** Tracking across rounds. */
+function trackingChecks(sim: Sim, reviews: ReviewRow[]): CheckResult[] {
+  const round2 = reviews[1];
+  const tracked = round2
+    ? appRows<{ key: string; state: string }>(
+        sim,
+        "SELECT key, state FROM extension_findings WHERE review_id = ?",
+        round2.id,
+      )
+    : [];
+  const stateOf = (key: string) =>
+    tracked.find((row) => row.key === key)?.state;
+  const posted2 = postedReview(sim, STEP.app2);
+  return [
+    scriptedCheck(
+      sim,
+      "a keyed finding seen again stays open, one that is gone is closed",
+      stateOf("k-off") === "open" &&
+        stateOf("k-diff") === "closed" &&
+        posted2?.body.includes(
+          "Extension finding off the diff (README.md) (still open)",
+        ) === true &&
+        posted2.event !== "REQUEST_CHANGES",
+      `${JSON.stringify(tracked)} · round 2 ${posted2?.event ?? "not posted"}`,
+      "the review event also follows the findings the model reports",
+    ),
+    check(
+      "a keyed finding seen again stays open, one that is gone is closed, in the posted review",
+      stateOf("k-off") === "open" &&
+        stateOf("k-diff") === "closed" &&
+        posted2?.body.includes(
+          "Extension finding off the diff (README.md) (still open)",
+        ) === true,
+      `${JSON.stringify(tracked)} · round 2 ${posted2?.event ?? "not posted"}`,
+    ),
+  ];
+}
+
+/** Cost. */
+function costChecks(
+  sim: Sim,
+  reviews: ReviewRow[],
+  local: ReviewRun | undefined,
+): CheckResult[] {
+  const round1 = reviews[0];
+  const aiCost = sim.trace.completions
+    .filter((call) => call.step === STEP.app1)
+    .reduce((sum, call) => sum + (call.cost ?? 0), 0);
+  const localUsage = (local?.json?.usage ?? {}) as Json;
+  return [
+    check(
+      "a review's total includes the extension's reported cost once",
+      round1 !== undefined &&
+        Math.abs((round1.cost ?? -1) - (aiCost + 0.25)) < 1e-9 &&
+        localUsage.extensionsCostUsd === 0.25 &&
+        Math.abs(
+          Number(localUsage.costUsd) - Number(localUsage.reviewCostUsd) - 0.25,
+        ) < 1e-9,
+      `App total ${round1?.cost} over AI ${aiCost} · local ${JSON.stringify(localUsage)}`,
+    ),
+  ];
+}
+
+/** Hostile and crowded answers. */
+function hostileChecks(sim: Sim): CheckResult[] {
+  const hostile = postedReview(sim, STEP.hostile);
+  const opens = hostile?.body.match(/<details>/gi)?.length ?? 0;
+  const closes = hostile?.body.match(/<\/details>/gi)?.length ?? 0;
+  const extensionComments =
+    hostile?.comments.filter((comment) =>
+      comment.body.includes("extension: many"),
+    ).length ?? 0;
+  return [
+    check(
+      "a hostile answer leaves the review intact",
+      hostile !== undefined &&
+        opens === closes &&
+        (hostile.body.match(/<summary>Metadata<\/summary>/g) ?? []).length ===
+          1 &&
+        (hostile.body.match(/^#### Extensions$/gm) ?? []).length === 1 &&
+        !hostile.body.includes("Use ``` fences"),
+      hostile ? `${opens} open, ${closes} close details` : "no review posted",
+    ),
+    check(
+      "more findings than the cap: inline comments are capped and the body fits and says how many more",
+      hostile !== undefined &&
+        extensionComments === 50 &&
+        hostile.body.length <= 250_000 &&
+        /- and \d+ more, see the dashboard/.test(hostile.body),
+      hostile
+        ? `${extensionComments} inline · body ${hostile.body.length} chars · ${/- and (\d+) more/.exec(hostile.body)?.[1] ?? "no"} more`
+        : "no review posted",
+    ),
+  ];
+}
+
+/** Failures. */
+function failureChecks(sim: Sim, s: State): CheckResult[] {
+  const failing = postedReview(sim, STEP.failures);
+  const failRows = (() => {
+    const review = appRows<{ id: string }>(
+      sim,
+      "SELECT id FROM reviews WHERE pr_number = ?",
+      s.pulls.get(STEP.failures)?.number ?? -1,
+    )[0];
+    return review
+      ? appRows<{
+          name: string;
+          status: string;
+          reason: string | null;
+          attempts: number;
+        }>(
+          sim,
+          "SELECT name, status, reason, attempts FROM extension_results WHERE review_id = ?",
+          review.id,
+        )
+      : [];
+  })();
+  const row = (name: string) => failRows.find((item) => item.name === name);
+  return [
+    check(
+      "failing extensions are reported, the review is still posted, and nothing hangs",
+      failing !== undefined &&
+        row("crash")?.status === "failed" &&
+        row("crash")?.reason?.includes("exited with code 3") === true &&
+        row("garbled")?.status === "failed" &&
+        row("garbled")?.reason?.includes("does not match the schema") ===
+          true &&
+        row("slow")?.status === "failed" &&
+        row("slow")?.reason === "timed out after 1s" &&
+        row("detached")?.status === "ok" &&
+        row("retrying")?.status === "ok" &&
+        row("retrying")?.attempts === 2 &&
+        ["crash", "garbled", "slow"].every((name) =>
+          failing.body.includes(
+            `${name} extension failed, you can see details in dashboard`,
+          ),
+        ) &&
+        // The time includes the AI review, so it bounds only the fake AI's
+        // run. Nothing hanging is what the step timeout already checks.
+        (sim.mode === "live" || (s.ms.get(STEP.failures) ?? Infinity) < 15_000),
+      `${JSON.stringify(failRows)} · ${s.ms.get(STEP.failures)} ms`,
+    ),
+  ];
+}
+
+/** Ordering. */
+function orderingChecks(sim: Sim, s: State): CheckResult[] {
+  const ordered = recordsIn(sim, STEP.ordering);
+  const byMode = (mode: string) =>
+    ordered.find((record) => record.mode === mode);
+  const low = byMode("order-low");
+  const after = byMode("order-after");
+  const orderJson = s.local.get(STEP.ordering)?.json;
+  const status = (name: string) =>
+    ((orderJson?.extensions as Json[] | undefined) ?? []).find(
+      (item) => item.id === name,
+    )?.status;
+  return [
+    check(
+      "ready together, priority 3 starts before priority 0",
+      low !== undefined &&
+        low.started.indexOf("high") !== -1 &&
+        low.started.indexOf("high") < low.started.indexOf("low"),
+      low ? `started ${low.started.join(" > ")}` : "low did not run",
+    ),
+    check(
+      "a run-after extension starts after its target finished, with the review results",
+      after !== undefined &&
+        after.finished.includes("low") &&
+        after.argv[1]!.endsWith("/cm-review.json") &&
+        after.review !== null,
+      after
+        ? `finished before it: ${after.finished.join(",")} · review results ${JSON.stringify(after.argv[1])}`
+        : "after-low did not run",
+    ),
+    check(
+      "a skipped target skips what waits on it, and a fail-fast failure skips what waits on it",
+      byMode("never-after-skip") === undefined &&
+        byMode("never-after-fail") === undefined &&
+        status("after-skipper") === "skipped" &&
+        status("after-failer") === "skipped" &&
+        status("loner") === "ok",
+      `after-skipper ${status("after-skipper")} · after-failer ${status("after-failer")} · loner ${status("loner")}`,
+    ),
+  ];
+}
+
+/** Remote review. */
+function remoteChecks(sim: Sim, s: State): CheckResult[] {
+  const remote = s.remote;
+  const remoteRecords = recordsIn(sim, STEP.remote);
+  const remoteFindings = (remote?.json?.findings as Json[] | undefined) ?? [];
+  return [
+    scriptedCheck(
+      sim,
+      "a remote review runs the server's extension on the server and the client sees its result",
+      remote?.exitCode === 0 &&
+        remoteRecords.length === 1 &&
+        remoteRecords[0]!.details.reviewType === "remote" &&
+        remoteRecords[0]!.details.workdir === "" &&
+        remoteFindings.some(
+          (item) =>
+            item.extensionId === "remote-probe" &&
+            item.title === "Remote extension note",
+        ),
+      `exit ${remote?.exitCode} · ${remoteRecords.length} server runs · ${remoteFindings.length} findings`,
+      "the exit code follows the findings the model reports",
+    ),
+    check(
+      "a remote review runs the server's extension once on the server, and the client sees its finding",
+      (remote?.exitCode === 0 || remote?.exitCode === 1) &&
+        remoteRecords.length === 1 &&
+        remoteRecords[0]!.details.reviewType === "remote" &&
+        remoteRecords[0]!.details.workdir === "" &&
+        remoteFindings.some(
+          (item) =>
+            item.extensionId === "remote-probe" &&
+            item.title === "Remote extension note",
+        ),
+      `exit ${remote?.exitCode} · ${remoteRecords.length} server runs · ${remoteFindings.length} findings`,
+    ),
+    check(
+      "a remote client cannot make the server run a command",
+      s.remoteSubmit !== undefined &&
+        !existsSync(`${paths(sim).log}.evil`) &&
+        remoteRecords.every((record) => record.mode === "remote"),
+      `submit carried ${Object.keys(s.remoteSubmit ?? {})
+        .filter((key) => key.startsWith("extension"))
+        .join(
+          ", ",
+        )} · marker ${existsSync(`${paths(sim).log}.evil`) ? "written" : "absent"}`,
+    ),
+  ];
+}
+
 export default defineFlow({
   name: "extensions",
   description:
@@ -529,422 +979,25 @@ export default defineFlow({
   ],
   async checks(sim) {
     const s = state(sim);
-    const results: CheckResult[] = [];
     const root = await extensionsRoot();
     const all = records(sim);
     const secrets = sim.world.secretValues().map((secret) => secret.value);
     secrets.push(join(sim.world.root, "config.json"));
-
-    // No extension registered.
-    const plain = s.local.get(STEP.plain);
-    const plainFindings = (plain?.json?.findings as Json[] | undefined) ?? [];
-    results.push(
-      check(
-        "without a registration --json has extensions [] and every finding extensionId null, and nothing runs",
-        plain?.json !== undefined &&
-          JSON.stringify(plain.json.extensions) === "[]" &&
-          plainFindings.every((row) => row.extensionId === null) &&
-          !("reviewCostUsd" in ((plain.json.usage as Json) ?? {})) &&
-          recordsIn(sim, STEP.plain).length === 0 &&
-          s.plainLeftNoFolder === true,
-        `extensions ${JSON.stringify(plain?.json?.extensions)} · ${plainFindings.length} findings · ${recordsIn(sim, STEP.plain).length} script runs · run folder ${s.plainLeftNoFolder ? "never made" : "made"}`,
-      ),
-    );
-
-    // Local review with one blocking extension.
     const local = s.local.get(STEP.local);
-    const localRecord = recordsIn(sim, STEP.local)[0];
-    const localExt = ((local?.json?.findings as Json[] | undefined) ?? []).find(
-      (row) => row.extensionId === "probe",
-    );
-    results.push(
-      check(
-        "extension register saves the registration in config.json",
-        s.cli.get(STEP.register)?.exitCode === 0 &&
-          JSON.stringify(s.saved) ===
-            JSON.stringify([`probe ${command(sim, "blocking")}`]),
-        `exit ${s.cli.get(STEP.register)?.exitCode} · saved ${JSON.stringify(s.saved)}`,
-      ),
-      check(
-        "a request_changes verdict makes the local review exit 1 with the finding in --json",
-        local?.cli.exitCode === 1 &&
-          localExt?.blocking === true &&
-          localExt.key === "k-local" &&
-          (local.json?.extensions as Json[] | undefined)?.[0]?.verdict ===
-            "request_changes",
-        `exit ${local?.cli.exitCode} · ${JSON.stringify(localExt)}`,
-      ),
-      check(
-        "details.json holds the review's context the way the issue describes it",
-        localRecord !== undefined &&
-          localRecord.details.schemaVersion === 1 &&
-          localRecord.details.reviewType === "local" &&
-          localRecord.details.repo === APP_REPO &&
-          localRecord.details.prNumber === null &&
-          localRecord.details.branch === "feature/average" &&
-          localRecord.details.workdir === localRecord.cwd &&
-          String(localRecord.details.diffPath).endsWith("/diff.patch") &&
-          String(localRecord.details.reviewResultPath).endsWith(
-            "/cm-review.json",
-          ) &&
-          localRecord.files["diff.patch"]?.includes(
-            "diff --git a/src/math.ts",
-          ) === true &&
-          localRecord.review !== null,
-        localRecord
-          ? JSON.stringify(localRecord.details)
-          : "the script did not run",
-      ),
-      check(
-        "the run folder is gone after every review",
-        leftovers(root).length === 0,
-        `${leftovers(root).length} left in ${root}`,
-      ),
-    );
-
-    // What the command received.
-    const leaks: string[] = [];
-    for (const record of all) {
-      const seen = JSON.stringify({
-        argv: record.argv,
-        env: record.env,
-        files: record.files,
-      });
-      for (const secret of secrets) {
-        if (seen.includes(secret))
-          leaks.push(`${record.mode}: ${secret.slice(0, 12)}`);
-      }
-    }
-    const envKeys = new Set(all.flatMap((record) => Object.keys(record.env)));
-    const argsOk = all.every(
-      (record) =>
-        record.argv.length === 5 &&
-        record.argv[0]!.startsWith(root) &&
-        record.argv[0]!.endsWith("/details.json") &&
-        (record.argv[1] === "" ||
-          record.argv[1]!.endsWith("/cm-review.json")) &&
-        record.argv[2]!.endsWith("/diff.patch") &&
-        record.argv[4] === paths(sim).log,
-    );
-    results.push(
-      check(
-        "the command gets only the three paths and an empty environment, with no token, key, secret or key path anywhere it can read",
-        all.length > 0 &&
-          argsOk &&
-          [...envKeys].every((key) =>
-            // Node itself adds NODE_V8_COVERAGE to a child under coverage.
-            ["PWD", "SHLVL", "_", "OLDPWD", "NODE_V8_COVERAGE"].includes(key),
-          ) &&
-          leaks.length === 0,
-        `${all.length} runs · env keys ${[...envKeys].join(",") || "none"} · leaks ${leaks.join(", ") || "none"}`,
-      ),
-    );
-
-    // The off switch.
-    const refused = s.cli.get(STEP.disabled);
-    const disabled = s.local.get(STEP.disabled);
-    results.push(
-      check(
-        "CM_EXTENSIONS_DISABLED=1: register refuses and a review runs no script",
-        refused?.exitCode === 2 &&
-          refused.stderr.includes("CM_EXTENSIONS_DISABLED=1") &&
-          JSON.stringify(disabled?.json?.extensions) === "[]" &&
-          recordsIn(sim, STEP.disabled).length === 0,
-        `register exit ${refused?.exitCode} · review extensions ${JSON.stringify(disabled?.json?.extensions)} · ${recordsIn(sim, STEP.disabled).length} runs`,
-      ),
-    );
-
-    // CLI pull request review.
-    const prRun = s.cli.get(STEP.pr) as
-      | (ReturnType<State["cli"]["get"]> & {
-          github?: () => { method: string; url: string }[];
-        })
-      | undefined;
-    const prJson = prRun ? parseJsonOutput(prRun.stdout) : undefined;
-    const pull = s.pulls.get(STEP.pr);
-    const prCalls = sim.cliRuns
-      .filter((run) => run.step === STEP.pr)
-      .flatMap((run) => run.github())
-      .map((call) => `${call.method} ${new URL(call.url).pathname}`);
-    const reads = (suffix: string) =>
-      prCalls.filter(
-        (call) =>
-          call === `GET /repos/${APP_REPO}/pulls/${pull?.number}${suffix}`,
-      ).length;
-    const prRecord = recordsIn(sim, STEP.pr)[0];
-    results.push(
-      check(
-        "a CLI pull request review joins the extension's findings and reads the pull request once",
-        ((prJson?.findings as Json[] | undefined) ?? []).some(
-          (row) =>
-            row.extensionId === "pr-probe" && row.title === "PR extension note",
-        ) &&
-          reads("") === 1 &&
-          reads("/files") === 1 &&
-          prRecord?.details.prNumber === pull?.number &&
-          prRecord?.details.reviewType === "pr" &&
-          String(prRecord?.details.headSha ?? "").length === 40,
-        `pull read ${reads("")} · files read ${reads("/files")} · details ${prRecord ? JSON.stringify(prRecord.details) : "none"}`,
-      ),
-    );
-
-    // App review.
-    const posted1 = postedReview(sim, STEP.app1);
-    const inline = posted1?.comments.find((comment) =>
-      comment.body.startsWith("[P1 · blocking] · extension: app-probe"),
-    );
-    results.push(
-      check(
-        "the App review carries the Extensions section, an inline comment, a summary entry, the Metadata lines, and the verdict's event",
-        posted1 !== undefined &&
-          posted1.event === "REQUEST_CHANGES" &&
-          inline?.path === "src/math.ts" &&
-          inline.line === 10 &&
-          posted1.body.includes(
-            "- [P2 · non-blocking] · extension: app-probe: Extension finding off the diff (README.md)",
-          ) &&
-          posted1.body.includes("#### Extensions") &&
-          posted1.body.includes("<details><summary>app-probe</summary>") &&
-          posted1.body.includes("- Extensions: [app-probe]") &&
-          posted1.body.includes("- Requested changes: [app-probe]"),
-        posted1
-          ? `${posted1.event} · ${posted1.comments.length} comments`
-          : "no review posted",
-      ),
-    );
-
-    // Tracking across rounds.
-    const reviews = appRows<{
-      id: string;
-      job_id: string;
-      cost: number | null;
-      status: string;
-    }>(
-      sim,
-      "SELECT id, job_id, cost, status FROM reviews WHERE pr_number = ? ORDER BY round, created_at",
-      s.pulls.get(STEP.app1)?.number ?? -1,
-    );
-    const round2 = reviews[1];
-    const tracked = round2
-      ? appRows<{ key: string; state: string }>(
-          sim,
-          "SELECT key, state FROM extension_findings WHERE review_id = ?",
-          round2.id,
-        )
-      : [];
-    const stateOf = (key: string) =>
-      tracked.find((row) => row.key === key)?.state;
-    const posted2 = postedReview(sim, STEP.app2);
-    results.push(
-      scriptedCheck(
-        sim,
-        "a keyed finding seen again stays open, one that is gone is closed",
-        stateOf("k-off") === "open" &&
-          stateOf("k-diff") === "closed" &&
-          posted2?.body.includes(
-            "Extension finding off the diff (README.md) (still open)",
-          ) === true &&
-          posted2.event !== "REQUEST_CHANGES",
-        `${JSON.stringify(tracked)} · round 2 ${posted2?.event ?? "not posted"}`,
-        "the review event also follows the findings the model reports",
-      ),
-      check(
-        "a keyed finding seen again stays open, one that is gone is closed, in the posted review",
-        stateOf("k-off") === "open" &&
-          stateOf("k-diff") === "closed" &&
-          posted2?.body.includes(
-            "Extension finding off the diff (README.md) (still open)",
-          ) === true,
-        `${JSON.stringify(tracked)} · round 2 ${posted2?.event ?? "not posted"}`,
-      ),
-    );
-
-    // Cost.
-    const round1 = reviews[0];
-    const aiCost = sim.trace.completions
-      .filter((call) => call.step === STEP.app1)
-      .reduce((sum, call) => sum + (call.cost ?? 0), 0);
-    const localUsage = (local?.json?.usage ?? {}) as Json;
-    results.push(
-      check(
-        "a review's total includes the extension's reported cost once",
-        round1 !== undefined &&
-          Math.abs((round1.cost ?? -1) - (aiCost + 0.25)) < 1e-9 &&
-          localUsage.extensionsCostUsd === 0.25 &&
-          Math.abs(
-            Number(localUsage.costUsd) -
-              Number(localUsage.reviewCostUsd) -
-              0.25,
-          ) < 1e-9,
-        `App total ${round1?.cost} over AI ${aiCost} · local ${JSON.stringify(localUsage)}`,
-      ),
-    );
-
-    // Hostile and crowded answers.
-    const hostile = postedReview(sim, STEP.hostile);
-    const opens = hostile?.body.match(/<details>/gi)?.length ?? 0;
-    const closes = hostile?.body.match(/<\/details>/gi)?.length ?? 0;
-    const extensionComments =
-      hostile?.comments.filter((comment) =>
-        comment.body.includes("extension: many"),
-      ).length ?? 0;
-    results.push(
-      check(
-        "a hostile answer leaves the review intact",
-        hostile !== undefined &&
-          opens === closes &&
-          (hostile.body.match(/<summary>Metadata<\/summary>/g) ?? []).length ===
-            1 &&
-          (hostile.body.match(/^#### Extensions$/gm) ?? []).length === 1 &&
-          !hostile.body.includes("Use ``` fences"),
-        hostile ? `${opens} open, ${closes} close details` : "no review posted",
-      ),
-      check(
-        "more findings than the cap: inline comments are capped and the body fits and says how many more",
-        hostile !== undefined &&
-          extensionComments === 50 &&
-          hostile.body.length <= 250_000 &&
-          /- and \d+ more, see the dashboard/.test(hostile.body),
-        hostile
-          ? `${extensionComments} inline · body ${hostile.body.length} chars · ${/- and (\d+) more/.exec(hostile.body)?.[1] ?? "no"} more`
-          : "no review posted",
-      ),
-    );
-
-    // Failures.
-    const failing = postedReview(sim, STEP.failures);
-    const failRows = (() => {
-      const review = appRows<{ id: string }>(
-        sim,
-        "SELECT id FROM reviews WHERE pr_number = ?",
-        s.pulls.get(STEP.failures)?.number ?? -1,
-      )[0];
-      return review
-        ? appRows<{
-            name: string;
-            status: string;
-            reason: string | null;
-            attempts: number;
-          }>(
-            sim,
-            "SELECT name, status, reason, attempts FROM extension_results WHERE review_id = ?",
-            review.id,
-          )
-        : [];
-    })();
-    const row = (name: string) => failRows.find((item) => item.name === name);
-    results.push(
-      check(
-        "failing extensions are reported, the review is still posted, and nothing hangs",
-        failing !== undefined &&
-          row("crash")?.status === "failed" &&
-          row("crash")?.reason?.includes("exited with code 3") === true &&
-          row("garbled")?.status === "failed" &&
-          row("garbled")?.reason?.includes("does not match the schema") ===
-            true &&
-          row("slow")?.status === "failed" &&
-          row("slow")?.reason === "timed out after 1s" &&
-          row("detached")?.status === "ok" &&
-          row("retrying")?.status === "ok" &&
-          row("retrying")?.attempts === 2 &&
-          ["crash", "garbled", "slow"].every((name) =>
-            failing.body.includes(
-              `${name} extension failed, you can see details in dashboard`,
-            ),
-          ) &&
-          // The time includes the AI review, so it bounds only the fake AI's
-          // run. Nothing hanging is what the step timeout already checks.
-          (sim.mode === "live" ||
-            (s.ms.get(STEP.failures) ?? Infinity) < 15_000),
-        `${JSON.stringify(failRows)} · ${s.ms.get(STEP.failures)} ms`,
-      ),
-    );
-
-    // Ordering.
-    const ordered = recordsIn(sim, STEP.ordering);
-    const byMode = (mode: string) =>
-      ordered.find((record) => record.mode === mode);
-    const low = byMode("order-low");
-    const after = byMode("order-after");
-    const orderJson = s.local.get(STEP.ordering)?.json;
-    const status = (name: string) =>
-      ((orderJson?.extensions as Json[] | undefined) ?? []).find(
-        (item) => item.id === name,
-      )?.status;
-    results.push(
-      check(
-        "ready together, priority 3 starts before priority 0",
-        low !== undefined &&
-          low.started.indexOf("high") !== -1 &&
-          low.started.indexOf("high") < low.started.indexOf("low"),
-        low ? `started ${low.started.join(" > ")}` : "low did not run",
-      ),
-      check(
-        "a run-after extension starts after its target finished, with the review results",
-        after !== undefined &&
-          after.finished.includes("low") &&
-          after.argv[1]!.endsWith("/cm-review.json") &&
-          after.review !== null,
-        after
-          ? `finished before it: ${after.finished.join(",")} · review results ${JSON.stringify(after.argv[1])}`
-          : "after-low did not run",
-      ),
-      check(
-        "a skipped target skips what waits on it, and a fail-fast failure skips what waits on it",
-        byMode("never-after-skip") === undefined &&
-          byMode("never-after-fail") === undefined &&
-          status("after-skipper") === "skipped" &&
-          status("after-failer") === "skipped" &&
-          status("loner") === "ok",
-        `after-skipper ${status("after-skipper")} · after-failer ${status("after-failer")} · loner ${status("loner")}`,
-      ),
-    );
-
-    // Remote review.
-    const remote = s.remote;
-    const remoteRecords = recordsIn(sim, STEP.remote);
-    const remoteFindings = (remote?.json?.findings as Json[] | undefined) ?? [];
-    results.push(
-      scriptedCheck(
-        sim,
-        "a remote review runs the server's extension on the server and the client sees its result",
-        remote?.exitCode === 0 &&
-          remoteRecords.length === 1 &&
-          remoteRecords[0]!.details.reviewType === "remote" &&
-          remoteRecords[0]!.details.workdir === "" &&
-          remoteFindings.some(
-            (item) =>
-              item.extensionId === "remote-probe" &&
-              item.title === "Remote extension note",
-          ),
-        `exit ${remote?.exitCode} · ${remoteRecords.length} server runs · ${remoteFindings.length} findings`,
-        "the exit code follows the findings the model reports",
-      ),
-      check(
-        "a remote review runs the server's extension once on the server, and the client sees its finding",
-        (remote?.exitCode === 0 || remote?.exitCode === 1) &&
-          remoteRecords.length === 1 &&
-          remoteRecords[0]!.details.reviewType === "remote" &&
-          remoteRecords[0]!.details.workdir === "" &&
-          remoteFindings.some(
-            (item) =>
-              item.extensionId === "remote-probe" &&
-              item.title === "Remote extension note",
-          ),
-        `exit ${remote?.exitCode} · ${remoteRecords.length} server runs · ${remoteFindings.length} findings`,
-      ),
-      check(
-        "a remote client cannot make the server run a command",
-        s.remoteSubmit !== undefined &&
-          !existsSync(`${paths(sim).log}.evil`) &&
-          remoteRecords.every((record) => record.mode === "remote"),
-        `submit carried ${Object.keys(s.remoteSubmit ?? {})
-          .filter((key) => key.startsWith("extension"))
-          .join(
-            ", ",
-          )} · marker ${existsSync(`${paths(sim).log}.evil`) ? "written" : "absent"}`,
-      ),
-    );
-    return results;
+    const reviews = appReviews(sim, s);
+    return [
+      ...plainChecks(sim, s),
+      ...localChecks(sim, s, local, root),
+      ...commandChecks(sim, all, root, secrets),
+      ...disabledChecks(sim, s),
+      ...pullRequestChecks(sim, s),
+      ...appReviewChecks(sim),
+      ...trackingChecks(sim, reviews),
+      ...costChecks(sim, reviews, local),
+      ...hostileChecks(sim),
+      ...failureChecks(sim, s),
+      ...orderingChecks(sim, s),
+      ...remoteChecks(sim, s),
+    ];
   },
 });

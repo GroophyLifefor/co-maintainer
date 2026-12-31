@@ -156,237 +156,298 @@ function sign(
   return `${head}.${body}.${b64url(signature)}`;
 }
 
+/** What the endpoints of one running provider read and change. */
+type State = {
+  options: FakeOidcOptions;
+  idSeconds: number;
+  refreshSeconds: number;
+  codeSeconds: number;
+  issuer: string;
+  /** The provider's clock, in milliseconds. */
+  clock: number;
+  key: ReturnType<typeof newKey>;
+  /** A key that is never in the key set. */
+  strangerKey: ReturnType<typeof newKey>;
+  signedInAs: string;
+  codes: Map<string, Code>;
+  refreshTokens: Map<string, Refresh>;
+  accessTokens: Map<string, { session: Session; expiresAt: number }>;
+  sessions: Map<string, Session>;
+  requests: string[];
+  faults: Faults;
+};
+
+function newState(options: FakeOidcOptions): State {
+  return {
+    options,
+    idSeconds: options.idTokenSeconds ?? 300,
+    refreshSeconds: options.refreshSeconds ?? 3600,
+    codeSeconds: options.codeSeconds ?? 60,
+    issuer: "",
+    clock: options.startAt ?? Date.UTC(2027, 0, 1),
+    key: newKey(),
+    strangerKey: newKey(),
+    signedInAs: options.users[0]!.sub,
+    codes: new Map(),
+    refreshTokens: new Map(),
+    accessTokens: new Map(),
+    sessions: new Map(),
+    requests: [],
+    faults: {
+      badSignature: false,
+      wrongAudience: false,
+      wrongIssuer: false,
+      wrongNonce: false,
+      omitIdToken: false,
+      omitTimes: false,
+    },
+  };
+}
+
+function idToken(state: State, session: Session): string {
+  const { faults, issuer, key } = state;
+  const iat = Math.floor(state.clock / 1000);
+  // A bad signature carries the published key's id, so the client finds the
+  // key and has to reject the signature itself.
+  const signer = faults.badSignature ? state.strangerKey : key;
+  return sign(signer.privateKey, key.kid, {
+    iss: faults.wrongIssuer ? `${issuer}/other` : issuer,
+    sub: session.user.sub,
+    aud: faults.wrongAudience ? "another-client" : session.clientId,
+    ...(faults.omitTimes ? {} : { iat, exp: iat + state.idSeconds }),
+    auth_time: Math.floor(session.authTime / 1000),
+    nonce: faults.wrongNonce ? "nonce-it-never-sent" : session.nonce,
+    email: session.user.email,
+    name: session.user.name,
+    ...(session.user.groups ? { groups: session.user.groups } : {}),
+    sid: session.id,
+  });
+}
+
+function tokenAnswer(state: State, session: Session): Record<string, unknown> {
+  const access = `at-${randomBytes(12).toString("hex")}`;
+  state.accessTokens.set(access, {
+    session,
+    expiresAt: state.clock + state.idSeconds * 1000,
+  });
+  const refresh = `rt-${randomBytes(12).toString("hex")}`;
+  state.refreshTokens.set(refresh, {
+    session,
+    expiresAt: state.clock + state.refreshSeconds * 1000,
+    used: false,
+  });
+  return {
+    token_type: "Bearer",
+    access_token: access,
+    expires_in: state.idSeconds,
+    refresh_token: refresh,
+    ...(state.faults.omitIdToken ? {} : { id_token: idToken(state, session) }),
+  };
+}
+
+function answerDiscovery(state: State, response: ServerResponse): void {
+  const { issuer } = state;
+  json(response, 200, {
+    issuer,
+    authorization_endpoint: `${issuer}/authorize`,
+    token_endpoint: `${issuer}/token`,
+    userinfo_endpoint: `${issuer}/userinfo`,
+    jwks_uri: `${issuer}/jwks`,
+    end_session_endpoint: `${issuer}/logout`,
+    response_types_supported: ["code"],
+    subject_types_supported: ["public"],
+    id_token_signing_alg_values_supported: ["RS256"],
+    code_challenge_methods_supported: ["S256"],
+    scopes_supported: ["openid", "email", "profile", "offline_access"],
+  });
+}
+
+function answerJwks(state: State, response: ServerResponse): void {
+  json(response, 200, { keys: [state.key.jwk] });
+}
+
+function answerAuthorize(
+  state: State,
+  response: ServerResponse,
+  url: URL,
+): void {
+  const { options } = state;
+  const q = url.searchParams;
+  const redirectUri = q.get("redirect_uri") ?? "";
+  // An address that was not registered is never redirected to.
+  if (
+    q.get("client_id") !== options.clientId ||
+    !options.redirectUris.includes(redirectUri)
+  ) {
+    return json(response, 400, { error: "invalid_request" });
+  }
+  const back = new URL(redirectUri);
+  const stateParam = q.get("state");
+  if (stateParam !== null) back.searchParams.set("state", stateParam);
+  if (
+    q.get("response_type") !== "code" ||
+    q.get("code_challenge_method") !== "S256" ||
+    !q.get("code_challenge")
+  ) {
+    back.searchParams.set("error", "invalid_request");
+    response.writeHead(302, { location: back.toString() });
+    response.end();
+    return;
+  }
+  const user = options.users.find((u) => u.sub === state.signedInAs)!;
+  const session: Session = {
+    id: `sid-${randomBytes(6).toString("hex")}`,
+    user,
+    clientId: options.clientId,
+    nonce: q.get("nonce") ?? undefined,
+    authTime: state.clock,
+    revoked: false,
+  };
+  state.sessions.set(session.id, session);
+  const code = `code-${randomBytes(12).toString("hex")}`;
+  state.codes.set(code, {
+    session,
+    redirectUri,
+    challenge: q.get("code_challenge")!,
+    expiresAt: state.clock + state.codeSeconds * 1000,
+    used: false,
+  });
+  back.searchParams.set("code", code);
+  response.writeHead(302, { location: back.toString() });
+  response.end();
+}
+
+async function answerToken(
+  state: State,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const form = await readForm(request);
+  const basic = request.headers.authorization?.startsWith("Basic ")
+    ? Buffer.from(request.headers.authorization.slice(6), "base64")
+        .toString("utf8")
+        .split(":")
+    : [];
+  const id = form.get("client_id") ?? basic[0];
+  const secret = form.get("client_secret") ?? basic[1];
+  const { options } = state;
+  if (id !== options.clientId || secret !== options.clientSecret) {
+    return json(response, 401, { error: "invalid_client" });
+  }
+  const grant = form.get("grant_type");
+  if (grant === "authorization_code") {
+    const code = state.codes.get(form.get("code") ?? "");
+    const verifier = form.get("code_verifier") ?? "";
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    if (
+      !code ||
+      code.used ||
+      state.clock > code.expiresAt ||
+      code.session.revoked ||
+      code.redirectUri !== form.get("redirect_uri") ||
+      code.challenge !== challenge
+    ) {
+      // A code that is used twice also ends the session it made.
+      if (code?.used) code.session.revoked = true;
+      return json(response, 400, { error: "invalid_grant" });
+    }
+    code.used = true;
+    return json(response, 200, tokenAnswer(state, code.session));
+  }
+  if (grant === "refresh_token") {
+    const old = state.refreshTokens.get(form.get("refresh_token") ?? "");
+    if (
+      !old ||
+      old.used ||
+      state.clock > old.expiresAt ||
+      old.session.revoked
+    ) {
+      if (old?.used) old.session.revoked = true;
+      return json(response, 400, { error: "invalid_grant" });
+    }
+    // A refresh token is used once: the answer carries the next one.
+    old.used = true;
+    return json(response, 200, tokenAnswer(state, old.session));
+  }
+  return json(response, 400, { error: "unsupported_grant_type" });
+}
+
+function answerUserinfo(
+  state: State,
+  request: IncomingMessage,
+  response: ServerResponse,
+): void {
+  const bearer = (request.headers.authorization ?? "").replace(/^Bearer /, "");
+  const token = state.accessTokens.get(bearer);
+  if (!token || state.clock > token.expiresAt || token.session.revoked) {
+    return json(response, 401, { error: "invalid_token" });
+  }
+  const user = token.session.user;
+  json(response, 200, {
+    sub: user.sub,
+    email: user.email,
+    name: user.name,
+    ...(user.groups ? { groups: user.groups } : {}),
+  });
+}
+
+function answerLogout(state: State, response: ServerResponse, url: URL): void {
+  const hint = url.searchParams.get("id_token_hint") ?? "";
+  const sid = (() => {
+    try {
+      const body = JSON.parse(
+        Buffer.from(hint.split(".")[1] ?? "", "base64url").toString("utf8"),
+      ) as { sid?: string };
+      return body.sid;
+    } catch {
+      return undefined;
+    }
+  })();
+  const session = sid ? state.sessions.get(sid) : undefined;
+  if (session) session.revoked = true;
+  const back = url.searchParams.get("post_logout_redirect_uri");
+  if (back && (state.options.postLogoutRedirectUris ?? []).includes(back)) {
+    const target = new URL(back);
+    const stateParam = url.searchParams.get("state");
+    if (stateParam !== null) target.searchParams.set("state", stateParam);
+    response.writeHead(302, { location: target.toString() });
+    response.end();
+    return;
+  }
+  json(response, 200, { loggedOut: Boolean(session) });
+}
+
+/** Picks the endpoint by path, and for the token endpoint also by method. */
+async function dispatch(
+  state: State,
+  request: IncomingMessage,
+  response: ServerResponse,
+): Promise<void> {
+  const url = new URL(request.url ?? "/", state.issuer || "http://127.0.0.1");
+  state.requests.push(`${request.method} ${url.pathname}`);
+  if (url.pathname === "/.well-known/openid-configuration") {
+    return answerDiscovery(state, response);
+  }
+  if (url.pathname === "/jwks") return answerJwks(state, response);
+  if (url.pathname === "/authorize") {
+    return answerAuthorize(state, response, url);
+  }
+  if (url.pathname === "/token" && request.method === "POST") {
+    return answerToken(state, request, response);
+  }
+  if (url.pathname === "/userinfo") {
+    return answerUserinfo(state, request, response);
+  }
+  if (url.pathname === "/logout") return answerLogout(state, response, url);
+  json(response, 404, { error: "not_found" });
+}
+
 export async function startFakeOidc(
   options: FakeOidcOptions,
 ): Promise<FakeOidc> {
-  const idSeconds = options.idTokenSeconds ?? 300;
-  const refreshSeconds = options.refreshSeconds ?? 3600;
-  const codeSeconds = options.codeSeconds ?? 60;
-  let clock = options.startAt ?? Date.UTC(2027, 0, 1);
-  let key = newKey();
-  const strangerKey = newKey();
-  let signedInAs = options.users[0]!.sub;
-  const codes = new Map<string, Code>();
-  const refreshTokens = new Map<string, Refresh>();
-  const accessTokens = new Map<
-    string,
-    { session: Session; expiresAt: number }
-  >();
-  const sessions = new Map<string, Session>();
-  const requests: string[] = [];
-  const faults: Faults = {
-    badSignature: false,
-    wrongAudience: false,
-    wrongIssuer: false,
-    wrongNonce: false,
-    omitIdToken: false,
-    omitTimes: false,
-  };
-
-  let issuer = "";
-
-  const idToken = (session: Session): string => {
-    const iat = Math.floor(clock / 1000);
-    // A bad signature carries the published key's id, so the client finds the
-    // key and has to reject the signature itself.
-    const signer = faults.badSignature ? strangerKey : key;
-    return sign(signer.privateKey, key.kid, {
-      iss: faults.wrongIssuer ? `${issuer}/other` : issuer,
-      sub: session.user.sub,
-      aud: faults.wrongAudience ? "another-client" : session.clientId,
-      ...(faults.omitTimes ? {} : { iat, exp: iat + idSeconds }),
-      auth_time: Math.floor(session.authTime / 1000),
-      nonce: faults.wrongNonce ? "nonce-it-never-sent" : session.nonce,
-      email: session.user.email,
-      name: session.user.name,
-      ...(session.user.groups ? { groups: session.user.groups } : {}),
-      sid: session.id,
-    });
-  };
-
-  const tokenAnswer = (session: Session): Record<string, unknown> => {
-    const access = `at-${randomBytes(12).toString("hex")}`;
-    accessTokens.set(access, {
-      session,
-      expiresAt: clock + idSeconds * 1000,
-    });
-    const refresh = `rt-${randomBytes(12).toString("hex")}`;
-    refreshTokens.set(refresh, {
-      session,
-      expiresAt: clock + refreshSeconds * 1000,
-      used: false,
-    });
-    return {
-      token_type: "Bearer",
-      access_token: access,
-      expires_in: idSeconds,
-      refresh_token: refresh,
-      ...(faults.omitIdToken ? {} : { id_token: idToken(session) }),
-    };
-  };
-
+  const state = newState(options);
   const server = createServer((request, response) => {
-    void (async () => {
-      const url = new URL(request.url ?? "/", issuer || "http://127.0.0.1");
-      requests.push(`${request.method} ${url.pathname}`);
-      if (url.pathname === "/.well-known/openid-configuration") {
-        return json(response, 200, {
-          issuer,
-          authorization_endpoint: `${issuer}/authorize`,
-          token_endpoint: `${issuer}/token`,
-          userinfo_endpoint: `${issuer}/userinfo`,
-          jwks_uri: `${issuer}/jwks`,
-          end_session_endpoint: `${issuer}/logout`,
-          response_types_supported: ["code"],
-          subject_types_supported: ["public"],
-          id_token_signing_alg_values_supported: ["RS256"],
-          code_challenge_methods_supported: ["S256"],
-          scopes_supported: ["openid", "email", "profile", "offline_access"],
-        });
-      }
-      if (url.pathname === "/jwks") {
-        return json(response, 200, { keys: [key.jwk] });
-      }
-      if (url.pathname === "/authorize") {
-        const q = url.searchParams;
-        const redirectUri = q.get("redirect_uri") ?? "";
-        // An address that was not registered is never redirected to.
-        if (
-          q.get("client_id") !== options.clientId ||
-          !options.redirectUris.includes(redirectUri)
-        ) {
-          return json(response, 400, { error: "invalid_request" });
-        }
-        const back = new URL(redirectUri);
-        const state = q.get("state");
-        if (state !== null) back.searchParams.set("state", state);
-        if (
-          q.get("response_type") !== "code" ||
-          q.get("code_challenge_method") !== "S256" ||
-          !q.get("code_challenge")
-        ) {
-          back.searchParams.set("error", "invalid_request");
-          response.writeHead(302, { location: back.toString() });
-          return response.end();
-        }
-        const user = options.users.find((u) => u.sub === signedInAs)!;
-        const session: Session = {
-          id: `sid-${randomBytes(6).toString("hex")}`,
-          user,
-          clientId: options.clientId,
-          nonce: q.get("nonce") ?? undefined,
-          authTime: clock,
-          revoked: false,
-        };
-        sessions.set(session.id, session);
-        const code = `code-${randomBytes(12).toString("hex")}`;
-        codes.set(code, {
-          session,
-          redirectUri,
-          challenge: q.get("code_challenge")!,
-          expiresAt: clock + codeSeconds * 1000,
-          used: false,
-        });
-        back.searchParams.set("code", code);
-        response.writeHead(302, { location: back.toString() });
-        return response.end();
-      }
-      if (url.pathname === "/token" && request.method === "POST") {
-        const form = await readForm(request);
-        const basic = request.headers.authorization?.startsWith("Basic ")
-          ? Buffer.from(request.headers.authorization.slice(6), "base64")
-              .toString("utf8")
-              .split(":")
-          : [];
-        const id = form.get("client_id") ?? basic[0];
-        const secret = form.get("client_secret") ?? basic[1];
-        if (id !== options.clientId || secret !== options.clientSecret) {
-          return json(response, 401, { error: "invalid_client" });
-        }
-        const grant = form.get("grant_type");
-        if (grant === "authorization_code") {
-          const code = codes.get(form.get("code") ?? "");
-          const verifier = form.get("code_verifier") ?? "";
-          const challenge = createHash("sha256")
-            .update(verifier)
-            .digest("base64url");
-          if (
-            !code ||
-            code.used ||
-            clock > code.expiresAt ||
-            code.session.revoked ||
-            code.redirectUri !== form.get("redirect_uri") ||
-            code.challenge !== challenge
-          ) {
-            // A code that is used twice also ends the session it made.
-            if (code?.used) code.session.revoked = true;
-            return json(response, 400, { error: "invalid_grant" });
-          }
-          code.used = true;
-          return json(response, 200, tokenAnswer(code.session));
-        }
-        if (grant === "refresh_token") {
-          const old = refreshTokens.get(form.get("refresh_token") ?? "");
-          if (
-            !old ||
-            old.used ||
-            clock > old.expiresAt ||
-            old.session.revoked
-          ) {
-            if (old?.used) old.session.revoked = true;
-            return json(response, 400, { error: "invalid_grant" });
-          }
-          // A refresh token is used once: the answer carries the next one.
-          old.used = true;
-          return json(response, 200, tokenAnswer(old.session));
-        }
-        return json(response, 400, { error: "unsupported_grant_type" });
-      }
-      if (url.pathname === "/userinfo") {
-        const bearer = (request.headers.authorization ?? "").replace(
-          /^Bearer /,
-          "",
-        );
-        const token = accessTokens.get(bearer);
-        if (!token || clock > token.expiresAt || token.session.revoked) {
-          return json(response, 401, { error: "invalid_token" });
-        }
-        const user = token.session.user;
-        return json(response, 200, {
-          sub: user.sub,
-          email: user.email,
-          name: user.name,
-          ...(user.groups ? { groups: user.groups } : {}),
-        });
-      }
-      if (url.pathname === "/logout") {
-        const hint = url.searchParams.get("id_token_hint") ?? "";
-        const sid = (() => {
-          try {
-            const body = JSON.parse(
-              Buffer.from(hint.split(".")[1] ?? "", "base64url").toString(
-                "utf8",
-              ),
-            ) as { sid?: string };
-            return body.sid;
-          } catch {
-            return undefined;
-          }
-        })();
-        const session = sid ? sessions.get(sid) : undefined;
-        if (session) session.revoked = true;
-        const back = url.searchParams.get("post_logout_redirect_uri");
-        if (back && (options.postLogoutRedirectUris ?? []).includes(back)) {
-          const target = new URL(back);
-          const state = url.searchParams.get("state");
-          if (state !== null) target.searchParams.set("state", state);
-          response.writeHead(302, { location: target.toString() });
-          return response.end();
-        }
-        return json(response, 200, { loggedOut: Boolean(session) });
-      }
-      json(response, 404, { error: "not_found" });
-    })().catch(() => {
+    void dispatch(state, request, response).catch(() => {
       // A body over the limit, or anything else the handler could not finish.
       // The connection is closed with the answer, so the next request starts
       // on a fresh one.
@@ -396,25 +457,25 @@ export async function startFakeOidc(
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  issuer = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  state.issuer = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   return {
-    issuer,
-    now: () => clock,
+    issuer: state.issuer,
+    now: () => state.clock,
     advance: (ms) => {
-      clock += ms;
+      state.clock += ms;
     },
-    faults,
+    faults: state.faults,
     signInAs: (sub) => {
       if (!options.users.some((u) => u.sub === sub)) {
         throw new Error(`no such fake user: ${sub}`);
       }
-      signedInAs = sub;
+      state.signedInAs = sub;
     },
     rotateKey: () => {
-      key = newKey();
+      state.key = newKey();
     },
-    requests,
+    requests: state.requests,
     close: () =>
       new Promise<void>((resolve) => {
         server.closeAllConnections();
