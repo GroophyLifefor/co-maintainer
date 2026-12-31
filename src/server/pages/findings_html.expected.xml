@@ -1,0 +1,358 @@
+<title>Findings · co-maintainer</title>
+<a class="item" href="/findings" aria-current="page">
+<main class="main" id="main">
+    
+    
+    <div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><h1>Findings</h1><p class="lead">80 findings · high · open and closed</p></div></div></div><form class="filters" method="get" action="/findings" role="search" id="findings-filters">
+    <label class="search"><span class="sr">Search titles and text</span><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" name="q" value="&lt;unit&gt;" placeholder="Search titles and text" autocomplete="off" data-kb-search></label>
+    <div class="push">
+      <label class="sr" for="f-file">File path contains</label><input class="inp" id="f-file" type="text" name="file" value="src/&quot;time&quot;" placeholder="File" size="14">
+      <label class="sr" for="f-pr">Pull request number</label><input class="inp" id="f-pr" type="text" inputmode="numeric" name="pr" value="136" placeholder="PR" size="5">
+      <label class="sr" for="f-state">State</label><select class="inp" id="f-state" name="state" data-autosubmit><option value="open">Open</option><option value="closed">Closed</option><option value="all" selected>Open and closed</option></select>
+      <label class="sr" for="f-severity">Severity</label><select class="inp" id="f-severity" name="severity" data-autosubmit><option value="">All severities</option><option value="P0">Critical</option><option value="P1" selected>High</option><option value="P2">Medium</option><option value="P3">Low</option></select>
+      <label class="sr" for="f-repo">Repository</label><select class="inp" id="f-repo" name="repo" data-autosubmit><option value="">All repositories</option><option value="acme/gadgets">acme/gadgets</option><option value="acme/widgets" selected>acme/widgets</option></select>
+      <label class="sr" for="f-source">Source</label><select class="inp" id="f-source" name="source" data-autosubmit><option value="">All reviews</option><option value="pr">Pull requests</option><option value="push">Pushes</option><option value="remote">Remote</option><option value="cli">CLI</option><option value="extension" selected>Extensions</option></select>
+      <input type="hidden" name="days" value="30"><input type="hidden" name="author" value="octo">
+      <button type="submit" class="btn">Filter</button>
+    </div>
+  </form>
+  <div class="filters"><a class="badge" href="/findings?severity=P1&amp;state=all&amp;file=src%2F%22time%22&amp;q=%3Cunit%3E&amp;repo=acme%2Fwidgets&amp;days=30&amp;author=octo&amp;source=extension" aria-label="Remove PR #136">PR #136<svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></a><a class="badge" href="/findings?severity=P1&amp;state=all&amp;pr=136&amp;file=src%2F%22time%22&amp;q=%3Cunit%3E&amp;repo=acme%2Fwidgets&amp;author=octo&amp;source=extension" aria-label="Remove Last 30 days">Last 30 days<svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></a><a class="badge" href="/findings?severity=P1&amp;state=all&amp;pr=136&amp;file=src%2F%22time%22&amp;q=%3Cunit%3E&amp;repo=acme%2Fwidgets&amp;days=30&amp;source=extension" aria-label="Remove Author: octo">Author: octo<svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></a></div><section class="card"><div class="card-body flush"><div class="tbl-wrap"><table class="tbl" id="findings" data-kb-list><thead><tr><th scope="col">Severity</th><th scope="col">Blocking</th><th scope="col">State</th><th scope="col">Finding</th><th scope="col">Pull request</th><th scope="col" class="r">Round</th><th scope="col">When</th><th scope="col" class="w-act"><span class="sr">Actions</span></th></tr></thead><tbody><tr data-href="/repos/acme/widgets/pulls/136#finding-pr" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="badge">Open</span></td><td data-label="Finding"><span class="t"><a href="/repos/acme/widgets/pulls/136#finding-pr"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/repos/acme/widgets/pulls/136">acme/widgets #136</a><span class="sub">Rename &lt;format&gt; to formatDuration</span></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"></div></td></tr><tr data-href="/repos/acme/widgets/pushes#finding-push" data-row><td class="first" data-label="Severity"><span class="sev" title="P3">Low</span></td><td data-label="Blocking"><span class="muted nowrap">Not blocking</span></td><td data-label="State"><span class="stack"><span>Closed</span><span class="hint">Fixed</span></span></td><td data-label="Finding"><span class="t"><a href="/repos/acme/widgets/pushes#finding-push"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/repos/acme/widgets/pushes">acme/widgets Push</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"></div></td></tr><tr data-href="/activity/job-remote#finding-remote" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="stack"><span>Closed</span></span></td><td data-label="Finding"><span class="t"><a href="/activity/job-remote#finding-remote"><code class="copy-val">src/time.ts</code>: wrong unit</a></span></td><td data-label="Pull request"><span class="t"><a href="/activity/job-remote">acme/widgets Remote review</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"></div></td></tr><tr data-href="/activity/job-cli#finding-cli" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="badge">Open</span></td><td data-label="Finding"><span class="t"><a href="/activity/job-cli#finding-cli"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/activity/job-cli">acme/widgets CLI review</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"></div></td></tr></tbody></table></div></div><div class="card-foot"><span>26-50 of 80</span><div class="pager"><a class="btn sm" href="/findings?severity=P1&amp;state=all&amp;pr=136&amp;file=src%2F%22time%22&amp;q=%3Cunit%3E&amp;repo=acme%2Fwidgets&amp;days=30&amp;author=octo&amp;source=extension">Previous</a><a class="btn sm" href="/findings?severity=P1&amp;state=all&amp;pr=136&amp;file=src%2F%22time%22&amp;q=%3Cunit%3E&amp;repo=acme%2Fwidgets&amp;days=30&amp;author=octo&amp;source=extension&amp;page=3">Next</a></div></div></section><div class="kbbar" aria-label="Keyboard shortcuts"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>/</kbd> search</span><span><kbd>?</kbd> all shortcuts</span></div>
+<div class="kbhelp" id="kb-help" role="dialog" aria-modal="true" aria-labelledby="kb-help-title" hidden>
+  <div class="kbhelp-hd"><h2 id="kb-help-title">Keyboard shortcuts</h2><button class="btn out sm" type="button" data-kb-close>Close</button></div>
+  <table><tbody><tr><td><kbd>j</kbd> <kbd>k</kbd></td><td>move down and up</td></tr><tr><td><kbd>Enter</kbd></td><td>open</td></tr><tr><td><kbd>/</kbd></td><td>search</td></tr><tr><td><kbd>Esc</kbd></td><td>close this panel</td></tr></tbody></table>
+  <p class="muted">Shortcuts never fire while you type in a field.</p>
+</div></div></div>
+<script>
+document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
+  select.addEventListener("change", function() { select.form.submit(); });
+});
+
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});
+</script>
+  
+<!-- next page -->
+<title>Findings · acme/widgets</title>
+<a class="item" href="/" aria-current="page">
+<a role="tab" href="/repos/acme/widgets/findings" aria-selected="true" aria-current="page">
+<main class="main" id="main">
+    
+    
+    <div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Repositories</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets">acme/widgets</a><span class="slash" aria-hidden="true">/</span><span aria-current="page">Findings</span></nav><h1>acme/widgets</h1><p class="lead">4 findings · open</p></div></div><nav class="tabs" aria-label="acme/widgets"><a role="tab" href="/repos/acme/widgets" aria-selected="false">Overview</a><a role="tab" href="/repos/acme/widgets/pulls" aria-selected="false">Pull requests</a><a role="tab" href="/repos/acme/widgets/findings" aria-selected="true" aria-current="page">Findings</a><a role="tab" href="/repos/acme/widgets/knowledge" aria-selected="false">Knowledge</a><a role="tab" href="/repos/acme/widgets/remote" aria-selected="false">Remote reviews</a><a role="tab" href="/repos/acme/widgets/pushes" aria-selected="false">Pushes</a><a role="tab" href="/repos/acme/widgets/settings" aria-selected="false">Settings</a></nav></div><form class="filters" method="get" action="/repos/acme/widgets/findings" role="search" id="findings-filters">
+    <label class="search"><span class="sr">Search titles and text</span><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" name="q" value="" placeholder="Search titles and text" autocomplete="off" data-kb-search></label>
+    <div class="push">
+      <label class="sr" for="f-file">File path contains</label><input class="inp" id="f-file" type="text" name="file" value="" placeholder="File" size="14">
+      <label class="sr" for="f-pr">Pull request number</label><input class="inp" id="f-pr" type="text" inputmode="numeric" name="pr" value="" placeholder="PR" size="5">
+      <label class="sr" for="f-state">State</label><select class="inp" id="f-state" name="state" data-autosubmit><option value="open" selected>Open</option><option value="closed">Closed</option><option value="all">Open and closed</option></select>
+      <label class="sr" for="f-severity">Severity</label><select class="inp" id="f-severity" name="severity" data-autosubmit><option value="" selected>All severities</option><option value="P0">Critical</option><option value="P1">High</option><option value="P2">Medium</option><option value="P3">Low</option></select>
+      
+      <label class="sr" for="f-source">Source</label><select class="inp" id="f-source" name="source" data-autosubmit><option value="" selected>All reviews</option><option value="pr">Pull requests</option><option value="push">Pushes</option><option value="remote">Remote</option><option value="cli">CLI</option><option value="extension">Extensions</option></select>
+      
+      <button type="submit" class="btn">Filter</button>
+    </div>
+  </form>
+  <section class="card"><div class="card-body flush"><div class="tbl-wrap"><table class="tbl" id="findings" data-kb-list><thead><tr><th scope="col">Severity</th><th scope="col">Blocking</th><th scope="col">State</th><th scope="col">Finding</th><th scope="col">Pull request</th><th scope="col" class="r">Round</th><th scope="col">When</th><th scope="col" class="w-act"><span class="sr">Actions</span></th></tr></thead><tbody><tr data-href="/repos/acme/widgets/pulls/136#finding-pr" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="badge">Open</span></td><td data-label="Finding"><span class="t"><a href="/repos/acme/widgets/pulls/136#finding-pr"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/repos/acme/widgets/pulls/136">#136</a><span class="sub">Rename &lt;format&gt; to formatDuration</span></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"><button type="button" class="btn sm" data-finding="pr" data-finding-action="close">Close</button></div></td></tr><tr data-href="/repos/acme/widgets/pushes#finding-push" data-row><td class="first" data-label="Severity"><span class="sev" title="P3">Low</span></td><td data-label="Blocking"><span class="muted nowrap">Not blocking</span></td><td data-label="State"><span class="stack"><span>Closed</span><span class="hint">Fixed</span></span></td><td data-label="Finding"><span class="t"><a href="/repos/acme/widgets/pushes#finding-push"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/repos/acme/widgets/pushes">Push</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"></div></td></tr><tr data-href="/activity/job-remote#finding-remote" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="stack"><span>Closed</span></span></td><td data-label="Finding"><span class="t"><a href="/activity/job-remote#finding-remote"><code class="copy-val">src/time.ts</code>: wrong unit</a></span></td><td data-label="Pull request"><span class="t"><a href="/activity/job-remote">Remote review</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"></div></td></tr><tr data-href="/activity/job-cli#finding-cli" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="badge">Open</span></td><td data-label="Finding"><span class="t"><a href="/activity/job-cli#finding-cli"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/activity/job-cli">CLI review</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"><button type="button" class="btn sm" data-finding="cli" data-finding-action="close">Close</button></div></td></tr></tbody></table></div></div><div class="card-foot"><span>1-4 of 4</span><div class="pager"><button class="btn sm" type="button" disabled>Previous</button><button class="btn sm" type="button" disabled>Next</button></div></div></section><div class="kbbar" aria-label="Keyboard shortcuts"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>/</kbd> search</span><span><kbd>?</kbd> all shortcuts</span></div>
+<div class="kbhelp" id="kb-help" role="dialog" aria-modal="true" aria-labelledby="kb-help-title" hidden>
+  <div class="kbhelp-hd"><h2 id="kb-help-title">Keyboard shortcuts</h2><button class="btn out sm" type="button" data-kb-close>Close</button></div>
+  <table><tbody><tr><td><kbd>j</kbd> <kbd>k</kbd></td><td>move down and up</td></tr><tr><td><kbd>Enter</kbd></td><td>open</td></tr><tr><td><kbd>/</kbd></td><td>search</td></tr><tr><td><kbd>Esc</kbd></td><td>close this panel</td></tr></tbody></table>
+  <p class="muted">Shortcuts never fire while you type in a field.</p>
+</div></div></div>
+<script>
+document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
+  select.addEventListener("change", function() { select.form.submit(); });
+});
+
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});
+</script>
+  
+<!-- next page -->
+<title>Findings · co-maintainer</title>
+<a class="item" href="/findings" aria-current="page">
+<main class="main" id="main">
+    
+    
+    <div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><h1>Findings</h1><p class="lead">0 findings · open</p></div></div></div><form class="filters" method="get" action="/findings" role="search" id="findings-filters">
+    <label class="search"><span class="sr">Search titles and text</span><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" name="q" value="" placeholder="Search titles and text" autocomplete="off" data-kb-search></label>
+    <div class="push">
+      <label class="sr" for="f-file">File path contains</label><input class="inp" id="f-file" type="text" name="file" value="" placeholder="File" size="14">
+      <label class="sr" for="f-pr">Pull request number</label><input class="inp" id="f-pr" type="text" inputmode="numeric" name="pr" value="" placeholder="PR" size="5">
+      <label class="sr" for="f-state">State</label><select class="inp" id="f-state" name="state" data-autosubmit><option value="open" selected>Open</option><option value="closed">Closed</option><option value="all">Open and closed</option></select>
+      <label class="sr" for="f-severity">Severity</label><select class="inp" id="f-severity" name="severity" data-autosubmit><option value="" selected>All severities</option><option value="P0">Critical</option><option value="P1">High</option><option value="P2">Medium</option><option value="P3">Low</option></select>
+      <label class="sr" for="f-repo">Repository</label><select class="inp" id="f-repo" name="repo" data-autosubmit><option value="" selected>All repositories</option></select>
+      <label class="sr" for="f-source">Source</label><select class="inp" id="f-source" name="source" data-autosubmit><option value="" selected>All reviews</option><option value="pr">Pull requests</option><option value="push">Pushes</option><option value="remote">Remote</option><option value="cli">CLI</option><option value="extension">Extensions</option></select>
+      
+      <button type="submit" class="btn">Filter</button>
+    </div>
+  </form>
+  <section class="card"><div class="card-body"><div class="empty"><p class="empty-t"><svg class="ic" aria-hidden="true"><use href="#i-flag"></use></svg><b>No open findings</b></p><p>Findings of reviewed pull requests show up here.</p></div></div></section></div></div>
+<script>
+document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
+  select.addEventListener("change", function() { select.form.submit(); });
+});
+
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});
+</script>
+  
+<!-- next page -->
+<title>Findings · acme/widgets</title>
+<a class="item" href="/" aria-current="page">
+<a role="tab" href="/repos/acme/widgets/findings" aria-selected="true" aria-current="page">
+<main class="main" id="main">
+    
+    
+    <div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Repositories</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets">acme/widgets</a><span class="slash" aria-hidden="true">/</span><span aria-current="page">Findings</span></nav><h1>acme/widgets</h1><p class="lead">0 findings · closed</p></div></div><nav class="tabs" aria-label="acme/widgets"><a role="tab" href="/repos/acme/widgets" aria-selected="false">Overview</a><a role="tab" href="/repos/acme/widgets/pulls" aria-selected="false">Pull requests</a><a role="tab" href="/repos/acme/widgets/findings" aria-selected="true" aria-current="page">Findings</a><a role="tab" href="/repos/acme/widgets/knowledge" aria-selected="false">Knowledge</a><a role="tab" href="/repos/acme/widgets/remote" aria-selected="false">Remote reviews</a><a role="tab" href="/repos/acme/widgets/pushes" aria-selected="false">Pushes</a><a role="tab" href="/repos/acme/widgets/settings" aria-selected="false">Settings</a></nav></div><form class="filters" method="get" action="/repos/acme/widgets/findings" role="search" id="findings-filters">
+    <label class="search"><span class="sr">Search titles and text</span><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" name="q" value="" placeholder="Search titles and text" autocomplete="off" data-kb-search></label>
+    <div class="push">
+      <label class="sr" for="f-file">File path contains</label><input class="inp" id="f-file" type="text" name="file" value="" placeholder="File" size="14">
+      <label class="sr" for="f-pr">Pull request number</label><input class="inp" id="f-pr" type="text" inputmode="numeric" name="pr" value="" placeholder="PR" size="5">
+      <label class="sr" for="f-state">State</label><select class="inp" id="f-state" name="state" data-autosubmit><option value="open">Open</option><option value="closed" selected>Closed</option><option value="all">Open and closed</option></select>
+      <label class="sr" for="f-severity">Severity</label><select class="inp" id="f-severity" name="severity" data-autosubmit><option value="" selected>All severities</option><option value="P0">Critical</option><option value="P1">High</option><option value="P2">Medium</option><option value="P3">Low</option></select>
+      
+      <label class="sr" for="f-source">Source</label><select class="inp" id="f-source" name="source" data-autosubmit><option value="" selected>All reviews</option><option value="pr">Pull requests</option><option value="push">Pushes</option><option value="remote">Remote</option><option value="cli">CLI</option><option value="extension">Extensions</option></select>
+      
+      <button type="submit" class="btn">Filter</button>
+    </div>
+  </form>
+  <section class="card"><div class="card-body"><div class="empty"><p class="empty-t"><svg class="ic" aria-hidden="true"><use href="#i-search-x"></use></svg><b>No findings match</b></p><p>Try another filter, or take one off.</p><a class="btn sm" href="/repos/acme/widgets/findings">Clear filters</a></div></div></section></div></div>
+<script>
+document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
+  select.addEventListener("change", function() { select.form.submit(); });
+});
+
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});
+</script>
+  
+<!-- next page -->
+<title>Findings · co-maintainer</title>
+<a class="item" href="/findings" aria-current="page">
+<main class="main" id="main">
+    
+    
+    <div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><h1>Findings</h1><p class="lead">4 findings · open</p></div></div></div><form class="filters" method="get" action="/findings" role="search" id="findings-filters">
+    <label class="search"><span class="sr">Search titles and text</span><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" name="q" value="" placeholder="Search titles and text" autocomplete="off" data-kb-search></label>
+    <div class="push">
+      <label class="sr" for="f-file">File path contains</label><input class="inp" id="f-file" type="text" name="file" value="" placeholder="File" size="14">
+      <label class="sr" for="f-pr">Pull request number</label><input class="inp" id="f-pr" type="text" inputmode="numeric" name="pr" value="" placeholder="PR" size="5">
+      <label class="sr" for="f-state">State</label><select class="inp" id="f-state" name="state" data-autosubmit><option value="open" selected>Open</option><option value="closed">Closed</option><option value="all">Open and closed</option></select>
+      <label class="sr" for="f-severity">Severity</label><select class="inp" id="f-severity" name="severity" data-autosubmit><option value="" selected>All severities</option><option value="P0">Critical</option><option value="P1">High</option><option value="P2">Medium</option><option value="P3">Low</option></select>
+      <label class="sr" for="f-repo">Repository</label><select class="inp" id="f-repo" name="repo" data-autosubmit><option value="" selected>All repositories</option><option value="acme/gadgets">acme/gadgets</option><option value="acme/widgets">acme/widgets</option></select>
+      <label class="sr" for="f-source">Source</label><select class="inp" id="f-source" name="source" data-autosubmit><option value="" selected>All reviews</option><option value="pr">Pull requests</option><option value="push">Pushes</option><option value="remote">Remote</option><option value="cli">CLI</option><option value="extension">Extensions</option></select>
+      
+      <button type="submit" class="btn">Filter</button>
+    </div>
+  </form>
+  <section class="card"><div class="card-body flush"><div class="tbl-wrap"><table class="tbl" id="findings" data-kb-list><thead><tr><th scope="col">Severity</th><th scope="col">Blocking</th><th scope="col">State</th><th scope="col">Finding</th><th scope="col">Pull request</th><th scope="col" class="r">Round</th><th scope="col">When</th><th scope="col" class="w-act"><span class="sr">Actions</span></th></tr></thead><tbody><tr data-href="/repos/acme/widgets/pulls/136#finding-pr" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="badge">Open</span></td><td data-label="Finding"><span class="t"><a href="/repos/acme/widgets/pulls/136#finding-pr"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/repos/acme/widgets/pulls/136">acme/widgets #136</a><span class="sub">Rename &lt;format&gt; to formatDuration</span></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"><button type="button" class="btn sm" data-finding="pr" data-finding-action="close">Close</button></div></td></tr><tr data-href="/repos/acme/widgets/pushes#finding-push" data-row><td class="first" data-label="Severity"><span class="sev" title="P3">Low</span></td><td data-label="Blocking"><span class="muted nowrap">Not blocking</span></td><td data-label="State"><span class="stack"><span>Closed</span><span class="hint">Fixed</span></span></td><td data-label="Finding"><span class="t"><a href="/repos/acme/widgets/pushes#finding-push"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/repos/acme/widgets/pushes">acme/widgets Push</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"></div></td></tr><tr data-href="/activity/job-remote#finding-remote" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="stack"><span>Closed</span></span></td><td data-label="Finding"><span class="t"><a href="/activity/job-remote#finding-remote"><code class="copy-val">src/time.ts</code>: wrong unit</a></span></td><td data-label="Pull request"><span class="t"><a href="/activity/job-remote">acme/widgets Remote review</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"></div></td></tr><tr data-href="/activity/job-cli#finding-cli" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="badge">Open</span></td><td data-label="Finding"><span class="t"><a href="/activity/job-cli#finding-cli"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/activity/job-cli">acme/widgets CLI review</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"><button type="button" class="btn sm" data-finding="cli" data-finding-action="close">Close</button></div></td></tr></tbody></table></div></div><div class="card-foot"><span>1-4 of 4</span><div class="pager"><button class="btn sm" type="button" disabled>Previous</button><button class="btn sm" type="button" disabled>Next</button></div></div></section><div class="kbbar" aria-label="Keyboard shortcuts"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>/</kbd> search</span><span><kbd>?</kbd> all shortcuts</span></div>
+<div class="kbhelp" id="kb-help" role="dialog" aria-modal="true" aria-labelledby="kb-help-title" hidden>
+  <div class="kbhelp-hd"><h2 id="kb-help-title">Keyboard shortcuts</h2><button class="btn out sm" type="button" data-kb-close>Close</button></div>
+  <table><tbody><tr><td><kbd>j</kbd> <kbd>k</kbd></td><td>move down and up</td></tr><tr><td><kbd>Enter</kbd></td><td>open</td></tr><tr><td><kbd>/</kbd></td><td>search</td></tr><tr><td><kbd>Esc</kbd></td><td>close this panel</td></tr></tbody></table>
+  <p class="muted">Shortcuts never fire while you type in a field.</p>
+</div></div></div>
+<script>
+document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
+  select.addEventListener("change", function() { select.form.submit(); });
+});
+
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});
+</script>
+  
+<!-- next page -->
+<title>Findings · acme/widgets</title>
+<a class="item" href="/" aria-current="page">
+<a role="tab" href="/repos/acme/widgets/findings" aria-selected="true" aria-current="page">
+<main class="main" id="main">
+    
+    
+    <div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Repositories</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets">acme/widgets</a><span class="slash" aria-hidden="true">/</span><span aria-current="page">Findings</span></nav><h1>acme/widgets</h1><p class="lead">80 findings · open</p></div></div><nav class="tabs" aria-label="acme/widgets"><a role="tab" href="/repos/acme/widgets" aria-selected="false">Overview</a><a role="tab" href="/repos/acme/widgets/pulls" aria-selected="false">Pull requests</a><a role="tab" href="/repos/acme/widgets/findings" aria-selected="true" aria-current="page">Findings</a><a role="tab" href="/repos/acme/widgets/knowledge" aria-selected="false">Knowledge</a><a role="tab" href="/repos/acme/widgets/remote" aria-selected="false">Remote reviews</a><a role="tab" href="/repos/acme/widgets/pushes" aria-selected="false">Pushes</a><a role="tab" href="/repos/acme/widgets/settings" aria-selected="false">Settings</a></nav></div><form class="filters" method="get" action="/repos/acme/widgets/findings" role="search" id="findings-filters">
+    <label class="search"><span class="sr">Search titles and text</span><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><input type="search" name="q" value="" placeholder="Search titles and text" autocomplete="off" data-kb-search></label>
+    <div class="push">
+      <label class="sr" for="f-file">File path contains</label><input class="inp" id="f-file" type="text" name="file" value="" placeholder="File" size="14">
+      <label class="sr" for="f-pr">Pull request number</label><input class="inp" id="f-pr" type="text" inputmode="numeric" name="pr" value="136" placeholder="PR" size="5">
+      <label class="sr" for="f-state">State</label><select class="inp" id="f-state" name="state" data-autosubmit><option value="open" selected>Open</option><option value="closed">Closed</option><option value="all">Open and closed</option></select>
+      <label class="sr" for="f-severity">Severity</label><select class="inp" id="f-severity" name="severity" data-autosubmit><option value="" selected>All severities</option><option value="P0">Critical</option><option value="P1">High</option><option value="P2">Medium</option><option value="P3">Low</option></select>
+      
+      <label class="sr" for="f-source">Source</label><select class="inp" id="f-source" name="source" data-autosubmit><option value="" selected>All reviews</option><option value="pr">Pull requests</option><option value="push">Pushes</option><option value="remote">Remote</option><option value="cli">CLI</option><option value="extension">Extensions</option></select>
+      <input type="hidden" name="days" value="30"><input type="hidden" name="author" value="octo">
+      <button type="submit" class="btn">Filter</button>
+    </div>
+  </form>
+  <div class="filters"><a class="badge" href="/repos/acme/widgets/findings?days=30&amp;author=octo" aria-label="Remove PR #136">PR #136<svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></a><a class="badge" href="/repos/acme/widgets/findings?pr=136&amp;author=octo" aria-label="Remove Last 30 days">Last 30 days<svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></a><a class="badge" href="/repos/acme/widgets/findings?pr=136&amp;days=30" aria-label="Remove Author: octo">Author: octo<svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></a></div><section class="card"><div class="card-body flush"><div class="tbl-wrap"><table class="tbl" id="findings" data-kb-list><thead><tr><th scope="col">Severity</th><th scope="col">Blocking</th><th scope="col">State</th><th scope="col">Finding</th><th scope="col">Pull request</th><th scope="col" class="r">Round</th><th scope="col">When</th><th scope="col" class="w-act"><span class="sr">Actions</span></th></tr></thead><tbody><tr data-href="/repos/acme/widgets/pulls/136#finding-pr" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="badge">Open</span></td><td data-label="Finding"><span class="t"><a href="/repos/acme/widgets/pulls/136#finding-pr"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/repos/acme/widgets/pulls/136">#136</a><span class="sub">Rename &lt;format&gt; to formatDuration</span></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"><button type="button" class="btn sm" data-finding="pr" data-finding-action="close">Close</button></div></td></tr><tr data-href="/repos/acme/widgets/pushes#finding-push" data-row><td class="first" data-label="Severity"><span class="sev" title="P3">Low</span></td><td data-label="Blocking"><span class="muted nowrap">Not blocking</span></td><td data-label="State"><span class="stack"><span>Closed</span><span class="hint">Fixed</span></span></td><td data-label="Finding"><span class="t"><a href="/repos/acme/widgets/pushes#finding-push"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/repos/acme/widgets/pushes">Push</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"></div></td></tr><tr data-href="/activity/job-remote#finding-remote" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="stack"><span>Closed</span></span></td><td data-label="Finding"><span class="t"><a href="/activity/job-remote#finding-remote"><code class="copy-val">src/time.ts</code>: wrong unit</a></span></td><td data-label="Pull request"><span class="t"><a href="/activity/job-remote">Remote review</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"></div></td></tr><tr data-href="/activity/job-cli#finding-cli" data-row><td class="first" data-label="Severity"><span class="sev p1" title="P1">High</span></td><td data-label="Blocking"><span class="badge danger">Blocking</span></td><td data-label="State"><span class="badge">Open</span></td><td data-label="Finding"><span class="t"><a href="/activity/job-cli#finding-cli"><code class="copy-val">src/time.ts</code>: wrong unit</a><span class="sub"><a href="https://github.com/acme/widgets/blob/abc1234/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></span></span></td><td data-label="Pull request"><span class="t"><a href="/activity/job-cli">CLI review</a></span></td><td class="r" data-label="Round">2</td><td data-label="When"><span class="nowrap muted"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td class="w-act" data-label=""><div class="row-acts"><button type="button" class="btn sm" data-finding="cli" data-finding-action="close">Close</button></div></td></tr></tbody></table></div></div><div class="card-foot"><span>26-50 of 80</span><div class="pager"><a class="btn sm" href="/repos/acme/widgets/findings?pr=136&amp;days=30&amp;author=octo">Previous</a><a class="btn sm" href="/repos/acme/widgets/findings?pr=136&amp;days=30&amp;author=octo&amp;page=3">Next</a></div></div></section><div class="kbbar" aria-label="Keyboard shortcuts"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>/</kbd> search</span><span><kbd>?</kbd> all shortcuts</span></div>
+<div class="kbhelp" id="kb-help" role="dialog" aria-modal="true" aria-labelledby="kb-help-title" hidden>
+  <div class="kbhelp-hd"><h2 id="kb-help-title">Keyboard shortcuts</h2><button class="btn out sm" type="button" data-kb-close>Close</button></div>
+  <table><tbody><tr><td><kbd>j</kbd> <kbd>k</kbd></td><td>move down and up</td></tr><tr><td><kbd>Enter</kbd></td><td>open</td></tr><tr><td><kbd>/</kbd></td><td>search</td></tr><tr><td><kbd>Esc</kbd></td><td>close this panel</td></tr></tbody></table>
+  <p class="muted">Shortcuts never fire while you type in a field.</p>
+</div></div></div>
+<script>
+document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
+  select.addEventListener("change", function() { select.form.submit(); });
+});
+
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});
+</script>
+  
