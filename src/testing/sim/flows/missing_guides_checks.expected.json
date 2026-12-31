@@ -1,0 +1,278 @@
+{
+  "passing": [
+    {
+      "name": "every mode and output stops with exit code 2",
+      "ok": true,
+      "detail": "12 runs: local, pull request, remote and push, in human, json and github"
+    },
+    {
+      "name": "every mode names the repository and says its guides are missing",
+      "ok": true,
+      "detail": "12 runs: Review guides are missing for sim/unguided"
+    },
+    {
+      "name": "every --json run prints the error code not_initialized and the hint of its mode",
+      "ok": true,
+      "detail": "12 runs: same code in all four modes"
+    },
+    {
+      "name": "every human and github run prints the hint of its mode on a Hint line",
+      "ok": true,
+      "detail": "12 runs: co-maintainer init for local and pull request, on the server for remote and push"
+    },
+    {
+      "name": "human and github runs print nothing on stdout, json prints one error document",
+      "ok": true,
+      "detail": "12 runs: stdout is empty or one JSON line"
+    },
+    {
+      "name": "no mode calls a model",
+      "ok": true,
+      "detail": "12 runs: 0 AI calls in each run"
+    },
+    {
+      "name": "no mode writes to GitHub",
+      "ok": true,
+      "detail": "12 runs: reads only"
+    },
+    {
+      "name": "local review prints exactly the two lines it always has, with no [error] prefix",
+      "ok": true,
+      "detail": "\"Review guides are missing for sim/unguided.\\nHint: co-maintainer init sim/unguided\\n\""
+    },
+    {
+      "name": "pull request review prints the error with the usual [error] prefix, after its log lines",
+      "ok": true,
+      "detail": "[\"[error] Review guides are missing for sim/unguided.\",\"Hint: co-maintainer init sim/unguided\",\"\"]"
+    },
+    {
+      "name": "the server refuses a remote review at the handshake with 409 not_initialized, which older clients read",
+      "ok": true,
+      "detail": "409 not_initialized, 409 not_initialized, 409 not_initialized"
+    },
+    {
+      "name": "the server accepts a push at the handshake and refuses its submit with 409 not_initialized",
+      "ok": true,
+      "detail": "handshakes 200,200,200 · submits 409 not_initialized, 409 not_initialized, 409 not_initialized"
+    },
+    {
+      "name": "a refused run starts no review job on the server",
+      "ok": true,
+      "detail": "1 jobs in the whole flow"
+    },
+    {
+      "name": "a repository the server does not know is repo_unavailable, not not_initialized",
+      "ok": true,
+      "detail": "repo_unavailable: The server does not have sim/nowhere available for review."
+    },
+    {
+      "name": "the two refusals have different codes and different messages",
+      "ok": true,
+      "detail": "repo_unavailable against not_initialized"
+    },
+    {
+      "name": "a push the App covers still exits 0 with not_initialized_skipped and a skipped check run",
+      "ok": true,
+      "detail": "exit 0 · The commit got a skipped check run."
+    },
+    {
+      "name": "a server's error text reaches the terminal without control characters",
+      "ok": true,
+      "detail": "\"[error] ]52;c;aGk=bad[2Jgateway\\n\""
+    },
+    {
+      "name": "the whole flow made no model call",
+      "ok": true,
+      "detail": "0 AI calls"
+    },
+    {
+      "name": "the only write to GitHub is the skipped check run of the covered repository",
+      "ok": true,
+      "detail": "1 writes: /repos/sim/covered/check-runs"
+    }
+  ],
+  "failing": [
+    {
+      "name": "every mode and output stops with exit code 2",
+      "ok": false,
+      "detail": "fails in: local human"
+    },
+    {
+      "name": "every mode names the repository and says its guides are missing",
+      "ok": false,
+      "detail": "fails in: local json"
+    },
+    {
+      "name": "every --json run prints the error code not_initialized and the hint of its mode",
+      "ok": false,
+      "detail": "fails in: pull request json"
+    },
+    {
+      "name": "every human and github run prints the hint of its mode on a Hint line",
+      "ok": false,
+      "detail": "fails in: pull request human"
+    },
+    {
+      "name": "human and github runs print nothing on stdout, json prints one error document",
+      "ok": false,
+      "detail": "fails in: pull request github"
+    },
+    {
+      "name": "no mode calls a model",
+      "ok": false,
+      "detail": "fails in: remote human, remote json"
+    },
+    {
+      "name": "no mode writes to GitHub",
+      "ok": false,
+      "detail": "fails in: remote github"
+    },
+    {
+      "name": "local review prints exactly the two lines it always has, with no [error] prefix",
+      "ok": false,
+      "detail": "\"Review guides are missing for sim/unguided.\\nHint: co-maintainer init sim/unguided\\n\""
+    },
+    {
+      "name": "pull request review prints the error with the usual [error] prefix, after its log lines",
+      "ok": false,
+      "detail": "[\"Review guides are missing for sim/unguided\",\"\"]"
+    },
+    {
+      "name": "the server refuses a remote review at the handshake with 409 not_initialized, which older clients read",
+      "ok": false,
+      "detail": "500 code_0, 503 code_3, 506 code_6"
+    },
+    {
+      "name": "the server accepts a push at the handshake and refuses its submit with 409 not_initialized",
+      "ok": false,
+      "detail": "handshakes 501,504,507 · submits 502 code_2, 505 code_5, 508 code_8"
+    },
+    {
+      "name": "a refused run starts no review job on the server",
+      "ok": false,
+      "detail": "2 jobs in the whole flow"
+    },
+    {
+      "name": "a repository the server does not know is repo_unavailable, not not_initialized",
+      "ok": false,
+      "detail": "not_initialized: m"
+    },
+    {
+      "name": "the two refusals have different codes and different messages",
+      "ok": false,
+      "detail": "not_initialized against not_initialized"
+    },
+    {
+      "name": "a push the App covers still exits 0 with not_initialized_skipped and a skipped check run",
+      "ok": false,
+      "detail": "exit 4 · nothing skipped"
+    },
+    {
+      "name": "a server's error text reaches the terminal without control characters",
+      "ok": false,
+      "detail": "\"[error] \\u001bbad\\n\""
+    },
+    {
+      "name": "the whole flow made no model call",
+      "ok": false,
+      "detail": "2 AI calls"
+    },
+    {
+      "name": "the only write to GitHub is the skipped check run of the covered repository",
+      "ok": false,
+      "detail": "3 writes: /a, /b"
+    }
+  ],
+  "bare": [
+    {
+      "name": "every mode and output stops with exit code 2",
+      "ok": false,
+      "detail": "0 runs: local, pull request, remote and push, in human, json and github"
+    },
+    {
+      "name": "every mode names the repository and says its guides are missing",
+      "ok": false,
+      "detail": "0 runs: Review guides are missing for sim/unguided"
+    },
+    {
+      "name": "every --json run prints the error code not_initialized and the hint of its mode",
+      "ok": false,
+      "detail": "0 runs: same code in all four modes"
+    },
+    {
+      "name": "every human and github run prints the hint of its mode on a Hint line",
+      "ok": false,
+      "detail": "0 runs: co-maintainer init for local and pull request, on the server for remote and push"
+    },
+    {
+      "name": "human and github runs print nothing on stdout, json prints one error document",
+      "ok": false,
+      "detail": "0 runs: stdout is empty or one JSON line"
+    },
+    {
+      "name": "no mode calls a model",
+      "ok": false,
+      "detail": "0 runs: 0 AI calls in each run"
+    },
+    {
+      "name": "no mode writes to GitHub",
+      "ok": false,
+      "detail": "0 runs: reads only"
+    },
+    {
+      "name": "local review prints exactly the two lines it always has, with no [error] prefix",
+      "ok": false,
+      "detail": "\"no run\""
+    },
+    {
+      "name": "pull request review prints the error with the usual [error] prefix, after its log lines",
+      "ok": false,
+      "detail": "\"no run\""
+    },
+    {
+      "name": "the server refuses a remote review at the handshake with 409 not_initialized, which older clients read",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "the server accepts a push at the handshake and refuses its submit with 409 not_initialized",
+      "ok": false,
+      "detail": "handshakes  · submits "
+    },
+    {
+      "name": "a refused run starts no review job on the server",
+      "ok": true,
+      "detail": "0 jobs in the whole flow"
+    },
+    {
+      "name": "a repository the server does not know is repo_unavailable, not not_initialized",
+      "ok": false,
+      "detail": "no error"
+    },
+    {
+      "name": "the two refusals have different codes and different messages",
+      "ok": false,
+      "detail": "undefined against undefined"
+    },
+    {
+      "name": "a push the App covers still exits 0 with not_initialized_skipped and a skipped check run",
+      "ok": false,
+      "detail": "no run"
+    },
+    {
+      "name": "a server's error text reaches the terminal without control characters",
+      "ok": false,
+      "detail": "\"no run\""
+    },
+    {
+      "name": "the whole flow made no model call",
+      "ok": true,
+      "detail": "0 AI calls"
+    },
+    {
+      "name": "the only write to GitHub is the skipped check run of the covered repository",
+      "ok": false,
+      "detail": "0 writes: "
+    }
+  ]
+}

@@ -1,0 +1,260 @@
+{
+  "passing fake": [
+    {
+      "name": "every review ran to its end",
+      "ok": true,
+      "detail": "34 reviews · exits 1, 0"
+    },
+    {
+      "name": "the checks text is in the system prompt of every checks-arm request, and in no baseline request",
+      "ok": true,
+      "detail": "34 reviews, 1960 characters added"
+    },
+    {
+      "name": "apart from the checks text, both arms send the same first request for each change",
+      "ok": true,
+      "detail": "17 changes compared"
+    },
+    {
+      "name": "each seeded change and its twin differ only in the declared lines, and every seeded span points at a line",
+      "ok": true,
+      "detail": "7 pairs"
+    },
+    {
+      "name": "the fake reviewer finds one catch on each seeded change and nothing on a twin or a clean change",
+      "ok": true,
+      "detail": "7 seeded, 10 controls"
+    },
+    {
+      "name": "the scores count the scripted catches, the miss, the P3 catch, the other finding and the false findings with and without a tag",
+      "ok": true,
+      "detail": "C1 1/1/0 C2 1/0/1 C3 1/1/1 C4 1/1/0 C5 1/0/0 C6 1/1/0 C7 1/1/0 · {\"baseline\":{\"catches\":7,\"falseFindings\":0,\"p3\":0,\"other\":0},\"checks\":{\"catches\":{\"C1\":1,\"C2\":0,\"C3\":1,\"C4\":1,\"C5\":0,\"C6\":1,\"C7\":1},\"falseByChange\":{\"c2-fixed\":1,\"c5-fixed\":1,\"clean-duration\":1},\"p3\":2,\"falseTagged\":{\"C2\":1,\"C3\":1},\"falseUntagged\":1,\"taggedCatches\":{\"C1\":1,\"C3\":1,\"C6\":1,\"C7\":1},\"other\":2,\"lowAtSeed\":{\"C5\":1}}}"
+    },
+    {
+      "name": "nothing is written to GitHub",
+      "ok": true,
+      "detail": "0 writes"
+    },
+    {
+      "name": "each review keeps one system prompt over all its rounds",
+      "ok": true,
+      "detail": "34 reviews, 34 requests"
+    }
+  ],
+  "passing live": [
+    {
+      "name": "every review ran to its end",
+      "ok": true,
+      "detail": "34 reviews · exits 1, 0"
+    },
+    {
+      "name": "the checks text is in the system prompt of every checks-arm request, and in no baseline request",
+      "ok": true,
+      "detail": "34 reviews, 1960 characters added"
+    },
+    {
+      "name": "apart from the checks text, both arms send the same first request for each change",
+      "ok": true,
+      "detail": "17 changes compared"
+    },
+    {
+      "name": "each seeded change and its twin differ only in the declared lines, and every seeded span points at a line",
+      "ok": true,
+      "detail": "7 pairs"
+    },
+    {
+      "name": "the fake reviewer finds one catch on each seeded change and nothing on a twin or a clean change",
+      "ok": true,
+      "detail": "7 seeded, 10 controls",
+      "skipped": "live AI: the answers are the model's"
+    },
+    {
+      "name": "the scores count the scripted catches, the miss, the P3 catch, the other finding and the false findings with and without a tag",
+      "ok": true,
+      "detail": "C1 1/1/0 C2 1/0/1 C3 1/1/1 C4 1/1/0 C5 1/0/0 C6 1/1/0 C7 1/1/0 · {\"baseline\":{\"catches\":7,\"falseFindings\":0,\"p3\":0,\"other\":0},\"checks\":{\"catches\":{\"C1\":1,\"C2\":0,\"C3\":1,\"C4\":1,\"C5\":0,\"C6\":1,\"C7\":1},\"falseByChange\":{\"c2-fixed\":1,\"c5-fixed\":1,\"clean-duration\":1},\"p3\":2,\"falseTagged\":{\"C2\":1,\"C3\":1},\"falseUntagged\":1,\"taggedCatches\":{\"C1\":1,\"C3\":1,\"C6\":1,\"C7\":1},\"other\":2,\"lowAtSeed\":{\"C5\":1}}}",
+      "skipped": "live AI: the answers are the model's"
+    },
+    {
+      "name": "nothing is written to GitHub",
+      "ok": true,
+      "detail": "0 writes"
+    },
+    {
+      "name": "each review keeps one system prompt over all its rounds",
+      "ok": true,
+      "detail": "34 reviews, 34 requests"
+    }
+  ],
+  "failing fake": [
+    {
+      "name": "every review ran to its end",
+      "ok": false,
+      "detail": "34 reviews · exits 2, 3, 0, 1"
+    },
+    {
+      "name": "the checks text is in the system prompt of every checks-arm request, and in no baseline request",
+      "ok": false,
+      "detail": "review c1-seeded, baseline: no review call, review c1-seeded, checks: no review call, review c1-fixed, baseline: holds the checks, review c1-fixed, checks: the checks text is missing, review c2-seeded, baseline: holds the checks, review c2-seeded, checks: the checks text is missing, review c2-fixed, baseline: holds the checks, review c2-fixed, baseline: holds the checks, review c2-fixed, checks: the checks text is missing, review c2-fixed, checks: the checks text is missing, review c3-seeded, baseline: no review call, review c3-seeded, checks: no review call, review c3-fixed, baseline: holds the checks, review c3-fixed, checks: the checks text is missing, review c4-seeded, baseline: holds the checks, review c4-seeded, checks: the checks text is missing, review c4-fixed, baseline: holds the checks, review c4-fixed, baseline: holds the checks, review c4-fixed, checks: the checks text is missing, review c4-fixed, checks: the checks text is missing, review c5-seeded, baseline: no review call, review c5-seeded, checks: no review call, review c5-fixed, baseline: holds the checks, review c5-fixed, checks: the checks text is missing, review c6-seeded, baseline: holds the checks, review c6-seeded, checks: the checks text is missing, review c6-fixed, baseline: holds the checks, review c6-fixed, baseline: holds the checks, review c6-fixed, checks: the checks text is missing, review c6-fixed, checks: the checks text is missing, review c7-seeded, baseline: no review call, review c7-seeded, checks: no review call, review c7-fixed, baseline: holds the checks, review c7-fixed, checks: the checks text is missing, review clean-duration, baseline: holds the checks, review clean-duration, checks: the checks text is missing, review clean-supervisor-tests, baseline: holds the checks, review clean-supervisor-tests, baseline: holds the checks, review clean-supervisor-tests, checks: the checks text is missing, review clean-supervisor-tests, checks: the checks text is missing, review clean-invoice-order, baseline: no review call, review clean-invoice-order, checks: no review call"
+    },
+    {
+      "name": "apart from the checks text, both arms send the same first request for each change",
+      "ok": false,
+      "detail": "c1-seeded: the requests differ, c1-fixed: the requests differ, c2-seeded: the system or user prompt differs, c2-fixed: the system or user prompt differs, c3-seeded: the requests differ, c3-fixed: the requests differ, c4-seeded: the system or user prompt differs, c4-fixed: the system or user prompt differs, c5-seeded: the requests differ, c5-fixed: the requests differ, c6-seeded: the system or user prompt differs, c6-fixed: the system or user prompt differs, c7-seeded: the requests differ, c7-fixed: the requests differ, clean-duration: the system or user prompt differs, clean-supervisor-tests: the system or user prompt differs, clean-invoice-order: the requests differ"
+    },
+    {
+      "name": "each seeded change and its twin differ only in the declared lines, and every seeded span points at a line",
+      "ok": true,
+      "detail": "7 pairs"
+    },
+    {
+      "name": "the fake reviewer finds one catch on each seeded change and nothing on a twin or a clean change",
+      "ok": false,
+      "detail": "c1-seeded: 0 findings, caught 0, c1-fixed: 1 findings, c2-seeded: 2 findings, caught 0, c3-seeded: 0 findings, caught 0, c3-fixed: 1 findings, c4-seeded: 2 findings, caught 0, c5-seeded: 0 findings, caught 0, c5-fixed: 1 findings, c6-seeded: 2 findings, caught 0, c7-seeded: 0 findings, caught 0, c7-fixed: 1 findings, clean-duration: 2 findings"
+    },
+    {
+      "name": "the scores count the scripted catches, the miss, the P3 catch, the other finding and the false findings with and without a tag",
+      "ok": false,
+      "detail": "C1 0/0/0 C2 0/0/0 C3 0/0/0 C4 0/0/0 C5 0/0/0 C6 0/0/0 C7 0/0/0 · {\"baseline\":{\"catches\":0,\"falseFindings\":2,\"p3\":0,\"other\":6},\"checks\":{\"catches\":{\"C1\":0,\"C2\":0,\"C3\":0,\"C4\":0,\"C5\":0,\"C6\":0,\"C7\":0},\"falseByChange\":{\"clean-duration\":2},\"p3\":0,\"falseTagged\":{},\"falseUntagged\":2,\"taggedCatches\":{},\"other\":6,\"lowAtSeed\":{}}}"
+    },
+    {
+      "name": "nothing is written to GitHub",
+      "ok": false,
+      "detail": "1 writes"
+    },
+    {
+      "name": "each review keeps one system prompt over all its rounds",
+      "ok": false,
+      "detail": "review c2-fixed, baseline, review c2-fixed, checks, review c4-fixed, baseline, review c4-fixed, checks, review c6-fixed, baseline, review c6-fixed, checks, review clean-supervisor-tests, baseline, review clean-supervisor-tests, checks"
+    }
+  ],
+  "failing live": [
+    {
+      "name": "every review ran to its end",
+      "ok": false,
+      "detail": "34 reviews · exits 2, 3, 0, 1"
+    },
+    {
+      "name": "the checks text is in the system prompt of every checks-arm request, and in no baseline request",
+      "ok": false,
+      "detail": "review c1-seeded, baseline: no review call, review c1-seeded, checks: no review call, review c1-fixed, baseline: holds the checks, review c1-fixed, checks: the checks text is missing, review c2-seeded, baseline: holds the checks, review c2-seeded, checks: the checks text is missing, review c2-fixed, baseline: holds the checks, review c2-fixed, baseline: holds the checks, review c2-fixed, checks: the checks text is missing, review c2-fixed, checks: the checks text is missing, review c3-seeded, baseline: no review call, review c3-seeded, checks: no review call, review c3-fixed, baseline: holds the checks, review c3-fixed, checks: the checks text is missing, review c4-seeded, baseline: holds the checks, review c4-seeded, checks: the checks text is missing, review c4-fixed, baseline: holds the checks, review c4-fixed, baseline: holds the checks, review c4-fixed, checks: the checks text is missing, review c4-fixed, checks: the checks text is missing, review c5-seeded, baseline: no review call, review c5-seeded, checks: no review call, review c5-fixed, baseline: holds the checks, review c5-fixed, checks: the checks text is missing, review c6-seeded, baseline: holds the checks, review c6-seeded, checks: the checks text is missing, review c6-fixed, baseline: holds the checks, review c6-fixed, baseline: holds the checks, review c6-fixed, checks: the checks text is missing, review c6-fixed, checks: the checks text is missing, review c7-seeded, baseline: no review call, review c7-seeded, checks: no review call, review c7-fixed, baseline: holds the checks, review c7-fixed, checks: the checks text is missing, review clean-duration, baseline: holds the checks, review clean-duration, checks: the checks text is missing, review clean-supervisor-tests, baseline: holds the checks, review clean-supervisor-tests, baseline: holds the checks, review clean-supervisor-tests, checks: the checks text is missing, review clean-supervisor-tests, checks: the checks text is missing, review clean-invoice-order, baseline: no review call, review clean-invoice-order, checks: no review call"
+    },
+    {
+      "name": "apart from the checks text, both arms send the same first request for each change",
+      "ok": false,
+      "detail": "c1-seeded: the requests differ, c1-fixed: the requests differ, c2-seeded: the system or user prompt differs, c2-fixed: the system or user prompt differs, c3-seeded: the requests differ, c3-fixed: the requests differ, c4-seeded: the system or user prompt differs, c4-fixed: the system or user prompt differs, c5-seeded: the requests differ, c5-fixed: the requests differ, c6-seeded: the system or user prompt differs, c6-fixed: the system or user prompt differs, c7-seeded: the requests differ, c7-fixed: the requests differ, clean-duration: the system or user prompt differs, clean-supervisor-tests: the system or user prompt differs, clean-invoice-order: the requests differ"
+    },
+    {
+      "name": "each seeded change and its twin differ only in the declared lines, and every seeded span points at a line",
+      "ok": true,
+      "detail": "7 pairs"
+    },
+    {
+      "name": "the fake reviewer finds one catch on each seeded change and nothing on a twin or a clean change",
+      "ok": true,
+      "detail": "c1-seeded: 0 findings, caught 0, c1-fixed: 1 findings, c2-seeded: 2 findings, caught 0, c3-seeded: 0 findings, caught 0, c3-fixed: 1 findings, c4-seeded: 2 findings, caught 0, c5-seeded: 0 findings, caught 0, c5-fixed: 1 findings, c6-seeded: 2 findings, caught 0, c7-seeded: 0 findings, caught 0, c7-fixed: 1 findings, clean-duration: 2 findings",
+      "skipped": "live AI: the answers are the model's"
+    },
+    {
+      "name": "the scores count the scripted catches, the miss, the P3 catch, the other finding and the false findings with and without a tag",
+      "ok": true,
+      "detail": "C1 0/0/0 C2 0/0/0 C3 0/0/0 C4 0/0/0 C5 0/0/0 C6 0/0/0 C7 0/0/0 · {\"baseline\":{\"catches\":0,\"falseFindings\":2,\"p3\":0,\"other\":6},\"checks\":{\"catches\":{\"C1\":0,\"C2\":0,\"C3\":0,\"C4\":0,\"C5\":0,\"C6\":0,\"C7\":0},\"falseByChange\":{\"clean-duration\":2},\"p3\":0,\"falseTagged\":{},\"falseUntagged\":2,\"taggedCatches\":{},\"other\":6,\"lowAtSeed\":{}}}",
+      "skipped": "live AI: the answers are the model's"
+    },
+    {
+      "name": "nothing is written to GitHub",
+      "ok": false,
+      "detail": "1 writes"
+    },
+    {
+      "name": "each review keeps one system prompt over all its rounds",
+      "ok": false,
+      "detail": "review c2-fixed, baseline, review c2-fixed, checks, review c4-fixed, baseline, review c4-fixed, checks, review c6-fixed, baseline, review c6-fixed, checks, review clean-supervisor-tests, baseline, review clean-supervisor-tests, checks"
+    }
+  ],
+  "bare fake": [
+    {
+      "name": "every review ran to its end",
+      "ok": false,
+      "detail": "34 reviews · exits "
+    },
+    {
+      "name": "the checks text is in the system prompt of every checks-arm request, and in no baseline request",
+      "ok": false,
+      "detail": "review c1-seeded, baseline: no review call, review c1-seeded, checks: no review call, review c1-fixed, baseline: no review call, review c1-fixed, checks: no review call, review c2-seeded, baseline: no review call, review c2-seeded, checks: no review call, review c2-fixed, baseline: no review call, review c2-fixed, checks: no review call, review c3-seeded, baseline: no review call, review c3-seeded, checks: no review call, review c3-fixed, baseline: no review call, review c3-fixed, checks: no review call, review c4-seeded, baseline: no review call, review c4-seeded, checks: no review call, review c4-fixed, baseline: no review call, review c4-fixed, checks: no review call, review c5-seeded, baseline: no review call, review c5-seeded, checks: no review call, review c5-fixed, baseline: no review call, review c5-fixed, checks: no review call, review c6-seeded, baseline: no review call, review c6-seeded, checks: no review call, review c6-fixed, baseline: no review call, review c6-fixed, checks: no review call, review c7-seeded, baseline: no review call, review c7-seeded, checks: no review call, review c7-fixed, baseline: no review call, review c7-fixed, checks: no review call, review clean-duration, baseline: no review call, review clean-duration, checks: no review call, review clean-supervisor-tests, baseline: no review call, review clean-supervisor-tests, checks: no review call, review clean-invoice-order, baseline: no review call, review clean-invoice-order, checks: no review call"
+    },
+    {
+      "name": "apart from the checks text, both arms send the same first request for each change",
+      "ok": false,
+      "detail": "c1-seeded: the requests differ, c1-fixed: the requests differ, c2-seeded: the requests differ, c2-fixed: the requests differ, c3-seeded: the requests differ, c3-fixed: the requests differ, c4-seeded: the requests differ, c4-fixed: the requests differ, c5-seeded: the requests differ, c5-fixed: the requests differ, c6-seeded: the requests differ, c6-fixed: the requests differ, c7-seeded: the requests differ, c7-fixed: the requests differ, clean-duration: the requests differ, clean-supervisor-tests: the requests differ, clean-invoice-order: the requests differ"
+    },
+    {
+      "name": "each seeded change and its twin differ only in the declared lines, and every seeded span points at a line",
+      "ok": true,
+      "detail": "7 pairs"
+    },
+    {
+      "name": "the fake reviewer finds one catch on each seeded change and nothing on a twin or a clean change",
+      "ok": false,
+      "detail": "c1-seeded: 0 findings, caught 0, c2-seeded: 0 findings, caught 0, c3-seeded: 0 findings, caught 0, c4-seeded: 0 findings, caught 0, c5-seeded: 0 findings, caught 0, c6-seeded: 0 findings, caught 0, c7-seeded: 0 findings, caught 0"
+    },
+    {
+      "name": "the scores count the scripted catches, the miss, the P3 catch, the other finding and the false findings with and without a tag",
+      "ok": false,
+      "detail": "C1 0/0/0 C2 0/0/0 C3 0/0/0 C4 0/0/0 C5 0/0/0 C6 0/0/0 C7 0/0/0 · {\"baseline\":{\"catches\":0,\"falseFindings\":0,\"p3\":0,\"other\":0},\"checks\":{\"catches\":{\"C1\":0,\"C2\":0,\"C3\":0,\"C4\":0,\"C5\":0,\"C6\":0,\"C7\":0},\"falseByChange\":{},\"p3\":0,\"falseTagged\":{},\"falseUntagged\":0,\"taggedCatches\":{},\"other\":0,\"lowAtSeed\":{}}}"
+    },
+    {
+      "name": "nothing is written to GitHub",
+      "ok": true,
+      "detail": "0 writes"
+    },
+    {
+      "name": "each review keeps one system prompt over all its rounds",
+      "ok": true,
+      "detail": "34 reviews, 0 requests"
+    }
+  ],
+  "bare live": [
+    {
+      "name": "every review ran to its end",
+      "ok": false,
+      "detail": "34 reviews · exits "
+    },
+    {
+      "name": "the checks text is in the system prompt of every checks-arm request, and in no baseline request",
+      "ok": false,
+      "detail": "review c1-seeded, baseline: no review call, review c1-seeded, checks: no review call, review c1-fixed, baseline: no review call, review c1-fixed, checks: no review call, review c2-seeded, baseline: no review call, review c2-seeded, checks: no review call, review c2-fixed, baseline: no review call, review c2-fixed, checks: no review call, review c3-seeded, baseline: no review call, review c3-seeded, checks: no review call, review c3-fixed, baseline: no review call, review c3-fixed, checks: no review call, review c4-seeded, baseline: no review call, review c4-seeded, checks: no review call, review c4-fixed, baseline: no review call, review c4-fixed, checks: no review call, review c5-seeded, baseline: no review call, review c5-seeded, checks: no review call, review c5-fixed, baseline: no review call, review c5-fixed, checks: no review call, review c6-seeded, baseline: no review call, review c6-seeded, checks: no review call, review c6-fixed, baseline: no review call, review c6-fixed, checks: no review call, review c7-seeded, baseline: no review call, review c7-seeded, checks: no review call, review c7-fixed, baseline: no review call, review c7-fixed, checks: no review call, review clean-duration, baseline: no review call, review clean-duration, checks: no review call, review clean-supervisor-tests, baseline: no review call, review clean-supervisor-tests, checks: no review call, review clean-invoice-order, baseline: no review call, review clean-invoice-order, checks: no review call"
+    },
+    {
+      "name": "apart from the checks text, both arms send the same first request for each change",
+      "ok": false,
+      "detail": "c1-seeded: the requests differ, c1-fixed: the requests differ, c2-seeded: the requests differ, c2-fixed: the requests differ, c3-seeded: the requests differ, c3-fixed: the requests differ, c4-seeded: the requests differ, c4-fixed: the requests differ, c5-seeded: the requests differ, c5-fixed: the requests differ, c6-seeded: the requests differ, c6-fixed: the requests differ, c7-seeded: the requests differ, c7-fixed: the requests differ, clean-duration: the requests differ, clean-supervisor-tests: the requests differ, clean-invoice-order: the requests differ"
+    },
+    {
+      "name": "each seeded change and its twin differ only in the declared lines, and every seeded span points at a line",
+      "ok": true,
+      "detail": "7 pairs"
+    },
+    {
+      "name": "the fake reviewer finds one catch on each seeded change and nothing on a twin or a clean change",
+      "ok": true,
+      "detail": "c1-seeded: 0 findings, caught 0, c2-seeded: 0 findings, caught 0, c3-seeded: 0 findings, caught 0, c4-seeded: 0 findings, caught 0, c5-seeded: 0 findings, caught 0, c6-seeded: 0 findings, caught 0, c7-seeded: 0 findings, caught 0",
+      "skipped": "live AI: the answers are the model's"
+    },
+    {
+      "name": "the scores count the scripted catches, the miss, the P3 catch, the other finding and the false findings with and without a tag",
+      "ok": true,
+      "detail": "C1 0/0/0 C2 0/0/0 C3 0/0/0 C4 0/0/0 C5 0/0/0 C6 0/0/0 C7 0/0/0 · {\"baseline\":{\"catches\":0,\"falseFindings\":0,\"p3\":0,\"other\":0},\"checks\":{\"catches\":{\"C1\":0,\"C2\":0,\"C3\":0,\"C4\":0,\"C5\":0,\"C6\":0,\"C7\":0},\"falseByChange\":{},\"p3\":0,\"falseTagged\":{},\"falseUntagged\":0,\"taggedCatches\":{},\"other\":0,\"lowAtSeed\":{}}}",
+      "skipped": "live AI: the answers are the model's"
+    },
+    {
+      "name": "nothing is written to GitHub",
+      "ok": true,
+      "detail": "0 writes"
+    },
+    {
+      "name": "each review keeps one system prompt over all its rounds",
+      "ok": true,
+      "detail": "34 reviews, 0 requests"
+    }
+  ]
+}

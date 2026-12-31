@@ -351,6 +351,10 @@ const SCENARIOS: Record<string, Scenario> = {
     answer: "Agreed.\nCLOSED\nWITHDRAWN",
   },
   withdrawal: { mayClose: true, answer: "Agreed.\nWITHDRAWN" },
+  "withdrawal by someone who may not close": {
+    mayClose: false,
+    answer: "Agreed.\nWITHDRAWN",
+  },
   "withdrawal, approval fails": {
     mayClose: true,
     approveError: true,
