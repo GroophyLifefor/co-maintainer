@@ -202,24 +202,8 @@ function stateCell(row: FindingListRow): string {
   }</span>`;
 }
 
-export function renderFindings(
-  username: string,
-  data: {
-    /** Set on the repository tab, unset on the all-repositories list. */
-    repo?: string;
-    query: FindingQuery;
-    items: FindingListRow[];
-    total: number;
-    /** The repositories to choose from on the all-repositories list. */
-    repos: string[];
-  },
-): Response {
-  const { query, repo } = data;
-  const base = repo ? `/repos/${repo}/findings` : "/findings";
-  const per = FINDINGS_PER_PAGE;
-  const start = (query.page - 1) * per + 1;
-  const end = Math.min(query.page * per, data.total);
-  // The values a chip below the filters can take off again, one by one.
+/** The values a chip below the filters can take off again, one by one. */
+function activeChips(base: string, query: FindingQuery): string {
   const active: { label: string; drop: keyof FindingQuery }[] = [];
   if (query.pr) active.push({ label: `PR #${query.pr}`, drop: "pr" });
   if (query.days) {
@@ -228,7 +212,7 @@ export function renderFindings(
   if (query.author) {
     active.push({ label: `Author: ${query.author}`, drop: "author" });
   }
-  const chips = active.length
+  return active.length
     ? `<div class="filters">${active
         .map(
           (chip) =>
@@ -240,6 +224,14 @@ export function renderFindings(
         )
         .join("")}</div>`
     : "";
+}
+
+function filterForm(
+  base: string,
+  query: FindingQuery,
+  repo: string | undefined,
+  repos: string[],
+): string {
   const hidden = (["days", "author"] as const)
     .map((name) =>
       query[name] === undefined
@@ -247,7 +239,7 @@ export function renderFindings(
         : `<input type="hidden" name="${name}" value="${escapeHtml(String(query[name]))}">`,
     )
     .join("");
-  const filters = `<form class="filters" method="get" action="${escapeHtml(base)}" role="search" id="findings-filters">
+  return `<form class="filters" method="get" action="${escapeHtml(base)}" role="search" id="findings-filters">
     <label class="search"><span class="sr">Search titles and text</span>${icon("search")}<input type="search" name="q" value="${escapeHtml(
       query.q ?? "",
     )}" placeholder="Search titles and text" autocomplete="off" data-kb-search></label>
@@ -289,7 +281,7 @@ export function renderFindings(
               value: query.repo ?? "",
               options: [
                 { value: "", label: "All repositories" },
-                ...data.repos.map((name) => ({ value: name, label: name })),
+                ...repos.map((name) => ({ value: name, label: name })),
               ],
             })
       }
@@ -309,92 +301,134 @@ export function renderFindings(
       ${hidden}
       <button type="submit" class="btn">Filter</button>
     </div>
-  </form>
-  ${chips}`;
-  // Read once for the page, not once per row.
-  const config = readConfig();
-  // A finding with no pull request opens the review that found it: the
-  // Pushes tab for a push, the job page for a remote or CLI review.
-  const prHref = (row: FindingListRow) =>
-    row.pr_number !== null
-      ? `/repos/${row.repo}/pulls/${row.pr_number}`
-      : row.review_kind === "push"
-        ? `/repos/${row.repo}/pushes`
-        : `/activity/${row.job_id}`;
+  </form>`;
+}
+
+/** A finding with no pull request opens the review that found it: the
+ * Pushes tab for a push, the job page for a remote or CLI review. */
+function prHref(row: FindingListRow): string {
+  return row.pr_number !== null
+    ? `/repos/${row.repo}/pulls/${row.pr_number}`
+    : row.review_kind === "push"
+      ? `/repos/${row.repo}/pushes`
+      : `/activity/${row.job_id}`;
+}
+
+function findingsTable(
+  base: string,
+  query: FindingQuery,
+  repo: string | undefined,
+  items: FindingListRow[],
+  config: ReturnType<typeof readConfig>,
+): string {
   const filtered =
     Boolean(
       query.severity || query.pr || query.file || query.q || query.days,
     ) ||
     (!repo && Boolean(query.repo)) ||
     query.state !== "open";
-  const table =
-    data.items.length === 0
-      ? dsEmpty({
-          title: filtered ? "No findings match" : "No open findings",
-          lead: filtered
-            ? "Try another filter, or take one off."
-            : "Findings of reviewed pull requests show up here.",
-          icon: filtered ? "search-x" : "flag",
-          actions: filtered
-            ? `<a class="btn sm" href="${escapeHtml(base)}">Clear filters</a>`
-            : "",
-        })
-      : dsTable({
-          id: "findings",
-          attrs: "data-kb-list",
-          columns: [
-            { label: "Severity" },
-            { label: "Blocking" },
-            { label: "State" },
-            { label: "Finding" },
-            { label: "Pull request" },
-            { label: "Round", right: true },
-            { label: "When" },
-            { label: "Actions", action: true },
-          ],
-          rows: data.items.map((row) => {
-            const target = `${prHref(row)}#${findingAnchor(row.id)}`;
-            const where = locationLink(row.repo, row.head_sha, row);
-            return {
-              href: target,
-              cells: [
-                dsSeverity(row.severity, severityName(row.severity)),
-                blockingLabel(row, config),
-                stateCell(row),
-                dsTitleCell(titleHtml(row.title), target, where || undefined),
-                dsTitleCell(
-                  text((repo ? "" : `${row.repo} `) + subjectLabel(row)),
-                  prHref(row),
-                  row.pr_title ? text(row.pr_title) : undefined,
-                ),
-                String(row.round),
-                `<span class="nowrap muted">${when(row.reviewed_at)}</span>`,
-                `<div class="row-acts">${findingAction(row, query.source)}</div>`,
-              ],
-            };
-          }),
-        });
-  const pager = data.items.length
-    ? `<span>${start}-${end} of ${data.total}</span><div class="pager">${
+  return items.length === 0
+    ? dsEmpty({
+        title: filtered ? "No findings match" : "No open findings",
+        lead: filtered
+          ? "Try another filter, or take one off."
+          : "Findings of reviewed pull requests show up here.",
+        icon: filtered ? "search-x" : "flag",
+        actions: filtered
+          ? `<a class="btn sm" href="${escapeHtml(base)}">Clear filters</a>`
+          : "",
+      })
+    : dsTable({
+        id: "findings",
+        attrs: "data-kb-list",
+        columns: [
+          { label: "Severity" },
+          { label: "Blocking" },
+          { label: "State" },
+          { label: "Finding" },
+          { label: "Pull request" },
+          { label: "Round", right: true },
+          { label: "When" },
+          { label: "Actions", action: true },
+        ],
+        rows: items.map((row) => {
+          const target = `${prHref(row)}#${findingAnchor(row.id)}`;
+          const where = locationLink(row.repo, row.head_sha, row);
+          return {
+            href: target,
+            cells: [
+              dsSeverity(row.severity, severityName(row.severity)),
+              blockingLabel(row, config),
+              stateCell(row),
+              dsTitleCell(titleHtml(row.title), target, where || undefined),
+              dsTitleCell(
+                text((repo ? "" : `${row.repo} `) + subjectLabel(row)),
+                prHref(row),
+                row.pr_title ? text(row.pr_title) : undefined,
+              ),
+              String(row.round),
+              `<span class="nowrap muted">${when(row.reviewed_at)}</span>`,
+              `<div class="row-acts">${findingAction(row, query.source)}</div>`,
+            ],
+          };
+        }),
+      });
+}
+
+/** The range shown and the links to the pages around it, empty with no rows. */
+function findingsPager(
+  base: string,
+  query: FindingQuery,
+  shown: number,
+  total: number,
+): string {
+  const per = FINDINGS_PER_PAGE;
+  const start = (query.page - 1) * per + 1;
+  const end = Math.min(query.page * per, total);
+  return shown
+    ? `<span>${start}-${end} of ${total}</span><div class="pager">${
         query.page > 1
           ? `<a class="btn sm" href="${escapeHtml(
               withQuery(base, query, { page: query.page - 1 }),
             )}">Previous</a>`
           : `<button class="btn sm" type="button" disabled>Previous</button>`
       }${
-        end < data.total
+        end < total
           ? `<a class="btn sm" href="${escapeHtml(
               withQuery(base, query, { page: query.page + 1 }),
             )}">Next</a>`
           : `<button class="btn sm" type="button" disabled>Next</button>`
       }</div>`
     : "";
-  const lead = `${plural(data.total, "finding")}${
+}
+
+/** The lead line, and the heading that carries it. */
+function findingsHead(
+  repo: string | undefined,
+  query: FindingQuery,
+  total: number,
+): string {
+  const lead = `${plural(total, "finding")}${
     query.severity ? ` · ${severityName(query.severity).toLowerCase()}` : ""
   } · ${query.state === "all" ? "open and closed" : query.state}`;
-  const head = repo
+  return repo
     ? dsRepoHead({ fullName: repo, tab: "findings", lead })
     : dsHead({ title: "Findings", lead });
+}
+
+/** The page around the list, with its script. `shown` is the number of rows. */
+function findingsPage(
+  username: string,
+  repo: string | undefined,
+  parts: {
+    head: string;
+    filters: string;
+    table: string;
+    pager: string;
+    shown: number;
+  },
+): Response {
+  const { head, filters, table, pager, shown } = parts;
   return html(
     layout({
       title: repo ? `Findings · ${repo}` : "Findings · co-maintainer",
@@ -403,9 +437,9 @@ export function renderFindings(
       body: `${dsPage(
         `${head}${filters}${dsCard({
           body: table,
-          flush: data.items.length > 0,
+          flush: shown > 0,
           foot: pager,
-        })}${data.items.length ? shortcutsBar() : ""}`,
+        })}${shown ? shortcutsBar() : ""}`,
       )}
 <script>
 document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
@@ -415,4 +449,35 @@ ${FINDING_ACTIONS_SCRIPT}
 </script>`,
     }),
   );
+}
+
+export function renderFindings(
+  username: string,
+  data: {
+    /** Set on the repository tab, unset on the all-repositories list. */
+    repo?: string;
+    query: FindingQuery;
+    items: FindingListRow[];
+    total: number;
+    /** The repositories to choose from on the all-repositories list. */
+    repos: string[];
+  },
+): Response {
+  const { query, repo, items, total } = data;
+  const base = repo ? `/repos/${repo}/findings` : "/findings";
+  const chips = activeChips(base, query);
+  const filters = `${filterForm(base, query, repo, data.repos)}
+  ${chips}`;
+  // Read once for the page, not once per row.
+  const config = readConfig();
+  const table = findingsTable(base, query, repo, items, config);
+  const pager = findingsPager(base, query, items.length, total);
+  const head = findingsHead(repo, query, total);
+  return findingsPage(username, repo, {
+    head,
+    filters,
+    table,
+    pager,
+    shown: items.length,
+  });
 }
