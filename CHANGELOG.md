@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The contrast and save feedback checks of the dashboard smoke test are split into named steps.** Reading, judging and saving each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
 - **The checks of the remote review simulation are split by group.** Each group of checks, from the first review to the sync call that times out, has a function of its own. The checks, their order and their messages are the same. The product is unchanged.
 - **The checks of the extensions simulation are split by group.** Each group of checks, from the review without extensions to the remote review, has a function of its own. The checks, their order and their messages are the same. The product is unchanged.
 - **The commit watch smoke test is split into one function per scenario.** Setup, each scenario and teardown have a function of their own. The scenarios, their order, messages and exit code are the same. The product is unchanged.
