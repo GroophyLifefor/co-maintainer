@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The component gallery page is split into one renderer per section.** The header, the statistics and each card have a function of their own. The page's HTML is the same byte for byte. The product is unchanged.
 - **Building the simulated world is split into named steps.** The sandbox, the environment, the secrets, the git calls, the config file, the repositories, the checkouts, the leak check's list, the step summary and the cleanup each have a function of their own. The world a flow sees is the same. The product is unchanged.
 - **The dashboard smoke's repository settings check is split into named steps.** The section titles, the Speed card, Use recommended, Reset, scheduled sync, blocking, the review policy and the free model warning each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
+- **The downgrade check's upgrade and way back is split into named steps.** Writing the state with the published release, upgrading it with the branch and the way back each have a function of their own. The steps, their order, messages and errors are the same. The product is unchanged.
 
 ## [0.7.71] - 2026-12-31
 
