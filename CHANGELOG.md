@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.73] - 2026-12-31
+
+### Changed
+
+- **The sample panel setup is split into named steps.** The panel the dashboard smoke test and the design audit run on has a function for each part of its setup, start, stop and clean-up. The data and pages are the same. The product is unchanged.
+
 ## [0.7.72] - 2026-12-31
 
 ### Changed
