@@ -20,7 +20,7 @@ import {
 } from "../ai/review_estimate.ts";
 import { timed } from "../util/log.ts";
 import { readProbeCommits } from "./probe_commits.ts";
-import { readProbePulls } from "./probe_pulls.ts";
+import { readProbePulls, type ProbePulls } from "./probe_pulls.ts";
 import { FILE_BATCH } from "../github/graphql_files.ts";
 import type { GitHubClient, Json } from "../types.ts";
 import { getPull, type GitHubPull } from "../github/pull.ts";
@@ -181,24 +181,27 @@ async function readQuota(
   }
 }
 
-export async function probePlan(
-  githubClient: GitHubClient,
-  repo: string,
-  opts: {
-    ghConcurrent: number;
-    logTime?: boolean;
-    log?: (message: string) => void;
-    /** Read only what `init`'s AI cost depends on: the metadata, the newest
-     * release and the pull request counts. The AI estimate is the same as a
-     * full probe's, everything else in the plan is not to be used. */
-    costOnly?: boolean;
-  },
-): Promise<ProbePlan> {
-  const say = opts.log ?? (() => {});
-  const { client, stats } = measured(githubClient);
-  const timedRun = <T>(label: string, fn: () => Promise<T>): Promise<T> =>
-    timed(label, opts.logTime ?? false, fn);
+type TimedRun = <T>(label: string, fn: () => Promise<T>) => Promise<T>;
 
+type CommitHistory = Awaited<ReturnType<typeof readProbeCommits>>;
+
+/** What every reading step of one probe shares. */
+type ProbeRun = {
+  client: GitHubClient;
+  repo: string;
+  say: (message: string) => void;
+  timedRun: TimedRun;
+  costOnly: boolean | undefined;
+};
+
+/** The repository's metadata and when it last released, empty when the
+ * releases cannot be read. */
+async function readRepository({
+  client,
+  repo,
+  say,
+  timedRun,
+}: ProbeRun): Promise<{ meta: Json; latestReleaseAt: string }> {
   say(`reading ${repo} metadata`);
   const meta = await timedRun("probe repository metadata", () =>
     client.request<Json>(`repos/${repo}`),
@@ -215,23 +218,37 @@ export async function probePlan(
   } catch {
     // Release metadata is an optional probe signal.
   }
+  return { meta, latestReleaseAt };
+}
 
-  const pullData = await timedRun("probe pull request counts", () =>
-    readProbePulls(client, repo, meta, say, opts.costOnly),
+function countPulls(
+  { client, repo, say, timedRun, costOnly }: ProbeRun,
+  meta: Json,
+): Promise<ProbePulls> {
+  return timedRun("probe pull request counts", () =>
+    readProbePulls(client, repo, meta, say, costOnly),
   );
-  const samplePulls = opts.costOnly ? [] : (pullData.targets ?? []);
+}
 
-  const detailSamples: Json[] = [...(pullData.details ?? [])];
-  if (samplePulls.length) {
+/** The sampled pull requests with their line counts: those the counts already
+ * carried, then one read for each of `targets`. */
+async function samplePullDetails(
+  { client, repo, say, timedRun }: ProbeRun,
+  known: Json[],
+  targets: Json[],
+  concurrency: number,
+): Promise<Json[]> {
+  const detailSamples: Json[] = [...known];
+  if (targets.length) {
     say(
-      `sampling ${samplePulls.length} pull request details · concurrency=${opts.ghConcurrent}`,
+      `sampling ${targets.length} pull request details · concurrency=${concurrency}`,
     );
   }
   await timedRun("probe PR detail sampling", async () => {
     let completed = 0;
     const details = await mapWithLimit(
-      samplePulls,
-      opts.ghConcurrent,
+      targets,
+      concurrency,
       async (pull): Promise<GitHubPull | undefined> => {
         try {
           return await getPull(client, repo, Number(pull.number));
@@ -240,7 +257,7 @@ export async function probePlan(
           return undefined;
         } finally {
           completed++;
-          say(`PR detail sampling · ${completed}/${samplePulls.length}`);
+          say(`PR detail sampling · ${completed}/${targets.length}`);
         }
       },
     );
@@ -248,50 +265,87 @@ export async function probePlan(
       ...details.filter((detail): detail is GitHubPull => !!detail),
     );
   });
+  return detailSamples;
+}
 
-  const branch = String(meta.default_branch ?? "main");
-  say(`sampled ${detailSamples.length} PR details · reading ${branch} commits`);
-  const history = opts.costOnly
+/** The newest commits and the history's size, none of it under `costOnly`. */
+async function readHistory(
+  { client, repo, say, timedRun, costOnly }: ProbeRun,
+  meta: Json,
+  branch: string,
+  sampledDetails: number,
+): Promise<CommitHistory> {
+  say(`sampled ${sampledDetails} PR details · reading ${branch} commits`);
+  const history = costOnly
     ? { commits: [], total: 0 }
     : await timedRun("probe commit history", () =>
         readProbeCommits(client, repo, meta, say),
       );
-  const commits = history.commits;
+  const read = history.commits.length;
   say(
-    history.total > commits.length
-      ? `commit history · ${commits.length} of ${history.total} commits read`
-      : `commit history · ${commits.length} commits read`,
+    history.total > read
+      ? `commit history · ${read} of ${history.total} commits read`
+      : `commit history · ${read} commits read`,
   );
+  return history;
+}
 
-  const analysis = await timedRun("probe analysis", async () =>
+function analyzeRepository(
+  meta: Json,
+  latestReleaseAt: string,
+  counts: ProbePulls["counts"],
+  detailSamples: Json[],
+  history: CommitHistory,
+  timedRun: TimedRun,
+): Promise<ProbeResult> {
+  return timedRun("probe analysis", async () =>
     analyzeProbe(
       { ...meta, latest_release_at: latestReleaseAt },
-      pullData.counts,
+      counts,
       detailSamples,
-      commits,
+      history.commits,
       history.total,
     ),
   );
+}
 
+/** What the estimate needs on top of the analysis: the review sample, the
+ * codebase calls and the quota. None of them is read under `costOnly`. */
+async function readEstimateInputs(
+  { client, repo, say, timedRun, costOnly }: ProbeRun,
+  unmeasuredClient: GitHubClient,
+  branch: string,
+  detailSamples: Json[],
+  concurrency: number,
+) {
   const reviewSample = await timedRun("probe review sample", () =>
-    opts.costOnly
+    costOnly
       ? Promise.resolve([])
-      : sampleReviews(client, repo, detailSamples, opts.ghConcurrent, say),
+      : sampleReviews(client, repo, detailSamples, concurrency, say),
   );
-  const codebase = opts.costOnly
+  const codebase = costOnly
     ? undefined
     : await countCodebaseCalls(client, repo, branch);
-  const quota = opts.costOnly ? undefined : await readQuota(githubClient);
-  const cap = analysis.maxPullRequestChangeLines;
-  const sampledLines = detailSamples.map(
+  const quota = costOnly ? undefined : await readQuota(unmeasuredClient);
+  return { reviewSample, codebase, quota };
+}
+
+/** The share of sampled diffs at or under the cap, 1 without a cap. */
+function shareUnderCap(details: Json[], cap: number | undefined): number {
+  const sampledLines = details.map(
     (detail) => Number(detail.additions ?? 0) + Number(detail.deletions ?? 0),
   );
-  const changeShare =
-    cap === undefined || sampledLines.length === 0
-      ? 1
-      : sampledLines.filter((lines) => lines <= cap).length /
-        sampledLines.length;
+  return cap === undefined || sampledLines.length === 0
+    ? 1
+    : sampledLines.filter((lines) => lines <= cap).length / sampledLines.length;
+}
 
+/** The `init` flags the analysis implies, in command order. */
+function recommendedFlags(
+  analysis: ProbeResult,
+  totalPulls: number,
+  meta: Json,
+): string[] {
   const recommendation = ["--include-codebase"];
   if (analysis.includePullRequests)
     recommendation.push("--include-pull-requests");
@@ -301,7 +355,7 @@ export async function probePlan(
   if (analysis.includeCommitHistory) {
     recommendation.push("--include-commit-history");
   }
-  if (pullData.counts.total || Boolean(meta.has_issues)) {
+  if (totalPulls || Boolean(meta.has_issues)) {
     recommendation.push("--include-how-repo-works");
   }
   if (analysis.maxPullRequestChangeLines) {
@@ -315,9 +369,15 @@ export async function probePlan(
   if (analysis.maxCommits) {
     recommendation.push(`--max-commits=${analysis.maxCommits}`);
   }
+  return recommendation;
+}
 
-  const command = ["co-maintainer", "init", repo, ...recommendation].join(" ");
-  const report = {
+function probeReport(
+  repo: string,
+  analysis: ProbeResult,
+  command: string,
+): Json {
+  return {
     repo,
     ...analysis.report,
     recommendations: {
@@ -332,18 +392,39 @@ export async function probePlan(
     recommendedCommand: command,
     createdAt: new Date().toISOString(),
   };
+}
 
+function assemblePlan({
+  pullData,
+  stats,
+  quota,
+  codebase,
+  ...found
+}: Pick<
+  ProbePlan,
+  | "analysis"
+  | "recommendation"
+  | "command"
+  | "report"
+  | "changeShare"
+  | "reviewSample"
+> & {
+  pullData: ProbePulls;
+  stats: ReturnType<ReturnType<typeof measured>["stats"]>;
+  quota: GithubQuota | undefined;
+  codebase: Awaited<ReturnType<typeof countCodebaseCalls>>;
+}): ProbePlan {
   return {
-    analysis,
-    recommendation,
-    command,
-    report,
+    analysis: found.analysis,
+    recommendation: found.recommendation,
+    command: found.command,
+    report: found.report,
     ...(pullData.updatedAt ? { pullUpdatedAt: pullData.updatedAt } : {}),
     pullWindows: pullData.windows,
-    changeShare,
-    reviewSample,
+    changeShare: found.changeShare,
+    reviewSample: found.reviewSample,
     github: {
-      ...stats(),
+      ...stats,
       quota,
       ...(codebase
         ? {
@@ -353,6 +434,68 @@ export async function probePlan(
         : {}),
     },
   };
+}
+
+export async function probePlan(
+  githubClient: GitHubClient,
+  repo: string,
+  opts: {
+    ghConcurrent: number;
+    logTime?: boolean;
+    log?: (message: string) => void;
+    /** Read only what `init`'s AI cost depends on: the metadata, the newest
+     * release and the pull request counts. The AI estimate is the same as a
+     * full probe's, everything else in the plan is not to be used. */
+    costOnly?: boolean;
+  },
+): Promise<ProbePlan> {
+  const say = opts.log ?? (() => {});
+  const { client, stats } = measured(githubClient);
+  const timedRun: TimedRun = (label, fn) =>
+    timed(label, opts.logTime ?? false, fn);
+  const { costOnly, ghConcurrent } = opts;
+  const run: ProbeRun = { client, repo, say, timedRun, costOnly };
+
+  const { meta, latestReleaseAt } = await readRepository(run);
+  const pullData = await countPulls(run, meta);
+  const known = pullData.details ?? [];
+  const targets = costOnly ? [] : (pullData.targets ?? []);
+  const details = await samplePullDetails(run, known, targets, ghConcurrent);
+  const branch = String(meta.default_branch ?? "main");
+  const history = await readHistory(run, meta, branch, details.length);
+  const analysis = await analyzeRepository(
+    meta,
+    latestReleaseAt,
+    pullData.counts,
+    details,
+    history,
+    timedRun,
+  );
+  const { reviewSample, codebase, quota } = await readEstimateInputs(
+    run,
+    githubClient,
+    branch,
+    details,
+    ghConcurrent,
+  );
+  const cap = analysis.maxPullRequestChangeLines;
+  const changeShare = shareUnderCap(details, cap);
+  const total = pullData.counts.total;
+  const recommendation = recommendedFlags(analysis, total, meta);
+  const command = ["co-maintainer", "init", repo, ...recommendation].join(" ");
+  const report = probeReport(repo, analysis, command);
+  return assemblePlan({
+    analysis,
+    recommendation,
+    command,
+    report,
+    changeShare,
+    reviewSample,
+    pullData,
+    stats: stats(),
+    quota,
+    codebase,
+  });
 }
 
 /** How many calls the codebase read of `init` would take, from the tree:

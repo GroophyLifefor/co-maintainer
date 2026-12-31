@@ -24,6 +24,7 @@ import {
   upsertInstallation,
 } from "../store/installations.ts";
 import { getWatchIssue } from "../store/watch.ts";
+import type { RepoRow } from "../store/rows.ts";
 import { canonicalRepoName } from "../util/repo_name.ts";
 import { queuePush } from "./push_review.ts";
 import { SKIP_JOB, WATCH_COMMENT_JOB } from "./job_types.ts";
@@ -87,7 +88,7 @@ function hasAppMention(body: string, slug?: string): boolean {
   });
 }
 
-export function maybeEnqueueReview(input: {
+type ReviewCandidate = {
   repo: string;
   prNumber: number;
   draft: boolean;
@@ -108,38 +109,45 @@ export function maybeEnqueueReview(input: {
   /** Set when a maintainer asked for this review by label or comment. The
    * reaction endpoint is where the App acknowledges it once the job starts. */
   request?: { reaction: string };
-}): WebhookResult {
-  const row = getRepo(input.repo);
-  if (!row || row.active !== 1) {
-    return {
-      outcome: "skipped",
-      reason: "repo-not-active",
-      repo: input.repo,
-      prNumber: input.prNumber,
-    };
-  }
-  // Turned off with skip-this-pr: no review. Each new commit gets a check
-  // run that passes as skipped, so a required check does not block the merge.
+};
+
+function skippedReview(input: ReviewCandidate, reason: string): WebhookResult {
+  return {
+    outcome: "skipped",
+    reason,
+    repo: input.repo,
+    prNumber: input.prNumber,
+  };
+}
+
+/** The repository's row, unless it is unknown or not active. */
+function activeRepo(repo: string): RepoRow | undefined {
+  const row = getRepo(repo);
+  return row?.active === 1 ? row : undefined;
+}
+
+/** Turned off with skip-this-pr: no review. Each new commit gets a check run
+ * that passes as skipped, so a required check does not block the merge. */
+function reviewsOffSkip(input: ReviewCandidate): WebhookResult | undefined {
   const off = prReviewsOff(input.repo, input.prNumber);
-  if (off) {
-    enqueue({
-      type: SKIP_JOB,
-      repo: input.repo,
-      prNumber: input.prNumber,
-      deliveryId: input.deliveryId,
-      args: { command: "pr-off", by: off.by, headSha: input.headSha ?? null },
-      // One job per commit, so each pushed commit gets its own skipped check.
-      queueKey: `skip:${input.repo}:${input.prNumber}:pr-off:${input.headSha ?? ""}`,
-    });
-    return {
-      outcome: "skipped",
-      reason: "Reviews are off for this pull request.",
-      repo: input.repo,
-      prNumber: input.prNumber,
-    };
-  }
-  const policy = policyForRepo(row);
-  const decision = evaluatePolicy(policy, {
+  if (!off) return undefined;
+  enqueue({
+    type: SKIP_JOB,
+    repo: input.repo,
+    prNumber: input.prNumber,
+    deliveryId: input.deliveryId,
+    args: { command: "pr-off", by: off.by, headSha: input.headSha ?? null },
+    // One job per commit, so each pushed commit gets its own skipped check.
+    queueKey: `skip:${input.repo}:${input.prNumber}:pr-off:${input.headSha ?? ""}`,
+  });
+  return skippedReview(input, "Reviews are off for this pull request.");
+}
+
+function decideByPolicy(
+  policy: ReviewPolicy,
+  input: ReviewCandidate,
+): ReturnType<typeof evaluatePolicy> {
+  return evaluatePolicy(policy, {
     association: input.association,
     fork: input.fork,
     draft: input.draft,
@@ -149,55 +157,37 @@ export function maybeEnqueueReview(input: {
     changedLines:
       input.changedFiles >= 0 ? input.additions + input.deletions : undefined,
   });
-  const skipped = (reason: string): WebhookResult => ({
-    outcome: "skipped",
-    reason,
-    repo: input.repo,
-    prNumber: input.prNumber,
-  });
-  const earlier = latestPostedReview(input.repo, input.prNumber);
-  if (decision.action === "skip") return skipped(decision.reason);
+}
+
+/** Why this pull request gets no review now, or undefined when it gets one. */
+function skipReason(
+  input: ReviewCandidate,
+  row: RepoRow,
+  policy: ReviewPolicy,
+  decision: ReturnType<typeof evaluatePolicy>,
+  earlier: ReturnType<typeof latestPostedReview>,
+): string | undefined {
+  if (decision.action === "skip") return decision.reason;
   if (decision.action === "on-request" && !input.request) {
     const asked =
       earlier !== undefined ||
       getQueuedJob(input.repo, input.prNumber) !== undefined;
-    if (!carriesEarlierRequest(policy, asked)) {
-      return skipped(decision.reason);
-    }
+    if (!carriesEarlierRequest(policy, asked)) return decision.reason;
   }
-  if (!row.knowledge_built_at) {
-    return {
-      outcome: "skipped",
-      reason: "no-knowledge-yet",
-      repo: input.repo,
-      prNumber: input.prNumber,
-    };
-  }
-  if (input.changedFiles === 0) {
-    return {
-      outcome: "skipped",
-      reason: "no-code-changes",
-      repo: input.repo,
-      prNumber: input.prNumber,
-    };
-  }
+  if (!row.knowledge_built_at) return "no-knowledge-yet";
+  if (input.changedFiles === 0) return "no-code-changes";
   if (
     input.maxDiffLines !== undefined &&
     input.additions + input.deletions > input.maxDiffLines
   ) {
-    return {
-      outcome: "skipped",
-      reason: "diff-too-large",
-      repo: input.repo,
-      prNumber: input.prNumber,
-    };
+    return "diff-too-large";
   }
   if (
     (input.trigger === "review" || input.trigger === "review-comment") &&
     input.headSha
   ) {
     if (earlier && earlier.head_sha === input.headSha) {
-      return skipped("nothing-new-since-last-round");
+      return "nothing-new-since-last-round";
     }
   }
   if (
@@ -205,10 +195,12 @@ export function maybeEnqueueReview(input: {
     earlier &&
     earlier.round >= policy.maxRounds
   ) {
-    return skipped(
-      `Round limit reached: ${earlier.round} of ${policy.maxRounds} reviews.`,
-    );
+    return `Round limit reached: ${earlier.round} of ${policy.maxRounds} reviews.`;
   }
+  return undefined;
+}
+
+function enqueueReview(input: ReviewCandidate): WebhookResult {
   // Round, scope and base are worked out when the job starts.
   const { id } = enqueue({
     type: "review",
@@ -227,6 +219,20 @@ export function maybeEnqueueReview(input: {
     prNumber: input.prNumber,
     jobId: id,
   };
+}
+
+export function maybeEnqueueReview(input: ReviewCandidate): WebhookResult {
+  const row = activeRepo(input.repo);
+  if (!row) return skippedReview(input, "repo-not-active");
+  const off = reviewsOffSkip(input);
+  if (off) return off;
+  const policy = policyForRepo(row);
+  const decision = decideByPolicy(policy, input);
+  const earlier = latestPostedReview(input.repo, input.prNumber);
+  const reason = skipReason(input, row, policy, decision, earlier);
+  return reason === undefined
+    ? enqueueReview(input)
+    : skippedReview(input, reason);
 }
 
 function applyInstallation(payload: Record<string, unknown>): WebhookResult {
