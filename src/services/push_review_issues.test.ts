@@ -5,15 +5,8 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { test } from "node:test";
 import { writeUserConfig } from "../config.ts";
-import { isolateTestFile } from "../testing/locations.ts";
-import {
-  deleteEnv,
-  getEnv,
-  mkdirPath,
-  setEnv,
-  tempDirSync,
-  writeTextFile,
-} from "../testing/runtime.ts";
+import { isolateTestFile, setEnvFor } from "../testing/locations.ts";
+import { mkdirPath, writeTextFile } from "../testing/runtime.ts";
 import { closeAppDb, getAppDb, openAppDb } from "../store/app_db.ts";
 import { activateRepo, markKnowledgeBuilt } from "../store/repos.ts";
 import { getReview } from "../store/reviews.ts";
@@ -26,7 +19,7 @@ import {
 import { claimAndRun } from "./jobs.ts";
 import { queuePush, registerPushReviewHandlers } from "./push_review.ts";
 
-isolateTestFile();
+const home = isolateTestFile();
 
 const BEFORE = "1".repeat(40);
 const AFTER = "2".repeat(40);
@@ -70,23 +63,13 @@ const ANSWER = {
 
 /** Runs one push review against the stand-in and hands back what it did. */
 async function pushReview(createStatus: number) {
-  const repos = tempDirSync();
-  const fakes = tempDirSync();
-  const names = [
-    "CM_APP_DB",
-    "CM_CONFIG_PATH",
-    "CM_FAKE_AI",
-    "CM_FAKE_AI_DIR",
-    "CM_REPOS_DIR",
-  ];
-  const originals = new Map(names.map((name) => [name, getEnv(name)]));
-  setEnv("CM_APP_DB", `${tempDirSync()}/app.db`);
-  setEnv("CM_CONFIG_PATH", `${tempDirSync()}/config.json`);
-  setEnv("CM_FAKE_AI", "1");
-  setEnv("CM_FAKE_AI_DIR", fakes);
-  setEnv("CM_REPOS_DIR", repos);
+  // Under the file's temp home, which is removed after the last test.
+  const root = `${home}/push-${createStatus}`;
+  const repos = `${root}/repos`;
+  const fakes = `${root}/fakes`;
   const realFetch = globalThis.fetch;
   const calls: string[] = [];
+  const sent: string[] = [];
   let opened = 100;
   globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
     const url = new URL(String(input));
@@ -100,6 +83,7 @@ async function pushReview(createStatus: number) {
     const path = url.pathname.replace(`/repos/${REPO}/`, "");
     const file = url.searchParams.get("path");
     calls.push(`${method} ${path}${file ? ` ${file}` : ""}`);
+    if (init?.body) sent.push(`${method} ${path} ${String(init.body)}`);
     if (path.startsWith("contents/")) {
       if (path === "contents/src/gone.ts") {
         return Response.json({ message: "Not Found" }, { status: 404 });
@@ -125,7 +109,15 @@ async function pushReview(createStatus: number) {
     }
     return Response.json({ id: 1 });
   }) as typeof fetch;
+  const restoreEnv = setEnvFor({
+    CM_APP_DB: `${root}/app.db`,
+    CM_CONFIG_PATH: `${root}/config.json`,
+    CM_FAKE_AI: "1",
+    CM_FAKE_AI_DIR: fakes,
+    CM_REPOS_DIR: repos,
+  });
   try {
+    await mkdirPath(fakes, { recursive: true });
     await openAppDb();
     await writeTextFile(`${fakes}/review_push.txt`, JSON.stringify(ANSWER));
     const { privateKey } = generateKeyPairSync("rsa", {
@@ -203,6 +195,7 @@ async function pushReview(createStatus: number) {
     assert.ok(await claimAndRun(), "the push review never ran");
     return {
       calls,
+      sent,
       status: getReview(queued.reviewId)?.status,
       result: getPushResult(queued.reviewId) as
         | { issues: unknown; findings: { path: string }[] }
@@ -219,12 +212,10 @@ async function pushReview(createStatus: number) {
         .map((line) => line.message),
     };
   } finally {
-    await closeAppDb();
+    // Shared process state first, so a failing close cannot leave it changed.
     globalThis.fetch = realFetch;
-    for (const [name, value] of originals) {
-      if (value === undefined) deleteEnv(name);
-      else setEnv(name, value);
-    }
+    restoreEnv();
+    await closeAppDb();
   }
 }
 
@@ -254,6 +245,59 @@ const CHECK_CALLS = [
 
 const OPEN_CALLS = ["POST labels", "POST labels", "POST issues"];
 
+const comment = (issue: number, body: string) =>
+  `POST issues/${issue}/comments ${JSON.stringify({ body })}`;
+
+const CLOSE = JSON.stringify({ state: "closed", state_reason: "completed" });
+
+const FIXED = `change in 3333333: changed, no longer found by the review of ${RANGE}. Closing.`;
+
+const CHECK_BODIES = [
+  comment(1, FIXED),
+  `PATCH issues/1 ${CLOSE}`,
+  comment(2, FIXED),
+  `PATCH issues/2 ${CLOSE}`,
+  comment(
+    2,
+    "I tried to close this issue, but I do not have permission to close issues in this repository.",
+  ),
+  comment(
+    3,
+    `change in 2222222: changed, still found by the review of ${RANGE}`,
+  ),
+  comment(
+    4,
+    `This issue was closed, but the review of push ${RANGE} still finds the problem. If there is something I should know, please leave it as a comment.`,
+  ),
+];
+
+const label = (name: string, color: string) =>
+  `POST labels ${JSON.stringify({ name, color, description: "co-maintainer commit watch" })}`;
+
+/** What opening one issue sends. The finding id differs from run to run. */
+const openBodies = (path: string, severity: string, color: string) => [
+  label("co-maintainer", "1f883d"),
+  label(`cm-${severity}`, color),
+  `POST issues ${JSON.stringify({
+    title: `[${severity}] Flaw in ${path}.`,
+    body: [
+      `Flaw in ${path}.`,
+      "",
+      `**Where:** https://github.com/${REPO}/blob/${AFTER}/${path}#L1`,
+      `**Push:** \`${RANGE}\` on \`main\``,
+      "",
+      "Feel free to ask questions here if you need more detail.",
+      "",
+      "Opened by co-maintainer commit watch review.",
+      "<!-- co-maintainer:finding ID -->",
+    ].join("\n"),
+    labels: ["co-maintainer", `cm-${severity}`],
+  })}`,
+];
+
+const withoutIds = (sent: string[]) =>
+  sent.map((body) => body.replace(/finding [0-9a-f-]{36}/, "finding ID"));
+
 /** The calls after the tracked issues were read. */
 const applied = (calls: string[]) =>
   calls.slice(calls.indexOf("GET commits src/fixed.ts"));
@@ -266,6 +310,12 @@ test("a push review checks every tracked issue, then places every finding", asyn
     ...OPEN_CALLS,
     ...OPEN_CALLS,
     ...OPEN_CALLS,
+  ]);
+  assert.deepEqual(withoutIds(done.sent), [
+    ...CHECK_BODIES,
+    ...openBodies("src/new.ts", "P0", "b60205"),
+    ...openBodies("src/closed_fixed.ts", "P1", "d93f0b"),
+    ...openBodies("src/fixed.ts", "P1", "d93f0b"),
   ]);
   assert.deepEqual(done.rows, [
     ...CHECKED_ROWS,
