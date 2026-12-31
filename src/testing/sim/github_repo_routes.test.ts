@@ -13,8 +13,7 @@ import { createWorld } from "./world.ts";
 const APP_TOKEN = "ghs_routes";
 
 /** A new GitHub with the sample repository and one pull request. */
-function createFixture() {
-  const world = createWorld();
+function createFixture(world: ReturnType<typeof createWorld>) {
   const repo = world.createRepo(SAMPLE_REPO_NAME, SAMPLE_REPO);
   const github = world.github;
   github.tokens.add(APP_TOKEN);
@@ -22,12 +21,13 @@ function createFixture() {
     title: "Change",
     files: { "a.txt": "one\n" },
   });
-  return { world, repo, github, pull };
+  return { repo, github, pull };
 }
 
 /** Each group has its own, so its ids and numbers do not depend on which
  * groups ran before it. */
-let { world, repo, github, pull } = {} as ReturnType<typeof createFixture>;
+let world: ReturnType<typeof createWorld>;
+let { repo, github, pull } = {} as ReturnType<typeof createFixture>;
 
 type Json = Record<string, any>;
 
@@ -60,9 +60,10 @@ function stable(value: unknown): unknown {
 /** A test of one group: its own checks, then every answer it got. */
 function group(name: string, checks: () => void): void {
   test(name, () => {
-    ({ world, repo, github, pull } = createFixture());
+    world = createWorld();
     answered.length = 0;
     try {
+      ({ repo, github, pull } = createFixture(world));
       checks();
       assert.deepEqual(stable(answered), expected[name]);
     } finally {
