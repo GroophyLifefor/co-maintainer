@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The skip commands' job is split into one function per command.** `skip-this-commit`, `skip-this-pr`, `pr-off`, `reviews-on` and `dismiss` each have a function of their own. GitHub calls, log lines and replies are the same. The product is unchanged.
 - **The tests of the simulated GitHub's repository routes compare whole answers.** Each group's statuses and bodies are compared with an expected file, and a repository GitHub does not have is tested. The product is unchanged.
 - **Commit watch's issue step is split into named steps.** Checking a tracked issue against a push and placing a found finding each have a function of their own. The GitHub calls, their order, the log lines and the stored rows are the same. The product is unchanged.
+- **Writing the repository instructions and the rules file is split into named steps.** Building the rules, writing or removing the rules file, finding contradictions and logging the changes each have a function of their own. The files written and removed, their content, the log lines and the result are the same. The product is unchanged.
 
 ## [0.7.72] - 2026-12-31
 
