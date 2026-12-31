@@ -23,7 +23,7 @@ async function closeTwice(panel: { close(): Promise<void> }): Promise<void> {
     assert.equal(process.exitCode, 1);
   } finally {
     logged.mock.restore();
-    process.exitCode = exitCode ?? 0;
+    process.exitCode = exitCode;
   }
 }
 
