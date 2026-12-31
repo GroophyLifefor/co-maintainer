@@ -40,7 +40,7 @@ import { startRemoteWatchdog } from "../../remote/server/sessions.ts";
 import { passwordProblem } from "../../util/password.ts";
 import { redact } from "../../util/redact.ts";
 import { deleteAllSessions } from "../../store/sessions.ts";
-import { serveHttp } from "../../server/http.ts";
+import { serveHttp, type HttpServer } from "../../server/http.ts";
 import { currentPlatform, getEnv, type Platform } from "../../util/runtime.ts";
 import { webhookUrlProblem } from "../../server/webhook_url.ts";
 import { die } from "../error.ts";
@@ -161,13 +161,25 @@ export function webhookUrlOverride(
   return env ? { value: env, name: "CM_WEBHOOK_URL" } : undefined;
 }
 
-/** `co-maintainer serve --port=N [--password=...] [--disable-auth=password]
- * [--enable-auth=github] [--inject-500]`. HMAC-verified `POST /github/webhook`
- * plus a dashboard gated by password and/or GitHub sign-in. The GitHub App
- * is optional at startup and can be added later from the dashboard settings
- * or `co-maintainer set`. GitHub sign-in needs
- * `--github-oauth-client-id`/`-client-secret`/`-allowed-user` set. */
-export async function runServe(args: string[]): Promise<void> {
+type GithubOAuth = {
+  clientId: string;
+  clientSecret: string;
+  allowedUser: string;
+};
+
+type ServeNotices = {
+  trustProxy: boolean;
+  inject500: boolean;
+  debug: boolean;
+};
+
+type BackgroundWork = {
+  licenseCheck: { stop(): void };
+  stopGithubLinkRefresh: ReturnType<typeof startGithubLinkRefresh>;
+};
+
+/** Turns the egress guard on, then reads `--port=`. */
+function guardEgressAndReadPort(args: string[]): number {
   // The AI base URL is a setting here, so it must not reach a private
   // address on this server's network. The CLI calls what its user set.
   setEgressGuard(true);
@@ -179,10 +191,11 @@ export async function runServe(args: string[]): Promise<void> {
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
     die("--port must be an integer between 1 and 65535");
   }
+  return port;
+}
 
-  const config = readConfig();
-  const webhookUrl = resolveWebhookUrl(args, port, config.webhookUrl);
-  const override = webhookUrlOverride(args);
+/** Says what is missing of the GitHub App. It never stops `serve`. */
+function reportGithubAppKey(config: UserConfig): void {
   if (!config.githubAppId || !resolveAppPrivateKey(config)) {
     console.log(
       "[serve] GitHub App is not configured yet. Add it in the dashboard settings or with co-maintainer set.",
@@ -193,29 +206,33 @@ export async function runServe(args: string[]): Promise<void> {
       `[serve] warning: the GitHub App private key file listed in config.json cannot be read (${config.githubAppPrivateKeyPath}). The App will not work until it is restored or replaced.`,
     );
   }
+}
 
-  const auth = resolveAuthMethods(args, config);
-  let githubOAuth:
-    | { clientId: string; clientSecret: string; allowedUser: string }
-    | undefined;
-  if (auth.github) {
-    if (
-      !config.githubOAuthClientId ||
-      !config.githubOAuthClientSecret ||
-      !config.githubOAuthAllowedUser
-    ) {
-      die(
-        "GitHub sign-in requires OAuth credentials. Run:\n" +
-          "  co-maintainer set --github-oauth-client-id=... --github-oauth-client-secret=... --github-oauth-allowed-user=...",
-      );
-    }
-    githubOAuth = {
-      clientId: config.githubOAuthClientId,
-      clientSecret: config.githubOAuthClientSecret,
-      allowedUser: config.githubOAuthAllowedUser,
-    };
+/** The OAuth credentials when GitHub sign-in is on. Dies if one is missing. */
+function githubOAuthFrom(
+  auth: AuthMethods,
+  config: UserConfig,
+): GithubOAuth | undefined {
+  if (!auth.github) return undefined;
+  if (
+    !config.githubOAuthClientId ||
+    !config.githubOAuthClientSecret ||
+    !config.githubOAuthAllowedUser
+  ) {
+    die(
+      "GitHub sign-in requires OAuth credentials. Run:\n" +
+        "  co-maintainer set --github-oauth-client-id=... --github-oauth-client-secret=... --github-oauth-allowed-user=...",
+    );
   }
+  return {
+    clientId: config.githubOAuthClientId,
+    clientSecret: config.githubOAuthClientSecret,
+    allowedUser: config.githubOAuthAllowedUser,
+  };
+}
 
+/** Opens app.db, then checks that the license allows the GitHub address. */
+async function openDatabaseAndCheckLicense(): Promise<void> {
   // Before anything writes config.json: an upgrade's migration backs up the
   // config as it was, and `rollback` must get that copy back, not one this
   // version already rewrote.
@@ -228,40 +245,59 @@ export async function runServe(args: string[]): Promise<void> {
     await closeAppDb();
     throw error;
   }
+}
 
-  const passwordStore = configPasswordStore();
-  if (auth.password) {
-    const generated = await ensureDashboardPassword(
-      args,
-      Boolean(config.dashboardPasswordHash),
-      passwordStore,
-    );
-    console.log(
-      generated
-        ? `[serve] dashboard password: ${generated}`
-        : "[serve] dashboard password is stored in config.json, change it in Settings",
-    );
-  }
+/** Stores the password that password sign-in needs and says where it is. */
+async function setUpDashboardPassword(
+  args: string[],
+  auth: AuthMethods,
+  config: UserConfig,
+  store: PasswordStore,
+): Promise<void> {
+  if (!auth.password) return;
+  const generated = await ensureDashboardPassword(
+    args,
+    Boolean(config.dashboardPasswordHash),
+    store,
+  );
+  console.log(
+    generated
+      ? `[serve] dashboard password: ${generated}`
+      : "[serve] dashboard password is stored in config.json, change it in Settings",
+  );
+}
 
+function reportPlatform(): void {
   const warning = platformWarning(currentPlatform());
   if (warning) console.log(`[serve] warning: ${warning}`);
+}
 
+function revokeSessionsOnPasswordFlag(args: string[]): void {
   if (args.some((arg) => arg.startsWith("--password="))) {
     // A password reset on the command line revokes every existing session, so a
     // leaked cookie cannot outlive it.
     deleteAllSessions();
   }
+}
+
+async function addCliRepos(): Promise<void> {
   const fromCli = await discoverCliRepos();
   if (fromCli.length > 0) {
     console.log(
       `[serve] added ${fromCli.length} repositor${fromCli.length === 1 ? "y" : "ies"} built from the CLI: ${fromCli.join(", ")}`,
     );
   }
-  registerJobHandlers();
+}
 
-  if (auth.github)
+/** Reads the trust-proxy, inject500 and debug switches and says which are on,
+ * after naming who may sign in with GitHub. */
+function reportNotices(
+  args: string[],
+  githubOAuth: GithubOAuth | undefined,
+): ServeNotices {
+  if (githubOAuth)
     console.log(
-      `[serve] GitHub sign-in enabled for ${githubOAuth!.allowedUser}`,
+      `[serve] GitHub sign-in enabled for ${githubOAuth.allowedUser}`,
     );
 
   const trustProxy = resolveTrustProxy(args);
@@ -285,13 +321,28 @@ export async function runServe(args: string[]): Promise<void> {
       "[serve] --debug is on. The /__ui component gallery is available.",
     );
   }
+  return { trustProxy, inject500, debug };
+}
 
+/** Builds the app and returns once its port is bound. Dies, with app.db
+ * closed, if the port cannot be bound. */
+async function buildAppAndListen(input: {
+  args: string[];
+  port: number;
+  webhookUrl: string;
+  override: ReturnType<typeof webhookUrlOverride>;
+  passwordStore: PasswordStore;
+  auth: AuthMethods;
+  githubOAuth: GithubOAuth | undefined;
+  notices: ServeNotices;
+}): Promise<HttpServer> {
+  const { args, port, webhookUrl, override, notices } = input;
   // A review links to its pull request's page at the address GitHub
   // delivers to.
   setDashboardWebhookUrl(override ? webhookUrl : undefined);
   const app = createApp({
     password: "",
-    passwordStore,
+    passwordStore: input.passwordStore,
     webhookUrl: `http://localhost:${port}/github/webhook`,
     ...(override
       ? {
@@ -299,13 +350,13 @@ export async function runServe(args: string[]): Promise<void> {
           webhookUrlOverrideName: override.name,
         }
       : {}),
-    inject500,
+    inject500: notices.inject500,
     port,
-    trustProxy,
-    auth,
-    githubOAuth,
+    trustProxy: notices.trustProxy,
+    auth: input.auth,
+    githubOAuth: input.githubOAuth,
     authOverrides: authOverridesFrom(args),
-    debug,
+    debug: notices.debug,
     loginHint: getEnv("CM_LOGIN_HINT"),
   });
   const server = serveHttp(
@@ -325,6 +376,12 @@ export async function runServe(args: string[]): Promise<void> {
         : `could not listen on port ${port}: ${(error as Error).message}`,
     );
   }
+  return server;
+}
+
+/** Starts recovery, the worker loop, the schedulers, the license check and
+ * the GitHub link refresh. */
+function startBackgroundWork(): BackgroundWork {
   // Not awaited: a recovery that runs a review again or waits for a rate
   // limit must not keep webhooks unanswered. It comes before the worker loop,
   // so it never takes a job the loop has just claimed for one left behind.
@@ -338,6 +395,11 @@ export async function runServe(args: string[]): Promise<void> {
     undefined,
     refreshDueRepoAccess,
   );
+  return { licenseCheck, stopGithubLinkRefresh };
+}
+
+/** Says where the server listens and what setup is still not done. */
+function reportListening(port: number, webhookUrl: string): void {
   console.log(`[serve] listening on http://localhost:${port}`);
   console.log(`[serve] dashboard at http://localhost:${port}/`);
   const steps = setupChecklist(webhookUrl);
@@ -347,7 +409,10 @@ export async function runServe(args: string[]): Promise<void> {
     );
   }
   console.log(`[serve] webhook URL: ${webhookUrl}`);
+}
 
+/** Stops everything and exits on the first SIGINT or SIGTERM. */
+function shutDownOnSignals(server: HttpServer, work: BackgroundWork): void {
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
     if (shuttingDown) return;
@@ -357,8 +422,8 @@ export async function runServe(args: string[]): Promise<void> {
     );
     stopRemakeScheduler();
     stopCleanupScheduler();
-    await stopGithubLinkRefresh();
-    licenseCheck.stop();
+    await work.stopGithubLinkRefresh();
+    work.licenseCheck.stop();
     await stopWorkerLoop();
     await server.shutdown();
     await closeAppDb();
@@ -373,6 +438,48 @@ export async function runServe(args: string[]): Promise<void> {
   for (const signal of ["SIGINT", "SIGTERM"] as const) {
     process.on(signal, () => void shutdown(signal));
   }
+}
+
+/** `co-maintainer serve --port=N [--password=...] [--disable-auth=password]
+ * [--enable-auth=github] [--inject-500]`. HMAC-verified `POST /github/webhook`
+ * plus a dashboard gated by password and/or GitHub sign-in. The GitHub App
+ * is optional at startup and can be added later from the dashboard settings
+ * or `co-maintainer set`. GitHub sign-in needs
+ * `--github-oauth-client-id`/`-client-secret`/`-allowed-user` set. */
+export async function runServe(args: string[]): Promise<void> {
+  const port = guardEgressAndReadPort(args);
+
+  const config = readConfig();
+  const webhookUrl = resolveWebhookUrl(args, port, config.webhookUrl);
+  const override = webhookUrlOverride(args);
+  reportGithubAppKey(config);
+
+  const auth = resolveAuthMethods(args, config);
+  const githubOAuth = githubOAuthFrom(auth, config);
+
+  await openDatabaseAndCheckLicense();
+
+  const passwordStore = configPasswordStore();
+  await setUpDashboardPassword(args, auth, config, passwordStore);
+  reportPlatform();
+  revokeSessionsOnPasswordFlag(args);
+  await addCliRepos();
+  registerJobHandlers();
+
+  const notices = reportNotices(args, githubOAuth);
+  const server = await buildAppAndListen({
+    args,
+    port,
+    webhookUrl,
+    override,
+    passwordStore,
+    auth,
+    githubOAuth,
+    notices,
+  });
+  const work = startBackgroundWork();
+  reportListening(port, webhookUrl);
+  shutDownOnSignals(server, work);
 
   await server.finished;
 }
