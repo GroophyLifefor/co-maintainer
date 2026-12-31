@@ -1,0 +1,8 @@
+<div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><h1>Repositories</h1><p class="lead">No repositories yet. Add one to start.</p></div></div></div><div id="finish-setup"><div class="notice warn" role="status"><svg class="ic" aria-hidden="true"><use href="#i-list-checks"></use></svg><div class="txt"><b>Setup is not finished</b><p>1/2 done · Add a &lt;key&gt;</p></div></div></div><div class="returned"><div class="notice warn" role="status"><svg class="ic" aria-hidden="true"><use href="#i-refresh-cw"></use></svg><div class="txt"><b>acme/back</b><p>This repository is back in the installation. Reviews stay off until you resume them.</p></div></div></div><section class="card"><div class="card-body"><div class="empty"><p class="empty-t"><svg class="ic" aria-hidden="true"><use href="#i-layout-grid"></use></svg><b>No repositories</b></p><p>Add a repository to generate knowledge and review pull requests.</p></div></div></section></div></div><script>
+document.querySelectorAll("[data-resume]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    var repo = button.getAttribute("data-resume");
+    postAndGo("/api/repos/" + repo + "/resume", {}, "/repos/" + repo + "/knowledge", button);
+  });
+});
+</script>
