@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The tests of the simulated GitHub's repository routes compare whole answers.** Each group's statuses and bodies are compared with an expected file, and a repository GitHub does not have is tested. The product is unchanged.
 - **Commit watch's issue step is split into named steps.** Checking a tracked issue against a push and placing a found finding each have a function of their own. The GitHub calls, their order, the log lines and the stored rows are the same. The product is unchanged.
 - **Collecting the files of a review round is split into one function per step.** Reading the changes since the last round, reading the whole pull request, widening a smart round and ending on denied access each have a function of their own. The GitHub calls, log lines and errors are the same.
+- **Writing the repository instructions and the rules file is split into named steps.** Building the rules, writing or removing the rules file, finding contradictions and logging the changes each have a function of their own. The files written and removed, their content, the log lines and the result are the same. The product is unchanged.
 
 ## [0.7.72] - 2026-12-31
 
