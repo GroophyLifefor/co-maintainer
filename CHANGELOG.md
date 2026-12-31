@@ -7,11 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.73] - 2026-12-31
+
+### Changed
+
+- **The sample panel setup is split into named steps.** The panel the dashboard smoke test and the design audit run on has a function for each part of its setup, start, stop and clean-up. The data and pages are the same. The product is unchanged.
+- **The job log panel's set-up is split into named steps.** Finding its elements, adding and holding lines, the count, jump and empty notes, the error line, the live status, the poll, the stream and the buttons each have a function of their own. The lines, their order, the texts and the requests are the same. The product is unchanged.
+- **The checks of the CLI review simulation are split into one function per group.** The checks, their order, their results and their messages are the same. The product is unchanged.
+- **The model retry test's review helper is split into named steps.** The environment, the fake model server, the review run and the clean-up each have a function of their own. Its test cases and expectations are the same. The product is unchanged.
+- **One run of the core v3 benchmark is split into named steps.** Preparing a row, reviewing it, scoring a control row, matching findings with the judge, the entries and log lines, the totals, the console summary and the result files each have a function of their own. Reports, log lines and files are the same. The product is unchanged.
+- **The scores of the review checks simulation are built by one function per group.** Catches, false findings, tagged catches, other findings, usage, system prompt, run and per check scores each have a function of their own. The scores, their order, names, values and messages are the same. The product is unchanged.
+- **The skip commands' job is split into one function per command.** `skip-this-commit`, `skip-this-pr`, `pr-off`, `reviews-on` and `dismiss` each have a function of their own. GitHub calls, log lines and replies are the same. The product is unchanged.
+- **Handling a comment on a pull request's conversation is split into named steps.** Reading the comment, the skip and request commands, and the mention and duplicate check each have a function of their own. Which comments are answered, the replies and the queued jobs are the same. The product is unchanged.
+
 ## [0.7.72] - 2026-12-31
 
 ### Changed
 
-- **Handling a comment on a pull request's conversation is split into named steps.** Reading the comment, the skip and request commands, and the mention and duplicate check each have a function of their own. Which comments are answered, the replies and the queued jobs are the same. The product is unchanged.
+- **The checks of the remote review simulation are split by group.** Each group of checks, from the first review to the sync call that times out, has a function of its own. The checks, their order and their messages are the same. The product is unchanged.
+- **The checks of the extensions simulation are split by group.** Each group of checks, from the review without extensions to the remote review, has a function of its own. The checks, their order and their messages are the same. The product is unchanged.
+- **The commit watch smoke test is split into one function per scenario.** Setup, each scenario and teardown have a function of their own. The scenarios, their order, messages and exit code are the same. The product is unchanged.
+- **The carry-over checks of the local review simulation are split by group.** The first record, `--fresh`, rounds 2, 3 and 5, the unreadable cache and the rebuilt guide have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
+- **The missing guides simulation flow's checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
+- **The review checks simulation flow's checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
+- **The diagram runtime simulation flow's local checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
+- **The finding control simulation flow's checks are split into one function per group.** Withdrawing, reopening, people who may not close, the dismiss command, plain requests to close and the settings each have a function of their own. The checks, their order and messages are the same. The product is unchanged.
+- **Building the simulated repository history is split into named steps.** The first commits, each pull request, the version pin and the pull request ages have a function of their own. The history is the same. The product is unchanged.
+- **The component gallery page is split into one renderer per section.** The header, the statistics and each card have a function of their own. The page's HTML is the same byte for byte. The product is unchanged.
+- **Building the simulated world is split into named steps.** The sandbox, the environment, the secrets, the git calls, the config file, the repositories, the checkouts, the leak check's list, the step summary and the cleanup each have a function of their own. The world a flow sees is the same. The product is unchanged.
+- **The dashboard smoke's repository settings check is split into named steps.** The section titles, the Speed card, Use recommended, Reset, scheduled sync, blocking, the review policy and the free model warning each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
+- **The downgrade check's upgrade and way back is split into named steps.** Writing the state with the published release, upgrading it with the branch and the way back each have a function of their own. The steps, their order, messages and errors are the same. The product is unchanged.
 
 ## [0.7.71] - 2026-12-31
 
