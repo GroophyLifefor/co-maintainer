@@ -5,22 +5,29 @@
  * installation id are written as placeholders. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { after, test } from "node:test";
+import { test } from "node:test";
 import type { RouteRequest } from "./github.ts";
 import { SAMPLE_REPO, SAMPLE_REPO_NAME } from "./sample_repo.ts";
 import { createWorld } from "./world.ts";
 
-const world = createWorld();
-after(() => world.dispose());
-const repo = world.createRepo(SAMPLE_REPO_NAME, SAMPLE_REPO);
-const github = world.github;
 const APP_TOKEN = "ghs_routes";
-github.tokens.add(APP_TOKEN);
 
-const pull = github.openPull(SAMPLE_REPO_NAME, {
-  title: "Change",
-  files: { "a.txt": "one\n" },
-});
+/** A new GitHub with the sample repository and one pull request. */
+function createFixture() {
+  const world = createWorld();
+  const repo = world.createRepo(SAMPLE_REPO_NAME, SAMPLE_REPO);
+  const github = world.github;
+  github.tokens.add(APP_TOKEN);
+  const pull = github.openPull(SAMPLE_REPO_NAME, {
+    title: "Change",
+    files: { "a.txt": "one\n" },
+  });
+  return { world, repo, github, pull };
+}
+
+/** Each group has its own, so its ids and numbers do not depend on which
+ * groups ran before it. */
+let { world, repo, github, pull } = {} as ReturnType<typeof createFixture>;
 
 type Json = Record<string, any>;
 
@@ -31,11 +38,11 @@ const expected = JSON.parse(
   ),
 ) as Json;
 const answered: Json[] = [];
-const shas: string[] = [];
 
 /** The answers as they can be compared between runs: a sha is numbered in the
  * order it first appears, so equal shas stay equal. */
 function stable(value: unknown): unknown {
+  const shas: string[] = [];
   const text = JSON.stringify(value)
     // Each world picks its own installation id.
     .replaceAll(`"id":${github.installation.id},`, '"id":"<installation>",')
@@ -53,9 +60,14 @@ function stable(value: unknown): unknown {
 /** A test of one group: its own checks, then every answer it got. */
 function group(name: string, checks: () => void): void {
   test(name, () => {
+    ({ world, repo, github, pull } = createFixture());
     answered.length = 0;
-    checks();
-    assert.deepEqual(stable(answered), expected[name]);
+    try {
+      checks();
+      assert.deepEqual(stable(answered), expected[name]);
+    } finally {
+      world.dispose();
+    }
   });
 }
 
@@ -75,7 +87,7 @@ function send(
     step: "test",
     token,
   }) as { status: number; body: Json } | undefined;
-  answered.push({ call: `${method} ${rest}`, ...(result ?? {}) });
+  answered.push({ call: `${method} ${rest}`, ...result });
   return result;
 }
 

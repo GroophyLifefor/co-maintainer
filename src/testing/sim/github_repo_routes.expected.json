@@ -140,11 +140,11 @@
   ],
   "commits and compare": [
     {
-      "call": "GET /commits?sha=<sha 10>",
+      "call": "GET /commits?sha=<sha 1>",
       "status": 200,
       "body": [
         {
-          "sha": "<sha 10>",
+          "sha": "<sha 1>",
           "commit": {
             "message": "Change",
             "author": {
@@ -163,13 +163,13 @@
           },
           "parents": [
             {
-              "sha": "<sha 1>"
+              "sha": "<sha 2>"
             }
           ],
-          "html_url": "https://github.com/sim/sample/commit/<sha 10>"
+          "html_url": "https://github.com/sim/sample/commit/<sha 1>"
         },
         {
-          "sha": "<sha 1>",
+          "sha": "<sha 2>",
           "commit": {
             "message": "initial",
             "author": {
@@ -187,15 +187,15 @@
             "login": "e2e-simulate"
           },
           "parents": [],
-          "html_url": "https://github.com/sim/sample/commit/<sha 1>"
+          "html_url": "https://github.com/sim/sample/commit/<sha 2>"
         }
       ]
     },
     {
-      "call": "GET /commits/<sha 10>",
+      "call": "GET /commits/<sha 1>",
       "status": 200,
       "body": {
-        "sha": "<sha 10>",
+        "sha": "<sha 1>",
         "commit": {
           "message": "Change",
           "author": {
@@ -214,13 +214,13 @@
         },
         "parents": [
           {
-            "sha": "<sha 1>"
+            "sha": "<sha 2>"
           }
         ],
-        "html_url": "https://github.com/sim/sample/commit/<sha 10>",
+        "html_url": "https://github.com/sim/sample/commit/<sha 1>",
         "files": [
           {
-            "sha": "<sha 10>",
+            "sha": "<sha 1>",
             "filename": "a.txt",
             "status": "added",
             "additions": 1,
@@ -232,7 +232,7 @@
       }
     },
     {
-      "call": "GET /compare/main...<sha 10>",
+      "call": "GET /compare/main...<sha 1>",
       "status": 200,
       "body": {
         "status": "ahead",
@@ -240,7 +240,7 @@
         "behind_by": 0,
         "total_commits": 1,
         "base_commit": {
-          "sha": "<sha 1>",
+          "sha": "<sha 2>",
           "commit": {
             "message": "initial",
             "author": {
@@ -258,10 +258,10 @@
             "login": "e2e-simulate"
           },
           "parents": [],
-          "html_url": "https://github.com/sim/sample/commit/<sha 1>"
+          "html_url": "https://github.com/sim/sample/commit/<sha 2>"
         },
         "merge_base_commit": {
-          "sha": "<sha 1>",
+          "sha": "<sha 2>",
           "commit": {
             "message": "initial",
             "author": {
@@ -279,11 +279,11 @@
             "login": "e2e-simulate"
           },
           "parents": [],
-          "html_url": "https://github.com/sim/sample/commit/<sha 1>"
+          "html_url": "https://github.com/sim/sample/commit/<sha 2>"
         },
         "commits": [
           {
-            "sha": "<sha 10>",
+            "sha": "<sha 1>",
             "commit": {
               "message": "Change",
               "author": {
@@ -302,15 +302,15 @@
             },
             "parents": [
               {
-                "sha": "<sha 1>"
+                "sha": "<sha 2>"
               }
             ],
-            "html_url": "https://github.com/sim/sample/commit/<sha 10>"
+            "html_url": "https://github.com/sim/sample/commit/<sha 1>"
           }
         ],
         "files": [
           {
-            "sha": "<sha 10>",
+            "sha": "<sha 1>",
             "filename": "a.txt",
             "status": "added",
             "additions": 1,
@@ -402,7 +402,7 @@
           "labels": [],
           "head": {
             "ref": "sim/pr-1",
-            "sha": "<sha 10>",
+            "sha": "<sha 1>",
             "label": "sim:sim/pr-1",
             "repo": {
               "full_name": "sim/sample",
@@ -411,7 +411,7 @@
           },
           "base": {
             "ref": "main",
-            "sha": "<sha 1>",
+            "sha": "<sha 2>",
             "repo": {
               "full_name": "sim/sample",
               "fork": false
@@ -445,7 +445,7 @@
         "labels": [],
         "head": {
           "ref": "sim/pr-1",
-          "sha": "<sha 10>",
+          "sha": "<sha 1>",
           "label": "sim:sim/pr-1",
           "repo": {
             "full_name": "sim/sample",
@@ -454,7 +454,7 @@
         },
         "base": {
           "ref": "main",
-          "sha": "<sha 1>",
+          "sha": "<sha 2>",
           "repo": {
             "full_name": "sim/sample",
             "fork": false
@@ -516,7 +516,7 @@
         },
         "closed_by": null,
         "html_url": "https://github.com/sim/sample/issues/2",
-        "id": 1003
+        "id": 1002
       }
     },
     {
@@ -540,8 +540,8 @@
       "call": "POST /issues/2/comments",
       "status": 201,
       "body": {
-        "id": 1004,
-        "node_id": "C_1004",
+        "id": 1003,
+        "node_id": "C_1003",
         "body": "hi",
         "user": {
           "login": "sim-maintainer",
@@ -550,15 +550,15 @@
         "author_association": "NONE",
         "created_at": "<time>",
         "updated_at": "<time>",
-        "html_url": "https://github.com/sim/sample/pull/2#issuecomment-1004"
+        "html_url": "https://github.com/sim/sample/pull/2#issuecomment-1003"
       }
     },
     {
-      "call": "GET /issues/comments/1004",
+      "call": "GET /issues/comments/1003",
       "status": 200,
       "body": {
-        "id": 1004,
-        "node_id": "C_1004",
+        "id": 1003,
+        "node_id": "C_1003",
         "body": "hi",
         "user": {
           "login": "sim-maintainer",
@@ -567,15 +567,15 @@
         "author_association": "NONE",
         "created_at": "<time>",
         "updated_at": "<time>",
-        "html_url": "https://github.com/sim/sample/pull/2#issuecomment-1004"
+        "html_url": "https://github.com/sim/sample/pull/2#issuecomment-1003"
       }
     },
     {
-      "call": "PATCH /issues/comments/1004",
+      "call": "PATCH /issues/comments/1003",
       "status": 200,
       "body": {
-        "id": 1004,
-        "node_id": "C_1004",
+        "id": 1003,
+        "node_id": "C_1003",
         "body": "bye",
         "user": {
           "login": "sim-maintainer",
@@ -584,14 +584,14 @@
         "author_association": "NONE",
         "created_at": "<time>",
         "updated_at": "<time>",
-        "html_url": "https://github.com/sim/sample/pull/2#issuecomment-1004"
+        "html_url": "https://github.com/sim/sample/pull/2#issuecomment-1003"
       }
     },
     {
-      "call": "POST /issues/comments/1004/reactions",
+      "call": "POST /issues/comments/1003/reactions",
       "status": 201,
       "body": {
-        "id": 1005,
+        "id": 1004,
         "content": "+1"
       }
     },
@@ -610,7 +610,7 @@
       }
     },
     {
-      "call": "DELETE /issues/comments/1004"
+      "call": "DELETE /issues/comments/1003"
     }
   ],
   "check runs are the App's": [
@@ -632,48 +632,48 @@
       "call": "POST /check-runs",
       "status": 201,
       "body": {
-        "id": 1006,
+        "id": 1002,
         "name": "ci",
-        "head_sha": "<sha 10>",
+        "head_sha": "<sha 1>",
         "status": "queued",
         "conclusion": null,
         "output": null
       }
     },
     {
-      "call": "GET /check-runs/1006",
+      "call": "GET /check-runs/1002",
       "status": 200,
       "body": {
-        "id": 1006,
+        "id": 1002,
         "name": "ci",
-        "head_sha": "<sha 10>",
+        "head_sha": "<sha 1>",
         "status": "queued",
         "conclusion": null,
         "output": null
       }
     },
     {
-      "call": "PATCH /check-runs/1006",
+      "call": "PATCH /check-runs/1002",
       "status": 200,
       "body": {
-        "id": 1006,
+        "id": 1002,
         "name": "ci",
-        "head_sha": "<sha 10>",
+        "head_sha": "<sha 1>",
         "status": "completed",
         "conclusion": "success",
         "output": null
       }
     },
     {
-      "call": "GET /commits/<sha 10>/check-runs",
+      "call": "GET /commits/<sha 1>/check-runs",
       "status": 200,
       "body": {
         "total_count": 1,
         "check_runs": [
           {
-            "id": 1006,
+            "id": 1002,
             "name": "ci",
-            "head_sha": "<sha 10>",
+            "head_sha": "<sha 1>",
             "status": "completed",
             "conclusion": "success",
             "output": null
@@ -689,7 +689,7 @@
       }
     },
     {
-      "call": "DELETE /check-runs/1006"
+      "call": "DELETE /check-runs/1002"
     }
   ],
   "a route no group knows stays unanswered": [
