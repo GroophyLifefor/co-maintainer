@@ -239,68 +239,94 @@ async function checkCostBars(
   }
 }
 
-/** The repository settings controls the mock shows: Speed, scheduled sync,
- * blocking, the policy choices and the single Save footer. Every check records
- * an issue instead of throwing, so one missing card still reports the rest. */
-async function checkRepoSettingsVision(
+function addSettingsIssue(issues: Issue[], text: string): void {
+  issues.push({ path: `/repos/${REPO}/settings`, kind: "text", text });
+}
+
+async function openSettings(
   page: import("playwright").Page,
   base: string,
+): Promise<void> {
+  await page.goto(`${base}/repos/${REPO}/settings`, { waitUntil: "load" });
+  await sleep(300);
+}
+
+function saveChangesButton(page: import("playwright").Page) {
+  return page.getByRole("button", { name: "Save changes" });
+}
+
+function resetButton(page: import("playwright").Page) {
+  return page.getByRole("button", { name: "Reset to defaults" });
+}
+
+/** Clicks the single Save footer. False when the page has no one such button. */
+async function saveSettings(page: import("playwright").Page): Promise<boolean> {
+  const saveChanges = saveChangesButton(page);
+  if ((await saveChanges.count()) !== 1) return false;
+  await saveChanges.click();
+  await sleep(600);
+  return true;
+}
+
+/** The first segmented control after a label. */
+function settingsSegment(page: import("playwright").Page, label: string) {
+  return page.locator(
+    `xpath=//*[text()[contains(.,"${label}")]]/following::div[contains(@class,"seg")][1]`,
+  );
+}
+
+async function isPressed(
+  locator: import("playwright").Locator,
+): Promise<boolean> {
+  return (
+    (await locator.getAttribute("aria-pressed").catch(() => null)) === "true"
+  );
+}
+
+/** The section titles and the single Save and Reset controls. */
+async function checkSettingsSections(
+  page: import("playwright").Page,
   issues: Issue[],
 ): Promise<void> {
-  const path = `/repos/${REPO}/settings`;
-  const add = (text: string): void => {
-    issues.push({ path, kind: "text", text });
-  };
-  const open = async (): Promise<void> => {
-    await page.goto(`${base}${path}`, { waitUntil: "load" });
-    await sleep(300);
-  };
-  const saveChanges = page.getByRole("button", { name: "Save changes" });
-  const reset = page.getByRole("button", { name: "Reset to defaults" });
-  const save = async (): Promise<boolean> => {
-    if ((await saveChanges.count()) !== 1) return false;
-    await saveChanges.click();
-    await sleep(600);
-    return true;
-  };
-  const segAfter = (label: string) =>
-    page.locator(
-      `xpath=//*[text()[contains(.,"${label}")]]/following::div[contains(@class,"seg")][1]`,
-    );
-  const isPressed = async (
-    locator: import("playwright").Locator,
-  ): Promise<boolean> =>
-    (await locator.getAttribute("aria-pressed").catch(() => null)) === "true";
-
-  await writeUserConfig({
-    auth: "gh",
-    ai: "openrouter",
-    lowModel: "paid/low",
-    highModel: "paid/high",
-    defaults: { ghConcurrent: 2, aiConcurrent: 4 },
-  });
-  await writeRepoConfig(REPO, { ghConcurrent: 8, aiConcurrent: 6 });
-  await open();
-
-  const text = await page.locator("body").innerText();
+  const saveChanges = saveChangesButton(page);
+  const reset = resetButton(page);
   for (const title of ["How reviews run", "What knowledge reads", "Danger"]) {
     if ((await page.locator(`h2:has-text("${title}")`).count()) === 0) {
-      add(`the section title ${JSON.stringify(title)} is missing`);
+      addSettingsIssue(
+        issues,
+        `the section title ${JSON.stringify(title)} is missing`,
+      );
     }
   }
   const saveCount = await saveChanges.count();
   if (saveCount !== 1) {
-    add(`the page has ${saveCount} Save changes controls, want 1`);
+    addSettingsIssue(
+      issues,
+      `the page has ${saveCount} Save changes controls, want 1`,
+    );
   }
   const resetCount = await reset.count();
   if (resetCount !== 1) {
-    add(`the page has ${resetCount} Reset to defaults controls, want 1`);
+    addSettingsIssue(
+      issues,
+      `the page has ${resetCount} Reset to defaults controls, want 1`,
+    );
   }
+}
 
-  const ghSeg = segAfter("GitHub requests at once");
-  const aiSeg = segAfter("AI calls at once");
+/** The Speed card shows the repo's override and its CLI flags. */
+async function checkSpeedCard(
+  page: import("playwright").Page,
+  issues: Issue[],
+): Promise<void> {
+  const text = await page.locator("body").innerText();
+  const ghSeg = settingsSegment(page, "GitHub requests at once");
+  const aiSeg = settingsSegment(page, "AI calls at once");
   if ((await ghSeg.count()) === 0) {
-    add("the Speed card has no GitHub concurrency segment");
+    addSettingsIssue(
+      issues,
+      "the Speed card has no GitHub concurrency segment",
+    );
   } else {
     const selected = await ghSeg
       .locator('button[aria-pressed="true"]')
@@ -308,11 +334,14 @@ async function checkRepoSettingsVision(
       .innerText()
       .catch(() => "");
     if (!selected.trim().startsWith("8")) {
-      add(`the GitHub segment shows ${JSON.stringify(selected)}, want 8`);
+      addSettingsIssue(
+        issues,
+        `the GitHub segment shows ${JSON.stringify(selected)}, want 8`,
+      );
     }
   }
   if ((await aiSeg.count()) === 0) {
-    add("the Speed card has no AI concurrency segment");
+    addSettingsIssue(issues, "the Speed card has no AI concurrency segment");
   } else {
     const selected = await aiSeg
       .locator('button[aria-pressed="true"]')
@@ -320,57 +349,82 @@ async function checkRepoSettingsVision(
       .innerText()
       .catch(() => "");
     if (!selected.trim().startsWith("6")) {
-      add(`the AI segment shows ${JSON.stringify(selected)}, want 6`);
+      addSettingsIssue(
+        issues,
+        `the AI segment shows ${JSON.stringify(selected)}, want 6`,
+      );
     }
   }
   if (!/Overridden/i.test(text)) {
-    add("the Speed card has no Overridden badge");
+    addSettingsIssue(issues, "the Speed card has no Overridden badge");
   }
   if (
     !text.includes("--gh-concurrent=8") ||
     !text.includes("--ai-concurrent=6")
   ) {
-    add(
+    addSettingsIssue(
+      issues,
       "the Speed card's CLI equivalent does not show --gh-concurrent=8 --ai-concurrent=6",
     );
   }
+}
 
+/** Use recommended saves the values it shows. */
+async function checkUseRecommended(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
   const useRecommended = page.getByRole("button", { name: /Use recommended/i });
   if ((await useRecommended.count()) === 0) {
-    add("the Speed card has no Use recommended control");
+    addSettingsIssue(issues, "the Speed card has no Use recommended control");
   } else {
     const label = (await useRecommended.first().innerText()) ?? "";
     const match = /\((\d+)\s*[·x/]\s*(\d+)\)/.exec(label);
     if (!match) {
-      add(`Use recommended has no readable values: ${JSON.stringify(label)}`);
-    } else if (await save()) {
+      addSettingsIssue(
+        issues,
+        `Use recommended has no readable values: ${JSON.stringify(label)}`,
+      );
+    } else if (await saveSettings(page)) {
       const repo = readConfig().repos?.[REPO];
       if (
         repo?.ghConcurrent !== Number(match[1]) ||
         repo?.aiConcurrent !== Number(match[2])
       ) {
-        add(
+        addSettingsIssue(
+          issues,
           `Use recommended showed ${match[1]} · ${match[2]} but saved ${repo?.ghConcurrent} · ${repo?.aiConcurrent}`,
         );
       }
     }
   }
-  await open();
+  await openSettings(page, base);
+}
 
+/** Reset drops the repo's Speed override. */
+async function checkSpeedReset(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
+  const reset = resetButton(page);
+  const ghSeg = settingsSegment(page, "GitHub requests at once");
   if ((await reset.count()) === 1) {
     await reset.click();
     await sleep(300);
-    await save();
+    await saveSettings(page);
     const repo = readConfig().repos?.[REPO];
     if (repo?.ghConcurrent !== undefined || repo?.aiConcurrent !== undefined) {
-      add(
+      addSettingsIssue(
+        issues,
         `Reset left the repo Speed override: ${JSON.stringify({
           gh: repo?.ghConcurrent,
           ai: repo?.aiConcurrent,
         })}`,
       );
     }
-    await open();
+    await openSettings(page, base);
     if ((await ghSeg.count()) > 0) {
       const selected = await ghSeg
         .locator('button[aria-pressed="true"]')
@@ -378,16 +432,106 @@ async function checkRepoSettingsVision(
         .innerText()
         .catch(() => "");
       if (!selected.trim().startsWith("2")) {
-        add(
+        addSettingsIssue(
+          issues,
           `after Reset the GitHub segment shows ${JSON.stringify(selected)}, want the default 2`,
         );
       }
     }
   }
+}
 
-  const scheduled = segAfter("Scheduled sync");
+/** Custom reveals the cron field and an invalid cron shows a reason. */
+async function checkCustomCron(
+  page: import("playwright").Page,
+  issues: Issue[],
+): Promise<void> {
+  const scheduled = settingsSegment(page, "Scheduled sync");
+  const custom = scheduled.getByRole("button", {
+    name: "Custom",
+    exact: true,
+  });
+  const cron = page.locator("#cron");
+  await custom.click();
+  await sleep(200);
+  if (!(await cron.isVisible())) {
+    addSettingsIssue(issues, "choosing Custom does not reveal the cron field");
+  }
+  const issuesBefore = issues.length;
+  await cron.fill("not a cron");
+  if (await saveSettings(page)) {
+    const reason = await page
+      .locator("[data-fail], #toasts")
+      .innerText()
+      .catch(() => "");
+    if (!/cron|field|minute|hour/i.test(reason)) {
+      addSettingsIssue(issues, "an invalid custom cron showed no reason");
+    }
+  }
+  for (let index = issues.length - 1; index >= issuesBefore; index--) {
+    const issue = issues[index]!;
+    if (issue.kind === "console" && issue.text.includes("422")) {
+      issues.splice(index, 1);
+    }
+  }
+}
+
+/** The Weekly choice saves a valid cron and stays selected. */
+async function checkWeeklySchedule(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
+  const weekly = settingsSegment(page, "Scheduled sync").getByRole("button", {
+    name: "Weekly",
+    exact: true,
+  });
+  if ((await weekly.count()) === 1) {
+    await weekly.click();
+    if (await saveSettings(page)) {
+      const saved = readConfig().repos?.[REPO]?.remakeCron;
+      if (!saved) {
+        addSettingsIssue(issues, "choosing Weekly did not save a cron");
+      } else {
+        try {
+          parseRemakeCron(saved);
+        } catch (error) {
+          addSettingsIssue(
+            issues,
+            `the saved Weekly cron is invalid: ${String(error)}`,
+          );
+        }
+      }
+    }
+    await openSettings(page, base);
+    const selectedWeekly = settingsSegment(page, "Scheduled sync").getByRole(
+      "button",
+      {
+        name: "Weekly",
+        exact: true,
+      },
+    );
+    if (!(await isPressed(selectedWeekly))) {
+      addSettingsIssue(
+        issues,
+        "the saved Weekly schedule is not selected after reload",
+      );
+    }
+  }
+}
+
+/** Scheduled sync offers its four choices and saves them. */
+async function checkScheduledSync(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
+  const scheduled = settingsSegment(page, "Scheduled sync");
   if ((await scheduled.count()) === 0) {
-    add("Scheduled sync has no Off/Daily/Weekly/Custom segment");
+    addSettingsIssue(
+      issues,
+      "Scheduled sync has no Off/Daily/Weekly/Custom segment",
+    );
   } else {
     for (const label of ["Off", "Daily", "Weekly", "Custom"]) {
       if (
@@ -395,7 +539,7 @@ async function checkRepoSettingsVision(
           .getByRole("button", { name: label, exact: true })
           .count()) === 0
       ) {
-        add(`Scheduled sync has no ${label} choice`);
+        addSettingsIssue(issues, `Scheduled sync has no ${label} choice`);
       }
     }
     const custom = scheduled.getByRole("button", {
@@ -404,87 +548,56 @@ async function checkRepoSettingsVision(
     });
     const cron = page.locator("#cron");
     if ((await custom.count()) === 1 && (await cron.count()) === 1) {
-      await custom.click();
-      await sleep(200);
-      if (!(await cron.isVisible())) {
-        add("choosing Custom does not reveal the cron field");
-      }
-      const issuesBefore = issues.length;
-      await cron.fill("not a cron");
-      if (await save()) {
-        const reason = await page
-          .locator("[data-fail], #toasts")
-          .innerText()
-          .catch(() => "");
-        if (!/cron|field|minute|hour/i.test(reason)) {
-          add("an invalid custom cron showed no reason");
-        }
-      }
-      for (let index = issues.length - 1; index >= issuesBefore; index--) {
-        const issue = issues[index]!;
-        if (issue.kind === "console" && issue.text.includes("422")) {
-          issues.splice(index, 1);
-        }
-      }
-      await open();
-      const weekly = segAfter("Scheduled sync").getByRole("button", {
-        name: "Weekly",
-        exact: true,
-      });
-      if ((await weekly.count()) === 1) {
-        await weekly.click();
-        if (await save()) {
-          const saved = readConfig().repos?.[REPO]?.remakeCron;
-          if (!saved) {
-            add("choosing Weekly did not save a cron");
-          } else {
-            try {
-              parseRemakeCron(saved);
-            } catch (error) {
-              add(`the saved Weekly cron is invalid: ${String(error)}`);
-            }
-          }
-        }
-        await open();
-        const selectedWeekly = segAfter("Scheduled sync").getByRole("button", {
-          name: "Weekly",
-          exact: true,
-        });
-        if (!(await isPressed(selectedWeekly))) {
-          add("the saved Weekly schedule is not selected after reload");
-        }
-      }
+      await checkCustomCron(page, issues);
+      await openSettings(page, base);
+      await checkWeeklySchedule(page, base, issues);
     }
   }
+}
 
+/** Blocking offers the severity mode and saves it. */
+async function checkBlockingMode(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
   const blocking = page.locator(
     'xpath=//*[text()[contains(.,"The model says so")]]/ancestor::div[contains(@class,"seg")][1]',
   );
   if ((await blocking.count()) === 0) {
-    add("blocking has no model/severity segment");
+    addSettingsIssue(issues, "blocking has no model/severity segment");
   } else {
     const severity = blocking.getByRole("button", {
       name: "Severity is Critical or High",
       exact: true,
     });
     if ((await severity.count()) === 0) {
-      add("blocking has no Severity is Critical or High choice");
+      addSettingsIssue(
+        issues,
+        "blocking has no Severity is Critical or High choice",
+      );
     }
     if (!(await page.content()).includes("--review-blocking=model|severity")) {
-      add("blocking has no --review-blocking=model|severity hint");
+      addSettingsIssue(
+        issues,
+        "blocking has no --review-blocking=model|severity hint",
+      );
     }
     if ((await severity.count()) === 1) {
       await severity.click();
-      if (await save()) {
+      if (await saveSettings(page)) {
         const config = readConfig();
         const repo = (config.repos?.[REPO] ?? {}) as Record<string, unknown>;
         const mode = repo.reviewBlocking ?? config.reviewBlocking;
         if (mode !== "severity") {
-          add(`saving severity stored ${JSON.stringify(mode)}`);
+          addSettingsIssue(
+            issues,
+            `saving severity stored ${JSON.stringify(mode)}`,
+          );
         }
       }
     }
-    await open();
+    await openSettings(page, base);
     const selectedSeverity = page
       .locator(
         'xpath=//*[text()[contains(.,"The model says so")]]/ancestor::div[contains(@class,"seg")][1]',
@@ -494,19 +607,32 @@ async function checkRepoSettingsVision(
         exact: true,
       });
     if (!(await isPressed(selectedSeverity))) {
-      add("the saved severity blocking mode is not selected after reload");
+      addSettingsIssue(
+        issues,
+        "the saved severity blocking mode is not selected after reload",
+      );
     }
   }
+}
 
+/** The policy card offers its choices and saves Trusted authors. */
+async function checkPolicyCard(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
   const policy = page.locator('.card:has-text("Who gets a review")').first();
   for (const label of ["Everyone", "Trusted authors", "Only when asked"]) {
     if ((await policy.getByText(label, { exact: true }).count()) === 0) {
-      add(`the policy card has no ${label} choice`);
+      addSettingsIssue(issues, `the policy card has no ${label} choice`);
     }
   }
   const policyText = await policy.innerText().catch(() => "");
   if (!/Default|Overridden/.test(policyText)) {
-    add("the policy card has no Default or Overridden badge");
+    addSettingsIssue(
+      issues,
+      "the policy card has no Default or Overridden badge",
+    );
   }
   const trustedRadio = policy.locator(
     'label:has-text("Trusted authors") input[type="radio"]',
@@ -524,8 +650,8 @@ async function checkRepoSettingsVision(
     choseTrusted = true;
   }
   if (!choseTrusted) {
-    add("the Trusted authors policy choice is not usable");
-  } else if (await save()) {
+    addSettingsIssue(issues, "the Trusted authors policy choice is not usable");
+  } else if (await saveSettings(page)) {
     const db = sandboxDatabase();
     try {
       const stored =
@@ -535,13 +661,16 @@ async function checkRepoSettingsVision(
           )
           .get(REPO)?.review_policy_json ?? "";
       if (!stored.includes("trusted-auto")) {
-        add(`saving Trusted authors stored ${JSON.stringify(stored)}`);
+        addSettingsIssue(
+          issues,
+          `saving Trusted authors stored ${JSON.stringify(stored)}`,
+        );
       }
     } finally {
       db.close();
     }
   }
-  await open();
+  await openSettings(page, base);
   const reloadedPolicy = page
     .locator('.card:has-text("Who gets a review")')
     .first();
@@ -555,23 +684,36 @@ async function checkRepoSettingsVision(
     (await checkedRadio.count()) === 0 &&
     (await checkedButton.count()) === 0
   ) {
-    add("the saved Trusted authors policy is not selected after reload");
+    addSettingsIssue(
+      issues,
+      "the saved Trusted authors policy is not selected after reload",
+    );
   }
+}
 
+/** A free model warns above AI 1 and still lets it be saved. */
+async function checkFreeModelWarning(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
   await writeUserConfig({
     ai: "openrouter",
     lowModel: "deepseek/deepseek-chat-v3.1:free",
     highModel: "paid/high",
   });
   await writeRepoConfig(REPO, { aiConcurrent: 2 });
-  await open();
+  await openSettings(page, base);
   const freeWarning = page.getByText(
     /Free OpenRouter models hit rate limits|free OpenRouter model is in use/i,
   );
   if ((await freeWarning.count()) === 0) {
-    add("AI 2 with a free OpenRouter model shows no warning");
+    addSettingsIssue(
+      issues,
+      "AI 2 with a free OpenRouter model shows no warning",
+    );
   }
-  const aiSegment = segAfter("AI calls at once");
+  const aiSegment = settingsSegment(page, "AI calls at once");
   if ((await aiSegment.count()) > 0) {
     const one = aiSegment.getByRole("button", { name: "1", exact: true });
     if ((await one.count()) === 1) {
@@ -584,20 +726,54 @@ async function checkRepoSettingsVision(
           )
           .count()) > 0
       ) {
-        add("the free-model warning did not clear at AI 1");
+        addSettingsIssue(
+          issues,
+          "the free-model warning did not clear at AI 1",
+        );
       }
       const two = aiSegment.getByRole("button", { name: "2", exact: true });
       if ((await two.count()) === 1) {
         await two.click();
-        if (await save()) {
+        if (await saveSettings(page)) {
           const saved = readConfig().repos?.[REPO]?.aiConcurrent;
           if (saved !== 2) {
-            add(`the free-model warning blocked saving AI 2 (saved ${saved})`);
+            addSettingsIssue(
+              issues,
+              `the free-model warning blocked saving AI 2 (saved ${saved})`,
+            );
           }
         }
       }
     }
   }
+}
+
+/** The repository settings controls the mock shows: Speed, scheduled sync,
+ * blocking, the policy choices and the single Save footer. Every check records
+ * an issue instead of throwing, so one missing card still reports the rest. */
+async function checkRepoSettingsVision(
+  page: import("playwright").Page,
+  base: string,
+  issues: Issue[],
+): Promise<void> {
+  await writeUserConfig({
+    auth: "gh",
+    ai: "openrouter",
+    lowModel: "paid/low",
+    highModel: "paid/high",
+    defaults: { ghConcurrent: 2, aiConcurrent: 4 },
+  });
+  await writeRepoConfig(REPO, { ghConcurrent: 8, aiConcurrent: 6 });
+  await openSettings(page, base);
+
+  await checkSettingsSections(page, issues);
+  await checkSpeedCard(page, issues);
+  await checkUseRecommended(page, base, issues);
+  await checkSpeedReset(page, base, issues);
+  await checkScheduledSync(page, base, issues);
+  await checkBlockingMode(page, base, issues);
+  await checkPolicyCard(page, base, issues);
+  await checkFreeModelWarning(page, base, issues);
 }
 
 try {

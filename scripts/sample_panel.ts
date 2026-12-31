@@ -579,6 +579,183 @@ async function seedRepoSettings(): Promise<void> {
   });
 }
 
+/** What the setup steps of one sample panel share. */
+type SamplePanel = {
+  sandbox: string;
+  env: Record<string, string | undefined>;
+  serve?: ReturnType<typeof commandSpawn>;
+  finished?: ReturnType<ReturnType<typeof commandSpawn>["output"]>;
+};
+
+/** The child gets the sandbox env, and this process needs it too for the
+ * in-process seeding to land in the same files. */
+function applySandboxEnv(panel: SamplePanel): void {
+  for (const [name, value] of Object.entries(panel.env)) {
+    if (value !== undefined) setEnv(name, value);
+  }
+}
+
+async function writeSampleGuide(panel: SamplePanel): Promise<void> {
+  const folder = `${panel.env.CM_REPOS_DIR}/${REPO}`;
+  await mkdir(folder, { recursive: true });
+  await writeTextFile(`${folder}/PR_REVIEW_GUIDE.md`, GUIDE);
+}
+
+async function writeSampleConfig(panel: SamplePanel): Promise<void> {
+  // A path, not the key itself: the settings page would say "Saved on this
+  // server", which the smoke reads as its "Saved" toast.
+  const keyPath = join(panel.sandbox, "app-key.pem");
+  await writeTextFile(keyPath, TEST_PKCS1_PEM);
+  await writeUserConfig({
+    auth: "gh",
+    ai: "none",
+    githubAppId: "1",
+    githubAppPrivateKeyPath: keyPath,
+    githubWebhookSecret: "sample-webhook-secret",
+    extensions: [
+      {
+        name: "license-check",
+        command: "node /opt/license-check.mjs {{details_path}}",
+        repos: "*",
+        parallelism: false,
+        priority: 0,
+        failFast: false,
+        retryOnFailTimes: 0,
+        maxRequestedRetries: 0,
+        timeoutSeconds: 600,
+      },
+    ],
+  });
+}
+
+async function seedSampleDatabase(_panel: SamplePanel): Promise<void> {
+  await openAppDb();
+  try {
+    await seed();
+  } finally {
+    await closeAppDb();
+  }
+}
+
+/** Starts `serve` on the sandbox and answers with its address once it is up. */
+async function startServe(panel: SamplePanel): Promise<string> {
+  const port = await freePort();
+  const base = `http://127.0.0.1:${port}`;
+  panel.serve = commandSpawn(runtimeExecPath(), {
+    args: [
+      "--import",
+      pathToFileURL(join(import.meta.dirname, "ds", "sample_github.mjs")).href,
+      ...runtimeRunArgs("main.ts", [
+        "serve",
+        `--port=${port}`,
+        `--password=${PASSWORD}`,
+        "--debug",
+      ]),
+    ],
+    cwd: join(import.meta.dirname, ".."),
+    env: panel.env,
+    stdout: "piped",
+    stderr: "piped",
+  });
+  // Read the pipes from the start: a server whose output nobody reads stops
+  // once the pipe is full. `output()` is not idempotent, so it is called once.
+  panel.finished = panel.serve.output();
+  panel.finished.catch(() => {});
+  await waitForServer(`${base}/login`, 60_000);
+  return base;
+}
+
+async function startPanel(panel: SamplePanel): Promise<string> {
+  await writeSampleGuide(panel);
+  await writeSampleConfig(panel);
+  await seedSampleDatabase(panel);
+  return await startServe(panel);
+}
+
+/** `serve` only stops on a signal, so it is killed before its output is
+ * awaited. */
+async function stopPanel(panel: SamplePanel) {
+  panel.serve?.kill("SIGTERM");
+  const output = await panel.finished?.catch(() => undefined);
+  if (!output) return undefined;
+  return {
+    stdout: new TextDecoder().decode(output.stdout),
+    stderr: new TextDecoder().decode(output.stderr),
+  };
+}
+
+async function closePanel(panel: SamplePanel): Promise<void> {
+  await stopPanel(panel);
+  await remove(panel.sandbox, { recursive: true }).catch((error: unknown) => {
+    console.error(`sample folder not removed: ${panel.sandbox}`, error);
+    process.exitCode = 1;
+  });
+}
+
+/** A direct connection to the sandbox database. `openAppDb()` cannot be used
+ * here: `serve` owns the pid lock for as long as it runs. */
+function openSampleDatabase(panel: SamplePanel): Database {
+  const path = panel.env.CM_APP_DB;
+  if (!path) throw new Error("the sandbox app.db path is missing");
+  return new Database(path);
+}
+
+function insertRunningJob(panel: SamplePanel): void {
+  const db = openSampleDatabase(panel);
+  try {
+    const now = new Date().toISOString();
+    db.prepare(
+      `INSERT INTO jobs
+       (id, type, repo, pr_number, status, args, created_at, started_at)
+     VALUES (?, ?, ?, ?, 'running', ?, ?, ?)`,
+    ).run(
+      RUN_JOB,
+      "remake",
+      REPO,
+      null,
+      JSON.stringify({
+        stages: [
+          { name: "Read code", state: "done", detail: "112 files" },
+          {
+            name: "Read pull requests",
+            state: "current",
+            detail: "31 of 50",
+            percent: 62,
+          },
+          { name: "Extract facts", state: "pending" },
+          { name: "Write the guides", state: "pending" },
+        ],
+        spent: 0.008,
+        estimate: 0.05,
+      }),
+      now,
+      now,
+    );
+    const samples = [
+      ["info", "read code · 112 files"],
+      ["dim", "fetch PR 1/36 · download diff"],
+      ["ok", "fetch PR 20/36 done · 2 comments · 1 review"],
+      ["warn", "fetch PR 35/50 skipped: diff too large"],
+      ["error", "ai synth_guide failed · retrying once"],
+    ] as const;
+    for (let index = 0; index < 45; index++) {
+      const sample = samples[index % samples.length]!;
+      db.prepare(
+        `INSERT INTO job_logs (job_id, seq, at, level, message)
+       VALUES (?, ?, ?, ?, ?)`,
+      ).run(
+        RUN_JOB,
+        index + 1,
+        new Date(Date.now() - (45 - index) * 1000).toISOString(),
+        sample[0],
+        `${sample[1]} · line ${index + 1}`,
+      );
+    }
+  } finally {
+    db.close();
+  }
+}
+
 /** A sandbox for one sample panel. `start()` seeds it and starts `serve`,
  * `stop()` kills the server and hands back what it printed, `close()` also
  * deletes the sandbox folder. Both are safe to call twice, and after a start
@@ -586,163 +763,14 @@ async function seedRepoSettings(): Promise<void> {
 export async function createSamplePanel(prefix: string) {
   const sandbox = await makeTempDir({ prefix });
   const env = sandboxEnv(sandbox);
-  // The child gets the sandbox env, and this process needs it too for the
-  // in-process seeding to land in the same files.
-  for (const [name, value] of Object.entries(env)) {
-    if (value !== undefined) setEnv(name, value);
-  }
-  let serve: ReturnType<typeof commandSpawn> | undefined;
-  let finished:
-    | ReturnType<ReturnType<typeof commandSpawn>["output"]>
-    | undefined;
-
-  const start = async (): Promise<string> => {
-    await mkdir(`${env.CM_REPOS_DIR}/${REPO}`, { recursive: true });
-    await writeTextFile(
-      `${env.CM_REPOS_DIR}/${REPO}/PR_REVIEW_GUIDE.md`,
-      GUIDE,
-    );
-    // A path, not the key itself: the settings page would say "Saved on this
-    // server", which the smoke reads as its "Saved" toast.
-    const keyPath = join(sandbox, "app-key.pem");
-    await writeTextFile(keyPath, TEST_PKCS1_PEM);
-    await writeUserConfig({
-      auth: "gh",
-      ai: "none",
-      githubAppId: "1",
-      githubAppPrivateKeyPath: keyPath,
-      githubWebhookSecret: "sample-webhook-secret",
-      extensions: [
-        {
-          name: "license-check",
-          command: "node /opt/license-check.mjs {{details_path}}",
-          repos: "*",
-          parallelism: false,
-          priority: 0,
-          failFast: false,
-          retryOnFailTimes: 0,
-          maxRequestedRetries: 0,
-          timeoutSeconds: 600,
-        },
-      ],
-    });
-    await openAppDb();
-    try {
-      await seed();
-    } finally {
-      await closeAppDb();
-    }
-
-    const port = await freePort();
-    const base = `http://127.0.0.1:${port}`;
-    serve = commandSpawn(runtimeExecPath(), {
-      args: [
-        "--import",
-        pathToFileURL(join(import.meta.dirname, "ds", "sample_github.mjs"))
-          .href,
-        ...runtimeRunArgs("main.ts", [
-          "serve",
-          `--port=${port}`,
-          `--password=${PASSWORD}`,
-          "--debug",
-        ]),
-      ],
-      cwd: join(import.meta.dirname, ".."),
-      env,
-      stdout: "piped",
-      stderr: "piped",
-    });
-    // Read the pipes from the start: a server whose output nobody reads stops
-    // once the pipe is full. `output()` is not idempotent, so it is called once.
-    finished = serve.output();
-    finished.catch(() => {});
-    await waitForServer(`${base}/login`, 60_000);
-    return base;
+  const panel: SamplePanel = { sandbox, env };
+  applySandboxEnv(panel);
+  return {
+    env,
+    start: () => startPanel(panel),
+    stop: () => stopPanel(panel),
+    close: () => closePanel(panel),
+    database: () => openSampleDatabase(panel),
+    insertRunningJob: () => insertRunningJob(panel),
   };
-
-  /** `serve` only stops on a signal, so it is killed before its output is
-   * awaited. */
-  const stop = async () => {
-    serve?.kill("SIGTERM");
-    const output = await finished?.catch(() => undefined);
-    if (!output) return undefined;
-    return {
-      stdout: new TextDecoder().decode(output.stdout),
-      stderr: new TextDecoder().decode(output.stderr),
-    };
-  };
-
-  const close = async (): Promise<void> => {
-    await stop();
-    await remove(sandbox, { recursive: true }).catch((error: unknown) => {
-      console.error(`sample folder not removed: ${sandbox}`, error);
-      process.exitCode = 1;
-    });
-  };
-
-  /** A direct connection to the sandbox database. `openAppDb()` cannot be used
-   * here: `serve` owns the pid lock for as long as it runs. */
-  function database(): Database {
-    const path = env.CM_APP_DB;
-    if (!path) throw new Error("the sandbox app.db path is missing");
-    return new Database(path);
-  }
-
-  function insertRunningJob(): void {
-    const db = database();
-    try {
-      const now = new Date().toISOString();
-      db.prepare(
-        `INSERT INTO jobs
-         (id, type, repo, pr_number, status, args, created_at, started_at)
-       VALUES (?, ?, ?, ?, 'running', ?, ?, ?)`,
-      ).run(
-        RUN_JOB,
-        "remake",
-        REPO,
-        null,
-        JSON.stringify({
-          stages: [
-            { name: "Read code", state: "done", detail: "112 files" },
-            {
-              name: "Read pull requests",
-              state: "current",
-              detail: "31 of 50",
-              percent: 62,
-            },
-            { name: "Extract facts", state: "pending" },
-            { name: "Write the guides", state: "pending" },
-          ],
-          spent: 0.008,
-          estimate: 0.05,
-        }),
-        now,
-        now,
-      );
-      const samples = [
-        ["info", "read code · 112 files"],
-        ["dim", "fetch PR 1/36 · download diff"],
-        ["ok", "fetch PR 20/36 done · 2 comments · 1 review"],
-        ["warn", "fetch PR 35/50 skipped: diff too large"],
-        ["error", "ai synth_guide failed · retrying once"],
-      ] as const;
-      for (let index = 0; index < 45; index++) {
-        const sample = samples[index % samples.length]!;
-        db.prepare(
-          `INSERT INTO job_logs (job_id, seq, at, level, message)
-         VALUES (?, ?, ?, ?, ?)`,
-        ).run(
-          RUN_JOB,
-          index + 1,
-          new Date(Date.now() - (45 - index) * 1000).toISOString(),
-          sample[0],
-          `${sample[1]} · line ${index + 1}`,
-        );
-      }
-    } finally {
-      db.close();
-    }
-  }
-
-  return { env, start, stop, close, database, insertRunningJob };
 }
