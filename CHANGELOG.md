@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The checks of the extensions simulation are split by group.** Each group of checks, from the review without extensions to the remote review, has a function of its own. The checks, their order and their messages are the same. The product is unchanged.
 - **The commit watch smoke test is split into one function per scenario.** Setup, each scenario and teardown have a function of their own. The scenarios, their order, messages and exit code are the same. The product is unchanged.
 - **The carry-over checks of the local review simulation are split by group.** The first record, `--fresh`, rounds 2, 3 and 5, the unreadable cache and the rebuilt guide have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
+- **The missing guides simulation flow's checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
 
 ## [0.7.71] - 2026-12-31
 
