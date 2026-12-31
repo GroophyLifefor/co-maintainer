@@ -1,0 +1,338 @@
+<title>#136 Rename &lt;format&gt; · co-maintainer</title>
+<a class="item" href="/" aria-current="page">
+<a role="tab" href="/repos/acme/widgets/pulls" aria-selected="true" aria-current="page">
+<main class="main" id="main">
+    
+    
+    <div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Repositories</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets">acme/widgets</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets/pulls">Pull requests</a><span class="slash" aria-hidden="true">/</span><span aria-current="page">#136</span></nav><h1>#136 Rename &lt;format&gt;</h1><p class="lead">6 reviews on record</p></div><div class="actions full"><button type="button" class="btn" id="again">Review again</button><button type="button" class="btn" id="again-whole">Review the whole pull request</button>
+        <a class="btn" href="https://github.com/acme/widgets/pull/136" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-external-link"></use></svg>Open on GitHub</a></div></div><nav class="tabs" aria-label="acme/widgets"><a role="tab" href="/repos/acme/widgets" aria-selected="false">Overview</a><a role="tab" href="/repos/acme/widgets/pulls" aria-selected="true" aria-current="page">Pull requests</a><a role="tab" href="/repos/acme/widgets/findings" aria-selected="false">Findings</a><a role="tab" href="/repos/acme/widgets/knowledge" aria-selected="false">Knowledge</a><a role="tab" href="/repos/acme/widgets/remote" aria-selected="false">Remote reviews</a><a role="tab" href="/repos/acme/widgets/pushes" aria-selected="false">Pushes</a><a role="tab" href="/repos/acme/widgets/settings" aria-selected="false">Settings</a></nav></div><div class="contents" data-async><div class="sk-slot" hidden><div class="sk"></div><div class="sk"></div></div><div class="notice danger" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-circle-alert"></use></svg><div class="txt"><b>The last review failed</b><p>The model &lt;m&gt; did not answer</p></div><div class="actions"><a class="btn" href="/activity/job-failed">See why</a></div></div><section class="card" id="coverage"><div class="card-head"><div><h2>Not covered</h2><p>Part of the change was not read.</p></div></div><div class="card-body"><div class="body"><div class="markdown"><ul><li><code>big.ts</code> is too large</li></ul></div></div></div></section><section class="card" id="findings"><div class="card-head"><div><h2>Findings</h2><p>2 open, 2 closed</p></div></div><div class="card-body flush"><details class="fold round first" id="round-2" open>
+        <summary><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span>Round 2 · <code>ccccccc</code></span><span class="sub sp nowrap">1 finding</span></summary>
+        <div class="fold-body flush"><article class="finding" id="finding-f4" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Open</span></span><span class="sev p1" title="P1">High</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b></div>
+      
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      
+      <div><button type="button" class="btn sm" data-finding="f4" data-finding-action="close">Close</button></div>
+    </article></div>
+      </details><details class="fold round" id="round-2-2">
+        <summary><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span>Round 2 · <code>bbbbbbb</code></span><span class="sub sp nowrap">3 findings</span></summary>
+        <div class="fold-body flush"><article class="finding" id="finding-f1b" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Open</span></span><span class="sev p1" title="P1">High</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b><span class="hint">Seen in an earlier round</span></div>
+      <div class="where"><a href="https://github.com/acme/widgets/blob/bbbbbbb2222/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a> <a href="https://github.com/acme/widgets/pull/136#discussion_r555001" target="_blank" rel="noopener noreferrer">Thread on GitHub</a></div>
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      <details class="plain"><summary><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg>References (1)</summary><ul class="list"><li><span class="grow"><span>System Prompt</span></span></li></ul></details>
+      <div><button type="button" class="btn sm" data-finding="f1b" data-finding-action="close">Close</button></div>
+    </article><article class="finding" id="finding-f2b" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Closed</span> <span class="hint">Fixed</span></span><span class="sev p1" title="P1">High</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b></div>
+      <div class="where"><a href="https://github.com/acme/widgets/blob/bbbbbbb2222/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></div>
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      
+      
+    </article><article class="finding" id="finding-f3" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Closed</span> <span class="hint">Withdrawn, the bot agreed it was wrong</span></span><span class="sev" title="P3">Low</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b></div>
+      <div class="where"><a href="https://github.com/acme/widgets/blob/bbbbbbb2222/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></div>
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      
+      <div><button type="button" class="btn sm" data-finding="f3" data-finding-action="reopen">Reopen</button></div>
+    </article></div>
+      </details><details class="fold round" id="round-1">
+        <summary><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span>Round 1 · <code>aaaaaaa</code></span><span class="sub sp nowrap">2 findings</span></summary>
+        <div class="fold-body flush"><article class="finding" id="finding-f1" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Open</span></span><span class="sev p1" title="P1">High</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b></div>
+      <div class="where"><a href="https://github.com/acme/widgets/blob/aaaaaaa1111/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></div>
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      
+      <div><button type="button" class="btn sm" data-finding="f1" data-finding-action="close">Close</button></div>
+    </article><article class="finding" id="finding-f2" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Open</span></span><span class="sev p2" title="P2">Medium</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b></div>
+      <div class="where"><a href="https://github.com/acme/widgets/blob/aaaaaaa1111/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></div>
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      
+      <div><button type="button" class="btn sm" data-finding="f2" data-finding-action="close">Close</button></div>
+    </article></div>
+      </details><details class="fold round" id="round-0">
+        <summary><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span>Round 0 · <code>aaaaaaa</code></span><span class="sub sp nowrap">0 findings</span></summary>
+        <div class="fold-body flush"><div class="finding"><div class="empty"><p class="empty-t"><svg class="ic" aria-hidden="true"><use href="#i-circle-check"></use></svg><b>No findings</b></p><p>This review did not report anything to fix.</p></div></div></div>
+      </details></div></section><section class="card"><div class="card-head"><div><h2>Reviews</h2><p>$0.06 in total</p></div></div><div class="card-body flush"><div class="tbl-wrap"><table class="tbl" id="prrev-136"><thead><tr><th scope="col">Round</th><th scope="col">When</th><th scope="col">Commit</th><th scope="col">Looked at</th><th scope="col">Findings</th><th scope="col" class="r">Cost</th></tr></thead><tbody><tr data-href="/activity/job-failed" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-failed">Round 4</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code></code></td><td data-label="Looked at">Whole pull request</td><td data-label="Findings"><span class="badge danger">Failed</span></td><td class="r" data-label="Cost"><span class="t">$0.01</span></td></tr><tr data-href="/activity/job-canceled" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-canceled">Round 3</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code>aaaaaaa</code></td><td data-label="Looked at">Whole pull request</td><td data-label="Findings"><span class="badge warn">Canceled</span></td><td class="r" data-label="Cost"><span class="t">$0.01</span></td></tr><tr data-href="/activity/job-unposted" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-unposted">Round 2</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code>ccccccc</code></td><td data-label="Looked at">Changes since the last review</td><td data-label="Findings"><span class="badge warn">Not posted</span></td><td class="r" data-label="Cost"><span class="t">$0.01</span></td></tr><tr data-href="/activity/job-second" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-second">Round 2</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code>bbbbbbb</code></td><td data-label="Looked at">Changes since the last review</td><td data-label="Findings"><a href="#round-2-2">3 findings</a></td><td class="r" data-label="Cost"><span class="t">$0.01</span></td></tr><tr data-href="/activity/job-first" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-first">Round 1</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code>aaaaaaa</code></td><td data-label="Looked at">Whole pull request</td><td data-label="Findings"><a href="#round-1">2 findings</a></td><td class="r" data-label="Cost"><span class="t">$0.01</span></td></tr><tr data-href="/activity/job-clean" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-clean">Round 0</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code>aaaaaaa</code></td><td data-label="Looked at">Whole pull request</td><td data-label="Findings"><a href="#round-0">0 findings</a></td><td class="r" data-label="Cost"><span class="t">$0.01</span></td></tr></tbody></table></div></div></section></div></div></div>
+<script>
+var again = document.getElementById("again");
+if (again) again.addEventListener("click", function() {
+  postAndGo("/api/repos/" + "acme/widgets" + "/pulls/136/review", {}, "/activity", this);
+});
+var whole = document.getElementById("again-whole");
+if (whole) whole.addEventListener("click", function() {
+  postAndGo("/api/repos/" + "acme/widgets" + "/pulls/136/review", { scope: "whole-pr" }, "/activity", this);
+});
+
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});
+// A link to a round or a finding opens the round it sits in.
+function openTarget() {
+  var id = decodeURIComponent(location.hash.slice(1));
+  var target = id ? document.getElementById(id) : null;
+  if (!target) return;
+  var round = target.tagName === "DETAILS" ? target : target.closest("details");
+  if (round) round.open = true;
+  target.scrollIntoView({ block: "start" });
+}
+openTarget();
+window.addEventListener("hashchange", openTarget);
+</script>
+  
+<!-- next page -->
+<title>#136 · co-maintainer</title>
+<a class="item" href="/" aria-current="page">
+<a role="tab" href="/repos/acme/widgets/pulls" aria-selected="true" aria-current="page">
+<main class="main" id="main">
+    
+    
+    <div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Repositories</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets">acme/widgets</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets/pulls">Pull requests</a><span class="slash" aria-hidden="true">/</span><span aria-current="page">#136</span></nav><h1>#136</h1><p class="lead">0 reviews on record</p></div><div class="actions"><button type="button" class="btn" id="again">Review again</button>
+        <a class="btn" href="https://github.com/acme/widgets/pull/136" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-external-link"></use></svg>Open on GitHub</a></div></div><nav class="tabs" aria-label="acme/widgets"><a role="tab" href="/repos/acme/widgets" aria-selected="false">Overview</a><a role="tab" href="/repos/acme/widgets/pulls" aria-selected="true" aria-current="page">Pull requests</a><a role="tab" href="/repos/acme/widgets/findings" aria-selected="false">Findings</a><a role="tab" href="/repos/acme/widgets/knowledge" aria-selected="false">Knowledge</a><a role="tab" href="/repos/acme/widgets/remote" aria-selected="false">Remote reviews</a><a role="tab" href="/repos/acme/widgets/pushes" aria-selected="false">Pushes</a><a role="tab" href="/repos/acme/widgets/settings" aria-selected="false">Settings</a></nav></div><div class="contents" data-async><div class="sk-slot" hidden><div class="sk"></div><div class="sk"></div></div><section class="card" id="findings"><div class="card-head"><div><h2>Findings</h2><p>0 open, 0 closed</p></div></div><div class="card-body flush"><div class="empty"><p class="empty-t"><svg class="ic" aria-hidden="true"><use href="#i-flag"></use></svg><b>No findings</b></p><p>Run a review to post findings on this pull request.</p></div></div></section><section class="card"><div class="card-head"><div><h2>Reviews</h2><p>$0.00 in total</p></div></div><div class="card-body flush"><div class="empty"><p class="empty-t"><svg class="ic" aria-hidden="true"><use href="#i-git-pull-request"></use></svg><b>Not reviewed yet</b></p><p>Run a review to post findings on this pull request.</p></div></div></section></div></div></div>
+<script>
+var again = document.getElementById("again");
+if (again) again.addEventListener("click", function() {
+  postAndGo("/api/repos/" + "acme/widgets" + "/pulls/136/review", {}, "/activity", this);
+});
+var whole = document.getElementById("again-whole");
+if (whole) whole.addEventListener("click", function() {
+  postAndGo("/api/repos/" + "acme/widgets" + "/pulls/136/review", { scope: "whole-pr" }, "/activity", this);
+});
+
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});
+// A link to a round or a finding opens the round it sits in.
+function openTarget() {
+  var id = decodeURIComponent(location.hash.slice(1));
+  var target = id ? document.getElementById(id) : null;
+  if (!target) return;
+  var round = target.tagName === "DETAILS" ? target : target.closest("details");
+  if (round) round.open = true;
+  target.scrollIntoView({ block: "start" });
+}
+openTarget();
+window.addEventListener("hashchange", openTarget);
+</script>
+  
+<!-- next page -->
+<title>#136 · co-maintainer</title>
+<a class="item" href="/" aria-current="page">
+<a role="tab" href="/repos/acme/widgets/pulls" aria-selected="true" aria-current="page">
+<main class="main" id="main">
+    
+    
+    <div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Repositories</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets">acme/widgets</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets/pulls">Pull requests</a><span class="slash" aria-hidden="true">/</span><span aria-current="page">#136</span></nav><h1>#136</h1><p class="lead">1 review on record</p></div><div class="actions full"><button type="button" class="btn" id="again">Review again</button><button type="button" class="btn" id="again-whole">Review the whole pull request</button>
+        <a class="btn" href="https://github.com/acme/widgets/pull/136" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-external-link"></use></svg>Open on GitHub</a></div></div><nav class="tabs" aria-label="acme/widgets"><a role="tab" href="/repos/acme/widgets" aria-selected="false">Overview</a><a role="tab" href="/repos/acme/widgets/pulls" aria-selected="true" aria-current="page">Pull requests</a><a role="tab" href="/repos/acme/widgets/findings" aria-selected="false">Findings</a><a role="tab" href="/repos/acme/widgets/knowledge" aria-selected="false">Knowledge</a><a role="tab" href="/repos/acme/widgets/remote" aria-selected="false">Remote reviews</a><a role="tab" href="/repos/acme/widgets/pushes" aria-selected="false">Pushes</a><a role="tab" href="/repos/acme/widgets/settings" aria-selected="false">Settings</a></nav></div><div class="contents" data-async><div class="sk-slot" hidden><div class="sk"></div><div class="sk"></div></div><div class="notice danger" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-circle-alert"></use></svg><div class="txt"><b>The last review failed</b><p>The model &lt;m&gt; did not answer</p></div><div class="actions"><a class="btn" href="/activity/job-failed">See why</a></div></div><section class="card" id="findings"><div class="card-head"><div><h2>Findings</h2><p>0 open, 0 closed</p></div></div><div class="card-body flush"><div class="empty"><p class="empty-t"><svg class="ic" aria-hidden="true"><use href="#i-flag"></use></svg><b>No findings</b></p><p>Run a review to post findings on this pull request.</p></div></div></section><section class="card"><div class="card-head"><div><h2>Reviews</h2><p>$0.01 in total</p></div></div><div class="card-body flush"><div class="tbl-wrap"><table class="tbl" id="prrev-136"><thead><tr><th scope="col">Round</th><th scope="col">When</th><th scope="col">Commit</th><th scope="col">Looked at</th><th scope="col">Findings</th><th scope="col" class="r">Cost</th></tr></thead><tbody><tr data-href="/activity/job-failed" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-failed">Round 4</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code></code></td><td data-label="Looked at">Whole pull request</td><td data-label="Findings"><span class="badge danger">Failed</span></td><td class="r" data-label="Cost"><span class="t">$0.01</span></td></tr></tbody></table></div></div></section></div></div></div>
+<script>
+var again = document.getElementById("again");
+if (again) again.addEventListener("click", function() {
+  postAndGo("/api/repos/" + "acme/widgets" + "/pulls/136/review", {}, "/activity", this);
+});
+var whole = document.getElementById("again-whole");
+if (whole) whole.addEventListener("click", function() {
+  postAndGo("/api/repos/" + "acme/widgets" + "/pulls/136/review", { scope: "whole-pr" }, "/activity", this);
+});
+
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});
+// A link to a round or a finding opens the round it sits in.
+function openTarget() {
+  var id = decodeURIComponent(location.hash.slice(1));
+  var target = id ? document.getElementById(id) : null;
+  if (!target) return;
+  var round = target.tagName === "DETAILS" ? target : target.closest("details");
+  if (round) round.open = true;
+  target.scrollIntoView({ block: "start" });
+}
+openTarget();
+window.addEventListener("hashchange", openTarget);
+</script>
+  
+<!-- next page -->
+<title>#136 · co-maintainer</title>
+<a role="tab" href="/repos/acme/widgets/pulls" aria-selected="true" aria-current="page">
+<main class="main" id="main">
+    
+    
+    <div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Repositories</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets">acme/widgets</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets/pulls">Pull requests</a><span class="slash" aria-hidden="true">/</span><span aria-current="page">#136</span></nav><h1>#136</h1><p class="lead">6 reviews on record</p></div><div class="actions">
+        <a class="btn" href="https://github.com/acme/widgets/pull/136" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-external-link"></use></svg>Open on GitHub</a></div></div><nav class="tabs" aria-label="acme/widgets"><a role="tab" href="/repos/acme/widgets" aria-selected="false">Overview</a><a role="tab" href="/repos/acme/widgets/pulls" aria-selected="true" aria-current="page">Pull requests</a><a role="tab" href="/repos/acme/widgets/findings" aria-selected="false">Findings</a><a role="tab" href="/repos/acme/widgets/knowledge" aria-selected="false">Knowledge</a><a role="tab" href="/repos/acme/widgets/remote" aria-selected="false">Remote reviews</a><a role="tab" href="/repos/acme/widgets/pushes" aria-selected="false">Pushes</a><a role="tab" href="/repos/acme/widgets/settings" aria-selected="false">Settings</a></nav></div><div class="contents" data-async><div class="sk-slot" hidden><div class="sk"></div><div class="sk"></div></div><div class="notice danger" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-circle-alert"></use></svg><div class="txt"><b>The last review failed</b><p>The model &lt;m&gt; did not answer</p></div><div class="actions"><a class="btn" href="/activity/job-failed">See why</a></div></div><section class="card" id="coverage"><div class="card-head"><div><h2>Not covered</h2><p>Part of the change was not read.</p></div></div><div class="card-body"><div class="body"><div class="markdown"><ul><li><code>big.ts</code> is too large</li></ul></div></div></div></section><section class="card" id="findings"><div class="card-head"><div><h2>Findings</h2><p>2 open, 2 closed</p></div></div><div class="card-body flush"><details class="fold round first" id="round-2" open>
+        <summary><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span>Round 2 · <code>ccccccc</code></span><span class="sub sp nowrap">1 finding</span></summary>
+        <div class="fold-body flush"><article class="finding" id="finding-f4" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Open</span></span><span class="sev p1" title="P1">High</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b></div>
+      
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      
+      
+    </article></div>
+      </details><details class="fold round" id="round-2-2">
+        <summary><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span>Round 2 · <code>bbbbbbb</code></span><span class="sub sp nowrap">3 findings</span></summary>
+        <div class="fold-body flush"><article class="finding" id="finding-f1b" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Open</span></span><span class="sev p1" title="P1">High</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b><span class="hint">Seen in an earlier round</span></div>
+      <div class="where"><a href="https://github.com/acme/widgets/blob/bbbbbbb2222/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a> <a href="https://github.com/acme/widgets/pull/136#discussion_r555001" target="_blank" rel="noopener noreferrer">Thread on GitHub</a></div>
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      <details class="plain"><summary><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg>References (1)</summary><ul class="list"><li><span class="grow"><span>System Prompt</span></span></li></ul></details>
+      
+    </article><article class="finding" id="finding-f2b" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Closed</span> <span class="hint">Fixed</span></span><span class="sev p1" title="P1">High</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b></div>
+      <div class="where"><a href="https://github.com/acme/widgets/blob/bbbbbbb2222/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></div>
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      
+      
+    </article><article class="finding" id="finding-f3" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Closed</span> <span class="hint">Withdrawn, the bot agreed it was wrong</span></span><span class="sev" title="P3">Low</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b></div>
+      <div class="where"><a href="https://github.com/acme/widgets/blob/bbbbbbb2222/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></div>
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      
+      
+    </article></div>
+      </details><details class="fold round" id="round-1">
+        <summary><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span>Round 1 · <code>aaaaaaa</code></span><span class="sub sp nowrap">2 findings</span></summary>
+        <div class="fold-body flush"><article class="finding" id="finding-f1" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Open</span></span><span class="sev p1" title="P1">High</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b></div>
+      <div class="where"><a href="https://github.com/acme/widgets/blob/aaaaaaa1111/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></div>
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      
+      
+    </article><article class="finding" id="finding-f2" tabindex="-1">
+      <div class="finding-head"><span data-state><span class="badge">Open</span></span><span class="sev p2" title="P2">Medium</span><b><code class="copy-val">src/time.ts</code> returns &lt;seconds&gt;</b></div>
+      <div class="where"><a href="https://github.com/acme/widgets/blob/aaaaaaa1111/src/time.ts#L4-L6" target="_blank" rel="noopener noreferrer"><code>src/time.ts:4</code></a></div>
+      <div class="body"><div class="markdown"><p>Seconds, <strong>not</strong> milliseconds.</p></div></div>
+      
+      
+    </article></div>
+      </details><details class="fold round" id="round-0">
+        <summary><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span>Round 0 · <code>aaaaaaa</code></span><span class="sub sp nowrap">0 findings</span></summary>
+        <div class="fold-body flush"><div class="finding"><div class="empty"><p class="empty-t"><svg class="ic" aria-hidden="true"><use href="#i-circle-check"></use></svg><b>No findings</b></p><p>This review did not report anything to fix.</p></div></div></div>
+      </details></div></section><section class="card"><div class="card-head"><div><h2>Reviews</h2></div></div><div class="card-body flush"><div class="tbl-wrap"><table class="tbl" id="prrev-136"><thead><tr><th scope="col">Round</th><th scope="col">When</th><th scope="col">Commit</th><th scope="col">Looked at</th><th scope="col">Findings</th></tr></thead><tbody><tr data-href="/activity/job-failed" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-failed">Round 4</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code></code></td><td data-label="Looked at">Whole pull request</td><td data-label="Findings"><span class="badge danger">Failed</span></td></tr><tr data-href="/activity/job-canceled" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-canceled">Round 3</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code>aaaaaaa</code></td><td data-label="Looked at">Whole pull request</td><td data-label="Findings"><span class="badge warn">Canceled</span></td></tr><tr data-href="/activity/job-unposted" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-unposted">Round 2</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code>ccccccc</code></td><td data-label="Looked at">Changes since the last review</td><td data-label="Findings"><span class="badge warn">Not posted</span></td></tr><tr data-href="/activity/job-second" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-second">Round 2</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code>bbbbbbb</code></td><td data-label="Looked at">Changes since the last review</td><td data-label="Findings"><a href="#round-2-2">3 findings</a></td></tr><tr data-href="/activity/job-first" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-first">Round 1</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code>aaaaaaa</code></td><td data-label="Looked at">Whole pull request</td><td data-label="Findings"><a href="#round-1">2 findings</a></td></tr><tr data-href="/activity/job-clean" data-row><td class="first" data-label="Round"><span class="t"><a href="/activity/job-clean">Round 0</a><span class="sub">Open the log</span></span></td><td data-label="When"><span class="nowrap"><time datetime="2026-01-02T03:04:05.000Z" title="2026-01-02 03:04:05 UTC">8 days ago</time></span></td><td data-label="Commit"><code>aaaaaaa</code></td><td data-label="Looked at">Whole pull request</td><td data-label="Findings"><a href="#round-0">0 findings</a></td></tr></tbody></table></div></div></section></div></div></div>
+<script>
+var again = document.getElementById("again");
+if (again) again.addEventListener("click", function() {
+  postAndGo("/api/repos/" + "acme/widgets" + "/pulls/136/review", {}, "/activity", this);
+});
+var whole = document.getElementById("again-whole");
+if (whole) whole.addEventListener("click", function() {
+  postAndGo("/api/repos/" + "acme/widgets" + "/pulls/136/review", { scope: "whole-pr" }, "/activity", this);
+});
+
+document.querySelectorAll("[data-finding-action]").forEach(function(button) {
+  button.addEventListener("click", async function(event) {
+    event.stopPropagation();
+    var action = button.getAttribute("data-finding-action");
+    var reason = "";
+    if (action === "close") {
+      reason = window.prompt("Why is this finding closed? For example: accepted risk, will not fix.", "");
+      // Cancel leaves the finding open.
+      if (reason === null) return;
+    }
+    button.disabled = true;
+    try {
+      var response = await fetch("/api/findings/" + encodeURIComponent(button.getAttribute("data-finding")), {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-requested-with": "co-maintainer" },
+        body: JSON.stringify({ action: action, reason: reason })
+      });
+      if (!response.ok) {
+        var body = await response.json().catch(function() { return {}; });
+        toast((body.error && body.error.message) || "Not saved.");
+        button.disabled = false;
+        return;
+      }
+      location.reload();
+    } catch (_) {
+      button.disabled = false;
+    }
+  });
+});
+// A link to a round or a finding opens the round it sits in.
+function openTarget() {
+  var id = decodeURIComponent(location.hash.slice(1));
+  var target = id ? document.getElementById(id) : null;
+  if (!target) return;
+  var round = target.tagName === "DETAILS" ? target : target.closest("details");
+  if (round) round.open = true;
+  target.scrollIntoView({ block: "start" });
+}
+openTarget();
+window.addEventListener("hashchange", openTarget);
+</script>
+  

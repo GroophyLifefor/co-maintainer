@@ -83,6 +83,7 @@ import {
   savePushResult,
   setPushEventReview,
   updateWatchIssue,
+  type PushEventRow,
   type PushSource,
   type WatchIssueRow,
 } from "../store/watch.ts";
@@ -117,7 +118,7 @@ import {
   stillFoundComment,
 } from "./watch_issues.ts";
 import type { GitHubClient, Json } from "../types.ts";
-import type { JobRow } from "../store/rows.ts";
+import type { JobRow, RepoRow } from "../store/rows.ts";
 import { isZeroSha } from "../util/sha.ts";
 
 export const PUSH_JOB = "push_review";
@@ -193,77 +194,86 @@ function enqueueSkippedCheck(repo: string, after: string): void {
   });
 }
 
-/** Records a push and decides what happens to it. Synchronous, so the
- * webhook and the remote submit route can call it as they are. */
-export function queuePush(req: PushRequest): PushOutcome {
-  const row = getRepo(req.repo);
-  if (!row || row.active !== 1) {
-    return {
-      kind: "skipped",
-      reason: "repo-not-active",
-      message: "This repository is not active on the server.",
-      checkRun: false,
-    };
-  }
-  if (isZeroSha(req.before)) return { kind: "no_changes" };
+function inactiveRepository(): PushOutcome {
+  return {
+    kind: "skipped",
+    reason: "repo-not-active",
+    message: "This repository is not active on the server.",
+    checkRun: false,
+  };
+}
 
-  const existing = getPushEvent(req.repo, req.after);
-  if (existing?.job_id) {
-    addPushSource(req.repo, req.after, req.source);
-    const review = existing.review_id
-      ? getReview(existing.review_id)
-      : undefined;
-    if (req.source === "ci" && review) {
-      return { kind: "attached", jobId: existing.job_id, reviewId: review.id };
-    }
-    // The App joins a review CI started. A queued or running review reads
-    // the sources again when it ends. One that already ended gets its check
-    // from a job of its own.
-    const sources = pushSources(existing);
-    if (
-      req.source === "app" &&
-      review?.status === "done" &&
-      !review.check_run_id &&
-      !sources.includes("app")
-    ) {
-      insertJob({
-        id: crypto.randomUUID(),
-        type: PUSH_CHECK_JOB,
-        repo: req.repo,
-        args: { after: req.after, reviewId: review.id },
-      });
-    }
-    return {
-      kind: "skipped",
-      reason: "already-reviewed",
-      message: "This push is already reviewed.",
-      checkRun: false,
-    };
+/** The push already has a job: record the second source, then attach to the
+ * review or say it is already reviewed. */
+function joinExistingJob(
+  req: PushRequest,
+  existing: PushEventRow,
+  jobId: string,
+): PushOutcome {
+  addPushSource(req.repo, req.after, req.source);
+  const review = existing.review_id ? getReview(existing.review_id) : undefined;
+  if (req.source === "ci" && review) {
+    return { kind: "attached", jobId, reviewId: review.id };
   }
-
-  if (!row.knowledge_built_at) {
-    if (!existing) {
-      insertPushEvent({
-        repo: req.repo,
-        afterSha: req.after,
-        beforeSha: req.before,
-        ref: req.ref,
-        source: req.source,
-      });
-    }
-    const covered = appCovers(req.repo);
-    if (covered && !existing) enqueueSkippedCheck(req.repo, req.after);
-    return {
-      kind: "skipped",
-      reason: "not-initialized",
-      message: NOT_INITIALIZED,
-      checkRun: covered,
-    };
+  // The App joins a review CI started. A queued or running review reads
+  // the sources again when it ends. One that already ended gets its check
+  // from a job of its own.
+  const sources = pushSources(existing);
+  if (
+    req.source === "app" &&
+    review?.status === "done" &&
+    !review.check_run_id &&
+    !sources.includes("app")
+  ) {
+    insertJob({
+      id: crypto.randomUUID(),
+      type: PUSH_CHECK_JOB,
+      repo: req.repo,
+      args: { after: req.after, reviewId: review.id },
+    });
   }
+  return {
+    kind: "skipped",
+    reason: "already-reviewed",
+    message: "This push is already reviewed.",
+    checkRun: false,
+  };
+}
 
+/** No knowledge yet: the push is recorded, and an App-covered repository
+ * gets a check that says so. */
+function skipWithoutKnowledge(
+  req: PushRequest,
+  existing: PushEventRow | undefined,
+): PushOutcome {
+  if (!existing) {
+    insertPushEvent({
+      repo: req.repo,
+      afterSha: req.after,
+      beforeSha: req.before,
+      ref: req.ref,
+      source: req.source,
+    });
+  }
+  const covered = appCovers(req.repo);
+  if (covered && !existing) enqueueSkippedCheck(req.repo, req.after);
+  return {
+    kind: "skipped",
+    reason: "not-initialized",
+    message: NOT_INITIALIZED,
+    checkRun: covered,
+  };
+}
+
+/** The pushes this one folds in under cancel-and-merge, oldest first, and
+ * the sha the merged review starts at. */
+function findMergedJobs(
+  req: PushRequest,
+  mode: RepoRow["watch_push_mode"],
+): { merged: JobRow[]; before: string } {
   let before = req.before;
   const merged =
-    row.watch_push_mode === "cancel-and-merge"
+    mode === "cancel-and-merge"
       ? activePushJobs(req.repo).sort((a, b) =>
           a.created_at.localeCompare(b.created_at),
         )
@@ -272,11 +282,16 @@ export function queuePush(req: PushRequest): PushOutcome {
     // The merged review starts where the oldest folded one started.
     const oldest = JSON.parse(merged[0]!.args) as { before?: string };
     if (oldest.before) before = oldest.before;
-    if (req.revision && before !== req.before && !appCovers(req.repo)) {
-      return { kind: "extend", before };
-    }
   }
+  return { merged, before };
+}
 
+/** Writes the push review and its job in one transaction. */
+function enqueuePushReview(
+  req: PushRequest,
+  existing: PushEventRow | undefined,
+  before: string,
+): { jobId: string; reviewId: string } {
   const branch = branchOf(req.ref);
   const subject = getOrCreatePushSubject(req.repo, branch);
   const jobId = crypto.randomUUID();
@@ -332,20 +347,46 @@ export function queuePush(req: PushRequest): PushOutcome {
     throw error;
   }
 
-  for (const job of merged) {
-    const old = getReviewByJobId(job.id);
-    if (old) movePushEvents(old.id, reviewId, jobId);
-    if (job.status === "queued") {
-      setJobStatus(job.id, "canceled", {
-        superseded_by: jobId,
-        cancel_reason: "merged",
-      });
-      if (old) setReviewStatus(old.id, "canceled");
-      deletePushInput(job.id);
-    } else {
-      cancel(job.id, "merged");
-    }
+  return { jobId, reviewId };
+}
+
+/** Moves a folded push to the merged review and stops its own job. */
+function supersedeJob(job: JobRow, jobId: string, reviewId: string): void {
+  const old = getReviewByJobId(job.id);
+  if (old) movePushEvents(old.id, reviewId, jobId);
+  if (job.status === "queued") {
+    setJobStatus(job.id, "canceled", {
+      superseded_by: jobId,
+      cancel_reason: "merged",
+    });
+    if (old) setReviewStatus(old.id, "canceled");
+    deletePushInput(job.id);
+  } else {
+    cancel(job.id, "merged");
   }
+}
+
+/** Records a push and decides what happens to it. Synchronous, so the
+ * webhook and the remote submit route can call it as they are. */
+export function queuePush(req: PushRequest): PushOutcome {
+  const row = getRepo(req.repo);
+  if (!row || row.active !== 1) return inactiveRepository();
+  if (isZeroSha(req.before)) return { kind: "no_changes" };
+
+  const existing = getPushEvent(req.repo, req.after);
+  if (existing?.job_id) {
+    return joinExistingJob(req, existing, existing.job_id);
+  }
+  if (!row.knowledge_built_at) return skipWithoutKnowledge(req, existing);
+
+  const { merged, before } = findMergedJobs(req, row.watch_push_mode);
+  // `before` differs from the request's only when a waiting push was folded.
+  if (req.revision && before !== req.before && !appCovers(req.repo)) {
+    return { kind: "extend", before };
+  }
+
+  const { jobId, reviewId } = enqueuePushReview(req, existing, before);
+  for (const job of merged) supersedeJob(job, jobId, reviewId);
   return { kind: "enqueued", jobId, reviewId };
 }
 
