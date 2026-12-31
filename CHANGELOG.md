@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The simulation's network is answered by one function per destination.** The simulated GitHub, the AI provider or fake AI, injected faults, the simulated remote server and refused hosts each have a function of their own. What each call gets back, what is recorded, the order and the messages are the same. The product is unchanged.
 - **The simulated GitHub's repository routes are split by group.** Repository, contents, commits, metadata, pull requests, issues and check runs each have a function of their own. Routes, their order and answers are the same. The product is unchanged.
 - **Running a simulation flow is split into named steps.** Preparing the sandbox, running a step, the flow's own checks, the inherited checks and cleaning up each have a function of their own. Results, their order and messages are the same. The product is unchanged.
+- **The fake sign-in provider of the tests is split into one handler per endpoint.** Its answers are the same. The product is unchanged.
 
 ## [0.7.70] - 2026-12-30
 
