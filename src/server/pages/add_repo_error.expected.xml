@@ -1,0 +1,14 @@
+<div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Repositories</a><span class="slash" aria-hidden="true">/</span><span aria-current="page">Add repository</span></nav><h1>Add repository</h1><p class="lead">Pick a repository this App can access. Nothing is read or written until you confirm the plan.</p></div></div></div><div class="notice danger" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-circle-alert"></use></svg><div class="txt"><b>GitHub did not answer</b></div></div><div data-async><div class="sk-slot" hidden><div class="sk"></div><div class="sk"></div></div><section class="card"><div class="card-head"><div><h2>Repository</h2><p>The list comes from the GitHub App installations. A repository that is missing here needs the App installed on it.</p></div></div><div class="card-body"><div class="fields one"><div class="field">
+        <label for="repo">Repository</label>
+        <div class="row"><select class="inp" id="repo" aria-describedby="repo-err" disabled>
+          <option value="">Choose a repository</option>
+          <optgroup label="acme"><option value="acme/gone" disabled>acme/gone (already added)</option></optgroup>
+        </select><button type="button" class="btn" id="preview" disabled>Show the plan</button></div>
+        <p class="err" id="repo-err" hidden>Choose a repository first.</p>
+        <p class="hint">Not listed? <a href="/settings/github">Install the GitHub App on it</a> and reload this page to see it.</p>
+      </div>
+      <details class="plain" id="cli-equivalent"><summary><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg>CLI equivalent</summary><code>co-maintainer init owner/repo</code></details></div></div></section></div>
+  <section class="card" id="plan" aria-live="polite" hidden></section></div></div>
+<script sha256="7a614c3ba990db6839542a89982219bc4633c94955a1bef8ee0ccdc5f63b6dd1">
+{"choices":[{"name":"everyone","label":"Everyone","description":"Every pull request is reviewed automatically, except drafts and pull requests by bots."},{"name":"trusted-auto","label":"Trusted authors, automatic","description":"Owners, members and collaborators are reviewed automatically. Everyone else waits until a maintainer asks."},{"name":"on-request-only","label":"Only when requested","description":"Nothing is reviewed until a maintainer asks, with a label or a comment."}],"initial":"maintainers"}
+</script>
