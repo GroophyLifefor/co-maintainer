@@ -320,6 +320,425 @@ async function resetProductState(): Promise<void> {
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
+type FinishStep = (
+  name: string,
+  from: number,
+  ok: boolean,
+  detail: string,
+) => void;
+
+/** The product modules the runner itself uses. They load after the world has
+ * set the env. */
+type Product = {
+  withLogSink: (typeof import("../../util/log.ts"))["withLogSink"];
+  reposDir: (typeof import("../../config.ts"))["reposDir"];
+  cacheDbPath: (typeof import("../../config.ts"))["cacheDbPath"];
+  appDbPath: (typeof import("../../store/app_db.ts"))["appDbPath"];
+};
+
+/** One flow's world while it runs. */
+type Sandbox = {
+  world: World;
+  trace: Trace;
+  /** The run's start on the wall clock, which git's trace events use. */
+  epoch: number;
+  /** What `cleanUp` takes back, in the order it was installed. */
+  undo: (() => void | Promise<void>)[];
+};
+
+type Prepared = { sim: Sim; product: Product };
+
+/** `sim.cli` of one world. `keep` adds the run's record to `sim.cliRuns`. */
+function simCli(
+  { world, trace, epoch }: Sandbox,
+  withLogSink: Product["withLogSink"],
+  keep: (record: CliRun) => void,
+): Sim["cli"] {
+  return async (args, options = {}) => {
+    const { run, reportCliError } = await import("../../cli/main.ts");
+    const argv = process.argv;
+    const exitCode = process.exitCode;
+    const cwd = process.cwd();
+    const env = Object.fromEntries(
+      Object.keys(options.env ?? {}).map((key) => [key, process.env[key]]),
+    );
+    const step = trace.step;
+    const startMs = trace.now();
+    process.argv = [argv[0]!, "co-maintainer", ...args];
+    process.exitCode = 0;
+    for (const [key, value] of Object.entries(options.env ?? {})) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    if (options.cwd) process.chdir(options.cwd);
+    try {
+      // No log sink here: the product prints its log lines the way it
+      // does in a terminal, so stderr holds what a user would see.
+      const output = await captured(() =>
+        withLogSink(
+          undefined as unknown as Parameters<typeof withLogSink>[0],
+          async () => {
+            try {
+              await run(args);
+            } catch (error) {
+              reportCliError(error);
+              throw error;
+            }
+          },
+        ),
+      );
+      const exit = Number(process.exitCode ?? 0);
+      // The same log lines join the trace, under this step.
+      for (const line of `${output.stdout}\n${output.stderr}`.split("\n")) {
+        const parsed = /^\[([\w-]+)\] (.*)$/.exec(line);
+        if (parsed) trace.log(parsed[1]!, parsed[2]!);
+      }
+      // What the CLI printed is searched for secrets like any other place.
+      // The arguments keep only the names of the secrets they carried.
+      let shown = args;
+      for (const secret of world.secretValues()) {
+        shown = shown.map((arg) =>
+          arg.replaceAll(secret.value, `[${secret.name}]`),
+        );
+      }
+      const endMs = trace.now();
+      trace.cli.push({
+        step,
+        startMs,
+        args: shown,
+        stdout: output.stdout,
+        stderr: output.stderr,
+        exitCode: exit,
+      });
+      const during = <T extends { startMs: number }>(list: T[]) =>
+        list.filter((item) => item.startMs >= startMs && item.startMs <= endMs);
+      // Read now: the trace file goes with the sandbox when the flow ends.
+      const gitCommands = during(readGitTrace(world.gitTracePath, epoch));
+      const record: CliRun = {
+        args: shown,
+        step,
+        stdout: output.stdout,
+        stderr: output.stderr,
+        exitCode: exit,
+        ...(output.error === undefined ? {} : { error: output.error }),
+        startMs,
+        endMs,
+        github: () => during(trace.github),
+        ai: () => during(trace.ai),
+        completions: () => during(trace.completions),
+        logs: () => during(trace.logs),
+        git: () => gitCommands,
+      };
+      keep(record);
+      return record;
+    } finally {
+      process.chdir(cwd);
+      for (const [key, value] of Object.entries(env)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      process.argv = argv;
+      process.exitCode = exitCode;
+    }
+  };
+}
+
+/** A world and its trace, with nothing installed in this process yet. */
+function createSandbox(settings: RunSettings, trace: Trace): Sandbox {
+  const world = createWorld({ aiKey: settings.aiKey });
+  trace.onAiDrop = (call) => {
+    for (const name of secretsIn(JSON.stringify(call), world.secretValues())) {
+      trace.aiDroppedLeaks.add(name);
+    }
+  };
+  const epoch = Date.now() - trace.now();
+  return { world, trace, epoch, undo: [] };
+}
+
+/** Puts the simulation in place of GitHub, the AI and the waits. Each part
+ * adds its own undo, so `cleanUp` works after a part that throws. */
+async function installSimulation(
+  { world, trace, undo }: Sandbox,
+  mode: RunSettings["mode"],
+  fakeAi: FakeAi,
+  faults: Faults,
+): Promise<void> {
+  undo.push(
+    installFetch({
+      world,
+      trace,
+      ai: mode,
+      fakeAi,
+      faults,
+    }),
+  );
+  undo.push(installFastWaits(faults, trace));
+  // Product modules load only now, after the world has set the env.
+  const { setGhRunner } = await import("../../github/gh.ts");
+  setGhRunner(ghStandIn({ github: world.github, trace, faults }));
+  undo.push(() => setGhRunner(undefined));
+  // A temporary GitHub fault is retried twice. The waits are real seconds,
+  // so the sim retries at once.
+  const { setTransientDelaysForTest, setRateLimitSleepForTest } =
+    await import("../../github/client.ts");
+  setTransientDelaysForTest([0, 0]);
+  undo.push(() => setTransientDelaysForTest());
+  // A GitHub rate limit waits seconds to an hour. The sim logs the wait the
+  // product asked for, so a flow can check it, and goes on at once.
+  setRateLimitSleepForTest(async (ms) => {
+    trace.log("simulate", `${RATE_LIMIT_WAIT_LOG} ${Math.round(ms)} ms`);
+  });
+  undo.push(() => setRateLimitSleepForTest());
+  undo.push(await watchAi(trace));
+  undo.push(resetProductState);
+}
+
+/** Prepares the world a flow's steps and checks reach through `sim`. */
+async function prepareSandbox(
+  flow: Flow,
+  settings: RunSettings,
+  sandbox: Sandbox,
+): Promise<Prepared> {
+  const { world, trace, undo } = sandbox;
+  if (settings.judge?.key) {
+    world.addSecret("judge key", settings.judge.key, AI_HOSTS);
+  }
+  const fakeAi = new FakeAi();
+  fakeAi.use(...(flow.ai ?? []));
+  const faults = new Faults();
+  await installSimulation(sandbox, settings.mode, fakeAi, faults);
+  const server = new SimServer(world, trace, {
+    ai: settings.provider,
+    token: world.secrets.aiKey,
+    lowModel: settings.lowModel,
+    highModel: settings.highModel,
+  });
+  const { reposDir, cacheDbPath } = await import("../../config.ts");
+  const { appDbPath } = await import("../../store/app_db.ts");
+  const { withLogSink } = await import("../../util/log.ts");
+  const sim: Sim = {
+    flow: flow.name,
+    mode: settings.mode,
+    world,
+    github: world.github,
+    trace,
+    ai: fakeAi,
+    faults,
+    server,
+    options: (patch = {}) => ({ ...baseOptions(settings, world), ...patch }),
+    repo: (fullName, files = SAMPLE_REPO) => world.createRepo(fullName, files),
+    cli: simCli(sandbox, withLogSink, (record) => sim.cliRuns.push(record)),
+    cliRuns: [],
+    paths: {
+      reposDir: reposDir(),
+      appDb: appDbPath(),
+      cacheDb: cacheDbPath(),
+      clonesDir: process.env.CM_CLONES_DIR ?? "",
+    },
+    errors: new Map(),
+    state: {},
+    judge: settings.judge
+      ? {
+          options: {
+            ...baseOptions(settings, world),
+            ai: settings.judge.provider,
+            aiToken: settings.judge.key,
+          },
+          model: settings.judge.model,
+        }
+      : undefined,
+  };
+  undo.push(() => server.stop());
+  return { sim, product: { withLogSink, reposDir, cacheDbPath, appDbPath } };
+}
+
+/** Runs one step and records it with `finishStep`. False when it did not end
+ * the way it was meant to. */
+async function runStep(
+  step: Step,
+  settings: RunSettings,
+  { sim, product }: Prepared,
+  finishStep: FinishStep,
+): Promise<boolean> {
+  const { trace } = sim;
+  const { withLogSink } = product;
+  const at = performance.now();
+  trace.step = step.name;
+  let error: unknown;
+  let detail = "";
+  let timedOut = false;
+  const limit =
+    step.timeoutMs ??
+    (settings.mode === "live" ? LIVE_STEP_TIMEOUT_MS : STEP_TIMEOUT_MS);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const work = withLogSink(
+      (phase, text) => trace.log(phase, text),
+      async () => step.run(sim),
+    );
+    const timeout = new Promise<never>((_, reject) => {
+      timer = realSetTimeout(() => {
+        timedOut = true;
+        reject(
+          new Error(
+            `timed out after ${limit / 1000}s in flow ${sim.flow}, step ${step.name}`,
+          ),
+        );
+      }, limit);
+    });
+    const result = await Promise.race([work, timeout]);
+    detail = typeof result === "string" ? result : "";
+  } catch (caught) {
+    error = caught;
+    sim.errors.set(step.name, caught);
+  } finally {
+    clearTimeout(timer);
+  }
+  const ok =
+    !timedOut && (step.expectError ? error !== undefined : error === undefined);
+  if (error !== undefined) {
+    detail = detail || message(error);
+  } else if (step.expectError) {
+    detail = detail || "no error, one was expected";
+  }
+  finishStep(step.name, at, ok, detail);
+  return ok;
+}
+
+/** The flow's own scores and the common ones, recorded as one step. */
+async function runScores(
+  flow: Flow,
+  settings: RunSettings,
+  sim: Sim,
+  finishStep: FinishStep,
+): Promise<Score[]> {
+  const { trace } = sim;
+  const at = performance.now();
+  let scores: Score[];
+  trace.step = "scores";
+  try {
+    scores = [...((await flow.scores?.(sim)) ?? [])];
+  } catch (error) {
+    // A score never fails the run, a judge that could not answer included.
+    scores = [
+      {
+        name: "flow scores",
+        value: null,
+        detail: "",
+        fakeAi: settings.mode === "fake",
+        skipped: `failed: ${message(error)}`,
+      },
+    ];
+  }
+  scores.push(...commonScores(trace, settings.mode));
+  finishStep("scores", at, true, `${scores.length} scores`);
+  return scores;
+}
+
+/** The flow's own checks. One that throws is a failed check. */
+async function runFlowChecks(flow: Flow, sim: Sim): Promise<CheckResult[]> {
+  sim.trace.step = "checks";
+  try {
+    return [...((await flow.checks?.(sim)) ?? [])];
+  } catch (error) {
+    return [check("flow checks ran", false, message(error))];
+  }
+}
+
+/** Adds the inherited checks after the flow's own `checks`. */
+function addInheritedChecks(
+  checks: CheckResult[],
+  flow: Flow,
+  { sim, product }: Prepared,
+): void {
+  const { trace, mode, world, faults, ai: fakeAi } = sim;
+  const { appDbPath, cacheDbPath } = product;
+  const inherited = commonChecks({
+    trace,
+    mode,
+    github: world.github,
+    secrets: world.secretValues(),
+    files: readSandbox(world.root),
+    appDbPath: appDbPath(),
+    cacheDbPath: cacheDbPath(),
+    unusedFaults: faults.unused(),
+    unusedRules: fakeAi.unused().map((rule) => rule.name ?? ""),
+  }).map((result) => {
+    const reason = flow.skipInherited?.[result.name];
+    return reason ? { ...result, ok: true, skipped: reason } : result;
+  });
+  // A flow check may not take an inherited check's name: it would hide the
+  // inherited one. `skipInherited` with a reason is the way to turn one off.
+  const taken = checks
+    .map((result) => result.name)
+    .filter((name) => (INHERITED_CHECKS as readonly string[]).includes(name));
+  if (taken.length) {
+    checks.push(
+      check(
+        "flow checks have their own names",
+        false,
+        `${taken.join(", ")} is an inherited check. Rename it, or turn the inherited one off with skipInherited and a reason.`,
+      ),
+    );
+  }
+  checks.push(...inherited);
+}
+
+/** Everything the report keeps about a flow, read before the sandbox goes. */
+function traceRecord(
+  { sim, product }: Prepared,
+  epoch: number,
+): Record<string, unknown> {
+  const { trace, world, faults, ai: fakeAi } = sim;
+  const { reposDir, appDbPath, cacheDbPath } = product;
+  return {
+    github: trace.github,
+    githubWrites: world.github.writes,
+    ai: trace.ai,
+    completions: trace.completions,
+    remote: trace.remote,
+    webhooks: trace.webhooks,
+    jobs: trace.jobs,
+    cli: trace.cli,
+    credentials: trace.credentials,
+    faults: {
+      fired: faults.fired.map((fired) => ({
+        ...fired,
+        fault: { ...fired.fault, path: String(fired.fault.path ?? "") },
+      })),
+      unused: faults.unused().map((fault) => ({
+        ...fault,
+        path: String(fault.path ?? ""),
+      })),
+    },
+    unusedAiRules: fakeAi.unused().map((rule) => rule.name ?? ""),
+    leaks: trace.leaks,
+    logs: trace.logs,
+    git: readGitTrace(world.gitTracePath, epoch),
+    files: readFiles(reposDir()),
+    databases: {
+      app: dumpDatabase(appDbPath()),
+      cache: dumpDatabase(cacheDbPath()),
+    },
+  };
+}
+
+/** Takes back what the flow installed, last first, and removes its sandbox
+ * unless it is kept. */
+async function cleanUp(
+  { world, undo }: Sandbox,
+  keepSandbox: boolean,
+): Promise<void> {
+  for (const step of undo.reverse()) {
+    try {
+      await step();
+    } catch {
+      // The rest still has to be undone.
+    }
+  }
+  if (!keepSandbox) world.dispose();
+}
+
 /** Runs one flow in a fresh world and prints each line as it happens. */
 export async function runFlow(
   flow: Flow,
@@ -347,348 +766,38 @@ export async function runFlow(
     print.step(step);
   };
 
-  let at = performance.now();
-  const world = createWorld({ aiKey: settings.aiKey });
-  trace.onAiDrop = (call) => {
-    for (const name of secretsIn(JSON.stringify(call), world.secretValues())) {
-      trace.aiDroppedLeaks.add(name);
-    }
-  };
-  // The run's start on the wall clock, which git's trace events use.
-  const epoch = Date.now() - trace.now();
+  const at = performance.now();
   // Everything installed from here on is undone in `finally`, in reverse,
   // even when a later line of the setup throws.
-  const undo: (() => void | Promise<void>)[] = [];
+  const sandbox = createSandbox(settings, trace);
   try {
-    if (settings.judge?.key) {
-      world.addSecret("judge key", settings.judge.key, AI_HOSTS);
+    const prepared = await prepareSandbox(flow, settings, sandbox);
+    const { sim } = prepared;
+    finishStep("sandbox ready", at, true, sim.world.root);
+    for (const step of flow.steps) {
+      // Later steps build on this one, so after an unexpected failure they
+      // would only fail for the same reason.
+      if (!(await runStep(step, settings, prepared, finishStep))) break;
     }
-    const fakeAi = new FakeAi();
-    fakeAi.use(...(flow.ai ?? []));
-    const faults = new Faults();
-    undo.push(
-      installFetch({
-        world,
-        trace,
-        ai: settings.mode,
-        fakeAi,
-        faults,
-      }),
-    );
-    undo.push(installFastWaits(faults, trace));
-    // Product modules load only now, after the world has set the env.
-    const { setGhRunner } = await import("../../github/gh.ts");
-    setGhRunner(ghStandIn({ github: world.github, trace, faults }));
-    undo.push(() => setGhRunner(undefined));
-    // A temporary GitHub fault is retried twice. The waits are real seconds,
-    // so the sim retries at once.
-    const { setTransientDelaysForTest, setRateLimitSleepForTest } =
-      await import("../../github/client.ts");
-    setTransientDelaysForTest([0, 0]);
-    undo.push(() => setTransientDelaysForTest());
-    // A GitHub rate limit waits seconds to an hour. The sim logs the wait the
-    // product asked for, so a flow can check it, and goes on at once.
-    setRateLimitSleepForTest(async (ms) => {
-      trace.log("simulate", `${RATE_LIMIT_WAIT_LOG} ${Math.round(ms)} ms`);
-    });
-    undo.push(() => setRateLimitSleepForTest());
-    undo.push(await watchAi(trace));
-    undo.push(resetProductState);
-    const server = new SimServer(world, trace, {
-      ai: settings.provider,
-      token: world.secrets.aiKey,
-      lowModel: settings.lowModel,
-      highModel: settings.highModel,
-    });
-    const { reposDir, cacheDbPath } = await import("../../config.ts");
-    const { appDbPath } = await import("../../store/app_db.ts");
-    const { withLogSink } = await import("../../util/log.ts");
-    const sim: Sim = {
-      flow: flow.name,
-      mode: settings.mode,
-      world,
-      github: world.github,
-      trace,
-      ai: fakeAi,
-      faults,
-      server,
-      options: (patch = {}) => ({ ...baseOptions(settings, world), ...patch }),
-      repo: (fullName, files = SAMPLE_REPO) =>
-        world.createRepo(fullName, files),
-      cli: async (args, options = {}) => {
-        const { run, reportCliError } = await import("../../cli/main.ts");
-        const argv = process.argv;
-        const exitCode = process.exitCode;
-        const cwd = process.cwd();
-        const env = Object.fromEntries(
-          Object.keys(options.env ?? {}).map((key) => [key, process.env[key]]),
-        );
-        const step = trace.step;
-        const startMs = trace.now();
-        process.argv = [argv[0]!, "co-maintainer", ...args];
-        process.exitCode = 0;
-        for (const [key, value] of Object.entries(options.env ?? {})) {
-          if (value === undefined) delete process.env[key];
-          else process.env[key] = value;
-        }
-        if (options.cwd) process.chdir(options.cwd);
-        try {
-          // No log sink here: the product prints its log lines the way it
-          // does in a terminal, so stderr holds what a user would see.
-          const output = await captured(() =>
-            withLogSink(
-              undefined as unknown as Parameters<typeof withLogSink>[0],
-              async () => {
-                try {
-                  await run(args);
-                } catch (error) {
-                  reportCliError(error);
-                  throw error;
-                }
-              },
-            ),
-          );
-          const exit = Number(process.exitCode ?? 0);
-          // The same log lines join the trace, under this step.
-          for (const line of `${output.stdout}\n${output.stderr}`.split("\n")) {
-            const parsed = /^\[([\w-]+)\] (.*)$/.exec(line);
-            if (parsed) trace.log(parsed[1]!, parsed[2]!);
-          }
-          // What the CLI printed is searched for secrets like any other place.
-          // The arguments keep only the names of the secrets they carried.
-          let shown = args;
-          for (const secret of world.secretValues()) {
-            shown = shown.map((arg) =>
-              arg.replaceAll(secret.value, `[${secret.name}]`),
-            );
-          }
-          const endMs = trace.now();
-          trace.cli.push({
-            step,
-            startMs,
-            args: shown,
-            stdout: output.stdout,
-            stderr: output.stderr,
-            exitCode: exit,
-          });
-          const during = <T extends { startMs: number }>(list: T[]) =>
-            list.filter(
-              (item) => item.startMs >= startMs && item.startMs <= endMs,
-            );
-          // Read now: the trace file goes with the sandbox when the flow ends.
-          const gitCommands = during(readGitTrace(world.gitTracePath, epoch));
-          const record: CliRun = {
-            args: shown,
-            step,
-            stdout: output.stdout,
-            stderr: output.stderr,
-            exitCode: exit,
-            ...(output.error === undefined ? {} : { error: output.error }),
-            startMs,
-            endMs,
-            github: () => during(trace.github),
-            ai: () => during(trace.ai),
-            completions: () => during(trace.completions),
-            logs: () => during(trace.logs),
-            git: () => gitCommands,
-          };
-          sim.cliRuns.push(record);
-          return record;
-        } finally {
-          process.chdir(cwd);
-          for (const [key, value] of Object.entries(env)) {
-            if (value === undefined) delete process.env[key];
-            else process.env[key] = value;
-          }
-          process.argv = argv;
-          process.exitCode = exitCode;
-        }
-      },
-      cliRuns: [],
-      paths: {
-        reposDir: reposDir(),
-        appDb: appDbPath(),
-        cacheDb: cacheDbPath(),
-        clonesDir: process.env.CM_CLONES_DIR ?? "",
-      },
-      errors: new Map(),
-      state: {},
-      judge: settings.judge
-        ? {
-            options: {
-              ...baseOptions(settings, world),
-              ai: settings.judge.provider,
-              aiToken: settings.judge.key,
-            },
-            model: settings.judge.model,
-          }
-        : undefined,
+    const scores = await runScores(flow, settings, sim, finishStep);
+    const checks = await runFlowChecks(flow, sim);
+    addInheritedChecks(checks, flow, prepared);
+    for (const result of checks) print.check(result);
+    for (const score of scores) print.score(score);
+    return {
+      name: flow.name,
+      description: flow.description,
+      passed:
+        steps.every((step) => step.ok) &&
+        checks.every((result) => result.ok || result.skipped !== undefined),
+      startMs: Math.round(flowStarted - settings.origin),
+      durationMs: Math.round(performance.now() - flowStarted),
+      steps,
+      checks,
+      scores,
+      trace: traceRecord(prepared, sandbox.epoch),
     };
-    undo.push(() => server.stop());
-    finishStep("sandbox ready", at, true, world.root);
-
-    let checks: CheckResult[] = [];
-    let scores: Score[] = [];
-    {
-      let stopped = false;
-      for (const step of flow.steps) {
-        if (stopped) break;
-        at = performance.now();
-        trace.step = step.name;
-        let error: unknown;
-        let detail = "";
-        let timedOut = false;
-        const limit =
-          step.timeoutMs ??
-          (settings.mode === "live" ? LIVE_STEP_TIMEOUT_MS : STEP_TIMEOUT_MS);
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        try {
-          const work = withLogSink(
-            (phase, text) => trace.log(phase, text),
-            async () => step.run(sim),
-          );
-          const timeout = new Promise<never>((_, reject) => {
-            timer = realSetTimeout(() => {
-              timedOut = true;
-              reject(
-                new Error(
-                  `timed out after ${limit / 1000}s in flow ${flow.name}, step ${step.name}`,
-                ),
-              );
-            }, limit);
-          });
-          const result = await Promise.race([work, timeout]);
-          detail = typeof result === "string" ? result : "";
-        } catch (caught) {
-          error = caught;
-          sim.errors.set(step.name, caught);
-        } finally {
-          clearTimeout(timer);
-        }
-        const ok =
-          !timedOut &&
-          (step.expectError ? error !== undefined : error === undefined);
-        if (error !== undefined) {
-          detail = detail || message(error);
-        } else if (step.expectError) {
-          detail = detail || "no error, one was expected";
-        }
-        finishStep(step.name, at, ok, detail);
-        // Later steps build on this one, so after an unexpected failure they
-        // would only fail for the same reason.
-        if (!ok) stopped = true;
-      }
-
-      at = performance.now();
-      trace.step = "scores";
-      try {
-        scores = [...((await flow.scores?.(sim)) ?? [])];
-      } catch (error) {
-        // A score never fails the run, a judge that could not answer included.
-        scores = [
-          {
-            name: "flow scores",
-            value: null,
-            detail: "",
-            fakeAi: settings.mode === "fake",
-            skipped: `failed: ${message(error)}`,
-          },
-        ];
-      }
-      scores.push(...commonScores(trace, settings.mode));
-      finishStep("scores", at, true, `${scores.length} scores`);
-
-      trace.step = "checks";
-      try {
-        checks = [...((await flow.checks?.(sim)) ?? [])];
-      } catch (error) {
-        checks = [check("flow checks ran", false, message(error))];
-      }
-      const inherited = commonChecks({
-        trace,
-        mode: settings.mode,
-        github: world.github,
-        secrets: world.secretValues(),
-        files: readSandbox(world.root),
-        appDbPath: appDbPath(),
-        cacheDbPath: cacheDbPath(),
-        unusedFaults: faults.unused(),
-        unusedRules: fakeAi.unused().map((rule) => rule.name ?? ""),
-      }).map((result) => {
-        const reason = flow.skipInherited?.[result.name];
-        return reason ? { ...result, ok: true, skipped: reason } : result;
-      });
-      // A flow check may not take an inherited check's name: it would hide the
-      // inherited one. `skipInherited` with a reason is the way to turn one off.
-      const taken = checks
-        .map((result) => result.name)
-        .filter((name) =>
-          (INHERITED_CHECKS as readonly string[]).includes(name),
-        );
-      if (taken.length) {
-        checks.push(
-          check(
-            "flow checks have their own names",
-            false,
-            `${taken.join(", ")} is an inherited check. Rename it, or turn the inherited one off with skipInherited and a reason.`,
-          ),
-        );
-      }
-      checks.push(...inherited);
-      for (const result of checks) print.check(result);
-      for (const score of scores) print.score(score);
-
-      return {
-        name: flow.name,
-        description: flow.description,
-        passed:
-          steps.every((step) => step.ok) &&
-          checks.every((result) => result.ok || result.skipped !== undefined),
-        startMs: Math.round(flowStarted - settings.origin),
-        durationMs: Math.round(performance.now() - flowStarted),
-        steps,
-        checks,
-        scores,
-        trace: {
-          github: trace.github,
-          githubWrites: world.github.writes,
-          ai: trace.ai,
-          completions: trace.completions,
-          remote: trace.remote,
-          webhooks: trace.webhooks,
-          jobs: trace.jobs,
-          cli: trace.cli,
-          credentials: trace.credentials,
-          faults: {
-            fired: faults.fired.map((fired) => ({
-              ...fired,
-              fault: { ...fired.fault, path: String(fired.fault.path ?? "") },
-            })),
-            unused: faults.unused().map((fault) => ({
-              ...fault,
-              path: String(fault.path ?? ""),
-            })),
-          },
-          unusedAiRules: fakeAi.unused().map((rule) => rule.name ?? ""),
-          leaks: trace.leaks,
-          logs: trace.logs,
-          git: readGitTrace(world.gitTracePath, epoch),
-          files: readFiles(reposDir()),
-          databases: {
-            app: dumpDatabase(appDbPath()),
-            cache: dumpDatabase(cacheDbPath()),
-          },
-        },
-      };
-    }
   } finally {
-    for (const step of undo.reverse()) {
-      try {
-        await step();
-      } catch {
-        // The rest still has to be undone.
-      }
-    }
-    if (!keepSandbox) world.dispose();
+    await cleanUp(sandbox, keepSandbox);
   }
 }
