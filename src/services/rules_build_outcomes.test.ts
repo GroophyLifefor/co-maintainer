@@ -2,6 +2,7 @@
  * every kind of instructions outcome, in the order builds follow each other. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import {
   writeInstructionsAndRules,
   type InstructionsOutcome,
@@ -148,7 +149,7 @@ test("every outcome returns, logs and writes what is recorded", async () => {
     );
     assert.deepStrictEqual(
       JSON.parse(JSON.stringify(records)),
-      JSON.parse(await readTextFile(expected.pathname)),
+      JSON.parse(await readTextFile(fileURLToPath(expected))),
     );
   });
 });
