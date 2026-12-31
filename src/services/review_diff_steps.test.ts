@@ -214,37 +214,47 @@ async function inRepo<T>(scope: "incremental" | "smart", fn: () => Promise<T>) {
   const names = ["CM_APP_DB", "CM_REPOS_DIR", "CM_CONFIG_PATH"];
   const originals = names.map((name) => getEnv(name));
   const dir = tempDirSync();
-  setEnv("CM_APP_DB", `${dir}/app.db`);
-  setEnv("CM_REPOS_DIR", `${dir}/repos`);
-  setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
-  const offline = offlineEnv(dir);
+  // One try per resource: a failed set up or clean up still releases the others.
   try {
-    await mkdirPath(`${dir}/repos/${REPO}`, { recursive: true });
-    await writeTextFile(
-      `${dir}/config.json`,
-      JSON.stringify({
-        repos: { [REPO]: { reviewExcludeGlobs: ["package-lock.json"] } },
-      }),
-    );
-    await writeTextFile(
-      `${dir}/repos/${REPO}/PR_REVIEW_GUIDE.md`,
-      "# guide\nKeep helpers honest.\n",
-    );
-    await openAppDb();
-    activateRepo(REPO, 7);
-    updateRepoSettings(REPO, { review_scope: scope });
-    markKnowledgeBuilt(REPO, "base1");
-    const result = await fn();
-    assert.deepEqual(offline.fetched, [], "the test used the network");
-    return result;
+    try {
+      setEnv("CM_APP_DB", `${dir}/app.db`);
+      setEnv("CM_REPOS_DIR", `${dir}/repos`);
+      setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
+      const offline = offlineEnv(dir);
+      try {
+        await mkdirPath(`${dir}/repos/${REPO}`, { recursive: true });
+        await writeTextFile(
+          `${dir}/config.json`,
+          JSON.stringify({
+            repos: { [REPO]: { reviewExcludeGlobs: ["package-lock.json"] } },
+          }),
+        );
+        await writeTextFile(
+          `${dir}/repos/${REPO}/PR_REVIEW_GUIDE.md`,
+          "# guide\nKeep helpers honest.\n",
+        );
+        await openAppDb();
+        activateRepo(REPO, 7);
+        updateRepoSettings(REPO, { review_scope: scope });
+        markKnowledgeBuilt(REPO, "base1");
+        const result = await fn();
+        assert.deepEqual(offline.fetched, [], "the test used the network");
+        return result;
+      } finally {
+        try {
+          closeAppDb();
+        } finally {
+          offline.restore();
+        }
+      }
+    } finally {
+      names.forEach((name, index) => {
+        const value = originals[index];
+        if (value === undefined) deleteEnv(name);
+        else setEnv(name, value);
+      });
+    }
   } finally {
-    closeAppDb();
-    offline.restore();
-    names.forEach((name, index) => {
-      const value = originals[index];
-      if (value === undefined) deleteEnv(name);
-      else setEnv(name, value);
-    });
     await removePath(dir, { recursive: true });
   }
 }
