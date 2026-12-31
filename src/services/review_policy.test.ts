@@ -452,3 +452,70 @@ test("policyToStore keeps null, guards the legacy switches and validates the res
   if (check({ default: "maybe" }, true).ok)
     throw new Error("bad policy accepted");
 });
+
+test("parsePolicy reports the first problem in reading order, word for word", () => {
+  const rule = (extra: object) => ({
+    rules: [{ when: {}, action: "skip", ...extra }],
+  });
+  const actions = "must be one of review, on-request, skip";
+  const count = "must be a whole number of 1 or more";
+  const cases: [unknown, string][] = [
+    [null, "a policy is a template name or an object"],
+    [[], "a policy is a template name or an object"],
+    [{ rules: [7] }, "rules[0] must be an object"],
+    [rule({ extra: 1 }), 'rules[0]: unknown field "extra"'],
+    [rule({ when: 1 }), "rules[0].when must be an object"],
+    [rule({ name: 1 }), "rules[0].name must be text"],
+    [rule({ action: "x", name: 1 }), `rules[0].action ${actions}`],
+    [
+      rule({ when: { labels: "x" } }),
+      "rules[0].when.labels must be a list of strings",
+    ],
+    [
+      rule({ when: { targetBranch: [1] } }),
+      "rules[0].when.targetBranch must be a list of strings",
+    ],
+    [
+      rule({ when: { changedLines: 1 } }),
+      "rules[0].when.changedLines must be an object",
+    ],
+    [
+      rule({ when: { changedLines: { most: 1 } } }),
+      'rules[0].when.changedLines: unknown field "most"',
+    ],
+    [{ skippers: "OWNER" }, "skippers must be a list of strings"],
+    [{ requestCommand: " " }, "requestCommand must be non-empty text"],
+    // Two problems each: the one read first is the one reported.
+    [{ surprise: 1, rules: "x" }, 'policy: unknown field "surprise"'],
+    [{ default: "x", rules: "x" }, "rules must be a list"],
+    [{ requestLabel: "", default: "x" }, `default ${actions}`],
+    [
+      { requestCommand: "", requestLabel: "" },
+      "requestLabel must be non-empty text",
+    ],
+    [
+      { requesters: 1, requestCommand: "" },
+      "requestCommand must be non-empty text",
+    ],
+    [{ skippers: 1, requesters: 1 }, "requesters must be a list of strings"],
+    [
+      { approvalScope: "x", skippers: 1 },
+      "skippers must be a list of strings",
+    ],
+    [
+      { maxRounds: 0, approvalScope: "x" },
+      "approvalScope must be head or pull-request",
+    ],
+    [{ mentionLimitPerPersonPerPr: 0, maxRounds: 0 }, `maxRounds ${count}`],
+    [
+      { mentionLimitPerRepo: 0, mentionLimitPerPersonPerPr: 0 },
+      `mentionLimitPerPersonPerPr ${count}`,
+    ],
+  ];
+  for (const [value, expected] of cases) {
+    const text = problem(value);
+    if (text !== expected) {
+      throw new Error(`${JSON.stringify(value)}: ${text}`);
+    }
+  }
+});
