@@ -32,6 +32,7 @@ import {
   clientCheckout,
   type CodegraphRun,
   installCodegraphStandIn,
+  type RemoteWire,
   remoteWire,
   serveWhile,
 } from "./remote_support.ts";
@@ -426,133 +427,17 @@ function reviewRow(sim: Sim, jobId: string | undefined) {
   )[0];
 }
 
-function remoteChecks(sim: Sim): CheckResult[] {
-  const s = state(sim);
-  const wire = remoteWire(sim);
-  const first = runOf(sim, STEP.first);
-  const firstJob = first?.jobIds[0];
-  const firstJson = first?.json ?? {};
+/** The first review: the handshake and the `--json` result. */
+function resultChecks(
+  sim: Sim,
+  first: RemoteRun | undefined,
+  firstJob: string | undefined,
+  firstJson: Json,
+): CheckResult[] {
   const firstFindings = (firstJson.findings ?? []) as Json[];
   const handshake = remoteCalls(sim, STEP.first, "/api/remote/handshake")[0];
   const features = ((handshake?.response as Json | null)?.features ??
     []) as string[];
-  const reviewSystem = sim.trace.completions.find(
-    (call) => call.step === STEP.first && call.job === "review_local",
-  )?.system;
-  const firstPrompt = promptsOf(sim, STEP.first, "review_local")[0] ?? "";
-
-  const aiCalls = wire.calls.filter((call) => call.kind === "ai");
-  const clientAi = aiCalls.filter((call) => call.side !== "server");
-  const remote = wire.calls.filter((call) => call.kind === "remote");
-
-  const asked = askedTools(sim, STEP.first);
-  const delivered = deliveredTools(sim, STEP.first);
-  const ran = ranTools(first?.toolRuns ?? []);
-  const allDelivered = [
-    ...new Set(sim.trace.remote.map((call) => call.step)),
-  ].flatMap((step) => deliveredTools(sim, step));
-  const allRan = ranTools([...s.runs.values()].flatMap((run) => run.toolRuns));
-  const toolAnswer = sim.trace.ai
-    .filter((call) => call.step === STEP.first && call.job === "review_local")
-    .flatMap((call) =>
-      (((call.request as Json | null)?.messages ?? []) as Json[]).filter(
-        (message) => message.role === "tool",
-      ),
-    )
-    .map((message) => String(message.content ?? ""));
-
-  const firstSyncs = remoteCalls(sim, STEP.first, SYNC);
-  const doneSyncs = firstSyncs.filter(
-    (call) => (call.response as Json | null)?.status === "done",
-  );
-  const firstReview = reviewRow(sim, firstJob);
-  const firstRows = appRows(
-    sim,
-    "SELECT id FROM findings WHERE review_id = ?",
-    firstReview?.id ?? "",
-  );
-  const inputsLeft = appRows(sim, "SELECT job_id FROM remote_review_inputs");
-
-  const second = runOf(sim, STEP.second);
-  const secondPrompt = promptsOf(sim, STEP.second, "review_local")[0] ?? "";
-  const secondDiff = secondPrompt.slice(secondPrompt.lastIndexOf("DIFF:"));
-  const secondReview = reviewRow(sim, second?.jobIds[0]);
-  const config = sim.world.readConfig();
-
-  const byok = runOf(sim, STEP.byok);
-  const byokAi = wire.calls.filter(
-    (call) => call.step === STEP.byok && call.kind === "ai",
-  );
-  const byokReview = reviewRow(sim, byok?.jobIds[0]);
-  const keyPlaces = byokKeyPlaces(sim, s.byokKey);
-
-  const push = runOf(sim, STEP.push);
-  const pushJson = push?.json ?? {};
-  const pushSubmit = remoteCalls(
-    sim,
-    STEP.push,
-    "/api/remote/reviews",
-    "POST",
-  )[0];
-  const pushBody = (pushSubmit?.request as Json | null)?.push as
-    | Json
-    | undefined;
-  const pushReview = reviewRow(sim, push?.jobIds[0]);
-  const issues = sim.github.writesTo(/^repos\/sim\/sample\/issues$/, "POST");
-  const pushAi = wire.calls.filter(
-    (call) => call.step === STEP.push && call.kind === "ai",
-  );
-
-  const clean = runOf(sim, STEP.clean);
-  const refusals = [
-    STEP.badToken,
-    STEP.unknownRepo,
-    STEP.noGuides,
-    STEP.clientCap,
-    STEP.serverCap,
-  ];
-  const refusalJobs = sim.trace.jobs.filter((job) =>
-    (refusals as string[]).includes(job.step),
-  );
-  const refusalAi = sim.trace.completions.filter((call) =>
-    (refusals as string[]).includes(call.step),
-  );
-  const badToken = runOf(sim, STEP.badToken);
-  const unknownRepo = runOf(sim, STEP.unknownRepo);
-  const noGuides = runOf(sim, STEP.noGuides);
-  const noGuidesHandshake = remoteCalls(
-    sim,
-    STEP.noGuides,
-    "/api/remote/handshake",
-  )[0];
-  const clientCap = runOf(sim, STEP.clientCap);
-  const capSubmits = remoteCalls(
-    sim,
-    STEP.clientCap,
-    "/api/remote/reviews",
-    "POST",
-  );
-
-  const old = s.oldShape;
-  const oldJobs = sim.trace.jobs.filter((job) => job.step === STEP.oldShape);
-
-  const cancel = runOf(sim, STEP.cancel);
-  const cancelJob = jobRow(sim, cancel?.jobIds[0]);
-  const cancelReview = reviewRow(sim, cancel?.jobIds[0]);
-  const deleted = s.deleted[0];
-
-  const deleteAt =
-    remoteCalls(sim, STEP.cancel, /\/reviews\/[^/]+$/, "DELETE")[0]?.startMs ??
-    Infinity;
-  const afterCancel = sim.trace.ai.filter(
-    (call) => call.step === STEP.cancel && call.startMs > deleteAt,
-  );
-  const faultAi = sim.trace.ai.filter((call) => call.step === STEP.fault);
-
-  const fault = runOf(sim, STEP.fault);
-  const faultJob = jobRow(sim, fault?.jobIds[0]);
-  const faultReview = reviewRow(sim, fault?.jobIds[0]);
-
   // A product bug the flow keeps visible. When the check also compares what
   // the model wrote, a live run skips it for that reason, since the bug alone
   // no longer explains a mismatch.
@@ -568,12 +453,6 @@ function remoteChecks(sim: Sim): CheckResult[] {
       : ok
         ? check(name, true, detail)
         : { ...check(name, false, detail), skipped: reason };
-  const scripted = (name: string, ok: boolean, detail: string, why: string) =>
-    scriptedCheck(sim, name, ok, detail, why);
-  const guideSkill = (() => {
-    const path = join(sim.paths.reposDir, SAMPLE_REPO_NAME, "SKILL.md");
-    return existsSync(path) ? readFileSync(path, "utf8").trim() : "";
-  })();
 
   return [
     check(
@@ -581,7 +460,8 @@ function remoteChecks(sim: Sim): CheckResult[] {
       features.includes("byok") && features.includes("push"),
       `features ${JSON.stringify(features)}`,
     ),
-    scripted(
+    scriptedCheck(
+      sim,
       "--json printed the server's result and exited 1 on a blocking finding",
       first?.exitCode === 1 &&
         firstJson.ok === true &&
@@ -609,7 +489,27 @@ function remoteChecks(sim: Sim): CheckResult[] {
       `title ${JSON.stringify(firstFindings[0]?.title ?? null)}`,
       "the title is the model's",
     ),
-    scripted(
+  ];
+}
+
+/** The first review: what the server's model was sent, and who called what. */
+function modelInputChecks(sim: Sim, wire: RemoteWire): CheckResult[] {
+  const reviewSystem = sim.trace.completions.find(
+    (call) => call.step === STEP.first && call.job === "review_local",
+  )?.system;
+  const firstPrompt = promptsOf(sim, STEP.first, "review_local")[0] ?? "";
+
+  const aiCalls = wire.calls.filter((call) => call.kind === "ai");
+  const clientAi = aiCalls.filter((call) => call.side !== "server");
+  const remote = wire.calls.filter((call) => call.kind === "remote");
+  const guideSkill = (() => {
+    const path = join(sim.paths.reposDir, SAMPLE_REPO_NAME, "SKILL.md");
+    return existsSync(path) ? readFileSync(path, "utf8").trim() : "";
+  })();
+
+  return [
+    scriptedCheck(
+      sim,
       "the server reviewed with its own guides",
       Boolean(
         reviewSystem?.includes("Use named exports, not default exports."),
@@ -642,7 +542,32 @@ function remoteChecks(sim: Sim): CheckResult[] {
       remote.length > 0 && remote.every((call) => call.side === "client"),
       `${remote.length} calls · sides ${[...new Set(remote.map((call) => call.side))].join(", ")}`,
     ),
-    scripted(
+  ];
+}
+
+/** The first review: the tools the client ran for the server's model. */
+function toolChecks(sim: Sim, first: RemoteRun | undefined): CheckResult[] {
+  const asked = askedTools(sim, STEP.first);
+  const delivered = deliveredTools(sim, STEP.first);
+  const ran = ranTools(first?.toolRuns ?? []);
+  const allDelivered = [
+    ...new Set(sim.trace.remote.map((call) => call.step)),
+  ].flatMap((step) => deliveredTools(sim, step));
+  const allRan = ranTools(
+    [...state(sim).runs.values()].flatMap((run) => run.toolRuns),
+  );
+  const toolAnswer = sim.trace.ai
+    .filter((call) => call.step === STEP.first && call.job === "review_local")
+    .flatMap((call) =>
+      (((call.request as Json | null)?.messages ?? []) as Json[]).filter(
+        (message) => message.role === "tool",
+      ),
+    )
+    .map((message) => String(message.content ?? ""));
+
+  return [
+    scriptedCheck(
+      sim,
       "the client ran exactly the tools the model asked for, in its checkout",
       asked.length > 0 &&
         sameList(asked, delivered) &&
@@ -671,7 +596,8 @@ function remoteChecks(sim: Sim): CheckResult[] {
       ),
       `${allRan.length} runs · ${allDelivered.length} sent over the whole flow`,
     ),
-    scripted(
+    scriptedCheck(
+      sim,
       "the tool's answer from the client reached the model",
       toolAnswer.some((content) =>
         content.includes("src/math.ts:5  export function clamp"),
@@ -681,6 +607,28 @@ function remoteChecks(sim: Sim): CheckResult[] {
         : "no tool message",
       "a real model may not ask for a tool",
     ),
+  ];
+}
+
+/** The first review: the sync loop and what the server stored. */
+function syncAndStoreChecks(
+  sim: Sim,
+  firstJob: string | undefined,
+  firstJson: Json,
+): CheckResult[] {
+  const firstSyncs = remoteCalls(sim, STEP.first, SYNC);
+  const doneSyncs = firstSyncs.filter(
+    (call) => (call.response as Json | null)?.status === "done",
+  );
+  const firstReview = reviewRow(sim, firstJob);
+  const firstRows = appRows(
+    sim,
+    "SELECT id FROM findings WHERE review_id = ?",
+    firstReview?.id ?? "",
+  );
+  const inputsLeft = appRows(sim, "SELECT job_id FROM remote_review_inputs");
+
+  return [
     check(
       "the sync loop stopped at the first done answer",
       firstSyncs.length >= 2 &&
@@ -688,7 +636,8 @@ function remoteChecks(sim: Sim): CheckResult[] {
         firstSyncs.at(-1) === doneSyncs[0],
       `${firstSyncs.length} syncs · ${doneSyncs.length} done`,
     ),
-    scripted(
+    scriptedCheck(
+      sim,
       "the server stored the review and its finding, and dropped the job input",
       firstReview?.status === "done" &&
         firstReview.billed_to === "server" &&
@@ -709,7 +658,20 @@ function remoteChecks(sim: Sim): CheckResult[] {
         inputsLeft.length === 0,
       `review ${firstReview?.status ?? "missing"} · ${inputsLeft.length} inputs left`,
     ),
-    scripted(
+  ];
+}
+
+/** The second round: the carried finding and the human output. */
+function secondRoundChecks(sim: Sim): CheckResult[] {
+  const second = runOf(sim, STEP.second);
+  const secondPrompt = promptsOf(sim, STEP.second, "review_local")[0] ?? "";
+  const secondDiff = secondPrompt.slice(secondPrompt.lastIndexOf("DIFF:"));
+  const secondReview = reviewRow(sim, second?.jobIds[0]);
+  const config = sim.world.readConfig();
+
+  return [
+    scriptedCheck(
+      sim,
       "the second round carried the first finding over",
       secondPrompt.includes("PREVIOUS FINDINGS") &&
         secondPrompt.includes("percentOf divides by total") &&
@@ -719,7 +681,8 @@ function remoteChecks(sim: Sim): CheckResult[] {
       `${secondPrompt.length} chars`,
       "the carry-over follows the finding the model reported",
     ),
-    scripted(
+    scriptedCheck(
+      sim,
       "the second round still reports the finding the model kept open",
       (secondReview?.findings_count ?? 0) === 1 &&
         Boolean(second?.stdout.includes("Still open (1)")) &&
@@ -727,7 +690,8 @@ function remoteChecks(sim: Sim): CheckResult[] {
       `second review stored ${secondReview?.findings_count ?? "no"} findings · exit ${second?.exitCode}`,
       "the findings are the model's",
     ),
-    scripted(
+    scriptedCheck(
+      sim,
       "human output: title, server log lines, the one-time notice",
       second?.exitCode === 1 &&
         Boolean(
@@ -764,7 +728,22 @@ function remoteChecks(sim: Sim): CheckResult[] {
         ),
       `exit ${second?.exitCode} · ${second?.stdout.length ?? 0} chars out`,
     ),
-    scripted(
+  ];
+}
+
+/** The review paid with the client's own key (BYOK). */
+function byokChecks(sim: Sim, wire: RemoteWire): CheckResult[] {
+  const s = state(sim);
+  const byok = runOf(sim, STEP.byok);
+  const byokAi = wire.calls.filter(
+    (call) => call.step === STEP.byok && call.kind === "ai",
+  );
+  const byokReview = reviewRow(sim, byok?.jobIds[0]);
+  const keyPlaces = byokKeyPlaces(sim, s.byokKey);
+
+  return [
+    scriptedCheck(
+      sim,
       "the client's own key paid for its review",
       byok?.exitCode === 0 &&
         byokAi.length > 0 &&
@@ -774,7 +753,8 @@ function remoteChecks(sim: Sim): CheckResult[] {
       `exit ${byok?.exitCode} · keys ${JSON.stringify([...new Set(byokAi.map((call) => call.key))])} · billed ${byokReview?.billed_to ?? "?"}`,
       "the exit code follows the findings the model reports",
     ),
-    scripted(
+    scriptedCheck(
+      sim,
       "the client's own key paid for its review, whatever it found",
       (byok?.exitCode === 0 || byok?.exitCode === 1) &&
         byokAi.length > 0 &&
@@ -784,7 +764,8 @@ function remoteChecks(sim: Sim): CheckResult[] {
       `exit ${byok?.exitCode} · keys ${JSON.stringify([...new Set(byokAi.map((call) => call.key))])} · billed ${byokReview?.billed_to ?? "?"}`,
       "a live run has one real key, so no second key can pay",
     ),
-    scripted(
+    scriptedCheck(
+      sim,
       "the client's key was used, never stored",
       keyPlaces.stored.length === 0 &&
         keyPlaces.inTrace === 1 &&
@@ -792,7 +773,32 @@ function remoteChecks(sim: Sim): CheckResult[] {
       `stored in ${keyPlaces.stored.join(", ") || "nothing"} · ${keyPlaces.inTrace} trace entry (the submit) · ${keyPlaces.held} held in memory`,
       "a live run has one real key, so no second key can pay",
     ),
-    scripted(
+  ];
+}
+
+/** The push review and what commit watch made of it. */
+function pushChecks(sim: Sim, wire: RemoteWire): CheckResult[] {
+  const s = state(sim);
+  const push = runOf(sim, STEP.push);
+  const pushJson = push?.json ?? {};
+  const pushSubmit = remoteCalls(
+    sim,
+    STEP.push,
+    "/api/remote/reviews",
+    "POST",
+  )[0];
+  const pushBody = (pushSubmit?.request as Json | null)?.push as
+    | Json
+    | undefined;
+  const pushReview = reviewRow(sim, push?.jobIds[0]);
+  const issues = sim.github.writesTo(/^repos\/sim\/sample\/issues$/, "POST");
+  const pushAi = wire.calls.filter(
+    (call) => call.step === STEP.push && call.kind === "ai",
+  );
+
+  return [
+    scriptedCheck(
+      sim,
       "push review exits 0 with a P1 and reports the range",
       push?.exitCode === 0 &&
         pushJson.mode === "push" &&
@@ -823,7 +829,8 @@ function remoteChecks(sim: Sim): CheckResult[] {
         ),
       `${pushAi.length} AI calls`,
     ),
-    scripted(
+    scriptedCheck(
+      sim,
       "commit watch opened one issue for the P1 and stored a push review",
       issues.length === 1 &&
         issues[0]!.step === STEP.push &&
@@ -842,6 +849,43 @@ function remoteChecks(sim: Sim): CheckResult[] {
         pushReview.billed_to === "server",
       `review ${pushReview?.kind ?? "?"} ${pushReview?.status ?? "missing"}`,
     ),
+  ];
+}
+
+/** The clean tree and the refusals. */
+function refusalChecks(sim: Sim): CheckResult[] {
+  const s = state(sim);
+  const clean = runOf(sim, STEP.clean);
+  const refusals = [
+    STEP.badToken,
+    STEP.unknownRepo,
+    STEP.noGuides,
+    STEP.clientCap,
+    STEP.serverCap,
+  ];
+  const refusalJobs = sim.trace.jobs.filter((job) =>
+    (refusals as string[]).includes(job.step),
+  );
+  const refusalAi = sim.trace.completions.filter((call) =>
+    (refusals as string[]).includes(call.step),
+  );
+  const badToken = runOf(sim, STEP.badToken);
+  const unknownRepo = runOf(sim, STEP.unknownRepo);
+  const noGuides = runOf(sim, STEP.noGuides);
+  const noGuidesHandshake = remoteCalls(
+    sim,
+    STEP.noGuides,
+    "/api/remote/handshake",
+  )[0];
+  const clientCap = runOf(sim, STEP.clientCap);
+  const capSubmits = remoteCalls(
+    sim,
+    STEP.clientCap,
+    "/api/remote/reviews",
+    "POST",
+  );
+
+  return [
     check(
       "a clean tree says so and sends nothing to the server",
       clean?.exitCode === 0 &&
@@ -895,6 +939,15 @@ function remoteChecks(sim: Sim): CheckResult[] {
       refusalJobs.length === 0 && refusalAi.length === 0,
       `${refusalJobs.length} jobs · ${refusalAi.length} AI calls`,
     ),
+  ];
+}
+
+/** The old-shape request and its retried submit. */
+function oldShapeChecks(sim: Sim): CheckResult[] {
+  const old = state(sim).oldShape;
+  const oldJobs = sim.trace.jobs.filter((job) => job.step === STEP.oldShape);
+
+  return [
     check(
       "an old-shape request (the v1 fixtures) still gets a review",
       old?.handshake === 200 &&
@@ -911,7 +964,28 @@ function remoteChecks(sim: Sim): CheckResult[] {
         oldJobs.length === 1,
       `jobs ${JSON.stringify(old?.submits.map((submit) => submit.jobId?.slice(0, 8)))} · ${oldJobs.length} ran`,
     ),
-    scripted(
+  ];
+}
+
+/** The cancelled run. */
+function cancelChecks(sim: Sim): CheckResult[] {
+  const s = state(sim);
+  const cancel = runOf(sim, STEP.cancel);
+  const cancelJob = jobRow(sim, cancel?.jobIds[0]);
+  const cancelReview = reviewRow(sim, cancel?.jobIds[0]);
+  const deleted = s.deleted[0];
+
+  const deleteAt =
+    remoteCalls(sim, STEP.cancel, /\/reviews\/[^/]+$/, "DELETE")[0]?.startMs ??
+    Infinity;
+  const afterCancel = sim.trace.ai.filter(
+    (call) => call.step === STEP.cancel && call.startMs > deleteAt,
+  );
+  const faultAi = sim.trace.ai.filter((call) => call.step === STEP.fault);
+
+  return [
+    scriptedCheck(
+      sim,
       "a cancelled run stops the job and the client says so",
       deleted?.status === 204 &&
         deleted.jobId === cancel?.jobIds[0] &&
@@ -924,7 +998,8 @@ function remoteChecks(sim: Sim): CheckResult[] {
       `delete ${deleted?.status} · exit ${cancel?.exitCode} ${errorCode(cancel)} · job ${cancelJob?.status}/${cancelJob?.cancel_reason} · review ${cancelReview?.status}`,
       "the cancel lands while the client answers a tool call, and a real model may not ask for one",
     ),
-    scripted(
+    scriptedCheck(
+      sim,
       "a cancelled review makes no further model call",
       // The part that matters is no call after the cancel. Whether one call
       // ran before it depends on timing: a slow runner cancels first.
@@ -932,6 +1007,16 @@ function remoteChecks(sim: Sim): CheckResult[] {
       `${afterCancel.length} AI calls after the cancel · ${faultAi.length} AI calls in the timed-out review`,
       "the cancel needs a tool call a real model may not make",
     ),
+  ];
+}
+
+/** The run whose sync call times out. */
+function faultChecks(sim: Sim): CheckResult[] {
+  const fault = runOf(sim, STEP.fault);
+  const faultJob = jobRow(sim, fault?.jobIds[0]);
+  const faultReview = reviewRow(sim, fault?.jobIds[0]);
+
+  return [
     check(
       "a timed-out sync fails the client, and the server cancels the orphaned job",
       fault?.exitCode === 3 &&
@@ -941,6 +1026,27 @@ function remoteChecks(sim: Sim): CheckResult[] {
         faultReview?.status === "aborted",
       `exit ${fault?.exitCode} ${errorCode(fault)} · job ${faultJob?.status}/${faultJob?.cancel_reason} · review ${faultReview?.status}`,
     ),
+  ];
+}
+
+function remoteChecks(sim: Sim): CheckResult[] {
+  const wire = remoteWire(sim);
+  const first = runOf(sim, STEP.first);
+  const firstJob = first?.jobIds[0];
+  const firstJson = first?.json ?? {};
+
+  return [
+    ...resultChecks(sim, first, firstJob, firstJson),
+    ...modelInputChecks(sim, wire),
+    ...toolChecks(sim, first),
+    ...syncAndStoreChecks(sim, firstJob, firstJson),
+    ...secondRoundChecks(sim),
+    ...byokChecks(sim, wire),
+    ...pushChecks(sim, wire),
+    ...refusalChecks(sim),
+    ...oldShapeChecks(sim),
+    ...cancelChecks(sim),
+    ...faultChecks(sim),
   ];
 }
 
