@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Starting the MCP review tools is split into named steps.** Starting the servers, deciding which tools are offered, building each definition and running a tool have a function of their own. The tools, warnings and log lines are the same.
 - **The sample panel setup is split into named steps.** The panel the dashboard smoke test and the design audit run on has a function for each part of its setup, start, stop and clean-up. The data and pages are the same. The product is unchanged.
 
 ## [0.7.72] - 2026-12-31
