@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The review checks simulation flow's checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
 - **The diagram runtime simulation flow's local checks are split into one function per group.** The same checks run in the same order with the same names and messages. The product is unchanged.
 - **The finding control simulation flow's checks are split into one function per group.** Withdrawing, reopening, people who may not close, the dismiss command, plain requests to close and the settings each have a function of their own. The checks, their order and messages are the same. The product is unchanged.
+- **Collecting the files of a review round is split into one function per step.** Reading the changes since the last round, reading the whole pull request, widening a smart round and ending on denied access each have a function of their own. The GitHub calls, log lines and errors are the same.
 
 ## [0.7.71] - 2026-12-31
 
