@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The repository overview is split into one function per part.** The page, its links and its numbers are the same. The product is unchanged.
 - **The Repositories page is split into named parts.** The lead line, the setup banner, the returned repositories, the tabs and search, the table and the page each have a function of their own. The page is the same. The product is unchanged.
 - **The Pull requests tab is split into one renderer per part.** The pager, the two lists, the review by number form and the script are the same. The product is unchanged.
+- **The fake identity provider of the sign-in tests is split into one handler per endpoint.** Its responses, tokens and lifetimes are the same. The product is unchanged.
 
 ## [0.7.70] - 2026-12-30
 
@@ -47,7 +48,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **The fake identity provider of the sign-in tests is split into one handler per endpoint.** Its responses, tokens and lifetimes are the same. The product is unchanged.
 - **Request handling in the dashboard server is split into named steps.** Reading the request, the health and webhook routes, the permission check, the pages, the remote routes, the `/api/` routes and the not found answer each have a function of their own. Responses, their order and errors are the same. The product is unchanged.
 - **The codegraph tools are built by one function each.** The tools offered to the model, their order, their answers and the commands they run are the same. The product is unchanged.
 - **Posting a pull request review is split into named steps.** Sorting the findings, building the comments and the body, choosing approve, comment or request changes and posting each have a function of their own. The review posted, the requests sent, log lines and errors are the same. The product is unchanged.
