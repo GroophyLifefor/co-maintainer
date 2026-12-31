@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The job log panel's set-up is split into named steps.** Finding its elements, adding and holding lines, the count, jump and empty notes, the error line, the live status, the poll, the stream and the buttons each have a function of their own. The lines, their order, the texts and the requests are the same. The product is unchanged.
 - **The checks of the CLI review simulation are split into one function per group.** The checks, their order, their results and their messages are the same. The product is unchanged.
 - **The model retry test's review helper is split into named steps.** The environment, the fake model server, the review run and the clean-up each have a function of their own. Its test cases and expectations are the same. The product is unchanged.
+- **One run of the core v3 benchmark is split into named steps.** Preparing a row, reviewing it, scoring a control row, matching findings with the judge, the entries and log lines, the totals, the console summary and the result files each have a function of their own. Reports, log lines and files are the same. The product is unchanged.
 
 ## [0.7.72] - 2026-12-31
 
