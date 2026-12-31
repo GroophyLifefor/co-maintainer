@@ -24,6 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The fake sign-in provider of the tests is split into one handler per endpoint.** Its answers are the same. The product is unchanged.
 - **The fake GitHub the smoke test uses is split into one handler per endpoint group.** The installation and token, code reading, labels, issues and comments, and check runs each have a function of their own. Answers, their order, recorded requests and the returned object are the same. The product is unchanged.
 
+### Fixed
+
+- **The `serve` output test passes on Windows.** It builds the platform warning with the same function `serve` uses. The product is unchanged.
+
 ## [0.7.70] - 2026-12-30
 
 ### Changed
