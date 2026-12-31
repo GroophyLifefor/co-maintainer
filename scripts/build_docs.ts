@@ -56,6 +56,16 @@ export const DOCS_ORIGIN = `https://${CNAME}`;
  * search engines that a submitted address is ours. It is public by design. */
 export const INDEXNOW_KEY = "0a49654d722e4acc8597b194fad0e7e6";
 
+/** The page views of the docs site, under the website id co-maintainer.com
+ * uses. `data-domains` keeps a local preview out of the numbers. Only content
+ * pages carry these: a redirect stub leaves before a view is worth counting. */
+const ANALYTICS_TAGS = ["script.js", "recorder.js"]
+  .map(
+    (file) =>
+      `<script defer src="https://umami.ordu.dev/${file}" data-website-id="5c8e6df5-063d-4031-9eb6-f43138e09e2d" data-domains="${CNAME}"></script>`,
+  )
+  .join("\n");
+
 type NavItem = { slug: string; label: string };
 type NavSection = { title: string; items: NavItem[] };
 /** A heading the search index and the on-page table of contents both use. */
@@ -859,6 +869,7 @@ export function docPageShell(
 <link rel="stylesheet" href="${ASSET_PREFIX}pages.css">
 <link rel="stylesheet" href="${ASSET_PREFIX}docs.css">
 <link rel="icon" href="${ASSET_PREFIX}logo.png">
+${ANALYTICS_TAGS}
 </head>
 <body class="dc-app">
 ${SPRITE}

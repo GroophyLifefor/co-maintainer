@@ -1,0 +1,376 @@
+{
+  "repository unknown": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"repo-not-active\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": ["SELECT * FROM repos WHERE full_name = ?"]
+      }
+    ],
+    "jobs": []
+  },
+  "repository inactive, reviews also off": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"repo-not-active\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": ["SELECT * FROM repos WHERE full_name = ?"]
+      }
+    ],
+    "jobs": []
+  },
+  "reviews off, policy would skip and no knowledge": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Reviews are off for this pull request.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ]
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Reviews are off for this pull request.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "UPDATE jobs SET status = ?, started_at = COALESCE(?, started_at), finished_at = COALESCE(?, finished_at), error = COALESCE(?, error), superseded_by = COALESCE(?, superseded_by), cancel_reason = COALESCE(?, cancel_reason) WHERE id = ?",
+          "SELECT MAX(seq) AS max_seq FROM job_logs WHERE job_id = ?",
+          "INSERT INTO job_logs (job_id, seq, at, level, message) VALUES (?, ?, ?, ?, ?)",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ]
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Reviews are off for this pull request.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "type": "skip",
+        "repo": "acme/widgets",
+        "pr_number": 7,
+        "status": "canceled",
+        "args": "{\"command\":\"pr-off\",\"by\":\"octocat\",\"headSha\":\"h1\"}",
+        "delivery_id": "d-1",
+        "queue_key": "skip:acme/widgets:7:pr-off:h1"
+      },
+      {
+        "type": "skip",
+        "repo": "acme/widgets",
+        "pr_number": 7,
+        "status": "queued",
+        "args": "{\"command\":\"pr-off\",\"by\":\"octocat\",\"headSha\":\"h1\"}",
+        "delivery_id": "d-1",
+        "queue_key": "skip:acme/widgets:7:pr-off:h1"
+      },
+      {
+        "type": "skip",
+        "repo": "acme/widgets",
+        "pr_number": 7,
+        "status": "queued",
+        "args": "{\"command\":\"pr-off\",\"by\":\"octocat\",\"headSha\":null}",
+        "delivery_id": "d-2",
+        "queue_key": "skip:acme/widgets:7:pr-off:"
+      }
+    ]
+  },
+  "policy skip before no knowledge": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Rule 1 (drafts): skipped by policy.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ]
+      }
+    ],
+    "jobs": []
+  },
+  "on request before no knowledge": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Default rule: waiting for a maintainer request.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE repo = ? AND pr_number = ? AND status = 'queued' AND (queue_key = ? OR (queue_key IS NULL AND type = 'review'))"
+        ]
+      }
+    ],
+    "jobs": []
+  },
+  "on request, asked for": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"job-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "type": "review",
+        "repo": "acme/widgets",
+        "pr_number": 7,
+        "status": "queued",
+        "args": "{\"trigger\":\"request-label\",\"requestReaction\":\"repos/acme/widgets/issues/7/reactions\"}",
+        "delivery_id": "d-1",
+        "queue_key": "review:acme/widgets:7"
+      }
+    ]
+  },
+  "on request, earlier review, head scope": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Default rule: waiting for a maintainer request.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ]
+      }
+    ],
+    "jobs": []
+  },
+  "on request, earlier review carries": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"job-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "type": "review",
+        "repo": "acme/widgets",
+        "pr_number": 7,
+        "status": "queued",
+        "args": "{\"trigger\":\"opened\"}",
+        "delivery_id": "d-1",
+        "queue_key": "review:acme/widgets:7"
+      }
+    ]
+  },
+  "on request, queued job carries": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"job-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ]
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"job-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE repo = ? AND pr_number = ? AND status = 'queued' AND (queue_key = ? OR (queue_key IS NULL AND type = 'review'))",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'"
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "type": "review",
+        "repo": "acme/widgets",
+        "pr_number": 7,
+        "status": "queued",
+        "args": "{\"trigger\":\"opened\",\"requestReaction\":\"repos/acme/widgets/issues/7/reactions\"}",
+        "delivery_id": "d-1",
+        "queue_key": "review:acme/widgets:7"
+      }
+    ]
+  },
+  "no knowledge before no changed files": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"no-knowledge-yet\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ]
+      }
+    ],
+    "jobs": []
+  },
+  "no changed files before diff too large": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"no-code-changes\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ]
+      }
+    ],
+    "jobs": []
+  },
+  "diff too large before same head": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"diff-too-large\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ]
+      }
+    ],
+    "jobs": []
+  },
+  "diff at the limit": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"job-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "type": "review",
+        "repo": "acme/widgets",
+        "pr_number": 7,
+        "status": "queued",
+        "args": "{\"trigger\":\"opened\"}",
+        "delivery_id": "d-1",
+        "queue_key": "review:acme/widgets:7"
+      }
+    ]
+  },
+  "same head before round limit": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"nothing-new-since-last-round\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ]
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"nothing-new-since-last-round\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ]
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Round limit reached: 1 of 1 reviews.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ]
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Round limit reached: 1 of 1 reviews.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ]
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Round limit reached: 1 of 1 reviews.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ]
+      }
+    ],
+    "jobs": []
+  },
+  "below the round limit": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"job-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "type": "review",
+        "repo": "acme/widgets",
+        "pr_number": 7,
+        "status": "queued",
+        "args": "{\"trigger\":\"synchronize\"}",
+        "delivery_id": "d-1",
+        "queue_key": "review:acme/widgets:7"
+      }
+    ]
+  },
+  "enqueued, then debounced": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"job-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ]
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"job-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'"
+        ]
+      }
+    ],
+    "jobs": [
+      {
+        "type": "review",
+        "repo": "acme/widgets",
+        "pr_number": 7,
+        "status": "queued",
+        "args": "{\"trigger\":\"opened\"}",
+        "delivery_id": "d-1",
+        "queue_key": "review:acme/widgets:7"
+      }
+    ]
+  }
+}
