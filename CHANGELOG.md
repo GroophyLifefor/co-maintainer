@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.71] - 2026-12-31
+
+### Changed
+
+- **The Findings page is split into one renderer per part.** The page, its links and its numbers are the same. The product is unchanged.
+- **The repository overview is split into one function per part.** The page, its links and its numbers are the same. The product is unchanged.
+- **The Repositories page is split into named parts.** The lead line, the setup banner, the returned repositories, the tabs and search, the table and the page each have a function of their own. The page is the same. The product is unchanged.
+- **The Pull requests tab is split into one renderer per part.** The pager, the two lists, the review by number form and the script are the same. The product is unchanged.
+- **The fake identity provider of the sign-in tests is split into one handler per endpoint.** Its responses, tokens and lifetimes are the same. The product is unchanged.
+- **The fake SAML identity provider of the sign-in tests is split into one handler per endpoint.** Its answers, the assertions and the sessions are the same. The product is unchanged.
+- **The `serve` start is split into named steps.** Reading the port, checking the GitHub App and sign-in settings, opening the database, building the app, starting the background work and shutting down each have a function of their own. Output, errors, exit codes and their order are the same. The product is unchanged.
+- **The simulation's network is answered by one function per destination.** The simulated GitHub, the AI provider or fake AI, injected faults, the simulated remote server and refused hosts each have a function of their own. What each call gets back, what is recorded, the order and the messages are the same. The product is unchanged.
+
 ## [0.7.70] - 2026-12-30
 
 ### Changed
@@ -21,9 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Queuing a push review is split into named steps.** The inactive repository, existing job, missing knowledge, folded pushes, queuing and superseding steps each have a function of their own. Outcomes, stored rows, their order and errors are the same. The product is unchanged.
 - **The text `probe` prints is built by one function per section.** Research, the init estimate, the review estimate, the commit watch line and the commands each have a function of their own. The text, its colors and the order of its lines are the same. The product is unchanged.
 - **Reading a repository for `probe` is split into named steps.** The metadata, the pull request counts and sample, the commit history, the analysis, the recommended flags and the report each have a function of their own. Requests, output, log lines and errors are the same. The product is unchanged.
+- **The pull request listing is split into named steps.** Reading the cached listing, counting, reading a page over GraphQL or REST and reusing the cached pull requests each have a function of their own. Requests and their order, the pull requests listed, log lines and errors are the same. The product is unchanged.
+- **Drawing a flowchart is split into named steps.** Placing the boxes, routing the edges, ordering the layers, sizing the gaps and writing the SVG each have a function of their own. The pictures are the same. The product is unchanged.
+- **The Add repository page is split into named parts.** The notice, the repository list, the review policy choices, the form and the plan script each have a function of their own. The page is the same. The product is unchanged.
+- **The pull request page is split into one function per part.** The counts, the finding list, the rounds, the reviews table, the failed review notice, the page and its scripts each have a function of their own. The page, its links and its scripts are the same. The product is unchanged.
 
 ### Fixed
 
+- **The reply jobs test passes on Windows.** It reads its expected records through a file path that works on every platform. The product is unchanged.
 - **The docs pages count their visits again.** Every content page on docs.co-maintainer.com loads the Umami script and recorder, limited to that domain, so a local preview is not counted. Redirect pages load neither. The CLI, `serve` and the dashboard are unchanged.
 
 ## [0.7.69] - 2026-12-29
