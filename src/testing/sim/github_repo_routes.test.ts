@@ -1,6 +1,10 @@
 /** The repository routes of the simulated GitHub, one group at a time: what
- * each answers, how it refuses, and what stays unanswered. */
+ * each answers, how it refuses, and what stays unanswered. Every answer of a
+ * group is also compared whole with `github_repo_routes.expected.json`, where
+ * a commit sha, a time and the
+ * installation id are written as placeholders. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import type { RouteRequest } from "./github.ts";
 import { SAMPLE_REPO, SAMPLE_REPO_NAME } from "./sample_repo.ts";
@@ -20,21 +24,59 @@ const pull = github.openPull(SAMPLE_REPO_NAME, {
 
 type Json = Record<string, any>;
 
+const expected = JSON.parse(
+  readFileSync(
+    new URL("./github_repo_routes.expected.json", import.meta.url),
+    "utf8",
+  ),
+) as Json;
+const answered: Json[] = [];
+const shas: string[] = [];
+
+/** The answers as they can be compared between runs: a sha is numbered in the
+ * order it first appears, so equal shas stay equal. */
+function stable(value: unknown): unknown {
+  const text = JSON.stringify(value)
+    // Each world picks its own installation id.
+    .replaceAll(`"id":${github.installation.id},`, '"id":"<installation>",')
+    .replace(/\b[0-9a-f]{40}\b/g, (sha) => {
+      if (!shas.includes(sha)) shas.push(sha);
+      return `<sha ${shas.indexOf(sha) + 1}>`;
+    })
+    .replace(
+      /\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)/g,
+      "<time>",
+    );
+  return JSON.parse(text);
+}
+
+/** A test of one group: its own checks, then every answer it got. */
+function group(name: string, checks: () => void): void {
+  test(name, () => {
+    answered.length = 0;
+    checks();
+    assert.deepEqual(stable(answered), expected[name]);
+  });
+}
+
 function send(
   method: string,
   rest: string,
   body?: unknown,
   token: string = world.secrets.pat,
   via: RouteRequest["via"] = "fetch",
+  repository: string = SAMPLE_REPO_NAME,
 ): { status: number; body: Json } | undefined {
-  return github.route({
+  const result = github.route({
     method,
-    url: new URL(`https://api.github.com/repos/${SAMPLE_REPO_NAME}${rest}`),
+    url: new URL(`https://api.github.com/repos/${repository}${rest}`),
     body: body ?? null,
     via,
     step: "test",
     token,
   }) as { status: number; body: Json } | undefined;
+  answered.push({ call: `${method} ${rest}`, ...(result ?? {}) });
+  return result;
 }
 
 function answer(
@@ -51,12 +93,12 @@ function answer(
 
 const NOT_FOUND = { message: "Not Found" };
 
-test("the repository and its installation", () => {
+group("the repository and its installation", () => {
   assert.equal(answer(200, "GET", "").full_name, SAMPLE_REPO_NAME);
   assert.equal(answer(200, "GET", "/installation").id, github.installation.id);
 });
 
-test("contents and git trees", () => {
+group("contents and git trees", () => {
   const branch = repo.defaultBranch;
   const tree = answer(200, "GET", `/git/trees/${branch}`);
   assert.ok(tree.tree.some((e: Json) => e.path === "src/math.ts"));
@@ -70,7 +112,7 @@ test("contents and git trees", () => {
   assert.deepEqual(answer(404, "GET", "/contents/nope.ts"), NOT_FOUND);
 });
 
-test("commits and compare", () => {
+group("commits and compare", () => {
   const list = answer(200, "GET", `/commits?sha=${pull.headSha}`);
   assert.equal(list[0].sha, pull.headSha);
   const commit = answer(200, "GET", `/commits/${pull.headSha}`);
@@ -90,7 +132,7 @@ test("commits and compare", () => {
   assert.deepEqual(answer(404, "GET", "/compare/nope...nope"), NOT_FOUND);
 });
 
-test("releases, labels and permissions", () => {
+group("releases, labels and permissions", () => {
   assert.deepEqual(answer(200, "GET", "/releases"), []);
   assert.deepEqual(answer(201, "POST", "/labels", { name: "bug" }), {
     name: "bug",
@@ -105,7 +147,7 @@ test("releases, labels and permissions", () => {
   );
 });
 
-test("pull requests, their comments and reactions", () => {
+group("pull requests, their comments and reactions", () => {
   assert.equal(answer(200, "GET", "/pulls")[0].number, pull.number);
   assert.equal(answer(200, "GET", `/pulls/${pull.number}`).title, "Change");
   assert.deepEqual(answer(404, "GET", "/pulls/999"), NOT_FOUND);
@@ -117,7 +159,7 @@ test("pull requests, their comments and reactions", () => {
   assert.equal(send("DELETE", `/pulls/${pull.number}`), undefined);
 });
 
-test("issues and issue comments", () => {
+group("issues and issue comments", () => {
   const issue = answer(201, "POST", "/issues", { title: "Bug" });
   assert.equal(answer(200, "GET", `/issues/${issue.number}`).title, "Bug");
   const comment = answer(201, "POST", `/issues/${issue.number}/comments`, {
@@ -132,7 +174,7 @@ test("issues and issue comments", () => {
   assert.equal(send("DELETE", path), undefined);
 });
 
-test("check runs are the App's", () => {
+group("check runs are the App's", () => {
   const refused = { message: "You must authenticate via a GitHub App." };
   const run = { name: "ci", head_sha: pull.headSha };
   assert.deepEqual(answer(403, "POST", "/check-runs", run), refused);
@@ -150,7 +192,7 @@ test("check runs are the App's", () => {
   assert.equal(send("DELETE", path, undefined, APP_TOKEN), undefined);
 });
 
-test("a route no group knows stays unanswered", () => {
+group("a route no group knows stays unanswered", () => {
   for (const [method, rest] of [
     ["GET", "/forks"],
     ["POST", "/releases"],
@@ -158,4 +200,29 @@ test("a route no group knows stays unanswered", () => {
   ] as const) {
     assert.equal(send(method, rest), undefined, `${method} ${rest}`);
   }
+});
+
+group("a repository GitHub does not have", () => {
+  const unknown = (method: string, rest: string) =>
+    send(method, rest, null, world.secrets.pat, "fetch", "no/such-repo");
+  for (const rest of [
+    "",
+    "/installation",
+    "/git/trees/main",
+    "/contents/a.txt",
+    "/commits",
+    "/compare/a...b",
+    "/releases",
+    "/labels",
+    "/collaborators/x/permission",
+    "/pulls/1",
+    "/pulls/comments/1",
+    "/issues",
+    "/issues/1",
+    "/check-runs/1",
+  ]) {
+    assert.equal(unknown("GET", rest)?.status, 404, rest);
+  }
+  assert.equal(unknown("GET", "/forks"), undefined);
+  assert.equal(unknown("DELETE", "/hooks/1"), undefined);
 });

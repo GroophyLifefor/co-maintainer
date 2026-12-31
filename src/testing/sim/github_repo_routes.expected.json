@@ -1,0 +1,812 @@
+{
+  "the repository and its installation": [
+    {
+      "call": "GET ",
+      "status": 200,
+      "body": {
+        "id": 1,
+        "name": "sample",
+        "full_name": "sim/sample",
+        "owner": {
+          "login": "sim",
+          "type": "User"
+        },
+        "private": false,
+        "fork": false,
+        "default_branch": "main",
+        "description": "A repository simulated by e2e:simulate",
+        "html_url": "https://github.com/sim/sample",
+        "clone_url": "https://github.com/sim/sample.git"
+      }
+    },
+    {
+      "call": "GET /installation",
+      "status": 200,
+      "body": {
+        "id": "<installation>",
+        "account": {
+          "login": "sim",
+          "type": "User"
+        },
+        "suspended_at": null,
+        "permissions": {
+          "contents": "read",
+          "pull_requests": "write",
+          "issues": "write",
+          "checks": "write",
+          "metadata": "read"
+        },
+        "events": [
+          "pull_request",
+          "issue_comment",
+          "pull_request_review_comment"
+        ]
+      }
+    }
+  ],
+  "contents and git trees": [
+    {
+      "call": "GET /git/trees/main",
+      "status": 200,
+      "body": {
+        "sha": "<sha 1>",
+        "truncated": false,
+        "tree": [
+          {
+            "path": ".github/workflows/ci.yml",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "<sha 2>",
+            "size": 184
+          },
+          {
+            "path": "CONTRIBUTING.md",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "<sha 3>",
+            "size": 135
+          },
+          {
+            "path": "README.md",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "<sha 4>",
+            "size": 145
+          },
+          {
+            "path": "package.json",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "<sha 5>",
+            "size": 201
+          },
+          {
+            "path": "src/format.ts",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "<sha 6>",
+            "size": 146
+          },
+          {
+            "path": "src/index.ts",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "<sha 7>",
+            "size": 85
+          },
+          {
+            "path": "src/math.ts",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "<sha 8>",
+            "size": 192
+          },
+          {
+            "path": "test/math.test.ts",
+            "mode": "100644",
+            "type": "blob",
+            "sha": "<sha 9>",
+            "size": 222
+          }
+        ]
+      }
+    },
+    {
+      "call": "GET /contents/src/math.ts",
+      "status": 200,
+      "body": {
+        "type": "file",
+        "path": "src/math.ts",
+        "name": "math.ts",
+        "encoding": "base64",
+        "size": 192,
+        "content": "ZXhwb3J0IGZ1bmN0aW9uIGFkZChhOiBudW1iZXIsIGI6IG51bWJlcik6IG51bWJlciB7CiAgcmV0dXJuIGEgKyBiOwp9CgpleHBvcnQgZnVuY3Rpb24gY2xhbXAodmFsdWU6IG51bWJlciwgbWluOiBudW1iZXIsIG1heDogbnVtYmVyKTogbnVtYmVyIHsKICByZXR1cm4gTWF0aC5taW4oTWF0aC5tYXgodmFsdWUsIG1pbiksIG1heCk7Cn0K"
+      }
+    },
+    {
+      "call": "GET /git/trees/nope",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /contents/nope.ts",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    }
+  ],
+  "commits and compare": [
+    {
+      "call": "GET /commits?sha=<sha 10>",
+      "status": 200,
+      "body": [
+        {
+          "sha": "<sha 10>",
+          "commit": {
+            "message": "Change",
+            "author": {
+              "name": "e2e simulate",
+              "email": "simulate@example.com",
+              "date": "<time>"
+            },
+            "committer": {
+              "name": "e2e simulate",
+              "email": "simulate@example.com",
+              "date": "<time>"
+            }
+          },
+          "author": {
+            "login": "e2e-simulate"
+          },
+          "parents": [
+            {
+              "sha": "<sha 1>"
+            }
+          ],
+          "html_url": "https://github.com/sim/sample/commit/<sha 10>"
+        },
+        {
+          "sha": "<sha 1>",
+          "commit": {
+            "message": "initial",
+            "author": {
+              "name": "e2e simulate",
+              "email": "simulate@example.com",
+              "date": "<time>"
+            },
+            "committer": {
+              "name": "e2e simulate",
+              "email": "simulate@example.com",
+              "date": "<time>"
+            }
+          },
+          "author": {
+            "login": "e2e-simulate"
+          },
+          "parents": [],
+          "html_url": "https://github.com/sim/sample/commit/<sha 1>"
+        }
+      ]
+    },
+    {
+      "call": "GET /commits/<sha 10>",
+      "status": 200,
+      "body": {
+        "sha": "<sha 10>",
+        "commit": {
+          "message": "Change",
+          "author": {
+            "name": "e2e simulate",
+            "email": "simulate@example.com",
+            "date": "<time>"
+          },
+          "committer": {
+            "name": "e2e simulate",
+            "email": "simulate@example.com",
+            "date": "<time>"
+          }
+        },
+        "author": {
+          "login": "e2e-simulate"
+        },
+        "parents": [
+          {
+            "sha": "<sha 1>"
+          }
+        ],
+        "html_url": "https://github.com/sim/sample/commit/<sha 10>",
+        "files": [
+          {
+            "sha": "<sha 10>",
+            "filename": "a.txt",
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "patch": "@@ -0,0 +1 @@\n+one"
+          }
+        ]
+      }
+    },
+    {
+      "call": "GET /compare/main...<sha 10>",
+      "status": 200,
+      "body": {
+        "status": "ahead",
+        "ahead_by": 1,
+        "behind_by": 0,
+        "total_commits": 1,
+        "base_commit": {
+          "sha": "<sha 1>",
+          "commit": {
+            "message": "initial",
+            "author": {
+              "name": "e2e simulate",
+              "email": "simulate@example.com",
+              "date": "<time>"
+            },
+            "committer": {
+              "name": "e2e simulate",
+              "email": "simulate@example.com",
+              "date": "<time>"
+            }
+          },
+          "author": {
+            "login": "e2e-simulate"
+          },
+          "parents": [],
+          "html_url": "https://github.com/sim/sample/commit/<sha 1>"
+        },
+        "merge_base_commit": {
+          "sha": "<sha 1>",
+          "commit": {
+            "message": "initial",
+            "author": {
+              "name": "e2e simulate",
+              "email": "simulate@example.com",
+              "date": "<time>"
+            },
+            "committer": {
+              "name": "e2e simulate",
+              "email": "simulate@example.com",
+              "date": "<time>"
+            }
+          },
+          "author": {
+            "login": "e2e-simulate"
+          },
+          "parents": [],
+          "html_url": "https://github.com/sim/sample/commit/<sha 1>"
+        },
+        "commits": [
+          {
+            "sha": "<sha 10>",
+            "commit": {
+              "message": "Change",
+              "author": {
+                "name": "e2e simulate",
+                "email": "simulate@example.com",
+                "date": "<time>"
+              },
+              "committer": {
+                "name": "e2e simulate",
+                "email": "simulate@example.com",
+                "date": "<time>"
+              }
+            },
+            "author": {
+              "login": "e2e-simulate"
+            },
+            "parents": [
+              {
+                "sha": "<sha 1>"
+              }
+            ],
+            "html_url": "https://github.com/sim/sample/commit/<sha 10>"
+          }
+        ],
+        "files": [
+          {
+            "sha": "<sha 10>",
+            "filename": "a.txt",
+            "status": "added",
+            "additions": 1,
+            "deletions": 0,
+            "changes": 1,
+            "patch": "@@ -0,0 +1 @@\n+one"
+          }
+        ]
+      }
+    },
+    {
+      "call": "GET /commits?sha=nope",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /commits/nope",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /compare/nope...nope",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    }
+  ],
+  "releases, labels and permissions": [
+    {
+      "call": "GET /releases",
+      "status": 200,
+      "body": []
+    },
+    {
+      "call": "POST /labels",
+      "status": 201,
+      "body": {
+        "name": "bug"
+      }
+    },
+    {
+      "call": "POST /labels",
+      "status": 422,
+      "body": {
+        "message": "Validation Failed"
+      }
+    },
+    {
+      "call": "GET /labels",
+      "status": 200,
+      "body": [
+        {
+          "name": "bug"
+        }
+      ]
+    },
+    {
+      "call": "GET /collaborators/x/permission",
+      "status": 200,
+      "body": {
+        "permission": "write",
+        "role_name": "write"
+      }
+    }
+  ],
+  "pull requests, their comments and reactions": [
+    {
+      "call": "GET /pulls",
+      "status": 200,
+      "body": [
+        {
+          "id": 2000001001,
+          "number": 1,
+          "title": "Change",
+          "body": "",
+          "state": "open",
+          "draft": false,
+          "locked": false,
+          "user": {
+            "login": "sim-contributor",
+            "type": "User"
+          },
+          "author_association": "CONTRIBUTOR",
+          "labels": [],
+          "head": {
+            "ref": "sim/pr-1",
+            "sha": "<sha 10>",
+            "label": "sim:sim/pr-1",
+            "repo": {
+              "full_name": "sim/sample",
+              "fork": false
+            }
+          },
+          "base": {
+            "ref": "main",
+            "sha": "<sha 1>",
+            "repo": {
+              "full_name": "sim/sample",
+              "fork": false
+            }
+          },
+          "merged_at": null,
+          "merge_commit_sha": null,
+          "created_at": "<time>",
+          "updated_at": "<time>",
+          "closed_at": null,
+          "html_url": "https://github.com/sim/sample/pull/1"
+        }
+      ]
+    },
+    {
+      "call": "GET /pulls/1",
+      "status": 200,
+      "body": {
+        "id": 2000001001,
+        "number": 1,
+        "title": "Change",
+        "body": "",
+        "state": "open",
+        "draft": false,
+        "locked": false,
+        "user": {
+          "login": "sim-contributor",
+          "type": "User"
+        },
+        "author_association": "CONTRIBUTOR",
+        "labels": [],
+        "head": {
+          "ref": "sim/pr-1",
+          "sha": "<sha 10>",
+          "label": "sim:sim/pr-1",
+          "repo": {
+            "full_name": "sim/sample",
+            "fork": false
+          }
+        },
+        "base": {
+          "ref": "main",
+          "sha": "<sha 1>",
+          "repo": {
+            "full_name": "sim/sample",
+            "fork": false
+          }
+        },
+        "merged": false,
+        "merged_at": null,
+        "merge_commit_sha": null,
+        "mergeable": true,
+        "created_at": "<time>",
+        "updated_at": "<time>",
+        "closed_at": null,
+        "additions": 1,
+        "deletions": 0,
+        "changed_files": 1,
+        "commits": 1,
+        "html_url": "https://github.com/sim/sample/pull/1"
+      }
+    },
+    {
+      "call": "GET /pulls/999",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "PATCH /pulls/comments/999",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "POST /pulls/comments/999/reactions",
+      "status": 201,
+      "body": {
+        "id": 1002,
+        "content": "+1"
+      }
+    },
+    {
+      "call": "DELETE /pulls/1"
+    }
+  ],
+  "issues and issue comments": [
+    {
+      "call": "POST /issues",
+      "status": 201,
+      "body": {
+        "number": 2,
+        "title": "Bug",
+        "body": "",
+        "state": "open",
+        "labels": [],
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "closed_by": null,
+        "html_url": "https://github.com/sim/sample/issues/2",
+        "id": 1003
+      }
+    },
+    {
+      "call": "GET /issues/2",
+      "status": 200,
+      "body": {
+        "number": 2,
+        "title": "Bug",
+        "body": "",
+        "state": "open",
+        "labels": [],
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "closed_by": null,
+        "html_url": "https://github.com/sim/sample/issues/2"
+      }
+    },
+    {
+      "call": "POST /issues/2/comments",
+      "status": 201,
+      "body": {
+        "id": 1004,
+        "node_id": "C_1004",
+        "body": "hi",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "created_at": "<time>",
+        "updated_at": "<time>",
+        "html_url": "https://github.com/sim/sample/pull/2#issuecomment-1004"
+      }
+    },
+    {
+      "call": "GET /issues/comments/1004",
+      "status": 200,
+      "body": {
+        "id": 1004,
+        "node_id": "C_1004",
+        "body": "hi",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "created_at": "<time>",
+        "updated_at": "<time>",
+        "html_url": "https://github.com/sim/sample/pull/2#issuecomment-1004"
+      }
+    },
+    {
+      "call": "PATCH /issues/comments/1004",
+      "status": 200,
+      "body": {
+        "id": 1004,
+        "node_id": "C_1004",
+        "body": "bye",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "created_at": "<time>",
+        "updated_at": "<time>",
+        "html_url": "https://github.com/sim/sample/pull/2#issuecomment-1004"
+      }
+    },
+    {
+      "call": "POST /issues/comments/1004/reactions",
+      "status": 201,
+      "body": {
+        "id": 1005,
+        "content": "+1"
+      }
+    },
+    {
+      "call": "GET /issues/comments/999",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /issues/999",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "DELETE /issues/comments/1004"
+    }
+  ],
+  "check runs are the App's": [
+    {
+      "call": "POST /check-runs",
+      "status": 403,
+      "body": {
+        "message": "You must authenticate via a GitHub App."
+      }
+    },
+    {
+      "call": "POST /check-runs",
+      "status": 403,
+      "body": {
+        "message": "You must authenticate via a GitHub App."
+      }
+    },
+    {
+      "call": "POST /check-runs",
+      "status": 201,
+      "body": {
+        "id": 1006,
+        "name": "ci",
+        "head_sha": "<sha 10>",
+        "status": "queued",
+        "conclusion": null,
+        "output": null
+      }
+    },
+    {
+      "call": "GET /check-runs/1006",
+      "status": 200,
+      "body": {
+        "id": 1006,
+        "name": "ci",
+        "head_sha": "<sha 10>",
+        "status": "queued",
+        "conclusion": null,
+        "output": null
+      }
+    },
+    {
+      "call": "PATCH /check-runs/1006",
+      "status": 200,
+      "body": {
+        "id": 1006,
+        "name": "ci",
+        "head_sha": "<sha 10>",
+        "status": "completed",
+        "conclusion": "success",
+        "output": null
+      }
+    },
+    {
+      "call": "GET /commits/<sha 10>/check-runs",
+      "status": 200,
+      "body": {
+        "total_count": 1,
+        "check_runs": [
+          {
+            "id": 1006,
+            "name": "ci",
+            "head_sha": "<sha 10>",
+            "status": "completed",
+            "conclusion": "success",
+            "output": null
+          }
+        ]
+      }
+    },
+    {
+      "call": "GET /check-runs/999",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "DELETE /check-runs/1006"
+    }
+  ],
+  "a route no group knows stays unanswered": [
+    {
+      "call": "GET /forks"
+    },
+    {
+      "call": "POST /releases"
+    },
+    {
+      "call": "GET /check-runs"
+    }
+  ],
+  "a repository GitHub does not have": [
+    {
+      "call": "GET ",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /installation",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /git/trees/main",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /contents/a.txt",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /commits",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /compare/a...b",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /releases",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /labels",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /collaborators/x/permission",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /pulls/1",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /pulls/comments/1",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /issues",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /issues/1",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /check-runs/1",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "GET /forks"
+    },
+    {
+      "call": "DELETE /hooks/1"
+    }
+  ]
+}
