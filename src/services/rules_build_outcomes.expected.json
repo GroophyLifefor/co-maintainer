@@ -1,0 +1,278 @@
+[
+  {
+    "name": "sync with nothing to say",
+    "result": {
+      "rules": 0,
+      "changes": null,
+      "contradicted": [],
+      "reported": false
+    },
+    "log": [],
+    "instructions": null,
+    "rules": null
+  },
+  {
+    "name": "init names the skip",
+    "result": {
+      "rules": 0,
+      "changes": null,
+      "contradicted": [],
+      "reported": false
+    },
+    "log": ["[write] INSTRUCTIONS.md skipped: --include-codebase is off"],
+    "instructions": null,
+    "rules": null
+  },
+  {
+    "name": "failed with nothing from before",
+    "result": {
+      "rules": 0,
+      "changes": null,
+      "contradicted": [],
+      "reported": true
+    },
+    "log": [
+      "[write] INSTRUCTIONS.md not regenerated: the AI produced no usable rules, keeping any existing file"
+    ],
+    "instructions": null,
+    "rules": null
+  },
+  {
+    "name": "first written build",
+    "result": {
+      "rules": 3,
+      "changes": null,
+      "contradicted": [],
+      "reported": true
+    },
+    "log": [
+      "[write] PR_REVIEW_GUIDE.md · 4 rules · 2 with sources",
+      "[write] INSTRUCTIONS.md · 1 rule · 2 dropped (unsupported source) · 0 over the cap"
+    ],
+    "instructions": "# Repository instructions\n\n- Use formatMoney(). [I1]\n",
+    "rules": "{\n  \"schemaVersion\": 1,\n  \"builtAt\": \"<now>\",\n  \"rules\": {\n    \"R1\": {\n      \"file\": \"PR_REVIEW_GUIDE.md\",\n      \"text\": \"Money · round down\",\n      \"sources\": [\n        {\n          \"pr\": 212,\n          \"mergedAt\": \"2026-01-20\"\n        }\n      ]\n    },\n    \"R2\": {\n      \"file\": \"PR_REVIEW_GUIDE.md\",\n      \"text\": \"Old · gone\",\n      \"sources\": [\n        {\n          \"pr\": 101\n        }\n      ]\n    },\n    \"I1\": {\n      \"file\": \"INSTRUCTIONS.md\",\n      \"text\": \"Use formatMoney().\",\n      \"commit\": \"abc123\",\n      \"scope\": \"\",\n      \"sources\": [\n        {\n          \"path\": \"AGENTS.md\",\n          \"line\": 31\n        }\n      ]\n    }\n  },\n  \"lastIds\": {\n    \"R\": 2,\n    \"I\": 1\n  }\n}\n"
+  },
+  {
+    "name": "a newer rule goes against an old one",
+    "result": {
+      "rules": 2,
+      "changes": {
+        "guide": {
+          "added": [
+            {
+              "id": "R3",
+              "text": "Money · round up",
+              "sources": ["#340"]
+            }
+          ],
+          "rewritten": [],
+          "dropped": [
+            {
+              "id": "R1",
+              "text": "Money · round down",
+              "sources": ["#212"],
+              "leftWindow": []
+            },
+            {
+              "id": "R2",
+              "text": "Old · gone",
+              "sources": ["#101"],
+              "leftWindow": ["#101"]
+            }
+          ],
+          "unchanged": 0
+        },
+        "instructions": {
+          "added": [],
+          "rewritten": [],
+          "dropped": [],
+          "unchanged": 1
+        }
+      },
+      "contradicted": [
+        {
+          "id": "R1",
+          "by": "R3",
+          "sources": ["#340"],
+          "newest": "2026-02-20",
+          "dropped": true
+        }
+      ],
+      "reported": true
+    },
+    "log": [
+      "[write] PR_REVIEW_GUIDE.md · 4 rules · 1 with sources",
+      "[write] INSTRUCTIONS.md · 1 rule · 2 dropped (unsupported source) · 0 over the cap",
+      "[guide] 1 rule added (#340) · 2 dropped (#212, #101 left the window)",
+      "[instructions] no rule changed",
+      "[guide] R1 dropped, R3 goes against it (#340, 2026-02)"
+    ],
+    "instructions": "# Repository instructions\n\n- Use formatMoney(). [I1]\n",
+    "rules": "{\n  \"schemaVersion\": 1,\n  \"builtAt\": \"<now>\",\n  \"rules\": {\n    \"R3\": {\n      \"file\": \"PR_REVIEW_GUIDE.md\",\n      \"text\": \"Money · round up\",\n      \"sources\": [\n        {\n          \"pr\": 340,\n          \"mergedAt\": \"2026-02-20\"\n        }\n      ]\n    },\n    \"I1\": {\n      \"file\": \"INSTRUCTIONS.md\",\n      \"text\": \"Use formatMoney().\",\n      \"commit\": \"abc123\",\n      \"scope\": \"\",\n      \"sources\": [\n        {\n          \"path\": \"AGENTS.md\",\n          \"line\": 31\n        }\n      ]\n    }\n  },\n  \"lastIds\": {\n    \"R\": 9,\n    \"I\": 7\n  }\n}\n"
+  },
+  {
+    "name": "failed keeps",
+    "result": {
+      "rules": 2,
+      "changes": {
+        "guide": {
+          "added": [],
+          "rewritten": [],
+          "dropped": [],
+          "unchanged": 1
+        },
+        "instructions": {
+          "added": [],
+          "rewritten": [],
+          "dropped": [],
+          "unchanged": 1
+        }
+      },
+      "contradicted": [],
+      "reported": true
+    },
+    "log": [
+      "[write] INSTRUCTIONS.md not regenerated: the AI produced no usable rules, keeping any existing file",
+      "[guide] no rule changed",
+      "[instructions] no rule changed"
+    ],
+    "instructions": "# Repository instructions\n\n- Use formatMoney(). [I1]\n",
+    "rules": "{\n  \"schemaVersion\": 1,\n  \"builtAt\": \"<now>\",\n  \"rules\": {\n    \"R3\": {\n      \"file\": \"PR_REVIEW_GUIDE.md\",\n      \"text\": \"Money · round up\",\n      \"sources\": [\n        {\n          \"pr\": 340,\n          \"mergedAt\": \"2026-02-20\"\n        }\n      ]\n    },\n    \"I1\": {\n      \"file\": \"INSTRUCTIONS.md\",\n      \"text\": \"Use formatMoney().\",\n      \"commit\": \"abc123\",\n      \"scope\": \"\",\n      \"sources\": [\n        {\n          \"path\": \"AGENTS.md\",\n          \"line\": 31\n        }\n      ]\n    }\n  },\n  \"lastIds\": {\n    \"R\": 9,\n    \"I\": 7\n  }\n}\n"
+  },
+  {
+    "name": "unreadable keeps",
+    "result": {
+      "rules": 2,
+      "changes": {
+        "guide": {
+          "added": [],
+          "rewritten": [],
+          "dropped": [],
+          "unchanged": 1
+        },
+        "instructions": {
+          "added": [],
+          "rewritten": [],
+          "dropped": [],
+          "unchanged": 1
+        }
+      },
+      "contradicted": [],
+      "reported": true
+    },
+    "log": [
+      "[write] INSTRUCTIONS.md not regenerated: no matched instruction file could be read, keeping any existing file",
+      "[guide] no rule changed",
+      "[instructions] no rule changed"
+    ],
+    "instructions": "# Repository instructions\n\n- Use formatMoney(). [I1]\n",
+    "rules": "{\n  \"schemaVersion\": 1,\n  \"builtAt\": \"<now>\",\n  \"rules\": {\n    \"R3\": {\n      \"file\": \"PR_REVIEW_GUIDE.md\",\n      \"text\": \"Money · round up\",\n      \"sources\": [\n        {\n          \"pr\": 340,\n          \"mergedAt\": \"2026-02-20\"\n        }\n      ]\n    },\n    \"I1\": {\n      \"file\": \"INSTRUCTIONS.md\",\n      \"text\": \"Use formatMoney().\",\n      \"commit\": \"abc123\",\n      \"scope\": \"\",\n      \"sources\": [\n        {\n          \"path\": \"AGENTS.md\",\n          \"line\": 31\n        }\n      ]\n    }\n  },\n  \"lastIds\": {\n    \"R\": 9,\n    \"I\": 7\n  }\n}\n"
+  },
+  {
+    "name": "empty removes",
+    "result": {
+      "rules": 1,
+      "changes": {
+        "guide": {
+          "added": [],
+          "rewritten": [],
+          "dropped": [],
+          "unchanged": 1
+        },
+        "instructions": {
+          "added": [],
+          "rewritten": [],
+          "dropped": [
+            {
+              "id": "I1",
+              "text": "Use formatMoney().",
+              "sources": ["AGENTS.md:31"],
+              "leftWindow": []
+            }
+          ],
+          "unchanged": 0
+        }
+      },
+      "contradicted": [],
+      "reported": true
+    },
+    "log": [
+      "[write] INSTRUCTIONS.md skipped: the instruction files hold no rule a reviewer can check · 3 dropped · 4 over the cap",
+      "[guide] no rule changed",
+      "[instructions] 1 dropped (AGENTS.md:31)"
+    ],
+    "instructions": null,
+    "rules": "{\n  \"schemaVersion\": 1,\n  \"builtAt\": \"<now>\",\n  \"rules\": {\n    \"R3\": {\n      \"file\": \"PR_REVIEW_GUIDE.md\",\n      \"text\": \"Money · round up\",\n      \"sources\": [\n        {\n          \"pr\": 340,\n          \"mergedAt\": \"2026-02-20\"\n        }\n      ]\n    }\n  },\n  \"lastIds\": {\n    \"R\": 9,\n    \"I\": 7\n  }\n}\n"
+  },
+  {
+    "name": "written again",
+    "result": {
+      "rules": 2,
+      "changes": {
+        "guide": {
+          "added": [],
+          "rewritten": [],
+          "dropped": [],
+          "unchanged": 1
+        },
+        "instructions": {
+          "added": [
+            {
+              "id": "I1",
+              "text": "Use formatMoney().",
+              "sources": ["AGENTS.md:31"]
+            }
+          ],
+          "rewritten": [],
+          "dropped": [],
+          "unchanged": 0
+        }
+      },
+      "contradicted": [],
+      "reported": true
+    },
+    "log": [
+      "[write] INSTRUCTIONS.md · 1 rule · 2 dropped (unsupported source) · 0 over the cap",
+      "[guide] no rule changed",
+      "[instructions] 1 rule added (AGENTS.md:31)"
+    ],
+    "instructions": "# Repository instructions\n\n- Use formatMoney(). [I1]\n",
+    "rules": "{\n  \"schemaVersion\": 1,\n  \"builtAt\": \"<now>\",\n  \"rules\": {\n    \"R3\": {\n      \"file\": \"PR_REVIEW_GUIDE.md\",\n      \"text\": \"Money · round up\",\n      \"sources\": [\n        {\n          \"pr\": 340,\n          \"mergedAt\": \"2026-02-20\"\n        }\n      ]\n    },\n    \"I1\": {\n      \"file\": \"INSTRUCTIONS.md\",\n      \"text\": \"Use formatMoney().\",\n      \"commit\": \"abc123\",\n      \"scope\": \"\",\n      \"sources\": [\n        {\n          \"path\": \"AGENTS.md\",\n          \"line\": 31\n        }\n      ]\n    }\n  },\n  \"lastIds\": {\n    \"R\": 9,\n    \"I\": 7\n  }\n}\n"
+  },
+  {
+    "name": "skipped removes",
+    "result": {
+      "rules": 1,
+      "changes": {
+        "guide": {
+          "added": [],
+          "rewritten": [],
+          "dropped": [],
+          "unchanged": 1
+        },
+        "instructions": {
+          "added": [],
+          "rewritten": [],
+          "dropped": [
+            {
+              "id": "I1",
+              "text": "Use formatMoney().",
+              "sources": ["AGENTS.md:31"],
+              "leftWindow": []
+            }
+          ],
+          "unchanged": 0
+        }
+      },
+      "contradicted": [],
+      "reported": true
+    },
+    "log": [
+      "[write] INSTRUCTIONS.md skipped: --include-codebase is off",
+      "[guide] no rule changed",
+      "[instructions] 1 dropped (AGENTS.md:31)"
+    ],
+    "instructions": null,
+    "rules": "{\n  \"schemaVersion\": 1,\n  \"builtAt\": \"<now>\",\n  \"rules\": {\n    \"R3\": {\n      \"file\": \"PR_REVIEW_GUIDE.md\",\n      \"text\": \"Money · round up\",\n      \"sources\": [\n        {\n          \"pr\": 340,\n          \"mergedAt\": \"2026-02-20\"\n        }\n      ]\n    }\n  },\n  \"lastIds\": {\n    \"R\": 9,\n    \"I\": 7\n  }\n}\n"
+  }
+]
