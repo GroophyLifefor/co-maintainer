@@ -727,23 +727,15 @@ function lines(run: CliRun | undefined): string[] {
   return (run?.stdout ?? "").split("\n");
 }
 
-function flowChecks(sim: Sim): CheckResult[] {
-  const results: CheckResult[] = [];
-  const add = (...items: CheckResult[]) => results.push(...items);
-  const main = pullOf(sim, "main");
-  const [human] = runsOf(sim, STEP.human);
-  const [json] = runsOf(sim, STEP.json);
-  const [github] = runsOf(sim, STEP.github);
-  const mainPaths = Object.keys(mainFiles());
-  const guideText = (name: string) => {
-    const path = `${sim.paths.reposDir}/${CLI_PR_REPO}/${name}`;
-    return existsSync(path) ? readFileSync(path, "utf8").trim() : "";
-  };
-
-  // The human output.
+/** The human output of the first review. */
+function humanOutputChecks(
+  sim: Sim,
+  main: SimPull,
+  human: CliRun | undefined,
+): CheckResult[] {
   const out = human?.stdout ?? "";
   const header = `co-maintainer review · ${CLI_PR_REPO} · PR #${main.number}`;
-  add(
+  return [
     scripted(
       sim,
       "human review prints the findings and exits 1 on a blocking one",
@@ -795,13 +787,24 @@ function flowChecks(sim: Sim): CheckResult[] {
       runLineMatches(human),
       "the Done line on stderr matches the run's completions",
     ),
-  );
+  ];
+}
 
-  // What the model was sent.
+/** What the model was sent in the first review. */
+function promptChecks(
+  sim: Sim,
+  main: SimPull,
+  human: CliRun | undefined,
+): CheckResult[] {
+  const mainPaths = Object.keys(mainFiles());
+  const guideText = (name: string) => {
+    const path = `${sim.paths.reposDir}/${CLI_PR_REPO}/${name}`;
+    return existsSync(path) ? readFileSync(path, "utf8").trim() : "";
+  };
   const sent = reviewCompletions(sim, STEP.human)[0];
   const prompt = sent?.firstUser ?? "";
   // punctuation: code, a fixture line of source code that the test writes or reads
-  add(
+  return [
     check(
       "the review prompt holds the pull request's title, body and state",
       prompt.includes(`"title":${JSON.stringify(TITLES.main)}`) &&
@@ -869,9 +872,11 @@ function flowChecks(sim: Sim): CheckResult[] {
       "review_pull_request only",
       "a real model may need a retry or call a tool",
     ),
-  );
+  ];
+}
 
-  // Reading and writing GitHub.
+/** What the reviews read from GitHub and that they wrote nothing. */
+function githubAccessChecks(sim: Sim, main: SimPull): CheckResult[] {
   const reviewSteps = [
     STEP.human,
     STEP.json,
@@ -907,7 +912,7 @@ function flowChecks(sim: Sim): CheckResult[] {
       JSON.stringify([...expected, ...(times === 2 ? expected : [])].sort());
     return same ? [] : [`${step}: ${calls.join(", ")}`];
   });
-  add(
+  return [
     check(
       "each review reads exactly the pull request, its comments, its reviews and its files",
       wrong.length === 0,
@@ -940,9 +945,15 @@ function flowChecks(sim: Sim): CheckResult[] {
       ),
       "no error status in the finished reviews",
     ),
-  );
+  ];
+}
 
-  // --json.
+/** The `--json` output. */
+function jsonOutputChecks(
+  sim: Sim,
+  main: SimPull,
+  json: CliRun | undefined,
+): CheckResult[] {
   const parsed = json ? parseJsonOutput(json.stdout) : undefined;
   const findings = ((parsed?.findings ?? []) as Json[]).map((row) => row);
   const FIELDS = [
@@ -958,7 +969,7 @@ function flowChecks(sim: Sim): CheckResult[] {
     "body",
     "suggestion",
   ];
-  add(
+  return [
     check(
       "--json prints one JSON document with the documented fields",
       (() => {
@@ -1031,12 +1042,18 @@ function flowChecks(sim: Sim): CheckResult[] {
         json?.completions().length === 1,
       `${json?.completions().length ?? 0} calls`,
     ),
-  );
+  ];
+}
 
-  // --output=github.
+/** The `--output=github` annotations and job summary. */
+function annotationChecks(
+  sim: Sim,
+  main: SimPull,
+  github: CliRun | undefined,
+): CheckResult[] {
   const annotations = lines(github).filter(Boolean);
   const summary = String(sim.state.mainSummary ?? "");
-  add(
+  return [
     scripted(
       sim,
       "--output=github prints one annotation per finding, errors first, and nothing else",
@@ -1066,13 +1083,15 @@ function flowChecks(sim: Sim): CheckResult[] {
         /Done in .* · [\d,]+ in, [\d,]+ out tokens · \$/.test(summary),
       `${summary.length} chars`,
     ),
-  );
+  ];
+}
 
-  // More findings than GitHub annotates, and text that tries to be a command.
+/** More findings than GitHub annotates, and text that tries to be a command. */
+function manyFindingsChecks(sim: Sim): CheckResult[] {
   const [many] = runsOf(sim, STEP.many);
   const manyLines = lines(many).filter(Boolean);
   const manySummary = String(sim.state.manySummary ?? "");
-  add(
+  return [
     scripted(
       sim,
       "annotations stop at ten errors and ten warnings and one notice counts the rest",
@@ -1106,15 +1125,17 @@ function flowChecks(sim: Sim): CheckResult[] {
         ),
       `${MANY_COUNT * 2} rows`,
     ),
-  );
+  ];
+}
 
-  // Clean, closed and merged pull requests.
+/** Clean, closed and merged pull requests. */
+function pullStateChecks(sim: Sim): CheckResult[] {
   const [clean] = runsOf(sim, STEP.clean);
   const [closed] = runsOf(sim, STEP.closed);
   const [merged] = runsOf(sim, STEP.merged);
   const promptOf = (step: string) =>
     reviewCompletions(sim, step)[0]?.firstUser ?? "";
-  add(
+  return [
     scripted(
       sim,
       "a clean pull request prints no findings and exits 0",
@@ -1157,9 +1178,11 @@ function flowChecks(sim: Sim): CheckResult[] {
         promptOf(STEP.merged).includes("FILE: src/format.ts\n"),
       `${(promptOf(STEP.merged).match(/"changedFiles":\[[^\]]*\]/) ?? ["no changedFiles"])[0]}`,
     ),
-  );
+  ];
+}
 
-  // Errors.
+/** Errors: a missing pull request, an unknown repository and no guides. */
+function errorChecks(sim: Sim): CheckResult[] {
   const [missing, missingJson] = runsOf(sim, STEP.missing);
   const [unreadable] = runsOf(sim, STEP.unreadable);
   const [bare] = runsOf(sim, STEP.bare);
@@ -1173,7 +1196,7 @@ function flowChecks(sim: Sim): CheckResult[] {
   const missingBody = missingJson
     ? parseJsonOutput(missingJson.stdout)
     : undefined;
-  add(
+  return [
     check(
       "a pull request that does not exist exits 2, prints nothing on stdout and calls no AI",
       missing?.exitCode === 2 &&
@@ -1232,15 +1255,17 @@ function flowChecks(sim: Sim): CheckResult[] {
       bare?.exitCode === 2,
       bare ? code(bare) : "no run",
     ),
-  );
+  ];
+}
 
-  // Second run after a push.
+/** The second run after a push, compared with the first. */
+function pushChecks(sim: Sim, human: CliRun | undefined): CheckResult[] {
   const [again] = runsOf(sim, STEP.push);
   const pushedSha = String(sim.state.pushedSha ?? "");
   const second = reviewCompletions(sim, STEP.push)[0];
   const firstPrompt = reviewCompletions(sim, STEP.human)[0];
   const guard = DIVIDE_GUARDED.split("\n")[1]!;
-  add(
+  return [
     check(
       "after a push the review reads the new head and sends the changed diff",
       (second?.firstUser ?? "").includes(guard.trim()) &&
@@ -1278,20 +1303,24 @@ function flowChecks(sim: Sim): CheckResult[] {
       /2 commits/.test(scopeLine(again)) && /1 commits/.test(scopeLine(human)),
       "the push step saw 2 commits, the first review 1",
     ),
-  );
+  ];
+}
 
-  // A pull request opened after the default branch moved on.
+/** A pull request opened after the default branch moved on. */
+function movedDefaultBranchChecks(sim: Sim): CheckResult[] {
   const [failedForScope] = runsOf(sim, STEP.fails);
-  add(
+  return [
     knownBug(
       "after the default branch moved, the scope step counts only the pull request's own commit",
       /· 1 commits · 0 merges ·/.test(scopeLine(failedForScope)),
       scopeLine(failedForScope),
       "product bug: the cached clone is never fetched, so its local main is the old one and commits merged since count as the pull request's own",
     ),
-  );
+  ];
+}
 
-  // A tool round.
+/** A tool round. */
+function toolRoundChecks(sim: Sim): CheckResult[] {
   const [toolRun] = runsOf(sim, STEP.tools);
   const toolCalls = toolRun?.completions() ?? [];
   const toolRequests = (toolRun?.ai() ?? []).filter(
@@ -1300,7 +1329,7 @@ function flowChecks(sim: Sim): CheckResult[] {
   const secondMessages = (toolRequests[1]?.request as Json | undefined)
     ?.messages as Json[] | undefined;
   const toolWhy = "a real model may answer without calling the tool";
-  add(
+  return [
     scriptedCheck(
       sim,
       "a tool round: the model asks for a syntax page, gets it, and answers in a second call",
@@ -1368,12 +1397,14 @@ function flowChecks(sim: Sim): CheckResult[] {
         ),
       toolRun ? code(toolRun) : "no run",
     ),
-  );
+  ];
+}
 
-  // A failed AI call.
+/** A failed AI call. */
+function failedCallChecks(sim: Sim): CheckResult[] {
   const [failed] = runsOf(sim, STEP.fails);
   const failedBody = failed ? parseJsonOutput(failed.stdout) : undefined;
-  add(
+  return [
     check(
       "a failed AI call exits 3, prints a JSON error and no findings",
       failed?.exitCode === 3 &&
@@ -1398,14 +1429,16 @@ function flowChecks(sim: Sim): CheckResult[] {
         (failed?.completions() ?? []).some((call) => !call.ok),
       `${failed?.ai().length ?? 0} AI requests`,
     ),
-  );
+  ];
+}
 
-  // The blocking rule.
+/** The blocking rule. */
+function blockingRuleChecks(sim: Sim): CheckResult[] {
   const [byModel, bySeverity] = runsOf(sim, STEP.severity);
   const blockingOf = (run: CliRun | undefined) =>
     ((parseJsonOutput(run?.stdout ?? "")?.summary as Json | undefined)
       ?.blocking ?? -1) as number;
-  add(
+  return [
     scripted(
       sim,
       "a P1 the model calls non-blocking passes under the model rule and blocks under severity",
@@ -1415,10 +1448,12 @@ function flowChecks(sim: Sim): CheckResult[] {
         blockingOf(bySeverity) === 1,
       `model ${byModel ? code(byModel) : "no run"}, severity ${bySeverity ? code(bySeverity) : "no run"}`,
     ),
-  );
+  ];
+}
 
-  // Exit codes in general.
-  add(
+/** Exit codes in general. */
+function exitCodeChecks(sim: Sim): CheckResult[] {
+  return [
     check(
       "exit codes stay in the documented set",
       sim.cliRuns.every((run) => [0, 1, 2, 3].includes(run.exitCode)),
@@ -1439,8 +1474,30 @@ function flowChecks(sim: Sim): CheckResult[] {
         }),
       "printed blocking count and exit code agree in every run",
     ),
-  );
-  return results;
+  ];
+}
+
+function flowChecks(sim: Sim): CheckResult[] {
+  const main = pullOf(sim, "main");
+  const [human] = runsOf(sim, STEP.human);
+  const [json] = runsOf(sim, STEP.json);
+  const [github] = runsOf(sim, STEP.github);
+  return [
+    ...humanOutputChecks(sim, main, human),
+    ...promptChecks(sim, main, human),
+    ...githubAccessChecks(sim, main),
+    ...jsonOutputChecks(sim, main, json),
+    ...annotationChecks(sim, main, github),
+    ...manyFindingsChecks(sim),
+    ...pullStateChecks(sim),
+    ...errorChecks(sim),
+    ...pushChecks(sim, human),
+    ...movedDefaultBranchChecks(sim),
+    ...toolRoundChecks(sim),
+    ...failedCallChecks(sim),
+    ...blockingRuleChecks(sim),
+    ...exitCodeChecks(sim),
+  ];
 }
 
 function scores(sim: Sim): Score[] {

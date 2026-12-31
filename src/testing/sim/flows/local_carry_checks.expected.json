@@ -1,0 +1,288 @@
+{
+  "passing fake": [
+    {
+      "name": "carry record after round 1 holds both findings and the four files",
+      "ok": true,
+      "detail": "2 findings with ids and lines, 4 files, 4 visible paths"
+    },
+    {
+      "name": "carry record after round 1 holds the four files it saw, and none was there before",
+      "ok": true,
+      "detail": "4 files, 4 visible paths, no earlier record"
+    },
+    {
+      "name": "--fresh ignores the record, reviews the whole diff and replaces the record",
+      "ok": true,
+      "detail": "no carry text, 4 files, 2 new findings, 2 new ids in the record"
+    },
+    {
+      "name": "--fresh sends the whole diff and no carry text",
+      "ok": true,
+      "detail": "no carry text, 4 files"
+    },
+    {
+      "name": "round 2 reports one closed and one open finding",
+      "ok": true,
+      "detail": "stats.ts closed, math.ts open, still blocking"
+    },
+    {
+      "name": "round 2 asks about the old findings and sends only the changed file",
+      "ok": true,
+      "detail": "2 VERIFY entries, 1 file in the diff, 3 listed as unchanged"
+    },
+    {
+      "name": "carry record after round 2 drops the closed finding and keeps what was seen",
+      "ok": true,
+      "detail": "1 finding, 4 visible paths"
+    },
+    {
+      "name": "round 3 re-checks a finding in a file skipped last round and follows it to its new line",
+      "ok": true,
+      "detail": "still open at src/math.ts:11, nothing reported twice"
+    },
+    {
+      "name": "an unreadable carry cache warns and the review goes on",
+      "ok": true,
+      "detail": "carry_over_unavailable, no carry text, the review finished"
+    },
+    {
+      "name": "after an unreadable carry cache the review reports its finding and rewrites the record",
+      "ok": true,
+      "detail": "exit 1, 1 new finding, record rewritten"
+    },
+    {
+      "name": "a guide rebuilt after the last review starts the next one fresh",
+      "ok": true,
+      "detail": "no carry text, new guide date"
+    },
+    {
+      "name": "after the rebuild the old record is ignored and the finding is new",
+      "ok": true,
+      "detail": "record ignored, 1 new finding"
+    },
+    {
+      "name": "round 5: the fixed finding is closed, the exit code is 0 and the record is empty",
+      "ok": true,
+      "detail": "1 closed, 0 blocking, no findings stored"
+    }
+  ],
+  "passing live": [
+    {
+      "name": "carry record after round 1 holds both findings and the four files",
+      "ok": true,
+      "detail": "2 findings with ids and lines, 4 files, 4 visible paths",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "carry record after round 1 holds the four files it saw, and none was there before",
+      "ok": true,
+      "detail": "4 files, 4 visible paths, no earlier record"
+    },
+    {
+      "name": "--fresh ignores the record, reviews the whole diff and replaces the record",
+      "ok": true,
+      "detail": "no carry text, 4 files, 2 new findings, 2 new ids in the record",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "--fresh sends the whole diff and no carry text",
+      "ok": true,
+      "detail": "no carry text, 4 files"
+    },
+    {
+      "name": "round 2 reports one closed and one open finding",
+      "ok": true,
+      "detail": "stats.ts closed, math.ts open, still blocking",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "round 2 asks about the old findings and sends only the changed file",
+      "ok": true,
+      "detail": "2 VERIFY entries, 1 file in the diff, 3 listed as unchanged",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "carry record after round 2 drops the closed finding and keeps what was seen",
+      "ok": true,
+      "detail": "1 finding, 4 visible paths",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "round 3 re-checks a finding in a file skipped last round and follows it to its new line",
+      "ok": true,
+      "detail": "still open at src/math.ts:11, nothing reported twice",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "an unreadable carry cache warns and the review goes on",
+      "ok": true,
+      "detail": "carry_over_unavailable, no carry text, the review finished"
+    },
+    {
+      "name": "after an unreadable carry cache the review reports its finding and rewrites the record",
+      "ok": true,
+      "detail": "exit 1, 1 new finding, record rewritten",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "a guide rebuilt after the last review starts the next one fresh",
+      "ok": true,
+      "detail": "no carry text, new guide date"
+    },
+    {
+      "name": "after the rebuild the old record is ignored and the finding is new",
+      "ok": true,
+      "detail": "record ignored, 1 new finding",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "round 5: the fixed finding is closed, the exit code is 0 and the record is empty",
+      "ok": true,
+      "detail": "1 closed, 0 blocking, no findings stored",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    }
+  ],
+  "failing fake": [
+    {
+      "name": "carry record after round 1 holds both findings and the four files",
+      "ok": false,
+      "detail": "findings [\"src/one.ts\",\"src/one.ts\"], lines [\"1:P2\",\"1:P2\"], ids, files, visiblePaths, a record existed before the first review"
+    },
+    {
+      "name": "carry record after round 1 holds the four files it saw, and none was there before",
+      "ok": false,
+      "detail": "files, visiblePaths, a record existed before the first review"
+    },
+    {
+      "name": "--fresh ignores the record, reviews the whole diff and replaces the record",
+      "ok": false,
+      "detail": "no record to ignore, summary {\"new\":12}, the record was not replaced, prompt holds \"PREVIOUS FINDINGS\", prompt holds \"UNCHANGED SINCE LAST REVIEW\", not the whole diff"
+    },
+    {
+      "name": "--fresh sends the whole diff and no carry text",
+      "ok": false,
+      "detail": "prompt holds \"PREVIOUS FINDINGS\", prompt holds \"UNCHANGED SINCE LAST REVIEW\", not the whole diff"
+    },
+    {
+      "name": "round 2 reports one closed and one open finding",
+      "ok": false,
+      "detail": "states {\"p2.ts\":\"open:r2\"}, summary {\"new\":22}, the open finding lost its line, severity or blocking"
+    },
+    {
+      "name": "round 2 asks about the old findings and sends only the changed file",
+      "ok": false,
+      "detail": "1 VERIFY entries, math.ts hint \"two\", stats.ts hint \"\", DIFF files [\"d2.ts\"], changedFiles, unchanged list [\"u2.ts\"]"
+    },
+    {
+      "name": "carry record after round 2 drops the closed finding and keeps what was seen",
+      "ok": false,
+      "detail": "findings [\"src/two.ts\"], visiblePaths [\"v2\"]"
+    },
+    {
+      "name": "round 3 re-checks a finding in a file skipped last round and follows it to its new line",
+      "ok": false,
+      "detail": "hint \"three\", DIFF files, groups {\"New\":[\"src/three.ts:3\"]}, summary line, record after round 3"
+    },
+    {
+      "name": "an unreadable carry cache warns and the review goes on",
+      "ok": false,
+      "detail": "warnings [\"w3\"], carry text sent, the review did not go on"
+    },
+    {
+      "name": "after an unreadable carry cache the review reports its finding and rewrites the record",
+      "ok": false,
+      "detail": "review did not go on with its one finding, the record was not rewritten"
+    },
+    {
+      "name": "a guide rebuilt after the last review starts the next one fresh",
+      "ok": false,
+      "detail": "carry text sent, guide built 2026-03-02T00:00:00Z then 2026-03-01T00:00:00Z"
+    },
+    {
+      "name": "after the rebuild the old record is ignored and the finding is new",
+      "ok": false,
+      "detail": "no record to ignore, summary {\"new\":42}"
+    },
+    {
+      "name": "round 5: the fixed finding is closed, the exit code is 0 and the record is empty",
+      "ok": false,
+      "detail": "groups {\"Still open\":[\"src/five.ts:5\"]}, summary line, exit 5, the record still holds findings"
+    }
+  ],
+  "failing live": [
+    {
+      "name": "carry record after round 1 holds both findings and the four files",
+      "ok": true,
+      "detail": "findings [\"src/one.ts\",\"src/one.ts\"], lines [\"1:P2\",\"1:P2\"], ids, files, visiblePaths, a record existed before the first review",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "carry record after round 1 holds the four files it saw, and none was there before",
+      "ok": false,
+      "detail": "files, visiblePaths, a record existed before the first review"
+    },
+    {
+      "name": "--fresh ignores the record, reviews the whole diff and replaces the record",
+      "ok": true,
+      "detail": "no record to ignore, summary {\"new\":12}, the record was not replaced, prompt holds \"PREVIOUS FINDINGS\", prompt holds \"UNCHANGED SINCE LAST REVIEW\", not the whole diff",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "--fresh sends the whole diff and no carry text",
+      "ok": false,
+      "detail": "prompt holds \"PREVIOUS FINDINGS\", prompt holds \"UNCHANGED SINCE LAST REVIEW\", not the whole diff"
+    },
+    {
+      "name": "round 2 reports one closed and one open finding",
+      "ok": true,
+      "detail": "states {\"p2.ts\":\"open:r2\"}, summary {\"new\":22}, the open finding lost its line, severity or blocking",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "round 2 asks about the old findings and sends only the changed file",
+      "ok": true,
+      "detail": "1 VERIFY entries, math.ts hint \"two\", stats.ts hint \"\", DIFF files [\"d2.ts\"], changedFiles, unchanged list [\"u2.ts\"]",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "carry record after round 2 drops the closed finding and keeps what was seen",
+      "ok": true,
+      "detail": "findings [\"src/two.ts\"], visiblePaths [\"v2\"]",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "round 3 re-checks a finding in a file skipped last round and follows it to its new line",
+      "ok": true,
+      "detail": "hint \"three\", DIFF files, groups {\"New\":[\"src/three.ts:3\"]}, summary line, record after round 3",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "an unreadable carry cache warns and the review goes on",
+      "ok": false,
+      "detail": "warnings [\"w3\"], carry text sent, the review did not go on"
+    },
+    {
+      "name": "after an unreadable carry cache the review reports its finding and rewrites the record",
+      "ok": true,
+      "detail": "review did not go on with its one finding, the record was not rewritten",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "a guide rebuilt after the last review starts the next one fresh",
+      "ok": false,
+      "detail": "carry text sent, guide built 2026-03-02T00:00:00Z then 2026-03-01T00:00:00Z"
+    },
+    {
+      "name": "after the rebuild the old record is ignored and the finding is new",
+      "ok": true,
+      "detail": "no record to ignore, summary {\"new\":42}",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "round 5: the fixed finding is closed, the exit code is 0 and the record is empty",
+      "ok": true,
+      "detail": "groups {\"Still open\":[\"src/five.ts:5\"]}, summary line, exit 5, the record still holds findings",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    }
+  ]
+}

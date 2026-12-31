@@ -201,22 +201,11 @@ async function replyInThread(
   return `${String(delivery.body.outcome)} · ${jobs.map((job) => `${job.type} ${job.status}`).join(", ") || "no job"}`;
 }
 
-function checks(sim: Sim): CheckResult[] {
-  const state = sim.state as Record<string, Record<string, unknown>>;
-  const withdrawn = state.withdrawn ?? {};
-  const noHeader = state.noHeader ?? {};
-  const reopened = state.reopened ?? {};
-  const member = state.member ?? {};
-  const stranger = state.stranger ?? {};
-  const dismissed = state.dismissed ?? {};
-  const limits = state.limits ?? {};
-  const flags = state.flags ?? {};
-  const memberAsks = state.memberAsks ?? {};
-  const ownerAsks = state.ownerAsks ?? {};
-  const feedback = state.feedback ?? {};
-  const markerPosted = [STEP.memberAsks, STEP.ownerAsks].some((step) =>
-    threadReplies(sim, step).some((body) => /^CLOSED$/m.test(body)),
-  );
+/** The first review and the withdrawal of its blocking finding. */
+function withdrawalChecks(
+  sim: Sim,
+  withdrawn: Record<string, unknown>,
+): CheckResult[] {
   return [
     scriptedCheck(
       sim,
@@ -235,6 +224,16 @@ function checks(sim: Sim): CheckResult[] {
       `${reviewEvents(sim, STEP.withdrawn).join(", ") || "no review"} · finding ${JSON.stringify(withdrawn)}`,
       "a live model decides itself whether to withdraw",
     ),
+  ];
+}
+
+/** Opening the withdrawn finding again from the dashboard. */
+function reopenChecks(
+  sim: Sim,
+  noHeader: Record<string, unknown>,
+  reopened: Record<string, unknown>,
+): CheckResult[] {
+  return [
     check(
       "a reopen without the dashboard's header is refused and the finding stays as it was",
       noHeader.status === 403 &&
@@ -249,6 +248,16 @@ function checks(sim: Sim): CheckResult[] {
       JSON.stringify(reopened),
       "only a withdrawn finding can be opened again",
     ),
+  ];
+}
+
+/** People who may not close a finding. */
+function noStandingChecks(
+  sim: Sim,
+  stranger: Record<string, unknown>,
+  member: Record<string, unknown>,
+): CheckResult[] {
+  return [
     scriptedCheck(
       sim,
       "a commenter who may not close findings cannot get the bot to withdraw one or to approve: the finding stays open, nothing is approved, and the marker line is not posted",
@@ -270,6 +279,15 @@ function checks(sim: Sim): CheckResult[] {
       member.outcome === "skipped" && member.changed === false,
       JSON.stringify(member),
     ),
+  ];
+}
+
+/** The owner's dismiss command. */
+function dismissChecks(
+  sim: Sim,
+  dismissed: Record<string, unknown>,
+): CheckResult[] {
+  return [
     check(
       "the owner's /co-maintainer dismiss closes the finding as dismissed and answers in the thread",
       dismissed.state === "closed" &&
@@ -284,6 +302,20 @@ function checks(sim: Sim): CheckResult[] {
       reviewEvents(sim, STEP.dismissed).join(", ") || "no review",
       "only a blocking finding left open makes the dismissal approve",
     ),
+  ];
+}
+
+/** Asking in plain words to close a finding, and the feedback after it. */
+function plainRequestChecks(
+  sim: Sim,
+  memberAsks: Record<string, unknown>,
+  ownerAsks: Record<string, unknown>,
+  feedback: Record<string, unknown>,
+): CheckResult[] {
+  const markerPosted = [STEP.memberAsks, STEP.ownerAsks].some((step) =>
+    threadReplies(sim, step).some((body) => /^CLOSED$/m.test(body)),
+  );
+  return [
     check(
       "a member's plain request to close leaves the finding open, and the prompt says a maintainer can close it",
       memberAsks.reopened === 200 &&
@@ -325,6 +357,17 @@ function checks(sim: Sim): CheckResult[] {
       JSON.stringify(feedback),
       "only a finding the model closed gets feedback",
     ),
+  ];
+}
+
+/** What follows the repository's settings and the command line. */
+function settingChecks(
+  sim: Sim,
+  limits: Record<string, unknown>,
+  flags: Record<string, unknown>,
+  noneProvider: Record<string, unknown> | undefined,
+): CheckResult[] {
+  return [
     check(
       "a repository in comment mode posts its review as a comment, never approving or blocking",
       reviewEvents(sim, STEP.commentMode).length > 0 &&
@@ -347,14 +390,35 @@ function checks(sim: Sim): CheckResult[] {
     ),
     check(
       "init with --ai=none stops with exit code 2 and says init and sync need a provider",
-      (sim.state.noneProvider as Record<string, unknown> | undefined)?.code ===
-        2 &&
-        String(
-          (sim.state.noneProvider as Record<string, unknown> | undefined)
-            ?.message,
-        ).includes("init and sync need an AI provider"),
-      JSON.stringify(sim.state.noneProvider),
+      noneProvider?.code === 2 &&
+        String(noneProvider?.message).includes(
+          "init and sync need an AI provider",
+        ),
+      JSON.stringify(noneProvider),
     ),
+  ];
+}
+
+function checks(sim: Sim): CheckResult[] {
+  const state = sim.state as Record<string, Record<string, unknown>>;
+  const withdrawn = state.withdrawn ?? {};
+  const noHeader = state.noHeader ?? {};
+  const reopened = state.reopened ?? {};
+  const member = state.member ?? {};
+  const stranger = state.stranger ?? {};
+  const dismissed = state.dismissed ?? {};
+  const limits = state.limits ?? {};
+  const flags = state.flags ?? {};
+  const memberAsks = state.memberAsks ?? {};
+  const ownerAsks = state.ownerAsks ?? {};
+  const feedback = state.feedback ?? {};
+  return [
+    ...withdrawalChecks(sim, withdrawn),
+    ...reopenChecks(sim, noHeader, reopened),
+    ...noStandingChecks(sim, stranger, member),
+    ...dismissChecks(sim, dismissed),
+    ...plainRequestChecks(sim, memberAsks, ownerAsks, feedback),
+    ...settingChecks(sim, limits, flags, state.noneProvider),
   ];
 }
 
