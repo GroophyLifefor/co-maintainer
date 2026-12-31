@@ -347,3 +347,163 @@ test("human output prints the coverage line only when a file is not full", () =>
     );
   }
 });
+
+test("formatHumanReview prints every part of the text in order, byte for byte", () => {
+  const finding = {
+    severity: "P2",
+    blocking: false,
+    path: "a.ts",
+    lineFrom: 1,
+    lineTo: 1,
+    body: "",
+    suggestion: null,
+  };
+  const text = formatHumanReview({
+    title: "o/r · local",
+    stats: "3 files · +4 −5",
+    guideBuiltAt: "2026-01-02T03:04:05Z",
+    codegraphState: "used",
+    intent: true,
+    companions: [
+      {
+        repo: "o/lib",
+        branch: "main",
+        source: "flag",
+        pr: null,
+        files: 1,
+        status: "read",
+      },
+    ],
+    showReferences: true,
+    findings: [
+      {
+        ...finding,
+        state: "new",
+        severity: "P1",
+        blocking: true,
+        lineTo: 3,
+        title: "[P1 · blocking] `a.ts`: `run`",
+        body: "first\nsecond",
+        suggestion: { lineFrom: 1, lineTo: 3, text: "x()\ny()" },
+        references: [{ kind: "system" }],
+      },
+      {
+        ...finding,
+        state: "open",
+        title: "a.ts",
+        suggestion: { lineFrom: 1, lineTo: 1, text: "z()" },
+        references: [],
+      },
+      {
+        ...finding,
+        state: "closed",
+        title: "a.ts",
+        body: "not printed",
+        suggestion: { lineFrom: 1, lineTo: 1, text: "not printed" },
+        references: [{ kind: "system" }],
+      },
+    ],
+    extensions: {
+      results: [
+        {
+          name: "secret",
+          status: "ok",
+          verdict: "request_changes",
+          reason: null,
+          markdown: "",
+          findings: [],
+          data: { media: [], metrics: [] },
+          extraData: null,
+          usage: null,
+          details: null,
+          durationMs: 1,
+          attempts: 1,
+        },
+      ],
+      findings: [
+        {
+          id: "e",
+          extensionId: "secret",
+          key: null,
+          state: "new",
+          severity: "P0",
+          blocking: true,
+          title: "Key in code",
+          body: "",
+          path: "k.ts",
+          lineFrom: 2,
+          lineTo: 2,
+        },
+      ],
+    },
+    tools: {
+      rounds: 1,
+      calls: 2,
+      resultChars: 30,
+      budgetSpent: false,
+      byTool: { "codegraph-callers": 2 },
+    },
+    coverage: DROPPED,
+    warnings: [DIFF_WARNING],
+  });
+  same(
+    text.split("\n"),
+    [
+      "o/r · local",
+      "3 files · +4 −5 · guide built 2026-01-02 · codegraph used",
+      "Intent file: provided",
+      "Companions: o/lib@main (1 file)",
+      "",
+      "Closed (1)",
+      "  ✓ a.ts:1  [P2 · non-blocking]",
+      "",
+      "Still open (1)",
+      "  • a.ts:1  [P2 · non-blocking]",
+      "    Suggested replacement for a.ts:1",
+      "    ```",
+      "    z()",
+      "    ```",
+      "",
+      "New (1)",
+      "  • a.ts:1-3  [P1 · blocking] `run`",
+      "    first",
+      "    second",
+      "    Suggested replacement for a.ts:1-3",
+      "    ```",
+      "    x()",
+      "    y()",
+      "    ```",
+      "    References (1)",
+      "      - System Prompt",
+      "",
+      "Extensions",
+      "  secret · request_changes",
+      "    • k.ts:2  [P0 · blocking] Key in code",
+      "",
+      "Summary: 2 new · 1 open · 1 closed · 2 blocking",
+      "Tools: 2 calls · 30 characters",
+      "Coverage: 2 full · 1 partial · 0 summarized · 1 dropped",
+      "Extensions: secret · Failed: none",
+      "Warnings:",
+      "  - 1 file was not reviewed because the diff is too large. Run review again to cover it.",
+    ],
+    "full review",
+  );
+
+  const empty = {
+    title: "t",
+    guideBuiltAt: null,
+    findings: [],
+  };
+  same(
+    (["disabled", "unavailable", null] as const).map((codegraphState) =>
+      formatHumanReview({ ...empty, codegraphState }),
+    ),
+    [
+      "t\nguide unknown · codegraph disabled\n\nNo actionable findings.\n\nSummary: 0 new · 0 open · 0 closed · 0 blocking",
+      "t\nguide unknown · codegraph unavailable\n\nNo actionable findings.\n\nSummary: 0 new · 0 open · 0 closed · 0 blocking",
+      "t\nguide unknown · codegraph unknown\n\nNo actionable findings.\n\nSummary: 0 new · 0 open · 0 closed · 0 blocking",
+    ],
+    "nothing found",
+  );
+});
