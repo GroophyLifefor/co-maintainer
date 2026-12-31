@@ -13,10 +13,11 @@ import {
 } from "../store/repos.ts";
 import { setPrReviewsOff } from "../store/subjects.ts";
 import { isolateTestFile, setEnvFor } from "../testing/locations.ts";
-import { getEnv, tempDirSync } from "../testing/runtime.ts";
+import { getEnv, mkdirPathSync } from "../testing/runtime.ts";
 import { dispatchGithubEvent } from "./webhook.ts";
 
-isolateTestFile();
+const home = isolateTestFile();
+let databases = 0;
 
 const EXPECTED = new URL(
   "./webhook_comment_steps.expected.json",
@@ -142,10 +143,12 @@ const scenarios: Record<string, { setup?: () => void; calls: Comment[] }> = {
 };
 
 async function withTempDb(fn: () => void): Promise<void> {
-  // Both paths exist before either variable changes, so nothing is left behind.
+  // Under the test file's temp home, which is removed after the last test.
+  const dir = `${home}/db-${++databases}`;
+  mkdirPathSync(dir);
   const restore = setEnvFor({
-    CM_APP_DB: `${tempDirSync()}/app.db`,
-    CM_CONFIG_PATH: `${tempDirSync()}/config.json`,
+    CM_APP_DB: `${dir}/app.db`,
+    CM_CONFIG_PATH: `${dir}/config.json`,
   });
   try {
     await openAppDb();
