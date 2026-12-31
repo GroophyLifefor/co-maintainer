@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **The Findings page is split into one renderer per part.** The page, its links and its numbers are the same. The product is unchanged.
+- **The repository overview is split into one function per part.** The page, its links and its numbers are the same. The product is unchanged.
 
 ## [0.7.70] - 2026-12-30
 
@@ -54,7 +55,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Reading each pull request is split into named steps.** Building it from the cache, deciding what changed, loading the discussion, reading the diff and saving each have a function of their own. Requests, cached rows, log lines and errors are the same. The product is unchanged.
 - **The CI push review command is split into named steps.** Reading the checkout, the handshake, the submit and the wait for the result each have a function of their own. Requests, output, errors and exit codes are the same. The product is unchanged.
 - **The local review is split into named steps.** Reading the setup, loading the guides, building the change, reading the last round, preparing the tools, calling the model, saving the carry-over and printing the result each have a function of their own. Output, requests, errors and exit codes are the same. The product is unchanged.
-- **The repository overview is split into one function per part.** The page, its links and its numbers are the same. The product is unchanged.
 
 ### Fixed
 
