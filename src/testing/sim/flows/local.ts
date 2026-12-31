@@ -1490,19 +1490,33 @@ function exitChecks(sim: Sim): CheckResult[] {
   ];
 }
 
-function carryChecks(sim: Sim): CheckResult[] {
+/** From round 1 on the carry-over follows the findings: which files have a
+ * record, which are asked about again, what is closed. The model decides all of
+ * it, so what the scripted reviewer's findings lead to is skipped live. What the
+ * product keeps whatever it found has a check of its own. */
+const CARRY_WHY = "the carry-over follows the findings the model reports";
+
+export function carryChecks(sim: Sim): CheckResult[] {
   const r1h = runOf(sim, L.r1h);
   const r1j = runOf(sim, L.r1j);
   const r2 = runOf(sim, L.r2);
   const r3 = runOf(sim, L.r3);
   const r5 = runOf(sim, L.r5);
-  const out: CheckResult[] = [];
+  const unreadable = runOf(sim, L.r3b);
+  const r4 = runOf(sim, L.r4);
+  return [
+    ...firstRecordChecks(sim, r1h),
+    ...freshRunChecks(sim, r1j),
+    ...secondRoundChecks(sim, r2),
+    ...thirdRoundChecks(sim, r3),
+    ...unreadableCacheChecks(sim, unreadable),
+    ...rebuiltGuideChecks(sim, r4, unreadable),
+    ...fifthRoundChecks(sim, r5),
+  ];
+}
 
-  // From here the carry-over follows the findings: which files have a record,
-  // which are asked about again, what is closed. The model decides all of it,
-  // so what the scripted reviewer's findings lead to is skipped live. What the
-  // product keeps whatever it found has a check of its own.
-  const carryWhy = "the carry-over follows the findings the model reports";
+/** The record the first review leaves. */
+function firstRecordChecks(sim: Sim, r1h: ReviewRun): CheckResult[] {
   const round1: string[] = [];
   const round1Seen: string[] = [];
   const record = r1h.carry;
@@ -1522,21 +1536,24 @@ function carryChecks(sim: Sim): CheckResult[] {
     round1.push("ids");
   if (r1h.carryBefore !== null)
     round1Seen.push("a record existed before the first review");
-  out.push(
+  return [
     scriptedResult(
       sim,
       "carry record after round 1 holds both findings and the four files",
       [...round1, ...round1Seen],
       "2 findings with ids and lines, 4 files, 4 visible paths",
-      carryWhy,
+      CARRY_WHY,
     ),
     result(
       "carry record after round 1 holds the four files it saw, and none was there before",
       round1Seen,
       "4 files, 4 visible paths, no earlier record",
     ),
-  );
+  ];
+}
 
+/** `--fresh` over an existing record. */
+function freshRunChecks(sim: Sim, r1j: ReviewRun): CheckResult[] {
   const fresh: string[] = [];
   const freshSent: string[] = [];
   const chat = firstChat(r1j);
@@ -1558,21 +1575,24 @@ function carryChecks(sim: Sim): CheckResult[] {
   ) {
     fresh.push("the record was not replaced");
   }
-  out.push(
+  return [
     scriptedResult(
       sim,
       "--fresh ignores the record, reviews the whole diff and replaces the record",
       [...fresh, ...freshSent],
       "no carry text, 4 files, 2 new findings, 2 new ids in the record",
-      carryWhy,
+      CARRY_WHY,
     ),
     result(
       "--fresh sends the whole diff and no carry text",
       freshSent,
       "no carry text, 4 files",
     ),
-  );
+  ];
+}
 
+/** Round 2: what it reports, asks and keeps. */
+function secondRoundChecks(sim: Sim, r2: ReviewRun): CheckResult[] {
   const two: string[] = [];
   const states = Object.fromEntries(
     jsonFindings(r2).map((item) => [
@@ -1596,15 +1616,6 @@ function carryChecks(sim: Sim): CheckResult[] {
   ) {
     two.push("the open finding lost its line, severity or blocking");
   }
-  out.push(
-    scriptedResult(
-      sim,
-      "round 2 reports one closed and one open finding",
-      two,
-      "stats.ts closed, math.ts open, still blocking",
-      carryWhy,
-    ),
-  );
 
   const prompt2: string[] = [];
   const chat2 = firstChat(r2);
@@ -1632,15 +1643,6 @@ function carryChecks(sim: Sim): CheckResult[] {
   ) {
     prompt2.push(`unchanged list ${JSON.stringify(unchangedFiles(chat2))}`);
   }
-  out.push(
-    scriptedResult(
-      sim,
-      "round 2 asks about the old findings and sends only the changed file",
-      prompt2,
-      "2 VERIFY entries, 1 file in the diff, 3 listed as unchanged",
-      carryWhy,
-    ),
-  );
 
   const record2: string[] = [];
   if (!same(carryPaths(r2), ["src/math.ts"])) {
@@ -1650,16 +1652,33 @@ function carryChecks(sim: Sim): CheckResult[] {
   const kept = [...(r2.carry?.visiblePaths ?? [])].sort();
   if (!same(kept, LOCAL_CHANGED))
     record2.push(`visiblePaths ${JSON.stringify(kept)}`);
-  out.push(
+  return [
+    scriptedResult(
+      sim,
+      "round 2 reports one closed and one open finding",
+      two,
+      "stats.ts closed, math.ts open, still blocking",
+      CARRY_WHY,
+    ),
+    scriptedResult(
+      sim,
+      "round 2 asks about the old findings and sends only the changed file",
+      prompt2,
+      "2 VERIFY entries, 1 file in the diff, 3 listed as unchanged",
+      CARRY_WHY,
+    ),
     scriptedResult(
       sim,
       "carry record after round 2 drops the closed finding and keeps what was seen",
       record2,
       "1 finding, 4 visible paths",
-      carryWhy,
+      CARRY_WHY,
     ),
-  );
+  ];
+}
 
+/** Round 3: a finding skipped last round. */
+function thirdRoundChecks(sim: Sim, r3: ReviewRun): CheckResult[] {
   const three: string[] = [];
   const chat3 = firstChat(r3);
   const groups3 = humanGroups(r3.cli.stdout);
@@ -1681,17 +1700,19 @@ function carryChecks(sim: Sim): CheckResult[] {
   ) {
     three.push("record after round 3");
   }
-  out.push(
+  return [
     scriptedResult(
       sim,
       "round 3 re-checks a finding in a file skipped last round and follows it to its new line",
       three,
       "still open at src/math.ts:11, nothing reported twice",
-      carryWhy,
+      CARRY_WHY,
     ),
-  );
+  ];
+}
 
-  const unreadable = runOf(sim, L.r3b);
+/** A carry cache that cannot be read. */
+function unreadableCacheChecks(sim: Sim, unreadable: ReviewRun): CheckResult[] {
   const warn: string[] = [];
   const warnScripted: string[] = [];
   if (
@@ -1711,7 +1732,7 @@ function carryChecks(sim: Sim): CheckResult[] {
     warnScripted.push("review did not go on with its one finding");
   if (unreadable.carry?.findings.length !== 1)
     warnScripted.push("the record was not rewritten");
-  out.push(
+  return [
     result(
       "an unreadable carry cache warns and the review goes on",
       warn,
@@ -1722,11 +1743,17 @@ function carryChecks(sim: Sim): CheckResult[] {
       "after an unreadable carry cache the review reports its finding and rewrites the record",
       warnScripted,
       "exit 1, 1 new finding, record rewritten",
-      carryWhy,
+      CARRY_WHY,
     ),
-  );
+  ];
+}
 
-  const r4 = runOf(sim, L.r4);
+/** The first review after the guide is rebuilt. */
+function rebuiltGuideChecks(
+  sim: Sim,
+  r4: ReviewRun,
+  unreadable: ReviewRun,
+): CheckResult[] {
   const rebuilt: string[] = [];
   const rebuiltScripted: string[] = [];
   if (r4.carryBefore?.findings.length !== 1)
@@ -1740,7 +1767,7 @@ function carryChecks(sim: Sim): CheckResult[] {
   const now = (r4.json!.guide as { builtAt: string }).builtAt;
   if (!(Date.parse(now) > Date.parse(was)))
     rebuilt.push(`guide built ${was} then ${now}`);
-  out.push(
+  return [
     result(
       "a guide rebuilt after the last review starts the next one fresh",
       rebuilt,
@@ -1751,10 +1778,13 @@ function carryChecks(sim: Sim): CheckResult[] {
       "after the rebuild the old record is ignored and the finding is new",
       rebuiltScripted,
       "record ignored, 1 new finding",
-      carryWhy,
+      CARRY_WHY,
     ),
-  );
+  ];
+}
 
+/** Round 5: the fixed finding. */
+function fifthRoundChecks(sim: Sim, r5: ReviewRun): CheckResult[] {
   const closed: string[] = [];
   const groups5 = humanGroups(r5.cli.stdout);
   if (
@@ -1772,16 +1802,15 @@ function carryChecks(sim: Sim): CheckResult[] {
   if (r5.cli.exitCode !== 0) closed.push(`exit ${r5.cli.exitCode}`);
   if (r5.carry === null || r5.carry.findings.length !== 0)
     closed.push("the record still holds findings");
-  out.push(
+  return [
     scriptedResult(
       sim,
       "round 5: the fixed finding is closed, the exit code is 0 and the record is empty",
       closed,
       "1 closed, 0 blocking, no findings stored",
-      carryWhy,
+      CARRY_WHY,
     ),
-  );
-  return out;
+  ];
 }
 
 function hint3(chat: Chat, path: string): string {

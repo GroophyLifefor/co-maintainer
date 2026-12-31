@@ -6,9 +6,10 @@ import { createServer, type Server } from "node:net";
 import { join } from "node:path";
 import { deepStrictEqual } from "node:assert/strict";
 import { test } from "node:test";
-import { makeTempDir, remove } from "../../util/runtime.ts";
+import { currentPlatform, makeTempDir, remove } from "../../util/runtime.ts";
 import { runtimeExecPath } from "../../testing/runtime.ts";
 import { isolateTestFile } from "../../testing/locations.ts";
+import { platformWarning } from "./serve.ts";
 
 isolateTestFile();
 
@@ -89,12 +90,11 @@ async function serve(
   }
 }
 
+const PLATFORM_WARNING = platformWarning(currentPlatform());
 const WARNING =
-  process.platform === "linux"
+  PLATFORM_WARNING === undefined
     ? []
-    : [
-        `[serve] warning: running on ${process.platform}. Linux (WSL included) is the recommended platform for serve. See https://co-maintainer.com/docs/troubleshooting.html`,
-      ];
+    : [`[serve] warning: ${PLATFORM_WARNING}`];
 const NO_APP =
   "[serve] GitHub App is not configured yet. Add it in the dashboard settings or with co-maintainer set.";
 

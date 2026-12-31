@@ -511,14 +511,27 @@ export function pairProblems(pair: Pair): string[] {
   return problems;
 }
 
-function flowChecks(sim: Sim): CheckResult[] {
-  const s = state(sim);
-  const block = checksBlock();
-  const runs = ENTRIES.flatMap((entry) =>
+/** Every review of the flow, both arms of every change, with what it left. */
+const allRuns = (s: State) =>
+  ENTRIES.flatMap((entry) =>
     ARMS.map((arm) => ({ entry, arm, run: s.runs.get(label(entry, arm)) })),
   );
-  const exits = runs.map(({ run }) => run?.cli.exitCode);
 
+type FlowRun = ReturnType<typeof allRuns>[number];
+
+function finishedChecks(runs: FlowRun[]): CheckResult[] {
+  const exits = runs.map(({ run }) => run?.cli.exitCode);
+  return [
+    check(
+      "every review ran to its end",
+      runs.length === ENTRIES.length * 2 &&
+        exits.every((code) => code === 0 || code === 1),
+      `${runs.length} reviews · exits ${[...new Set(exits)].join(", ")}`,
+    ),
+  ];
+}
+
+function checksTextChecks(runs: FlowRun[], block: string): CheckResult[] {
   const textProblems: string[] = [];
   for (const { entry, arm, run } of runs) {
     const calls = reviewCalls(run);
@@ -535,7 +548,17 @@ function flowChecks(sim: Sim): CheckResult[] {
       }
     }
   }
+  return [
+    check(
+      "the checks text is in the system prompt of every checks-arm request, and in no baseline request",
+      textProblems.length === 0,
+      textProblems.join(", ") ||
+        `${runs.length} reviews, ${block.length} characters added`,
+    ),
+  ];
+}
 
+function sameRequestChecks(s: State, block: string): CheckResult[] {
   const sameProblems: string[] = [];
   const escaped = JSON.stringify(block).slice(1, -1);
   for (const entry of ENTRIES) {
@@ -559,23 +582,29 @@ function flowChecks(sim: Sim): CheckResult[] {
       );
     }
   }
+  return [
+    check(
+      "apart from the checks text, both arms send the same first request for each change",
+      sameProblems.length === 0,
+      sameProblems.join(", ") || `${ENTRIES.length} changes compared`,
+    ),
+  ];
+}
 
+function pairChecks(): CheckResult[] {
   const pairs = PAIRS.flatMap(pairProblems);
+  return [
+    check(
+      "each seeded change and its twin differ only in the declared lines, and every seeded span points at a line",
+      pairs.length === 0,
+      pairs.join(", ") || `${PAIRS.length} pairs`,
+    ),
+  ];
+}
 
-  // The inherited check reads calls with one first message as one
-  // conversation. Here the two arms share that message on purpose, so this
-  // check groups the calls by review instead.
-  const drifting = runs
-    .filter(
-      ({ run }) =>
-        new Set(reviewCalls(run).map((call) => call.system)).size > 1,
-    )
-    .map(({ entry, arm }) => label(entry, arm));
-
+function fakeReviewerChecks(sim: Sim, reviews: ReviewInput[]): CheckResult[] {
   const fakeProblems: string[] = [];
-  for (const input of allInputs(sim).filter(
-    (item) => item.arm === "baseline",
-  )) {
+  for (const input of reviews.filter((item) => item.arm === "baseline")) {
     const tally = tallyArm([input], "baseline");
     const caught = input.check ? tally.catches[input.check] : 0;
     if (
@@ -590,8 +619,20 @@ function flowChecks(sim: Sim): CheckResult[] {
       fakeProblems.push(`${input.change}: ${input.findings.length} findings`);
     }
   }
+  return [
+    scripted(
+      sim,
+      check(
+        "the fake reviewer finds one catch on each seeded change and nothing on a twin or a clean change",
+        fakeProblems.length === 0,
+        fakeProblems.join(", ") ||
+          `${CHECK_IDS.length} seeded, ${ENTRIES.length - CHECK_IDS.length} controls`,
+      ),
+    ),
+  ];
+}
 
-  const reviews = allInputs(sim);
+function scoreChecks(sim: Sim, reviews: ReviewInput[]): CheckResult[] {
   const baseline = tallyArm(reviews, "baseline");
   const checks = tallyArm(reviews, "checks");
   const nonZero = (values: Record<string, number>) =>
@@ -622,39 +663,7 @@ function flowChecks(sim: Sim): CheckResult[] {
         `${row.check} ${row.baselineCatches}/${row.checksCatches}/${row.falseWithTag}`,
     )
     .join(" ");
-
   return [
-    check(
-      "every review ran to its end",
-      runs.length === ENTRIES.length * 2 &&
-        exits.every((code) => code === 0 || code === 1),
-      `${runs.length} reviews · exits ${[...new Set(exits)].join(", ")}`,
-    ),
-    check(
-      "the checks text is in the system prompt of every checks-arm request, and in no baseline request",
-      textProblems.length === 0,
-      textProblems.join(", ") ||
-        `${runs.length} reviews, ${block.length} characters added`,
-    ),
-    check(
-      "apart from the checks text, both arms send the same first request for each change",
-      sameProblems.length === 0,
-      sameProblems.join(", ") || `${ENTRIES.length} changes compared`,
-    ),
-    check(
-      "each seeded change and its twin differ only in the declared lines, and every seeded span points at a line",
-      pairs.length === 0,
-      pairs.join(", ") || `${PAIRS.length} pairs`,
-    ),
-    scripted(
-      sim,
-      check(
-        "the fake reviewer finds one catch on each seeded change and nothing on a twin or a clean change",
-        fakeProblems.length === 0,
-        fakeProblems.join(", ") ||
-          `${CHECK_IDS.length} seeded, ${ENTRIES.length - CHECK_IDS.length} controls`,
-      ),
-    ),
     scripted(
       sim,
       check(
@@ -663,17 +672,53 @@ function flowChecks(sim: Sim): CheckResult[] {
         `${summary} · ${JSON.stringify(got)}`,
       ),
     ),
+  ];
+}
+
+function githubWriteChecks(sim: Sim): CheckResult[] {
+  return [
     check(
       "nothing is written to GitHub",
       sim.github.writes.length === 0,
       `${sim.github.writes.length} writes`,
     ),
+  ];
+}
+
+/** The inherited check reads calls with one first message as one
+ * conversation. Here the two arms share that message on purpose, so this
+ * check groups the calls by review instead. */
+function systemPromptChecks(runs: FlowRun[]): CheckResult[] {
+  const drifting = runs
+    .filter(
+      ({ run }) =>
+        new Set(reviewCalls(run).map((call) => call.system)).size > 1,
+    )
+    .map(({ entry, arm }) => label(entry, arm));
+  return [
     check(
       "each review keeps one system prompt over all its rounds",
       drifting.length === 0,
       drifting.join(", ") ||
         `${runs.length} reviews, ${runs.reduce((total, { run }) => total + reviewCalls(run).length, 0)} requests`,
     ),
+  ];
+}
+
+function flowChecks(sim: Sim): CheckResult[] {
+  const s = state(sim);
+  const block = checksBlock();
+  const runs = allRuns(s);
+  const reviews = allInputs(sim);
+  return [
+    ...finishedChecks(runs),
+    ...checksTextChecks(runs, block),
+    ...sameRequestChecks(s, block),
+    ...pairChecks(),
+    ...fakeReviewerChecks(sim, reviews),
+    ...scoreChecks(sim, reviews),
+    ...githubWriteChecks(sim),
+    ...systemPromptChecks(runs),
   ];
 }
 
