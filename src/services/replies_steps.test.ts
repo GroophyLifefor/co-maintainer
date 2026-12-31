@@ -4,6 +4,7 @@
  * is in fixtures/reply_exchange.json. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { listAudit } from "../store/audit.ts";
 import { closeAppDb, getAppDb, openAppDb } from "../store/app_db.ts";
 import { cacheValues } from "../store/cache_db.ts";
@@ -348,14 +349,13 @@ test("reply jobs make the same calls, posts, logs and records", async () => {
   }
   if (getEnv("UPDATE_FIXTURES")) {
     await writeTextFile(
-      FIXTURE.pathname,
+      fileURLToPath(FIXTURE),
       `${JSON.stringify(actual, null, 2).replaceAll(DASH, "\\u2014")}\n`,
     );
   }
-  const expected = JSON.parse(await readTextFile(FIXTURE.pathname)) as Record<
-    string,
-    Json
-  >;
+  const expected = JSON.parse(
+    await readTextFile(fileURLToPath(FIXTURE)),
+  ) as Record<string, Json>;
   assert.deepEqual(actual, expected);
   // The order of the fields of what is sent counts too.
   assert.equal(JSON.stringify(actual), JSON.stringify(expected));
