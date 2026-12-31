@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Repositories page is split into named parts.** The lead line, the setup banner, the returned repositories, the tabs and search, the table and the page each have a function of their own. The page is the same. The product is unchanged.
 - **The Pull requests tab is split into one renderer per part.** The pager, the two lists, the review by number form and the script are the same. The product is unchanged.
 - **The fake identity provider of the sign-in tests is split into one handler per endpoint.** Its responses, tokens and lifetimes are the same. The product is unchanged.
+- **The fake SAML identity provider of the sign-in tests is split into one handler per endpoint.** Its answers, the assertions and the sessions are the same. The product is unchanged.
 
 ## [0.7.70] - 2026-12-30
 
