@@ -390,7 +390,13 @@ function issue(number: number) {
   return github.state.issues.find((i) => i.number === number);
 }
 
-// --- setup -------------------------------------------------------------------
+// --- setup and teardown ------------------------------------------------------
+
+/** What the setup, the scenarios and the teardown share. */
+type Context = {
+  /** The fake GitHub. Missing when `setup` failed before starting it. */
+  github: FakeGithub;
+};
 
 const REFUND_BUG = `export function refund(amount: number) {
   const total = amount * 2;
@@ -408,7 +414,7 @@ const RETRY_BUG = `export async function retry(fn: () => Promise<void>) {
 }
 `;
 
-async function setup(): Promise<void> {
+async function setup(context: Context): Promise<void> {
   mkdirSync(sandbox, { recursive: true });
   git(sandbox, ["init", "-q", "--bare", "-b", "main", bare]);
   git(sandbox, ["clone", "-q", bare, work]);
@@ -428,6 +434,7 @@ async function setup(): Promise<void> {
     // Commit watch through the App is off until scenario 21 is checked.
     events: ["pull_request", "issue_comment"],
   });
+  context.github = github;
 
   const { writeUserConfig } = await import("../src/config.ts");
   await writeUserConfig({
@@ -544,6 +551,22 @@ async function dbWrite(
   }
 }
 
+async function teardown(context: Context): Promise<void> {
+  serveProc?.kill("SIGTERM");
+  await (context.github as FakeGithub | undefined)?.stop().catch(() => {});
+  if (failures.length > 0) {
+    appendFileSync(join(sandbox, "serve.log"), serveLog);
+    console.error(
+      `\n${failures.length} failure(s):\n- ${failures.join("\n- ")}`,
+    );
+    console.error(`serve log: ${join(sandbox, "serve.log")}`);
+    process.exitCode = 1;
+  } else {
+    rmSync(sandbox, { recursive: true, force: true });
+    console.log("\ncommit watch smoke passed");
+  }
+}
+
 // --- scenarios ---------------------------------------------------------------
 
 async function scenario(name: string, run: () => Promise<void>): Promise<void> {
@@ -559,935 +582,902 @@ async function scenario(name: string, run: () => Promise<void>): Promise<void> {
   console.log(`${failures.length === before ? "ok  " : "FAIL"} ${name}`);
 }
 
-async function main(): Promise<void> {
-  await setup();
-
-  await scenario("21 push event off, no CI: the card says off", async () => {
-    // The setup card lives on the Pushes tab. The overview keeps one line.
-    const overview = await page(`/repos/${REPO}`);
-    check(
-      overview.includes("Set up on Pushes"),
-      "the overview does not link to the commit watch setup",
-    );
-    const html = await page(`/repos/${REPO}/pushes`);
-    check(html.includes("Commit watch"), "no Commit watch card");
-    check(
-      html.includes("the Push event is off"),
-      "the card does not say the Push event is off",
-    );
-    check(
-      /remote-host: http:\/\/(127\.0\.0\.1|localhost):\d+/.test(html),
-      "the CI workflow does not carry this server's address",
-    );
-    github.state.events.push("push");
-  });
-
-  let refund = { before: "", after: "" };
-  await scenario("1 a P1 finding opens an issue (App)", async () => {
-    setAi(
-      "review_push",
-      review([
-        finding(
-          "P1",
-          "src/billing/refund.ts",
-          2,
-          2,
-          "refund doubles the amount",
-        ),
-      ]),
-    );
-    refund = push({ "src/billing/refund.ts": REFUND_BUG }, "refund: double it");
-    const result = await webhook(
-      "push",
-      pushPayload(REPO, refund.before, refund.after),
-    );
-    check(
-      result.outcome === "enqueued",
-      `webhook outcome ${String(result.outcome)}`,
-    );
-    const row = await reviewDone(refund.after);
-    check(row.status === "done", `review ${row.status}`);
-    const opened = issue(1);
-    check(opened, "no issue opened");
-    check(
-      opened?.title === "[P1] refund doubles the amount is wrong here.",
-      `title ${opened?.title}`,
-    );
-    check(
-      opened?.labels.includes("co-maintainer") &&
-        opened.labels.includes("cm-P1"),
-      "labels",
-    );
-    check(
-      opened?.body.includes(`/blob/${refund.after}/src/billing/refund.ts#L2`),
-      "Where permalink",
-    );
-    check(
-      opened?.body.includes(
-        `\`${refund.before.slice(0, 7)}..${refund.after.slice(0, 7)}\` on \`main\``,
-      ),
-      "Push range",
-    );
-    check(
-      opened?.body.includes(
-        "Feel free to ask questions here if you need more detail.",
-      ),
-      "questions line",
-    );
-    check(
-      opened?.body.includes("Opened by co-maintainer commit watch review."),
-      "footer",
-    );
-    check(
-      /<!-- co-maintainer:finding [0-9a-f-]+ -->/.test(opened?.body ?? ""),
-      "hidden marker",
-    );
-    check(!opened?.body.includes("/repos/"), "a dashboard link in the issue");
-    const run = github.state.checkRuns.find((r) => r.head_sha === refund.after);
-    check(run?.conclusion === "success", `check run ${run?.conclusion}`);
-    check(
-      (run?.output?.annotations ?? []).length === 1,
-      "check run annotation",
-    );
-  });
-
-  await scenario("2 changed lines: change in, still found", async () => {
-    setAi("review_push", review([], ["- F1: open src/billing/refund.ts:2-2"]));
-    const next = push(
-      { "src/billing/refund.ts": REFUND_STILL_BAD },
-      "refund: reorder",
-    );
-    await webhook("push", pushPayload(REPO, next.before, next.after));
-    await reviewDone(next.after);
-    const last = issue(1)?.comments.at(-1)?.body ?? "";
-    const range = `${next.before.slice(0, 7)}..${next.after.slice(0, 7)}`;
-    check(
-      last ===
-        `change in ${next.after.slice(0, 7)}: changed, still found by the review of ${range}`,
-      `comment was: ${last}`,
-    );
-    check(!last.includes("latest review"), "says latest review");
-    check(issue(1)?.state === "open", "the issue closed");
-    const request = aiRequests()
-      .filter((r) => r.job === "review_push")
-      .at(-1);
-    check(
-      request?.prompt.includes("known issue #1"),
-      "the review was not told about issue #1",
-    );
-  });
-
-  await scenario("3 closed by a maintainer but not fixed (A)", async () => {
-    github.closeAsUser(1);
-    setAi("review_push", review([], ["- F1: open"]));
-    const next = push({ "README.md": "# widgets\n\nDocs.\n" }, "docs");
-    await webhook("push", pushPayload(REPO, next.before, next.after));
-    await reviewDone(next.after);
-    const range = `${next.before.slice(0, 7)}..${next.after.slice(0, 7)}`;
-    const last = issue(1)?.comments.at(-1)?.body ?? "";
-    check(
-      last ===
-        `This issue was closed, but the review of push ${range} still finds the problem. If there is something I should know, please leave it as a comment.`,
-      `comment was: ${last}`,
-    );
-    check(issue(1)?.state === "closed", "the issue was reopened");
-    const count = issue(1)?.comments.length ?? 0;
-    const again = push(
-      { "README.md": "# widgets\n\nMore docs.\n" },
-      "docs again",
-    );
-    await webhook("push", pushPayload(REPO, again.before, again.after));
-    await reviewDone(again.after);
-    check(
-      issue(1)?.comments.length === count,
-      "commented twice for one closing",
-    );
-  });
-
-  let retryIssue = 0;
-  await scenario("4 fixed by a push, then back again (B)", async () => {
-    setAi(
-      "review_push",
-      review([finding("P1", "src/net/retry.ts", 2, 2, "retry never stops")]),
-    );
-    const add = push({ "src/net/retry.ts": RETRY_BUG }, "retry");
-    await webhook("push", pushPayload(REPO, add.before, add.after));
-    await reviewDone(add.after);
-    retryIssue = github.state.issues.length;
-    check(
-      issue(retryIssue)?.title === "[P1] retry never stops is wrong here.",
-      "no retry issue",
-    );
-    setAi("review_push", review([], ["- F1: closed"]));
-    const fix = push(
-      {
-        "src/net/retry.ts":
-          "export async function retry(fn: () => Promise<void>) {\n  await fn();\n}\n",
-      },
-      "retry: once",
-    );
-    await webhook("push", pushPayload(REPO, fix.before, fix.after));
-    await reviewDone(fix.after);
-    const range = `${fix.before.slice(0, 7)}..${fix.after.slice(0, 7)}`;
-    check(
-      issue(retryIssue)?.comments.at(-1)?.body ===
-        `change in ${fix.after.slice(0, 7)}: changed, no longer found by the review of ${range}. Closing.`,
-      `fixed comment: ${issue(retryIssue)?.comments.at(-1)?.body}`,
-    );
-    check(
-      issue(retryIssue)?.state === "closed" &&
-        issue(retryIssue)?.closedBy === "bot",
-      "co-maintainer did not close it",
-    );
-    setAi(
-      "review_push",
-      review([finding("P1", "src/net/retry.ts", 2, 2, "retry never stops")]),
-    );
-    const back = push({ "src/net/retry.ts": RETRY_BUG }, "retry: loop again");
-    await webhook("push", pushPayload(REPO, back.before, back.after));
-    await reviewDone(back.after);
-    check(
-      github.state.issues.length === retryIssue + 1,
-      "no new issue when the problem came back",
-    );
-  });
-
-  await scenario(
-    "5 ignore reply, then the next sync drops the finding",
-    async () => {
-      const target = github.state.issues.length;
-      setAi("watch_comment_classify", '{"forUs": true, "kind": "ignore"}');
-      const result = await webhook(
-        "issue_comment",
-        commentPayload(
-          target,
-          "@co-maintainer this loop is intended, ignore it",
-        ),
-      );
-      check(result.outcome === "enqueued", `webhook ${String(result.outcome)}`);
-      await waitFor("the noted reply", () =>
-        issue(target)?.comments.some((c) =>
-          c.body.startsWith(
-            "Noted, I will take this into account on the next sync.",
-          ),
-        ),
-      );
-      const notes = await db<{ kind: string }>(
-        `SELECT kind FROM watch_notes WHERE issue_number = ?`,
-        target,
-      );
-      check(notes[0]?.kind === "ignore", "no ignore note stored");
-      // What `sync` does with the notes, on the server's own database, between
-      // two pushes.
-      setAi(
-        "watch_note",
-        "Retry loops in src/net are intended and must not be reported.",
-      );
-      const { openAppDb, closeAppDb } = await import("../src/store/app_db.ts");
-      const { applyWatchNotes, withMaintainerNotes } =
-        await import("../src/services/watch_notes.ts");
-      const { FakeAiProvider } = await import("../src/ai/fake.ts");
-      process.env.CM_FAKE_AI_DIR = aiDir;
-      let lines: string[] = [];
-      await withServeStopped(async () => {
-        await openAppDb();
-        try {
-          lines = await applyWatchNotes(REPO, new FakeAiProvider());
-        } finally {
-          await closeAppDb();
-        }
-      });
-      check(
-        withMaintainerNotes("# Guide\n", lines).includes(
-          "Retry loops in src/net are intended",
-        ),
-        "the note is not in the guide",
-      );
-      const state = await db<{ state: string }>(
-        `SELECT state FROM watch_issues WHERE issue_number = ?`,
-        target,
-      );
-      check(state[0]?.state === "ignored", `issue state ${state[0]?.state}`);
-      setAi(
-        "review_push",
-        review([finding("P1", "src/net/retry.ts", 2, 2, "retry never stops")]),
-      );
-      const count = github.state.issues.length;
-      const next = push(
-        {
-          "src/net/retry.ts": RETRY_BUG.replace("fn: ()", "fn:  ()"),
-          "README.md": "# widgets\n\nIgnored.\n",
-        },
-        "touch retry",
-      );
-      const run = await ci(next.before, next.after);
-      check(run.code === 0, `CI exit ${run.code}`);
-      check(
-        !run.stdout.includes("retry never stops"),
-        "the ignored finding was reported to CI",
-      );
-      check(
-        github.state.issues.length === count,
-        "an issue was opened for an ignored finding",
-      );
-    },
+async function pushEventOff({ github }: Context): Promise<void> {
+  // The setup card lives on the Pushes tab. The overview keeps one line.
+  const overview = await page(`/repos/${REPO}`);
+  check(
+    overview.includes("Set up on Pushes"),
+    "the overview does not link to the commit watch setup",
   );
-
-  await scenario("6 a question in English gets an answer", async () => {
-    setAi("watch_comment_classify", '{"forUs": true, "kind": "question"}');
-    setAi(
-      "watch_comment_answer",
-      "Doubling the amount pays the customer twice.",
-    );
-    await webhook(
-      "issue_comment",
-      commentPayload(1, "@co-maintainer why is this a problem?"),
-    );
-    await waitFor("the answer", () =>
-      issue(1)?.comments.some((c) =>
-        c.body.startsWith("Doubling the amount pays the customer twice."),
-      ),
-    );
-  });
-
-  await scenario(
-    "7 a question in Portuguese is answered in its language",
-    async () => {
-      setAi(
-        "watch_comment_answer",
-        "Dobrar o valor paga o cliente duas vezes.",
-      );
-      await webhook(
-        "issue_comment",
-        commentPayload(1, "@co-maintainer por que isso é um problema?"),
-      );
-      await waitFor("the answer", () =>
-        issue(1)?.comments.some((c) => c.body.startsWith("Dobrar o valor")),
-      );
-      const request = aiRequests()
-        .filter((r) => r.job === "watch_comment_answer")
-        .at(-1);
-      check(
-        request?.system.includes("same language as the question"),
-        "the answer is not asked in the question's language",
-      );
-      check(
-        request?.prompt.includes("por que isso é um problema?"),
-        "the question did not reach the answer",
-      );
-    },
+  const html = await page(`/repos/${REPO}/pushes`);
+  check(html.includes("Commit watch"), "no Commit watch card");
+  check(
+    html.includes("the Push event is off"),
+    "the card does not say the Push event is off",
   );
-
-  await scenario("8 a comment for someone else gets no reply", async () => {
-    setAi("watch_comment_classify", '{"forUs": false, "kind": "other"}');
-    const count = issue(1)?.comments.length ?? 0;
-    const result = await webhook(
-      "issue_comment",
-      commentPayload(1, "@asd can you take a look"),
-    );
-    await waitFor("the job", async () => {
-      const rows = await db<{ status: string }>(
-        `SELECT status FROM jobs WHERE id = ?`,
-        String(result.jobId),
-      );
-      return (
-        rows[0] && rows[0].status !== "queued" && rows[0].status !== "running"
-      );
-    });
-    check(
-      issue(1)?.comments.length === count,
-      "replied to a comment meant for someone else",
-    );
-  });
-
-  await scenario("9 no write access: not listened to", async () => {
-    const result = await webhook(
-      "issue_comment",
-      commentPayload(1, "@co-maintainer ignore this", "NONE"),
-    );
-    check(result.outcome === "skipped", `outcome ${String(result.outcome)}`);
-    check(
-      String(result.reason).startsWith("no-write-access"),
-      `reason ${String(result.reason)}`,
-    );
-    // MEMBER is organization membership, not write access: the job asks
-    // GitHub and drops the comment before any AI call.
-    github.state.roles.set("reader", "read");
-    const classified = aiRequests().filter(
-      (r) => r.job === "watch_comment_classify",
-    ).length;
-    const count = issue(1)?.comments.length ?? 0;
-    const member = await webhook(
-      "issue_comment",
-      commentPayload(1, "@co-maintainer ignore this", "MEMBER", "reader"),
-    );
-    await waitFor("the job", async () => {
-      const rows = await db<{ status: string }>(
-        `SELECT status FROM jobs WHERE id = ?`,
-        String(member.jobId),
-      );
-      return rows[0]?.status === "done";
-    });
-    check(
-      aiRequests().filter((r) => r.job === "watch_comment_classify").length ===
-        classified,
-      "a read-only member's comment reached the AI",
-    );
-    check(issue(1)?.comments.length === count, "replied to a read-only member");
-  });
-
-  await scenario(
-    "10 force-push keeps open issues and reviews the new range",
-    async () => {
-      setAi(
-        "review_push",
-        review([finding("P1", "src/auth/token.ts", 1, 1, "token is logged")]),
-      );
-      const add = push(
-        { "src/auth/token.ts": "console.log(process.env.TOKEN);\n" },
-        "token",
-      );
-      await webhook("push", pushPayload(REPO, add.before, add.after));
-      await reviewDone(add.after);
-      const tokenIssue = github.state.issues.length;
-      check(
-        issue(tokenIssue)?.title.startsWith("[P1] token is logged"),
-        "no issue to keep",
-      );
-      const comments = issue(tokenIssue)?.comments.length ?? 0;
-      // The commit with the finding is rewritten away.
-      const before = git(work, ["rev-parse", "HEAD"]);
-      git(work, ["reset", "-q", "--hard", "HEAD~1"]);
-      writeFile("src/billing/notes.ts", "export const NOTE = 1;\n");
-      git(work, ["add", "-A"]);
-      git(work, ["commit", "-q", "-m", "rewritten"]);
-      git(work, ["push", "-q", "-f", "origin", "HEAD:main"]);
-      const after = git(work, ["rev-parse", "HEAD"]);
-      setAi("review_push", review([]));
-      const run = await ci(before, after);
-      check(run.code === 0, `CI exit ${run.code}: ${run.stderr}`);
-      const row = await reviewDone(after);
-      check(row.status === "done", `review ${row.status}`);
-      check(
-        row.base_sha === before,
-        "the review does not name the push's own before",
-      );
-      check(
-        issue(tokenIssue)?.state === "open",
-        "the open issue was closed by the force-push",
-      );
-      check(
-        issue(tokenIssue)?.comments.length === comments,
-        "the force-push commented on the open issue",
-      );
-      const open = await db<{ state: string }>(
-        `SELECT state FROM watch_issues WHERE issue_number = ?`,
-        tokenIssue,
-      );
-      check(open[0]?.state === "open", `tracked state ${open[0]?.state}`);
-    },
+  check(
+    /remote-host: http:\/\/(127\.0\.0\.1|localhost):\d+/.test(html),
+    "the CI workflow does not carry this server's address",
   );
-
-  await scenario(
-    "11 pushes in a row: queue, then cancel-and-merge",
-    async () => {
-      setAi("review_push", review([]));
-      const a = push({ "a.txt": "1\n" }, "a");
-      const b = push({ "b.txt": "1\n" }, "b");
-      await webhook("push", pushPayload(REPO, a.before, a.after));
-      await webhook("push", pushPayload(REPO, b.before, b.after));
-      check(
-        (await reviewDone(a.after)).status === "done",
-        "queued push a not reviewed",
-      );
-      check(
-        (await reviewDone(b.after)).status === "done",
-        "queued push b not reviewed",
-      );
-      check(
-        (await patchRepo(REPO, { watchPushMode: "cancel-and-merge" })) === 200,
-        "setting the mode failed",
-      );
-      // Long enough that c is still running when d is sent, after the CI step.
-      setDelay(8000);
-      const c = push({ "c.txt": "1\n" }, "c");
-      await webhook("push", pushPayload(REPO, c.before, c.after));
-      const waiting = ci(c.before, c.after);
-      await waitFor(
-        "push c to start",
-        async () => (await pushReview(c.after))?.status === "running",
-      );
-      // The CI step reads git in the same clone that d is committed in, and a
-      // read that overlaps the commit sees an empty diff. The server records
-      // "ci" only after those reads are over.
-      await waitFor("the CI step to send push c", async () => {
-        const rows = await db<{ sources: string }>(
-          `SELECT sources FROM push_events WHERE after_sha = ?`,
-          c.after,
-        );
-        return rows[0]?.sources.includes('"ci"');
-      });
-      const d = push({ "d.txt": "1\n" }, "d");
-      check(
-        (await pushReview(c.after))?.status === "running",
-        "push c finished before push d",
-      );
-      await webhook("push", pushPayload(REPO, d.before, d.after));
-      const merged = await reviewDone(d.after);
-      check(
-        merged.base_sha === c.before,
-        `the merged review starts at ${merged.base_sha.slice(0, 7)}, not ${c.before.slice(0, 7)}`,
-      );
-      const canceledCheck = await waitFor(
-        "the canceled check to complete",
-        () =>
-          github.state.checkRuns.find(
-            (r) => r.head_sha === c.after && r.status === "completed",
-          ),
-      );
-      check(
-        canceledCheck.conclusion === "success" &&
-          canceledCheck.output?.title === "Review canceled",
-        `the canceled review left its check ${canceledCheck.status}/${canceledCheck.output?.title}`,
-      );
-      const old = await db<{ status: string; cancel_reason: string }>(
-        `SELECT j.status, j.cancel_reason FROM jobs j JOIN reviews r ON r.job_id = j.id
-       WHERE r.kind = 'push' AND r.head_sha = ?`,
-        c.after,
-      );
-      check(
-        old[0]?.status === "canceled" && old[0]?.cancel_reason === "merged",
-        `push c job ${old[0]?.status}/${old[0]?.cancel_reason}`,
-      );
-      const run = await waiting;
-      check(run.code === 0, `CI for the merged push exited ${run.code}`);
-      check(
-        run.stdout.includes("merged into the review of a newer push"),
-        `no merged notice\nstdout: ${run.stdout}\nstderr: ${run.stderr}`,
-      );
-      setDelay(0);
-      await patchRepo(REPO, { watchPushMode: "queue" });
-    },
-  );
-
-  await scenario(
-    "12 timeout: green with a notice, the review goes on",
-    async () => {
-      setDelay(8000);
-      setAi("review_push", review([]));
-      const next = push({ "slow.txt": "1\n" }, "slow");
-      const run = await ci(next.before, next.after, { timeout: "0.05" });
-      check(run.code === 0, `CI exit ${run.code}`);
-      check(
-        run.stdout.includes("::notice") && run.stdout.includes("still running"),
-        "no timeout notice",
-      );
-      setDelay(0);
-      check(
-        (await reviewDone(next.after)).status === "done",
-        "the review did not finish on the server",
-      );
-    },
-  );
-
-  await scenario("13 server down or a bad token: red", async () => {
-    const head = git(work, ["rev-parse", "HEAD"]);
-    const parent = git(work, ["rev-parse", "HEAD~1"]);
-    const down = await ci(parent, head, {
-      host: `http://127.0.0.1:${await freePort()}`,
-    });
-    check(down.code !== 0, "server down was green");
-    const bad = await ci(parent, head, { token: "cmr_wrong" });
-    check(bad.code !== 0, "a bad token was green");
-  });
-
-  await scenario("14 + 20 repository not initialized", async () => {
-    const next = push({ "fresh.txt": "1\n" }, "fresh");
-    const result = await webhook(
-      "push",
-      pushPayload(FRESH, next.before, next.after),
-    );
-    check(
-      result.reason === "not-initialized",
-      `webhook reason ${String(result.reason)}`,
-    );
-    const skipped = await waitFor("the skipped check run", () =>
-      github.state.checkRuns.find(
-        (r) => r.head_sha === next.after && r.conclusion === "skipped",
-      ),
-    );
-    check(
-      skipped.output?.title === "This repository is not initialized.",
-      `title ${skipped.output?.title}`,
-    );
-    const run = await ci(next.before, next.after, { repo: FRESH });
-    check(run.code === 0, `CI with the App exited ${run.code}`);
-    check(run.stdout.includes("not initialized"), "no not-initialized notice");
-    // The same repository with no App installation.
-    await dbWrite(
-      `UPDATE repos SET installation_id = NULL WHERE full_name = ?`,
-      FRESH,
-    );
-    const other = push({ "fresh2.txt": "1\n" }, "fresh again");
-    const red = await ci(other.before, other.after, { repo: FRESH });
-    check(red.code !== 0, "with no App a not-initialized repository was green");
-  });
-
-  await scenario("15 open issues turned off", async () => {
-    check(
-      (await patchRepo(REPO, { watchOpenIssues: false })) === 200,
-      "setting failed",
-    );
-    setAi(
-      "review_push",
-      review([
-        finding("P1", "src/pay/coupon.ts", 1, 1, "coupon applies twice"),
-      ]),
-    );
-    const count = github.state.issues.length;
-    const next = push(
-      {
-        "src/pay/coupon.ts":
-          "export const coupon = (x: number) => x * 0.5 * 0.5;\n",
-      },
-      "coupon",
-    );
-    await webhook("push", pushPayload(REPO, next.before, next.after));
-    await reviewDone(next.after);
-    check(
-      github.state.issues.length === count,
-      "an issue was opened with the setting off",
-    );
-    const run = github.state.checkRuns.find((r) => r.head_sha === next.after);
-    check(
-      (run?.output?.annotations ?? []).length === 1,
-      "the finding is not on the check run",
-    );
-    await patchRepo(REPO, { watchOpenIssues: true });
-  });
-
-  await scenario("16 only P2 and P3: no issue", async () => {
-    setAi(
-      "review_push",
-      review([
-        finding("P2", "src/net/backoff.ts", 1, 1, "backoff has no cap"),
-        finding("P3", "src/net/backoff.ts", 2, 2, "unused import"),
-      ]),
-    );
-    const count = github.state.issues.length;
-    const next = push(
-      {
-        "src/net/backoff.ts":
-          "export const backoff = (n: number) => 2 ** n;\nimport fs from 'node:fs';\n",
-      },
-      "backoff",
-    );
-    const run = await ci(next.before, next.after);
-    check(run.code === 0, `CI exit ${run.code}`);
-    check(
-      run.stdout.includes("::warning") && !run.stdout.includes("::error"),
-      "findings are not warnings",
-    );
-    check(
-      github.state.issues.length === count,
-      "an issue was opened for P2/P3",
-    );
-  });
-
-  await scenario(
-    "17 + 19 App and CI on the same push: one review",
-    async () => {
-      setAi("review_push", review([]));
-      const next = push({ "same.txt": "1\n" }, "same");
-      await webhook("push", pushPayload(REPO, next.before, next.after));
-      const run = await ci(next.before, next.after);
-      check(run.code === 0, `CI exit ${run.code}`);
-      check(
-        run.stderr.includes("already reviewing this push"),
-        "CI did not attach to the App's review",
-      );
-      const rows = await db<{ n: number }>(
-        `SELECT COUNT(*) AS n FROM reviews WHERE kind = 'push' AND head_sha = ?`,
-        next.after,
-      );
-      check(Number(rows[0]?.n) === 1, `${rows[0]?.n} reviews for one push`);
-    },
-  );
-
-  await scenario("18 App: a push to another branch is ignored", async () => {
-    const result = await webhook(
-      "push",
-      pushPayload(REPO, "1".repeat(40), "2".repeat(40), "refs/heads/feature"),
-    );
-    check(result.outcome === "ignored", `outcome ${String(result.outcome)}`);
-  });
-
-  await scenario("22 App: a missed push is not caught up later", async () => {
-    setAi("review_push", review([]));
-    push({ "missed.txt": "1\n" }, "missed while the server was down");
-    const next = push({ "seen.txt": "1\n" }, "seen");
-    await webhook("push", pushPayload(REPO, next.before, next.after));
-    const row = await reviewDone(next.after);
-    check(
-      row.base_sha === next.before,
-      "the review reached back to the missed push",
-    );
-  });
-
-  await scenario("23 fixed, but no permission to close", async () => {
-    setAi(
-      "review_push",
-      review([finding("P1", "src/billing/fee.ts", 1, 1, "fee is negative")]),
-    );
-    const add = push(
-      { "src/billing/fee.ts": "export const fee = -1;\n" },
-      "fee",
-    );
-    await webhook("push", pushPayload(REPO, add.before, add.after));
-    await reviewDone(add.after);
-    const number = github.state.issues.length;
-    github.state.closeDenied = true;
-    setAi("review_push", review([], ["- F1: closed"]));
-    const fix = push(
-      { "src/billing/fee.ts": "export const fee = 1;\n" },
-      "fee: fix",
-    );
-    await webhook("push", pushPayload(REPO, fix.before, fix.after));
-    await reviewDone(fix.after);
-    const bodies = issue(number)?.comments.map((c) => c.body) ?? [];
-    check(
-      bodies.some((b) => b.endsWith(". Closing.")),
-      "no fixed comment",
-    );
-    check(
-      bodies.at(-1) ===
-        "I tried to close this issue, but I do not have permission to close issues in this repository.",
-      `last comment: ${bodies.at(-1)}`,
-    );
-    check(
-      issue(number)?.state === "open",
-      "the issue closed without permission",
-    );
-    const tracked = await db<{ state: string }>(
-      `SELECT state FROM watch_issues WHERE issue_number = ?`,
-      number,
-    );
-    check(
-      tracked[0]?.state === "open",
-      `an issue it could not close is tracked as ${tracked[0]?.state}`,
-    );
-    github.state.closeDenied = false;
-  });
-
-  await scenario(
-    "24 the code moves to another file: the model follows it",
-    async () => {
-      setAi(
-        "review_push",
-        review([finding("P1", "src/old/auth.ts", 1, 1, "secret is hardcoded")]),
-      );
-      const add = push(
-        { "src/old/auth.ts": "export const SECRET = 'hunter2';\n" },
-        "auth",
-      );
-      await webhook("push", pushPayload(REPO, add.before, add.after));
-      await reviewDone(add.after);
-      const number = github.state.issues.length;
-      check(
-        issue(number)?.title.startsWith("[P1] secret is hardcoded"),
-        "no issue to follow",
-      );
-      // The file is deleted and its code lands in a different new one (too
-      // different for git to call it a rename). Deleting alone is not a fix:
-      // the model is told so and points at the new place.
-      rmSync(join(work, "src/old/auth.ts"));
-      setAi("review_push", review([], ["- F1: open src/new/auth.ts:6-6"]));
-      const move = push(
-        {
-          // punctuation: code, a fixture line of TypeScript source written to disk by the test
-          "src/new/auth.ts": [
-            "// credentials module",
-            'import { env } from "node:process";',
-            'export const REGION = env.REGION ?? "eu";',
-            "export const TIMEOUT_SECONDS = 30;",
-            "export const RETRIES = 3;",
-            "export const SECRET = 'hunter2';",
-            "",
-          ].join("\n"),
-        },
-        "move auth",
-      );
-      await webhook("push", pushPayload(REPO, move.before, move.after));
-      await reviewDone(move.after);
-      const prompt =
-        aiRequests()
-          .filter((r) => r.job === "review_push")
-          .at(-1)?.prompt ?? "";
-      check(
-        prompt.includes("If this code moved to another place in the DIFF"),
-        "the model was not told the file is gone",
-      );
-      check(
-        /is a new\s+finding/.test(prompt),
-        "the model was not told other code is a new finding",
-      );
-      check(
-        issue(number)?.state === "open",
-        "a deleted file closed the issue on its own",
-      );
-      check(
-        (issue(number)?.comments.at(-1)?.body ?? "").includes("still found"),
-        "no still found comment",
-      );
-      const moved = await db<{ path: string }>(
-        `SELECT path FROM watch_issues WHERE issue_number = ?`,
-        number,
-      );
-      check(
-        moved[0]?.path === "src/new/auth.ts",
-        `the issue stays at ${moved[0]?.path}`,
-      );
-      // A rename carries the issue along with no comment and no verdict.
-      const count = issue(number)?.comments.length ?? 0;
-      git(work, ["mv", "src/new/auth.ts", "src/new/credentials.ts"]);
-      git(work, ["commit", "-q", "-m", "rename auth"]);
-      const renameBefore = git(work, ["rev-parse", "HEAD~1"]);
-      git(work, ["push", "-q", "origin", "HEAD:main"]);
-      const renameAfter = git(work, ["rev-parse", "HEAD"]);
-      setAi("review_push", review([]));
-      await webhook("push", pushPayload(REPO, renameBefore, renameAfter));
-      await reviewDone(renameAfter);
-      const renamed = await db<{ path: string }>(
-        `SELECT path FROM watch_issues WHERE issue_number = ?`,
-        number,
-      );
-      check(
-        renamed[0]?.path === "src/new/credentials.ts",
-        `after the rename the issue is at ${renamed[0]?.path}`,
-      );
-      check(
-        issue(number)?.comments.length === count,
-        "a plain rename commented on the issue",
-      );
-    },
-  );
-
-  await scenario(
-    "25 the App's delivery after CI's review still gets the check",
-    async () => {
-      setAi("review_push", review([]));
-      const next = push({ "late.txt": "1\n" }, "late app");
-      const run = await ci(next.before, next.after);
-      check(run.code === 0, `CI exit ${run.code}`);
-      await reviewDone(next.after);
-      check(
-        !github.state.checkRuns.some((r) => r.head_sha === next.after),
-        "a CI-only review created an App check",
-      );
-      await webhook("push", pushPayload(REPO, next.before, next.after));
-      const late = await waitFor("the late App check", () =>
-        github.state.checkRuns.find((r) => r.head_sha === next.after),
-      );
-      check(
-        late.status === "completed" && late.conclusion === "success",
-        `late check ${late.status}/${late.conclusion}`,
-      );
-      const rows = await db<{ n: number }>(
-        `SELECT COUNT(*) AS n FROM reviews WHERE kind = 'push' AND head_sha = ?`,
-        next.after,
-      );
-      check(
-        Number(rows[0]?.n) === 1,
-        "the late delivery reviewed the push again",
-      );
-    },
-  );
-
-  await scenario(
-    "26 an ignored finding stays ignored after a rename",
-    async () => {
-      git(work, ["mv", "src/net/retry.ts", "src/net/loop.ts"]);
-      git(work, ["commit", "-q", "-m", "rename retry"]);
-      const renameBefore = git(work, ["rev-parse", "HEAD~1"]);
-      git(work, ["push", "-q", "origin", "HEAD:main"]);
-      const renameAfter = git(work, ["rev-parse", "HEAD"]);
-      setAi("review_push", review([]));
-      await webhook("push", pushPayload(REPO, renameBefore, renameAfter));
-      await reviewDone(renameAfter);
-      setAi(
-        "review_push",
-        review([finding("P1", "src/net/loop.ts", 2, 2, "retry never stops")]),
-      );
-      const count = github.state.issues.length;
-      const touch = push({ "src/net/loop.ts": RETRY_BUG }, "touch loop");
-      const run = await ci(touch.before, touch.after);
-      check(run.code === 0, `CI exit ${run.code}`);
-      check(
-        !run.stdout.includes("retry never stops"),
-        "the ignored finding was reported after the rename",
-      );
-      check(
-        github.state.issues.length === count,
-        "an issue was opened for an ignored finding after the rename",
-      );
-    },
-  );
-
-  await scenario("dashboard: the Pushes tab and the card", async () => {
-    const pushes = await page(`/repos/${REPO}/pushes`);
-    check(
-      pushes.includes("Commit watch reviews of pushes to the default branch"),
-      "no Pushes page",
-    );
-    // The App's events are cached for a minute, so either answer is right.
-    check(
-      /This repository is via (the GitHub App|CI)/.test(pushes),
-      "the page does not say how the repo is watched",
-    );
-    check(
-      /<td[^>]*data-label="Via"[^>]*>App(?: and CI)?<\/td>/.test(pushes),
-      "no App row",
-    );
-    const overview = await page(`/repos/${REPO}`);
-    check(
-      overview.includes("Watching via"),
-      "the card does not say it is watching",
-    );
-    check(overview.includes("Last push"), "the card has no last push");
-    const settings = await page(`/repos/${REPO}/settings`);
-    check(
-      settings.includes("Open a GitHub issue for each P0 and P1 finding"),
-      "no issues toggle",
-    );
-    check(
-      settings.includes("Cancel and merge into the newest"),
-      "no push mode control",
-    );
-    check(
-      (await patchRepo(REPO, { watchPushMode: "sideways" })) === 422,
-      "a bad push mode was accepted",
-    );
-  });
+  github.state.events.push("push");
 }
 
-try {
-  await main();
-} catch (error) {
-  failures.push(
-    `setup: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
+async function firstFindingOpensIssue({ github }: Context): Promise<void> {
+  setAi(
+    "review_push",
+    review([
+      finding("P1", "src/billing/refund.ts", 2, 2, "refund doubles the amount"),
+    ]),
   );
-} finally {
-  serveProc?.kill("SIGTERM");
-  await (github as FakeGithub | undefined)?.stop().catch(() => {});
-  if (failures.length > 0) {
-    appendFileSync(join(sandbox, "serve.log"), serveLog);
-    console.error(
-      `\n${failures.length} failure(s):\n- ${failures.join("\n- ")}`,
+  const refund = push(
+    { "src/billing/refund.ts": REFUND_BUG },
+    "refund: double it",
+  );
+  const result = await webhook(
+    "push",
+    pushPayload(REPO, refund.before, refund.after),
+  );
+  check(
+    result.outcome === "enqueued",
+    `webhook outcome ${String(result.outcome)}`,
+  );
+  const row = await reviewDone(refund.after);
+  check(row.status === "done", `review ${row.status}`);
+  const opened = issue(1);
+  check(opened, "no issue opened");
+  check(
+    opened?.title === "[P1] refund doubles the amount is wrong here.",
+    `title ${opened?.title}`,
+  );
+  check(
+    opened?.labels.includes("co-maintainer") && opened.labels.includes("cm-P1"),
+    "labels",
+  );
+  check(
+    opened?.body.includes(`/blob/${refund.after}/src/billing/refund.ts#L2`),
+    "Where permalink",
+  );
+  check(
+    opened?.body.includes(
+      `\`${refund.before.slice(0, 7)}..${refund.after.slice(0, 7)}\` on \`main\``,
+    ),
+    "Push range",
+  );
+  check(
+    opened?.body.includes(
+      "Feel free to ask questions here if you need more detail.",
+    ),
+    "questions line",
+  );
+  check(
+    opened?.body.includes("Opened by co-maintainer commit watch review."),
+    "footer",
+  );
+  check(
+    /<!-- co-maintainer:finding [0-9a-f-]+ -->/.test(opened?.body ?? ""),
+    "hidden marker",
+  );
+  check(!opened?.body.includes("/repos/"), "a dashboard link in the issue");
+  const run = github.state.checkRuns.find((r) => r.head_sha === refund.after);
+  check(run?.conclusion === "success", `check run ${run?.conclusion}`);
+  check((run?.output?.annotations ?? []).length === 1, "check run annotation");
+}
+
+async function changedLinesStillFound(_context: Context): Promise<void> {
+  setAi("review_push", review([], ["- F1: open src/billing/refund.ts:2-2"]));
+  const next = push(
+    { "src/billing/refund.ts": REFUND_STILL_BAD },
+    "refund: reorder",
+  );
+  await webhook("push", pushPayload(REPO, next.before, next.after));
+  await reviewDone(next.after);
+  const last = issue(1)?.comments.at(-1)?.body ?? "";
+  const range = `${next.before.slice(0, 7)}..${next.after.slice(0, 7)}`;
+  check(
+    last ===
+      `change in ${next.after.slice(0, 7)}: changed, still found by the review of ${range}`,
+    `comment was: ${last}`,
+  );
+  check(!last.includes("latest review"), "says latest review");
+  check(issue(1)?.state === "open", "the issue closed");
+  const request = aiRequests()
+    .filter((r) => r.job === "review_push")
+    .at(-1);
+  check(
+    request?.prompt.includes("known issue #1"),
+    "the review was not told about issue #1",
+  );
+}
+
+async function closedButNotFixed({ github }: Context): Promise<void> {
+  github.closeAsUser(1);
+  setAi("review_push", review([], ["- F1: open"]));
+  const next = push({ "README.md": "# widgets\n\nDocs.\n" }, "docs");
+  await webhook("push", pushPayload(REPO, next.before, next.after));
+  await reviewDone(next.after);
+  const range = `${next.before.slice(0, 7)}..${next.after.slice(0, 7)}`;
+  const last = issue(1)?.comments.at(-1)?.body ?? "";
+  check(
+    last ===
+      `This issue was closed, but the review of push ${range} still finds the problem. If there is something I should know, please leave it as a comment.`,
+    `comment was: ${last}`,
+  );
+  check(issue(1)?.state === "closed", "the issue was reopened");
+  const count = issue(1)?.comments.length ?? 0;
+  const again = push(
+    { "README.md": "# widgets\n\nMore docs.\n" },
+    "docs again",
+  );
+  await webhook("push", pushPayload(REPO, again.before, again.after));
+  await reviewDone(again.after);
+  check(issue(1)?.comments.length === count, "commented twice for one closing");
+}
+
+async function fixedThenBack({ github }: Context): Promise<void> {
+  setAi(
+    "review_push",
+    review([finding("P1", "src/net/retry.ts", 2, 2, "retry never stops")]),
+  );
+  const add = push({ "src/net/retry.ts": RETRY_BUG }, "retry");
+  await webhook("push", pushPayload(REPO, add.before, add.after));
+  await reviewDone(add.after);
+  let retryIssue = github.state.issues.length;
+  check(
+    issue(retryIssue)?.title === "[P1] retry never stops is wrong here.",
+    "no retry issue",
+  );
+  setAi("review_push", review([], ["- F1: closed"]));
+  const fix = push(
+    {
+      "src/net/retry.ts":
+        "export async function retry(fn: () => Promise<void>) {\n  await fn();\n}\n",
+    },
+    "retry: once",
+  );
+  await webhook("push", pushPayload(REPO, fix.before, fix.after));
+  await reviewDone(fix.after);
+  const range = `${fix.before.slice(0, 7)}..${fix.after.slice(0, 7)}`;
+  check(
+    issue(retryIssue)?.comments.at(-1)?.body ===
+      `change in ${fix.after.slice(0, 7)}: changed, no longer found by the review of ${range}. Closing.`,
+    `fixed comment: ${issue(retryIssue)?.comments.at(-1)?.body}`,
+  );
+  check(
+    issue(retryIssue)?.state === "closed" &&
+      issue(retryIssue)?.closedBy === "bot",
+    "co-maintainer did not close it",
+  );
+  setAi(
+    "review_push",
+    review([finding("P1", "src/net/retry.ts", 2, 2, "retry never stops")]),
+  );
+  const back = push({ "src/net/retry.ts": RETRY_BUG }, "retry: loop again");
+  await webhook("push", pushPayload(REPO, back.before, back.after));
+  await reviewDone(back.after);
+  check(
+    github.state.issues.length === retryIssue + 1,
+    "no new issue when the problem came back",
+  );
+}
+
+async function ignoreReply({ github }: Context): Promise<void> {
+  const target = github.state.issues.length;
+  setAi("watch_comment_classify", '{"forUs": true, "kind": "ignore"}');
+  const result = await webhook(
+    "issue_comment",
+    commentPayload(target, "@co-maintainer this loop is intended, ignore it"),
+  );
+  check(result.outcome === "enqueued", `webhook ${String(result.outcome)}`);
+  await waitFor("the noted reply", () =>
+    issue(target)?.comments.some((c) =>
+      c.body.startsWith(
+        "Noted, I will take this into account on the next sync.",
+      ),
+    ),
+  );
+  const notes = await db<{ kind: string }>(
+    `SELECT kind FROM watch_notes WHERE issue_number = ?`,
+    target,
+  );
+  check(notes[0]?.kind === "ignore", "no ignore note stored");
+  // What `sync` does with the notes, on the server's own database, between
+  // two pushes.
+  setAi(
+    "watch_note",
+    "Retry loops in src/net are intended and must not be reported.",
+  );
+  const { openAppDb, closeAppDb } = await import("../src/store/app_db.ts");
+  const { applyWatchNotes, withMaintainerNotes } =
+    await import("../src/services/watch_notes.ts");
+  const { FakeAiProvider } = await import("../src/ai/fake.ts");
+  process.env.CM_FAKE_AI_DIR = aiDir;
+  let lines: string[] = [];
+  await withServeStopped(async () => {
+    await openAppDb();
+    try {
+      lines = await applyWatchNotes(REPO, new FakeAiProvider());
+    } finally {
+      await closeAppDb();
+    }
+  });
+  check(
+    withMaintainerNotes("# Guide\n", lines).includes(
+      "Retry loops in src/net are intended",
+    ),
+    "the note is not in the guide",
+  );
+  const state = await db<{ state: string }>(
+    `SELECT state FROM watch_issues WHERE issue_number = ?`,
+    target,
+  );
+  check(state[0]?.state === "ignored", `issue state ${state[0]?.state}`);
+  setAi(
+    "review_push",
+    review([finding("P1", "src/net/retry.ts", 2, 2, "retry never stops")]),
+  );
+  const count = github.state.issues.length;
+  const next = push(
+    {
+      "src/net/retry.ts": RETRY_BUG.replace("fn: ()", "fn:  ()"),
+      "README.md": "# widgets\n\nIgnored.\n",
+    },
+    "touch retry",
+  );
+  const run = await ci(next.before, next.after);
+  check(run.code === 0, `CI exit ${run.code}`);
+  check(
+    !run.stdout.includes("retry never stops"),
+    "the ignored finding was reported to CI",
+  );
+  check(
+    github.state.issues.length === count,
+    "an issue was opened for an ignored finding",
+  );
+}
+
+async function questionInEnglish(_context: Context): Promise<void> {
+  setAi("watch_comment_classify", '{"forUs": true, "kind": "question"}');
+  setAi("watch_comment_answer", "Doubling the amount pays the customer twice.");
+  await webhook(
+    "issue_comment",
+    commentPayload(1, "@co-maintainer why is this a problem?"),
+  );
+  await waitFor("the answer", () =>
+    issue(1)?.comments.some((c) =>
+      c.body.startsWith("Doubling the amount pays the customer twice."),
+    ),
+  );
+}
+
+async function questionInPortuguese(_context: Context): Promise<void> {
+  setAi("watch_comment_answer", "Dobrar o valor paga o cliente duas vezes.");
+  await webhook(
+    "issue_comment",
+    commentPayload(1, "@co-maintainer por que isso é um problema?"),
+  );
+  await waitFor("the answer", () =>
+    issue(1)?.comments.some((c) => c.body.startsWith("Dobrar o valor")),
+  );
+  const request = aiRequests()
+    .filter((r) => r.job === "watch_comment_answer")
+    .at(-1);
+  check(
+    request?.system.includes("same language as the question"),
+    "the answer is not asked in the question's language",
+  );
+  check(
+    request?.prompt.includes("por que isso é um problema?"),
+    "the question did not reach the answer",
+  );
+}
+
+async function commentForSomeoneElse(_context: Context): Promise<void> {
+  setAi("watch_comment_classify", '{"forUs": false, "kind": "other"}');
+  const count = issue(1)?.comments.length ?? 0;
+  const result = await webhook(
+    "issue_comment",
+    commentPayload(1, "@asd can you take a look"),
+  );
+  await waitFor("the job", async () => {
+    const rows = await db<{ status: string }>(
+      `SELECT status FROM jobs WHERE id = ?`,
+      String(result.jobId),
     );
-    console.error(`serve log: ${join(sandbox, "serve.log")}`);
-    process.exitCode = 1;
-  } else {
-    rmSync(sandbox, { recursive: true, force: true });
-    console.log("\ncommit watch smoke passed");
+    return (
+      rows[0] && rows[0].status !== "queued" && rows[0].status !== "running"
+    );
+  });
+  check(
+    issue(1)?.comments.length === count,
+    "replied to a comment meant for someone else",
+  );
+}
+
+async function noWriteAccess({ github }: Context): Promise<void> {
+  const result = await webhook(
+    "issue_comment",
+    commentPayload(1, "@co-maintainer ignore this", "NONE"),
+  );
+  check(result.outcome === "skipped", `outcome ${String(result.outcome)}`);
+  check(
+    String(result.reason).startsWith("no-write-access"),
+    `reason ${String(result.reason)}`,
+  );
+  // MEMBER is organization membership, not write access: the job asks
+  // GitHub and drops the comment before any AI call.
+  github.state.roles.set("reader", "read");
+  const classified = aiRequests().filter(
+    (r) => r.job === "watch_comment_classify",
+  ).length;
+  const count = issue(1)?.comments.length ?? 0;
+  const member = await webhook(
+    "issue_comment",
+    commentPayload(1, "@co-maintainer ignore this", "MEMBER", "reader"),
+  );
+  await waitFor("the job", async () => {
+    const rows = await db<{ status: string }>(
+      `SELECT status FROM jobs WHERE id = ?`,
+      String(member.jobId),
+    );
+    return rows[0]?.status === "done";
+  });
+  check(
+    aiRequests().filter((r) => r.job === "watch_comment_classify").length ===
+      classified,
+    "a read-only member's comment reached the AI",
+  );
+  check(issue(1)?.comments.length === count, "replied to a read-only member");
+}
+
+async function forcePush({ github }: Context): Promise<void> {
+  setAi(
+    "review_push",
+    review([finding("P1", "src/auth/token.ts", 1, 1, "token is logged")]),
+  );
+  const add = push(
+    { "src/auth/token.ts": "console.log(process.env.TOKEN);\n" },
+    "token",
+  );
+  await webhook("push", pushPayload(REPO, add.before, add.after));
+  await reviewDone(add.after);
+  const tokenIssue = github.state.issues.length;
+  check(
+    issue(tokenIssue)?.title.startsWith("[P1] token is logged"),
+    "no issue to keep",
+  );
+  const comments = issue(tokenIssue)?.comments.length ?? 0;
+  // The commit with the finding is rewritten away.
+  const before = git(work, ["rev-parse", "HEAD"]);
+  git(work, ["reset", "-q", "--hard", "HEAD~1"]);
+  writeFile("src/billing/notes.ts", "export const NOTE = 1;\n");
+  git(work, ["add", "-A"]);
+  git(work, ["commit", "-q", "-m", "rewritten"]);
+  git(work, ["push", "-q", "-f", "origin", "HEAD:main"]);
+  const after = git(work, ["rev-parse", "HEAD"]);
+  setAi("review_push", review([]));
+  const run = await ci(before, after);
+  check(run.code === 0, `CI exit ${run.code}: ${run.stderr}`);
+  const row = await reviewDone(after);
+  check(row.status === "done", `review ${row.status}`);
+  check(
+    row.base_sha === before,
+    "the review does not name the push's own before",
+  );
+  check(
+    issue(tokenIssue)?.state === "open",
+    "the open issue was closed by the force-push",
+  );
+  check(
+    issue(tokenIssue)?.comments.length === comments,
+    "the force-push commented on the open issue",
+  );
+  const open = await db<{ state: string }>(
+    `SELECT state FROM watch_issues WHERE issue_number = ?`,
+    tokenIssue,
+  );
+  check(open[0]?.state === "open", `tracked state ${open[0]?.state}`);
+}
+
+async function pushesInARow({ github }: Context): Promise<void> {
+  setAi("review_push", review([]));
+  const a = push({ "a.txt": "1\n" }, "a");
+  const b = push({ "b.txt": "1\n" }, "b");
+  await webhook("push", pushPayload(REPO, a.before, a.after));
+  await webhook("push", pushPayload(REPO, b.before, b.after));
+  check(
+    (await reviewDone(a.after)).status === "done",
+    "queued push a not reviewed",
+  );
+  check(
+    (await reviewDone(b.after)).status === "done",
+    "queued push b not reviewed",
+  );
+  check(
+    (await patchRepo(REPO, { watchPushMode: "cancel-and-merge" })) === 200,
+    "setting the mode failed",
+  );
+  // Long enough that c is still running when d is sent, after the CI step.
+  setDelay(8000);
+  const c = push({ "c.txt": "1\n" }, "c");
+  await webhook("push", pushPayload(REPO, c.before, c.after));
+  const waiting = ci(c.before, c.after);
+  await waitFor(
+    "push c to start",
+    async () => (await pushReview(c.after))?.status === "running",
+  );
+  // The CI step reads git in the same clone that d is committed in, and a
+  // read that overlaps the commit sees an empty diff. The server records
+  // "ci" only after those reads are over.
+  await waitFor("the CI step to send push c", async () => {
+    const rows = await db<{ sources: string }>(
+      `SELECT sources FROM push_events WHERE after_sha = ?`,
+      c.after,
+    );
+    return rows[0]?.sources.includes('"ci"');
+  });
+  const d = push({ "d.txt": "1\n" }, "d");
+  check(
+    (await pushReview(c.after))?.status === "running",
+    "push c finished before push d",
+  );
+  await webhook("push", pushPayload(REPO, d.before, d.after));
+  const merged = await reviewDone(d.after);
+  check(
+    merged.base_sha === c.before,
+    `the merged review starts at ${merged.base_sha.slice(0, 7)}, not ${c.before.slice(0, 7)}`,
+  );
+  const canceledCheck = await waitFor("the canceled check to complete", () =>
+    github.state.checkRuns.find(
+      (r) => r.head_sha === c.after && r.status === "completed",
+    ),
+  );
+  check(
+    canceledCheck.conclusion === "success" &&
+      canceledCheck.output?.title === "Review canceled",
+    `the canceled review left its check ${canceledCheck.status}/${canceledCheck.output?.title}`,
+  );
+  const old = await db<{ status: string; cancel_reason: string }>(
+    `SELECT j.status, j.cancel_reason FROM jobs j JOIN reviews r ON r.job_id = j.id
+       WHERE r.kind = 'push' AND r.head_sha = ?`,
+    c.after,
+  );
+  check(
+    old[0]?.status === "canceled" && old[0]?.cancel_reason === "merged",
+    `push c job ${old[0]?.status}/${old[0]?.cancel_reason}`,
+  );
+  const run = await waiting;
+  check(run.code === 0, `CI for the merged push exited ${run.code}`);
+  check(
+    run.stdout.includes("merged into the review of a newer push"),
+    `no merged notice\nstdout: ${run.stdout}\nstderr: ${run.stderr}`,
+  );
+  setDelay(0);
+  await patchRepo(REPO, { watchPushMode: "queue" });
+}
+
+async function ciTimeout(_context: Context): Promise<void> {
+  setDelay(8000);
+  setAi("review_push", review([]));
+  const next = push({ "slow.txt": "1\n" }, "slow");
+  const run = await ci(next.before, next.after, { timeout: "0.05" });
+  check(run.code === 0, `CI exit ${run.code}`);
+  check(
+    run.stdout.includes("::notice") && run.stdout.includes("still running"),
+    "no timeout notice",
+  );
+  setDelay(0);
+  check(
+    (await reviewDone(next.after)).status === "done",
+    "the review did not finish on the server",
+  );
+}
+
+async function serverDownOrBadToken(_context: Context): Promise<void> {
+  const head = git(work, ["rev-parse", "HEAD"]);
+  const parent = git(work, ["rev-parse", "HEAD~1"]);
+  const down = await ci(parent, head, {
+    host: `http://127.0.0.1:${await freePort()}`,
+  });
+  check(down.code !== 0, "server down was green");
+  const bad = await ci(parent, head, { token: "cmr_wrong" });
+  check(bad.code !== 0, "a bad token was green");
+}
+
+async function notInitialized({ github }: Context): Promise<void> {
+  const next = push({ "fresh.txt": "1\n" }, "fresh");
+  const result = await webhook(
+    "push",
+    pushPayload(FRESH, next.before, next.after),
+  );
+  check(
+    result.reason === "not-initialized",
+    `webhook reason ${String(result.reason)}`,
+  );
+  const skipped = await waitFor("the skipped check run", () =>
+    github.state.checkRuns.find(
+      (r) => r.head_sha === next.after && r.conclusion === "skipped",
+    ),
+  );
+  check(
+    skipped.output?.title === "This repository is not initialized.",
+    `title ${skipped.output?.title}`,
+  );
+  const run = await ci(next.before, next.after, { repo: FRESH });
+  check(run.code === 0, `CI with the App exited ${run.code}`);
+  check(run.stdout.includes("not initialized"), "no not-initialized notice");
+  // The same repository with no App installation.
+  await dbWrite(
+    `UPDATE repos SET installation_id = NULL WHERE full_name = ?`,
+    FRESH,
+  );
+  const other = push({ "fresh2.txt": "1\n" }, "fresh again");
+  const red = await ci(other.before, other.after, { repo: FRESH });
+  check(red.code !== 0, "with no App a not-initialized repository was green");
+}
+
+async function openIssuesOff({ github }: Context): Promise<void> {
+  check(
+    (await patchRepo(REPO, { watchOpenIssues: false })) === 200,
+    "setting failed",
+  );
+  setAi(
+    "review_push",
+    review([finding("P1", "src/pay/coupon.ts", 1, 1, "coupon applies twice")]),
+  );
+  const count = github.state.issues.length;
+  const next = push(
+    {
+      "src/pay/coupon.ts":
+        "export const coupon = (x: number) => x * 0.5 * 0.5;\n",
+    },
+    "coupon",
+  );
+  await webhook("push", pushPayload(REPO, next.before, next.after));
+  await reviewDone(next.after);
+  check(
+    github.state.issues.length === count,
+    "an issue was opened with the setting off",
+  );
+  const run = github.state.checkRuns.find((r) => r.head_sha === next.after);
+  check(
+    (run?.output?.annotations ?? []).length === 1,
+    "the finding is not on the check run",
+  );
+  await patchRepo(REPO, { watchOpenIssues: true });
+}
+
+async function onlyLowSeverity({ github }: Context): Promise<void> {
+  setAi(
+    "review_push",
+    review([
+      finding("P2", "src/net/backoff.ts", 1, 1, "backoff has no cap"),
+      finding("P3", "src/net/backoff.ts", 2, 2, "unused import"),
+    ]),
+  );
+  const count = github.state.issues.length;
+  const next = push(
+    {
+      "src/net/backoff.ts":
+        "export const backoff = (n: number) => 2 ** n;\nimport fs from 'node:fs';\n",
+    },
+    "backoff",
+  );
+  const run = await ci(next.before, next.after);
+  check(run.code === 0, `CI exit ${run.code}`);
+  check(
+    run.stdout.includes("::warning") && !run.stdout.includes("::error"),
+    "findings are not warnings",
+  );
+  check(github.state.issues.length === count, "an issue was opened for P2/P3");
+}
+
+async function appAndCiSamePush(_context: Context): Promise<void> {
+  setAi("review_push", review([]));
+  const next = push({ "same.txt": "1\n" }, "same");
+  await webhook("push", pushPayload(REPO, next.before, next.after));
+  const run = await ci(next.before, next.after);
+  check(run.code === 0, `CI exit ${run.code}`);
+  check(
+    run.stderr.includes("already reviewing this push"),
+    "CI did not attach to the App's review",
+  );
+  const rows = await db<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM reviews WHERE kind = 'push' AND head_sha = ?`,
+    next.after,
+  );
+  check(Number(rows[0]?.n) === 1, `${rows[0]?.n} reviews for one push`);
+}
+
+async function otherBranchIgnored(_context: Context): Promise<void> {
+  const result = await webhook(
+    "push",
+    pushPayload(REPO, "1".repeat(40), "2".repeat(40), "refs/heads/feature"),
+  );
+  check(result.outcome === "ignored", `outcome ${String(result.outcome)}`);
+}
+
+async function missedPush(_context: Context): Promise<void> {
+  setAi("review_push", review([]));
+  push({ "missed.txt": "1\n" }, "missed while the server was down");
+  const next = push({ "seen.txt": "1\n" }, "seen");
+  await webhook("push", pushPayload(REPO, next.before, next.after));
+  const row = await reviewDone(next.after);
+  check(
+    row.base_sha === next.before,
+    "the review reached back to the missed push",
+  );
+}
+
+async function noPermissionToClose({ github }: Context): Promise<void> {
+  setAi(
+    "review_push",
+    review([finding("P1", "src/billing/fee.ts", 1, 1, "fee is negative")]),
+  );
+  const add = push({ "src/billing/fee.ts": "export const fee = -1;\n" }, "fee");
+  await webhook("push", pushPayload(REPO, add.before, add.after));
+  await reviewDone(add.after);
+  const number = github.state.issues.length;
+  github.state.closeDenied = true;
+  setAi("review_push", review([], ["- F1: closed"]));
+  const fix = push(
+    { "src/billing/fee.ts": "export const fee = 1;\n" },
+    "fee: fix",
+  );
+  await webhook("push", pushPayload(REPO, fix.before, fix.after));
+  await reviewDone(fix.after);
+  const bodies = issue(number)?.comments.map((c) => c.body) ?? [];
+  check(
+    bodies.some((b) => b.endsWith(". Closing.")),
+    "no fixed comment",
+  );
+  check(
+    bodies.at(-1) ===
+      "I tried to close this issue, but I do not have permission to close issues in this repository.",
+    `last comment: ${bodies.at(-1)}`,
+  );
+  check(issue(number)?.state === "open", "the issue closed without permission");
+  const tracked = await db<{ state: string }>(
+    `SELECT state FROM watch_issues WHERE issue_number = ?`,
+    number,
+  );
+  check(
+    tracked[0]?.state === "open",
+    `an issue it could not close is tracked as ${tracked[0]?.state}`,
+  );
+  github.state.closeDenied = false;
+}
+
+async function codeMoves({ github }: Context): Promise<void> {
+  setAi(
+    "review_push",
+    review([finding("P1", "src/old/auth.ts", 1, 1, "secret is hardcoded")]),
+  );
+  const add = push(
+    { "src/old/auth.ts": "export const SECRET = 'hunter2';\n" },
+    "auth",
+  );
+  await webhook("push", pushPayload(REPO, add.before, add.after));
+  await reviewDone(add.after);
+  const number = github.state.issues.length;
+  check(
+    issue(number)?.title.startsWith("[P1] secret is hardcoded"),
+    "no issue to follow",
+  );
+  // The file is deleted and its code lands in a different new one (too
+  // different for git to call it a rename). Deleting alone is not a fix:
+  // the model is told so and points at the new place.
+  rmSync(join(work, "src/old/auth.ts"));
+  setAi("review_push", review([], ["- F1: open src/new/auth.ts:6-6"]));
+  const move = push(
+    {
+      // punctuation: code, a fixture line of TypeScript source written to disk by the test
+      "src/new/auth.ts": [
+        "// credentials module",
+        'import { env } from "node:process";',
+        'export const REGION = env.REGION ?? "eu";',
+        "export const TIMEOUT_SECONDS = 30;",
+        "export const RETRIES = 3;",
+        "export const SECRET = 'hunter2';",
+        "",
+      ].join("\n"),
+    },
+    "move auth",
+  );
+  await webhook("push", pushPayload(REPO, move.before, move.after));
+  await reviewDone(move.after);
+  const prompt =
+    aiRequests()
+      .filter((r) => r.job === "review_push")
+      .at(-1)?.prompt ?? "";
+  check(
+    prompt.includes("If this code moved to another place in the DIFF"),
+    "the model was not told the file is gone",
+  );
+  check(
+    /is a new\s+finding/.test(prompt),
+    "the model was not told other code is a new finding",
+  );
+  check(
+    issue(number)?.state === "open",
+    "a deleted file closed the issue on its own",
+  );
+  check(
+    (issue(number)?.comments.at(-1)?.body ?? "").includes("still found"),
+    "no still found comment",
+  );
+  const moved = await db<{ path: string }>(
+    `SELECT path FROM watch_issues WHERE issue_number = ?`,
+    number,
+  );
+  check(
+    moved[0]?.path === "src/new/auth.ts",
+    `the issue stays at ${moved[0]?.path}`,
+  );
+  // A rename carries the issue along with no comment and no verdict.
+  const count = issue(number)?.comments.length ?? 0;
+  git(work, ["mv", "src/new/auth.ts", "src/new/credentials.ts"]);
+  git(work, ["commit", "-q", "-m", "rename auth"]);
+  const renameBefore = git(work, ["rev-parse", "HEAD~1"]);
+  git(work, ["push", "-q", "origin", "HEAD:main"]);
+  const renameAfter = git(work, ["rev-parse", "HEAD"]);
+  setAi("review_push", review([]));
+  await webhook("push", pushPayload(REPO, renameBefore, renameAfter));
+  await reviewDone(renameAfter);
+  const renamed = await db<{ path: string }>(
+    `SELECT path FROM watch_issues WHERE issue_number = ?`,
+    number,
+  );
+  check(
+    renamed[0]?.path === "src/new/credentials.ts",
+    `after the rename the issue is at ${renamed[0]?.path}`,
+  );
+  check(
+    issue(number)?.comments.length === count,
+    "a plain rename commented on the issue",
+  );
+}
+
+async function lateAppDelivery({ github }: Context): Promise<void> {
+  setAi("review_push", review([]));
+  const next = push({ "late.txt": "1\n" }, "late app");
+  const run = await ci(next.before, next.after);
+  check(run.code === 0, `CI exit ${run.code}`);
+  await reviewDone(next.after);
+  check(
+    !github.state.checkRuns.some((r) => r.head_sha === next.after),
+    "a CI-only review created an App check",
+  );
+  await webhook("push", pushPayload(REPO, next.before, next.after));
+  const late = await waitFor("the late App check", () =>
+    github.state.checkRuns.find((r) => r.head_sha === next.after),
+  );
+  check(
+    late.status === "completed" && late.conclusion === "success",
+    `late check ${late.status}/${late.conclusion}`,
+  );
+  const rows = await db<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM reviews WHERE kind = 'push' AND head_sha = ?`,
+    next.after,
+  );
+  check(Number(rows[0]?.n) === 1, "the late delivery reviewed the push again");
+}
+
+async function ignoredAfterRename({ github }: Context): Promise<void> {
+  git(work, ["mv", "src/net/retry.ts", "src/net/loop.ts"]);
+  git(work, ["commit", "-q", "-m", "rename retry"]);
+  const renameBefore = git(work, ["rev-parse", "HEAD~1"]);
+  git(work, ["push", "-q", "origin", "HEAD:main"]);
+  const renameAfter = git(work, ["rev-parse", "HEAD"]);
+  setAi("review_push", review([]));
+  await webhook("push", pushPayload(REPO, renameBefore, renameAfter));
+  await reviewDone(renameAfter);
+  setAi(
+    "review_push",
+    review([finding("P1", "src/net/loop.ts", 2, 2, "retry never stops")]),
+  );
+  const count = github.state.issues.length;
+  const touch = push({ "src/net/loop.ts": RETRY_BUG }, "touch loop");
+  const run = await ci(touch.before, touch.after);
+  check(run.code === 0, `CI exit ${run.code}`);
+  check(
+    !run.stdout.includes("retry never stops"),
+    "the ignored finding was reported after the rename",
+  );
+  check(
+    github.state.issues.length === count,
+    "an issue was opened for an ignored finding after the rename",
+  );
+}
+
+async function dashboard(_context: Context): Promise<void> {
+  const pushes = await page(`/repos/${REPO}/pushes`);
+  check(
+    pushes.includes("Commit watch reviews of pushes to the default branch"),
+    "no Pushes page",
+  );
+  // The App's events are cached for a minute, so either answer is right.
+  check(
+    /This repository is via (the GitHub App|CI)/.test(pushes),
+    "the page does not say how the repo is watched",
+  );
+  check(
+    /<td[^>]*data-label="Via"[^>]*>App(?: and CI)?<\/td>/.test(pushes),
+    "no App row",
+  );
+  const overview = await page(`/repos/${REPO}`);
+  check(
+    overview.includes("Watching via"),
+    "the card does not say it is watching",
+  );
+  check(overview.includes("Last push"), "the card has no last push");
+  const settings = await page(`/repos/${REPO}/settings`);
+  check(
+    settings.includes("Open a GitHub issue for each P0 and P1 finding"),
+    "no issues toggle",
+  );
+  check(
+    settings.includes("Cancel and merge into the newest"),
+    "no push mode control",
+  );
+  check(
+    (await patchRepo(REPO, { watchPushMode: "sideways" })) === 422,
+    "a bad push mode was accepted",
+  );
+}
+
+/** In the order they run: a scenario builds on the pushes and issues before it. */
+const SCENARIOS: readonly (readonly [
+  string,
+  (context: Context) => Promise<void>,
+])[] = [
+  ["21 push event off, no CI: the card says off", pushEventOff],
+  ["1 a P1 finding opens an issue (App)", firstFindingOpensIssue],
+  ["2 changed lines: change in, still found", changedLinesStillFound],
+  ["3 closed by a maintainer but not fixed (A)", closedButNotFixed],
+  ["4 fixed by a push, then back again (B)", fixedThenBack],
+  ["5 ignore reply, then the next sync drops the finding", ignoreReply],
+  ["6 a question in English gets an answer", questionInEnglish],
+  [
+    "7 a question in Portuguese is answered in its language",
+    questionInPortuguese,
+  ],
+  ["8 a comment for someone else gets no reply", commentForSomeoneElse],
+  ["9 no write access: not listened to", noWriteAccess],
+  ["10 force-push keeps open issues and reviews the new range", forcePush],
+  ["11 pushes in a row: queue, then cancel-and-merge", pushesInARow],
+  ["12 timeout: green with a notice, the review goes on", ciTimeout],
+  ["13 server down or a bad token: red", serverDownOrBadToken],
+  ["14 + 20 repository not initialized", notInitialized],
+  ["15 open issues turned off", openIssuesOff],
+  ["16 only P2 and P3: no issue", onlyLowSeverity],
+  ["17 + 19 App and CI on the same push: one review", appAndCiSamePush],
+  ["18 App: a push to another branch is ignored", otherBranchIgnored],
+  ["22 App: a missed push is not caught up later", missedPush],
+  ["23 fixed, but no permission to close", noPermissionToClose],
+  ["24 the code moves to another file: the model follows it", codeMoves],
+  [
+    "25 the App's delivery after CI's review still gets the check",
+    lateAppDelivery,
+  ],
+  ["26 an ignored finding stays ignored after a rename", ignoredAfterRename],
+  ["dashboard: the Pushes tab and the card", dashboard],
+];
+
+async function main(): Promise<void> {
+  // `setup` fills it in.
+  const context = {} as Context;
+  try {
+    await setup(context);
+    for (const [name, run] of SCENARIOS) {
+      await scenario(name, () => run(context));
+    }
+  } catch (error) {
+    failures.push(
+      `setup: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`,
+    );
+  } finally {
+    await teardown(context);
   }
 }
+
+await main();
