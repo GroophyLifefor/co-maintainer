@@ -70,8 +70,8 @@ edge bar and a page with a raw color must turn their audits red.
   the content area does, the navbar, left menu and On this page stay put, the navbar holds only Docs, Enterprise Docs and
   the Ctrl K search at 56px, edges 24px (16px below 544px), no footer, top space 32px (24px on a phone), the left menu
   scrolls on its own with its bar only on hover and a fade toward what it can still scroll to, section names 13/20 600,
-  24px between sections, every diagram (`figure.dc-mermaid`) drawn Mermaid in token colors and font, no request to another site, Mermaid and fonts from
-  `assets/`, and for Enterprise Docs `data-edition="enterprise"`, 4px corners, no shadow, a 20% line on opened layers.
+  24px between sections, every diagram (`figure.dc-mermaid`) drawn Mermaid in token colors and font, no request to another site but the page view analytics
+  (`https://umami.ordu.dev/`), Mermaid and fonts from `assets/`, and for Enterprise Docs `data-edition="enterprise"`, 4px corners, no shadow, a 20% line on opened layers.
   `node scripts/ds/check-docs.mjs --root=<folder of docs pages>` runs it, `--list` prints the rules, and every problem line starts
   with its rule, `[nav-height] docs/enterprise.html: ...`. A page that only redirects (`<meta http-equiv="refresh">`) is not a page and is not checked.
 - `run_docs.mjs` (`npm run ds:docs`, the `docs-design` job in CI): `check-docs.mjs` and every audit of `run_all.mjs` but `check-layout.mjs` (a panel audit) on the built docs, with
