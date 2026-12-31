@@ -24,7 +24,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -90,7 +90,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -156,7 +156,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -218,7 +218,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "The changes since head1 could not be read, because GitHub lists at most 300 changed files between two commits. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: none\n- Duration: <duration>\n</details>",
+          "body": "The changes since head1 could not be read, because GitHub lists at most 300 changed files between two commits. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: none\n- Duration: <duration>\n</details>",
           "event": "COMMENT",
           "comments": []
         }
@@ -268,7 +268,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "The changes since head1 could not be read, because GitHub no longer has the earlier commit. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: none\n- Duration: <duration>\n</details>",
+          "body": "The changes since head1 could not be read, because GitHub no longer has the earlier commit. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: none\n- Duration: <duration>\n</details>",
           "event": "COMMENT",
           "comments": []
         }
@@ -318,7 +318,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "The changes since head1 could not be read, because GitHub refused access to the comparison. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: none\n- Duration: <duration>\n</details>",
+          "body": "The changes since head1 could not be read, because GitHub refused access to the comparison. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: none\n- Duration: <duration>\n</details>",
           "event": "COMMENT",
           "comments": []
         }
@@ -528,7 +528,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "The changes since head1 could not be read, because GitHub no longer has the earlier commit. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: none\n- Duration: <duration>\n</details>",
+          "body": "The changes since head1 could not be read, because GitHub no longer has the earlier commit. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: none\n- Duration: <duration>\n</details>",
           "event": "COMMENT",
           "comments": []
         }
@@ -582,7 +582,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -648,7 +648,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -714,7 +714,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No text changes to review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n- Excluded: 1 file matching `package-lock.json`\n</details>",
+          "body": "No text changes to review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n- Excluded: 1 file matching `package-lock.json`\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -781,7 +781,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -847,7 +847,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -913,7 +913,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -980,7 +980,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -1047,7 +1047,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -1113,7 +1113,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub lists at most 300 changed files between two commits.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub lists at most 300 changed files between two commits.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -1180,7 +1180,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub no longer has the earlier commit.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub no longer has the earlier commit.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -1247,7 +1247,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub refused access to the comparison.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub refused access to the comparison.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -1522,7 +1522,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because at least half of its changed lines are new since the last review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because at least half of its changed lines are new since the last review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -1589,7 +1589,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -1656,7 +1656,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No text changes to review.\n\nSmart scope: this round read only what changed since head1, because only files the repository's exclude setting leaves out changed since then.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n- Excluded: 1 file matching `package-lock.json`\n</details>",
+          "body": "No text changes to review.\n\nSmart scope: this round read only what changed since head1, because only files the repository's exclude setting leaves out changed since then.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n- Excluded: 1 file matching `package-lock.json`\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -1723,7 +1723,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because it has 21 files, 20 or more, and more than text and comments changed since the last review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because it has 21 files, 20 or more, and more than text and comments changed since the last review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -1789,7 +1789,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head2",
-          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because it has 21 files, 20 or more, and its history was rewritten since the last review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because it has 21 files, 20 or more, and its history was rewritten since the last review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }
@@ -1854,7 +1854,7 @@
         "repos/acme/widgets/pulls/1/reviews",
         {
           "commit_id": "head1",
-          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: 0.7.72\n- Model: unknown\n- Duration: <duration>\n- Coverage: 2 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 2 full · 0 partial · 0 summarized · 0 dropped\n</details>",
           "event": "APPROVE",
           "comments": []
         }

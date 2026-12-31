@@ -169,13 +169,15 @@ class Ai implements AiProvider {
   }
 }
 
-/** Times, durations and random ids differ between runs. */
+/** Times, durations and random ids differ between runs, the version between
+ * releases. */
 function steady(value: unknown): unknown {
   return JSON.parse(
     JSON.stringify(value)
       .replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "<time>")
       .replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "<id>")
-      .replace(/\b\d+(\.\d+)? ?(ms|s)\b/g, "<duration>"),
+      .replace(/\b\d+(\.\d+)? ?(ms|s)\b/g, "<duration>")
+      .replace(/(co-maintainer version: )\d+\.\d+\.\d+/g, "$1<version>"),
   );
 }
 
