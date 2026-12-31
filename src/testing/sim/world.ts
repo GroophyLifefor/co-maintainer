@@ -136,15 +136,25 @@ export type WorldOptions = {
   aiKey?: string;
 };
 
-export function createWorld(worldOptions: WorldOptions = {}): World {
+/** The sandbox directory and the two directories that exist from the start. */
+function createSandbox() {
   const root = mkdtempSync(join(tmpdir(), "cm-simulate-"));
   const gitTracePath = join(root, "git-trace.jsonl");
   const home = join(root, "home");
   const githubDir = join(root, "github");
   mkdirSync(home, { recursive: true });
   mkdirSync(githubDir, { recursive: true });
+  return { root, gitTracePath, home, githubDir };
+}
 
-  // The world owns the environment until `dispose` puts the shell's back.
+/** The world owns the environment until `dispose` puts the shell's back.
+ * Returns the shell's. */
+function takeEnvironment({
+  root,
+  gitTracePath,
+  home,
+  githubDir,
+}: ReturnType<typeof createSandbox>): NodeJS.ProcessEnv {
   const saved = { ...process.env };
   for (const key of Object.keys(process.env)) {
     if (productReads(key)) delete process.env[key];
@@ -183,82 +193,38 @@ export function createWorld(worldOptions: WorldOptions = {}): World {
     GIT_SSH_COMMAND: "false",
     GIT_TERMINAL_PROMPT: "0",
   });
+  return saved;
+}
 
-  const repos = new Map<string, SimRepo>();
-  const secrets: Secrets = {
+function createSecrets({ aiKey }: WorldOptions): Secrets {
+  return {
     pat: token("sim-pat-"),
-    aiKey: worldOptions.aiKey ?? token("sim-ai-key-"),
+    aiKey: aiKey ?? token("sim-ai-key-"),
     webhookSecret: token("sim-webhook-"),
     appId: "424242",
     appPrivateKey: TEST_PKCS1_PEM,
     extra: {},
   };
+}
 
-  function git(repo: SimRepo, args: string[]): Buffer {
-    const result = spawnSync("git", args, { cwd: repo.dir });
-    if (result.status !== 0) {
-      throw new Error(`git ${args.join(" ")}: ${result.stderr.toString()}`);
-    }
-    return result.stdout;
+function gitIn(cwd: string, args: string[]): Buffer {
+  const result = spawnSync("git", args, { cwd });
+  if (result.status !== 0) {
+    throw new Error(`git ${args.join(" ")}: ${result.stderr.toString()}`);
   }
+  return result.stdout;
+}
 
+function gitInRepo(repo: SimRepo, args: string[]): Buffer {
+  return gitIn(repo.dir, args);
+}
+
+/** The product's `config.json` in the sandbox. */
+function configAccess(root: string): Pick<World, "writeConfig" | "readConfig"> {
   const configPath = join(root, "config.json");
   const readConfig = (): Record<string, unknown> =>
     existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : {};
-
-  const world: World = {
-    root,
-    gitTracePath,
-    repos,
-    secrets,
-    github: undefined as unknown as SimGithub,
-    git,
-    createRepo(fullName, files) {
-      const repo: SimRepo = {
-        fullName,
-        defaultBranch: "main",
-        dir: join(githubDir, fullName),
-      };
-      for (const [path, content] of Object.entries(files)) {
-        const target = join(repo.dir, path);
-        mkdirSync(dirname(target), { recursive: true });
-        writeFileSync(target, content);
-      }
-      git(repo, ["init", "-q", "-b", repo.defaultBranch]);
-      // A partial clone and a fetch by sha are what the product asks of
-      // GitHub. A plain repository refuses both unless told otherwise.
-      git(repo, ["config", "uploadpack.allowFilter", "true"]);
-      git(repo, ["config", "uploadpack.allowAnySHA1InWant", "true"]);
-      git(repo, ["add", "-A"]);
-      git(repo, ["commit", "-q", "-m", "initial"]);
-      repos.set(fullName, repo);
-      return repo;
-    },
-    checkout(fullName, options = {}) {
-      const name = options.name ?? fullName.replace("/", "-");
-      const dir = join(root, "work", name);
-      mkdirSync(dirname(dir), { recursive: true });
-      const run = (cwd: string, args: string[]) => {
-        const result = spawnSync("git", args, { cwd });
-        if (result.status !== 0) {
-          throw new Error(`git ${args.join(" ")}: ${result.stderr.toString()}`);
-        }
-      };
-      // Cloned through the GitHub URL, so `origin/main` and the other
-      // remote branches exist as they would in a real clone.
-      run(dirname(dir), ["clone", "-q", `https://github.com/${fullName}`, dir]);
-      if (options.remote === null) run(dir, ["remote", "remove", "origin"]);
-      else {
-        run(dir, [
-          "remote",
-          "set-url",
-          "origin",
-          options.remote ?? `git@github.com:${fullName}.git`,
-        ]);
-      }
-      if (options.branch) run(dir, ["switch", "-q", "-c", options.branch]);
-      return dir;
-    },
+  return {
     writeConfig(patch) {
       writeFileSync(
         configPath,
@@ -266,6 +232,65 @@ export function createWorld(worldOptions: WorldOptions = {}): World {
       );
     },
     readConfig,
+  };
+}
+
+/** Makes GitHub's copy of a repository, under `githubDir`. */
+function repoCreator(
+  githubDir: string,
+  repos: Map<string, SimRepo>,
+): World["createRepo"] {
+  return (fullName, files) => {
+    const repo: SimRepo = {
+      fullName,
+      defaultBranch: "main",
+      dir: join(githubDir, fullName),
+    };
+    for (const [path, content] of Object.entries(files)) {
+      const target = join(repo.dir, path);
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, content);
+    }
+    gitInRepo(repo, ["init", "-q", "-b", repo.defaultBranch]);
+    // A partial clone and a fetch by sha are what the product asks of
+    // GitHub. A plain repository refuses both unless told otherwise.
+    gitInRepo(repo, ["config", "uploadpack.allowFilter", "true"]);
+    gitInRepo(repo, ["config", "uploadpack.allowAnySHA1InWant", "true"]);
+    gitInRepo(repo, ["add", "-A"]);
+    gitInRepo(repo, ["commit", "-q", "-m", "initial"]);
+    repos.set(fullName, repo);
+    return repo;
+  };
+}
+
+/** Makes a developer's working checkout, under `<root>/work`. */
+function checkoutCreator(root: string): World["checkout"] {
+  return (fullName, options = {}) => {
+    const name = options.name ?? fullName.replace("/", "-");
+    const dir = join(root, "work", name);
+    mkdirSync(dirname(dir), { recursive: true });
+    // Cloned through the GitHub URL, so `origin/main` and the other
+    // remote branches exist as they would in a real clone.
+    gitIn(dirname(dir), ["clone", "-q", `https://github.com/${fullName}`, dir]);
+    if (options.remote === null) gitIn(dir, ["remote", "remove", "origin"]);
+    else {
+      gitIn(dir, [
+        "remote",
+        "set-url",
+        "origin",
+        options.remote ?? `git@github.com:${fullName}.git`,
+      ]);
+    }
+    if (options.branch) gitIn(dir, ["switch", "-q", "-c", options.branch]);
+    return dir;
+  };
+}
+
+/** The list the leak check searches for. */
+function secretAccess(
+  secrets: Secrets,
+): Pick<World, "secretValues" | "addSecret"> {
+  return {
     secretValues() {
       return [
         {
@@ -289,18 +314,46 @@ export function createWorld(worldOptions: WorldOptions = {}): World {
     addSecret(name, value, hosts = []) {
       secrets.extra[name] = { name, value, hosts };
     },
-    useStepSummary() {
-      const path = join(root, "github-step-summary.md");
-      process.env.GITHUB_STEP_SUMMARY = path;
-      return path;
-    },
-    dispose() {
-      rmSync(root, { recursive: true, force: true });
-      for (const key of Object.keys(process.env)) {
-        if (!(key in saved)) delete process.env[key];
-      }
-      Object.assign(process.env, saved);
-    },
+  };
+}
+
+function stepSummary(root: string): World["useStepSummary"] {
+  return () => {
+    const path = join(root, "github-step-summary.md");
+    process.env.GITHUB_STEP_SUMMARY = path;
+    return path;
+  };
+}
+
+function disposer(root: string, saved: NodeJS.ProcessEnv): World["dispose"] {
+  return () => {
+    rmSync(root, { recursive: true, force: true });
+    for (const key of Object.keys(process.env)) {
+      if (!(key in saved)) delete process.env[key];
+    }
+    Object.assign(process.env, saved);
+  };
+}
+
+export function createWorld(worldOptions: WorldOptions = {}): World {
+  const sandbox = createSandbox();
+  const { root, gitTracePath, githubDir } = sandbox;
+  const saved = takeEnvironment(sandbox);
+  const repos = new Map<string, SimRepo>();
+  const secrets = createSecrets(worldOptions);
+  const world: World = {
+    root,
+    gitTracePath,
+    repos,
+    secrets,
+    github: undefined as unknown as SimGithub,
+    git: gitInRepo,
+    createRepo: repoCreator(githubDir, repos),
+    checkout: checkoutCreator(root),
+    ...configAccess(root),
+    ...secretAccess(secrets),
+    useStepSummary: stepSummary(root),
+    dispose: disposer(root, saved),
   };
   world.github = new SimGithub(world);
   return world;
