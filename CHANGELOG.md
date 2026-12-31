@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The search of files codegraph does not index is split into named steps.** Reading the arguments, running the searches, answering a timeout or failure, reading the matches and writing the answer each have a function of their own. The messages, limits and git arguments are the same.
 - **The sample panel setup is split into named steps.** The panel the dashboard smoke test and the design audit run on has a function for each part of its setup, start, stop and clean-up. The data and pages are the same. The product is unchanged.
 - **The job log panel's set-up is split into named steps.** Finding its elements, adding and holding lines, the count, jump and empty notes, the error line, the live status, the poll, the stream and the buttons each have a function of their own. The lines, their order, the texts and the requests are the same. The product is unchanged.
 - **The checks of the CLI review simulation are split into one function per group.** The checks, their order, their results and their messages are the same. The product is unchanged.
