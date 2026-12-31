@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The simulated GitHub's repository routes are split by group.** Repository, contents, commits, metadata, pull requests, issues and check runs each have a function of their own. Routes, their order and answers are the same. The product is unchanged.
 - **Running a simulation flow is split into named steps.** Preparing the sandbox, running a step, the flow's own checks, the inherited checks and cleaning up each have a function of their own. Results, their order and messages are the same. The product is unchanged.
 - **The fake sign-in provider of the tests is split into one handler per endpoint.** Its answers are the same. The product is unchanged.
+- **The fake GitHub the smoke test uses is split into one handler per endpoint group.** The installation and token, code reading, labels, issues and comments, and check runs each have a function of their own. Answers, their order, recorded requests and the returned object are the same. The product is unchanged.
 
 ## [0.7.70] - 2026-12-30
 
