@@ -1,0 +1,650 @@
+{
+  "passing fake": [
+    {
+      "name": "without a registration --json has extensions [] and every finding extensionId null, and nothing runs",
+      "ok": true,
+      "detail": "extensions [] · 1 findings · 0 script runs · run folder never made"
+    },
+    {
+      "name": "extension register saves the registration in config.json",
+      "ok": true,
+      "detail": "exit 0 · saved [\"probe <node> <root>/ext/probe.mjs {{details_path}} {{review_result_path}} {{diff_path}} blocking <root>/ext/log.jsonl\"]"
+    },
+    {
+      "name": "a request_changes verdict makes the local review exit 1 with the finding in --json",
+      "ok": true,
+      "detail": "exit 1 · {\"extensionId\":\"probe\",\"blocking\":true,\"key\":\"k-local\"}"
+    },
+    {
+      "name": "details.json holds the review's context the way the issue describes it",
+      "ok": true,
+      "detail": "{\"schemaVersion\":1,\"reviewType\":\"local\",\"repo\":\"sim/sample\",\"prNumber\":null,\"branch\":\"feature/average\",\"workdir\":\"/cwd-blocking\",\"diffPath\":\"/r/diff.patch\",\"reviewResultPath\":\"/r/cm-review.json\"}"
+    },
+    {
+      "name": "the run folder is gone after every review",
+      "ok": true,
+      "detail": "0 left in <root>/co-maintainer-extensions"
+    },
+    {
+      "name": "the command gets only the three paths and an empty environment, with no token, key, secret or key path anywhere it can read",
+      "ok": true,
+      "detail": "6 runs · env keys PWD · leaks none"
+    },
+    {
+      "name": "CM_EXTENSIONS_DISABLED=1: register refuses and a review runs no script",
+      "ok": true,
+      "detail": "register exit 2 · review extensions [] · 0 runs"
+    },
+    {
+      "name": "a CLI pull request review joins the extension's findings and reads the pull request once",
+      "ok": true,
+      "detail": "pull read 1 · files read 1 · details {\"prNumber\":7,\"reviewType\":\"pr\",\"headSha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+    },
+    {
+      "name": "the App review carries the Extensions section, an inline comment, a summary entry, the Metadata lines, and the verdict's event",
+      "ok": true,
+      "detail": "REQUEST_CHANGES · 1 comments"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed",
+      "ok": true,
+      "detail": "[{\"key\":\"k-off\",\"state\":\"open\"},{\"key\":\"k-diff\",\"state\":\"closed\"}] · round 2 COMMENT"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed, in the posted review",
+      "ok": true,
+      "detail": "[{\"key\":\"k-off\",\"state\":\"open\"},{\"key\":\"k-diff\",\"state\":\"closed\"}] · round 2 COMMENT"
+    },
+    {
+      "name": "a review's total includes the extension's reported cost once",
+      "ok": true,
+      "detail": "App total 0.75 over AI 0.5 · local {\"extensionsCostUsd\":0.25,\"costUsd\":1.25,\"reviewCostUsd\":1}"
+    },
+    {
+      "name": "a hostile answer leaves the review intact",
+      "ok": true,
+      "detail": "1 open, 1 close details"
+    },
+    {
+      "name": "more findings than the cap: inline comments are capped and the body fits and says how many more",
+      "ok": true,
+      "detail": "50 inline · body 95 chars · 90 more"
+    },
+    {
+      "name": "failing extensions are reported, the review is still posted, and nothing hangs",
+      "ok": true,
+      "detail": "[{\"name\":\"crash\",\"status\":\"failed\",\"reason\":\"exited with code 3\",\"attempts\":1},{\"name\":\"garbled\",\"status\":\"failed\",\"reason\":\"it does not match the schema\",\"attempts\":1},{\"name\":\"slow\",\"status\":\"failed\",\"reason\":\"timed out after 1s\",\"attempts\":1},{\"name\":\"detached\",\"status\":\"ok\",\"reason\":null,\"attempts\":1},{\"name\":\"retrying\",\"status\":\"ok\",\"reason\":null,\"attempts\":2}] · 1000 ms"
+    },
+    {
+      "name": "ready together, priority 3 starts before priority 0",
+      "ok": true,
+      "detail": "started high > low"
+    },
+    {
+      "name": "a run-after extension starts after its target finished, with the review results",
+      "ok": true,
+      "detail": "finished before it: low · review results \"<root>/co-maintainer-extensions/run/cm-review.json\""
+    },
+    {
+      "name": "a skipped target skips what waits on it, and a fail-fast failure skips what waits on it",
+      "ok": true,
+      "detail": "after-skipper skipped · after-failer skipped · loner ok"
+    },
+    {
+      "name": "a remote review runs the server's extension on the server and the client sees its result",
+      "ok": true,
+      "detail": "exit 0 · 1 server runs · 1 findings"
+    },
+    {
+      "name": "a remote review runs the server's extension once on the server, and the client sees its finding",
+      "ok": true,
+      "detail": "exit 0 · 1 server runs · 1 findings"
+    },
+    {
+      "name": "a remote client cannot make the server run a command",
+      "ok": true,
+      "detail": "submit carried extensions, extensionCommand · marker absent"
+    }
+  ],
+  "passing live": [
+    {
+      "name": "without a registration --json has extensions [] and every finding extensionId null, and nothing runs",
+      "ok": true,
+      "detail": "extensions [] · 1 findings · 0 script runs · run folder never made"
+    },
+    {
+      "name": "extension register saves the registration in config.json",
+      "ok": true,
+      "detail": "exit 0 · saved [\"probe <node> <root>/ext/probe.mjs {{details_path}} {{review_result_path}} {{diff_path}} blocking <root>/ext/log.jsonl\"]"
+    },
+    {
+      "name": "a request_changes verdict makes the local review exit 1 with the finding in --json",
+      "ok": true,
+      "detail": "exit 1 · {\"extensionId\":\"probe\",\"blocking\":true,\"key\":\"k-local\"}"
+    },
+    {
+      "name": "details.json holds the review's context the way the issue describes it",
+      "ok": true,
+      "detail": "{\"schemaVersion\":1,\"reviewType\":\"local\",\"repo\":\"sim/sample\",\"prNumber\":null,\"branch\":\"feature/average\",\"workdir\":\"/cwd-blocking\",\"diffPath\":\"/r/diff.patch\",\"reviewResultPath\":\"/r/cm-review.json\"}"
+    },
+    {
+      "name": "the run folder is gone after every review",
+      "ok": true,
+      "detail": "0 left in <root>/co-maintainer-extensions"
+    },
+    {
+      "name": "the command gets only the three paths and an empty environment, with no token, key, secret or key path anywhere it can read",
+      "ok": true,
+      "detail": "6 runs · env keys PWD · leaks none"
+    },
+    {
+      "name": "CM_EXTENSIONS_DISABLED=1: register refuses and a review runs no script",
+      "ok": true,
+      "detail": "register exit 2 · review extensions [] · 0 runs"
+    },
+    {
+      "name": "a CLI pull request review joins the extension's findings and reads the pull request once",
+      "ok": true,
+      "detail": "pull read 1 · files read 1 · details {\"prNumber\":7,\"reviewType\":\"pr\",\"headSha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+    },
+    {
+      "name": "the App review carries the Extensions section, an inline comment, a summary entry, the Metadata lines, and the verdict's event",
+      "ok": true,
+      "detail": "REQUEST_CHANGES · 1 comments"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed",
+      "ok": true,
+      "detail": "[{\"key\":\"k-off\",\"state\":\"open\"},{\"key\":\"k-diff\",\"state\":\"closed\"}] · round 2 COMMENT",
+      "skipped": "live AI: the review event also follows the findings the model reports"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed, in the posted review",
+      "ok": true,
+      "detail": "[{\"key\":\"k-off\",\"state\":\"open\"},{\"key\":\"k-diff\",\"state\":\"closed\"}] · round 2 COMMENT"
+    },
+    {
+      "name": "a review's total includes the extension's reported cost once",
+      "ok": true,
+      "detail": "App total 0.75 over AI 0.5 · local {\"extensionsCostUsd\":0.25,\"costUsd\":1.25,\"reviewCostUsd\":1}"
+    },
+    {
+      "name": "a hostile answer leaves the review intact",
+      "ok": true,
+      "detail": "1 open, 1 close details"
+    },
+    {
+      "name": "more findings than the cap: inline comments are capped and the body fits and says how many more",
+      "ok": true,
+      "detail": "50 inline · body 95 chars · 90 more"
+    },
+    {
+      "name": "failing extensions are reported, the review is still posted, and nothing hangs",
+      "ok": true,
+      "detail": "[{\"name\":\"crash\",\"status\":\"failed\",\"reason\":\"exited with code 3\",\"attempts\":1},{\"name\":\"garbled\",\"status\":\"failed\",\"reason\":\"it does not match the schema\",\"attempts\":1},{\"name\":\"slow\",\"status\":\"failed\",\"reason\":\"timed out after 1s\",\"attempts\":1},{\"name\":\"detached\",\"status\":\"ok\",\"reason\":null,\"attempts\":1},{\"name\":\"retrying\",\"status\":\"ok\",\"reason\":null,\"attempts\":2}] · 1000 ms"
+    },
+    {
+      "name": "ready together, priority 3 starts before priority 0",
+      "ok": true,
+      "detail": "started high > low"
+    },
+    {
+      "name": "a run-after extension starts after its target finished, with the review results",
+      "ok": true,
+      "detail": "finished before it: low · review results \"<root>/co-maintainer-extensions/run/cm-review.json\""
+    },
+    {
+      "name": "a skipped target skips what waits on it, and a fail-fast failure skips what waits on it",
+      "ok": true,
+      "detail": "after-skipper skipped · after-failer skipped · loner ok"
+    },
+    {
+      "name": "a remote review runs the server's extension on the server and the client sees its result",
+      "ok": true,
+      "detail": "exit 0 · 1 server runs · 1 findings",
+      "skipped": "live AI: the exit code follows the findings the model reports"
+    },
+    {
+      "name": "a remote review runs the server's extension once on the server, and the client sees its finding",
+      "ok": true,
+      "detail": "exit 0 · 1 server runs · 1 findings"
+    },
+    {
+      "name": "a remote client cannot make the server run a command",
+      "ok": true,
+      "detail": "submit carried extensions, extensionCommand · marker absent"
+    }
+  ],
+  "failing fake": [
+    {
+      "name": "without a registration --json has extensions [] and every finding extensionId null, and nothing runs",
+      "ok": false,
+      "detail": "extensions [\"x\"] · 1 findings · 0 script runs · run folder made"
+    },
+    {
+      "name": "extension register saves the registration in config.json",
+      "ok": false,
+      "detail": "exit 1 · saved [\"probe <node> <root>/ext/probe.mjs {{details_path}} {{review_result_path}} {{diff_path}} blocking <root>/ext/log.jsonl\"]"
+    },
+    {
+      "name": "a request_changes verdict makes the local review exit 1 with the finding in --json",
+      "ok": false,
+      "detail": "exit 0 · {\"extensionId\":\"probe\",\"blocking\":false,\"key\":\"k-local\"}"
+    },
+    {
+      "name": "details.json holds the review's context the way the issue describes it",
+      "ok": false,
+      "detail": "{\"schemaVersion\":1,\"reviewType\":\"pr\",\"repo\":\"sim/sample\",\"prNumber\":null,\"branch\":\"feature/average\",\"workdir\":\"/cwd-blocking\",\"diffPath\":\"/r/diff.patch\",\"reviewResultPath\":\"/r/cm-review.json\"}"
+    },
+    {
+      "name": "the run folder is gone after every review",
+      "ok": false,
+      "detail": "1 left in <root>/co-maintainer-extensions"
+    },
+    {
+      "name": "the command gets only the three paths and an empty environment, with no token, key, secret or key path anywhere it can read",
+      "ok": false,
+      "detail": "8 runs · env keys PWD,LEAK · leaks blocking: token-012345, pr: token-012345, app: token-012345, order-low: token-012345, order-after: token-012345, never-after-skip: token-012345, never-after-fail: token-012345, remote: token-012345"
+    },
+    {
+      "name": "CM_EXTENSIONS_DISABLED=1: register refuses and a review runs no script",
+      "ok": false,
+      "detail": "register exit 2 · review extensions [\"y\"] · 0 runs"
+    },
+    {
+      "name": "a CLI pull request review joins the extension's findings and reads the pull request once",
+      "ok": false,
+      "detail": "pull read 2 · files read 1 · details {\"prNumber\":8,\"reviewType\":\"pr\",\"headSha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+    },
+    {
+      "name": "the App review carries the Extensions section, an inline comment, a summary entry, the Metadata lines, and the verdict's event",
+      "ok": false,
+      "detail": "COMMENT · 1 comments"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed",
+      "ok": false,
+      "detail": "[{\"key\":\"k-off\",\"state\":\"closed\"},{\"key\":\"k-diff\",\"state\":\"open\"}] · round 2 REQUEST_CHANGES"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed, in the posted review",
+      "ok": false,
+      "detail": "[{\"key\":\"k-off\",\"state\":\"closed\"},{\"key\":\"k-diff\",\"state\":\"open\"}] · round 2 REQUEST_CHANGES"
+    },
+    {
+      "name": "a review's total includes the extension's reported cost once",
+      "ok": false,
+      "detail": "App total 9 over AI 0.5 · local {\"extensionsCostUsd\":0.25,\"costUsd\":2,\"reviewCostUsd\":1}"
+    },
+    {
+      "name": "a hostile answer leaves the review intact",
+      "ok": false,
+      "detail": "1 open, 0 close details"
+    },
+    {
+      "name": "more findings than the cap: inline comments are capped and the body fits and says how many more",
+      "ok": false,
+      "detail": "51 inline · body 51 chars · no more"
+    },
+    {
+      "name": "failing extensions are reported, the review is still posted, and nothing hangs",
+      "ok": false,
+      "detail": "[{\"name\":\"crash\",\"status\":\"failed\",\"reason\":\"exited with code 3\",\"attempts\":1},{\"name\":\"garbled\",\"status\":\"failed\",\"reason\":\"it does not match the schema\",\"attempts\":1},{\"name\":\"slow\",\"status\":\"failed\",\"reason\":\"other\",\"attempts\":1},{\"name\":\"detached\",\"status\":\"ok\",\"reason\":null,\"attempts\":1},{\"name\":\"retrying\",\"status\":\"ok\",\"reason\":null,\"attempts\":1}] · 20000 ms"
+    },
+    {
+      "name": "ready together, priority 3 starts before priority 0",
+      "ok": false,
+      "detail": "started low > high"
+    },
+    {
+      "name": "a run-after extension starts after its target finished, with the review results",
+      "ok": false,
+      "detail": "finished before it:  · review results \"<root>/co-maintainer-extensions/run/cm-review.json\""
+    },
+    {
+      "name": "a skipped target skips what waits on it, and a fail-fast failure skips what waits on it",
+      "ok": false,
+      "detail": "after-skipper skipped · after-failer ok · loner ok"
+    },
+    {
+      "name": "a remote review runs the server's extension on the server and the client sees its result",
+      "ok": false,
+      "detail": "exit 2 · 1 server runs · 0 findings"
+    },
+    {
+      "name": "a remote review runs the server's extension once on the server, and the client sees its finding",
+      "ok": false,
+      "detail": "exit 2 · 1 server runs · 0 findings"
+    },
+    {
+      "name": "a remote client cannot make the server run a command",
+      "ok": false,
+      "detail": "submit carried extensions, extensionCommand · marker written"
+    }
+  ],
+  "failing live": [
+    {
+      "name": "without a registration --json has extensions [] and every finding extensionId null, and nothing runs",
+      "ok": false,
+      "detail": "extensions [\"x\"] · 1 findings · 0 script runs · run folder made"
+    },
+    {
+      "name": "extension register saves the registration in config.json",
+      "ok": false,
+      "detail": "exit 1 · saved [\"probe <node> <root>/ext/probe.mjs {{details_path}} {{review_result_path}} {{diff_path}} blocking <root>/ext/log.jsonl\"]"
+    },
+    {
+      "name": "a request_changes verdict makes the local review exit 1 with the finding in --json",
+      "ok": false,
+      "detail": "exit 0 · {\"extensionId\":\"probe\",\"blocking\":false,\"key\":\"k-local\"}"
+    },
+    {
+      "name": "details.json holds the review's context the way the issue describes it",
+      "ok": false,
+      "detail": "{\"schemaVersion\":1,\"reviewType\":\"pr\",\"repo\":\"sim/sample\",\"prNumber\":null,\"branch\":\"feature/average\",\"workdir\":\"/cwd-blocking\",\"diffPath\":\"/r/diff.patch\",\"reviewResultPath\":\"/r/cm-review.json\"}"
+    },
+    {
+      "name": "the run folder is gone after every review",
+      "ok": false,
+      "detail": "1 left in <root>/co-maintainer-extensions"
+    },
+    {
+      "name": "the command gets only the three paths and an empty environment, with no token, key, secret or key path anywhere it can read",
+      "ok": false,
+      "detail": "8 runs · env keys PWD,LEAK · leaks blocking: token-012345, pr: token-012345, app: token-012345, order-low: token-012345, order-after: token-012345, never-after-skip: token-012345, never-after-fail: token-012345, remote: token-012345"
+    },
+    {
+      "name": "CM_EXTENSIONS_DISABLED=1: register refuses and a review runs no script",
+      "ok": false,
+      "detail": "register exit 2 · review extensions [\"y\"] · 0 runs"
+    },
+    {
+      "name": "a CLI pull request review joins the extension's findings and reads the pull request once",
+      "ok": false,
+      "detail": "pull read 2 · files read 1 · details {\"prNumber\":8,\"reviewType\":\"pr\",\"headSha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+    },
+    {
+      "name": "the App review carries the Extensions section, an inline comment, a summary entry, the Metadata lines, and the verdict's event",
+      "ok": false,
+      "detail": "COMMENT · 1 comments"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed",
+      "ok": true,
+      "detail": "[{\"key\":\"k-off\",\"state\":\"closed\"},{\"key\":\"k-diff\",\"state\":\"open\"}] · round 2 REQUEST_CHANGES",
+      "skipped": "live AI: the review event also follows the findings the model reports"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed, in the posted review",
+      "ok": false,
+      "detail": "[{\"key\":\"k-off\",\"state\":\"closed\"},{\"key\":\"k-diff\",\"state\":\"open\"}] · round 2 REQUEST_CHANGES"
+    },
+    {
+      "name": "a review's total includes the extension's reported cost once",
+      "ok": false,
+      "detail": "App total 9 over AI 0.5 · local {\"extensionsCostUsd\":0.25,\"costUsd\":2,\"reviewCostUsd\":1}"
+    },
+    {
+      "name": "a hostile answer leaves the review intact",
+      "ok": false,
+      "detail": "1 open, 0 close details"
+    },
+    {
+      "name": "more findings than the cap: inline comments are capped and the body fits and says how many more",
+      "ok": false,
+      "detail": "51 inline · body 51 chars · no more"
+    },
+    {
+      "name": "failing extensions are reported, the review is still posted, and nothing hangs",
+      "ok": false,
+      "detail": "[{\"name\":\"crash\",\"status\":\"failed\",\"reason\":\"exited with code 3\",\"attempts\":1},{\"name\":\"garbled\",\"status\":\"failed\",\"reason\":\"it does not match the schema\",\"attempts\":1},{\"name\":\"slow\",\"status\":\"failed\",\"reason\":\"other\",\"attempts\":1},{\"name\":\"detached\",\"status\":\"ok\",\"reason\":null,\"attempts\":1},{\"name\":\"retrying\",\"status\":\"ok\",\"reason\":null,\"attempts\":1}] · 20000 ms"
+    },
+    {
+      "name": "ready together, priority 3 starts before priority 0",
+      "ok": false,
+      "detail": "started low > high"
+    },
+    {
+      "name": "a run-after extension starts after its target finished, with the review results",
+      "ok": false,
+      "detail": "finished before it:  · review results \"<root>/co-maintainer-extensions/run/cm-review.json\""
+    },
+    {
+      "name": "a skipped target skips what waits on it, and a fail-fast failure skips what waits on it",
+      "ok": false,
+      "detail": "after-skipper skipped · after-failer ok · loner ok"
+    },
+    {
+      "name": "a remote review runs the server's extension on the server and the client sees its result",
+      "ok": true,
+      "detail": "exit 2 · 1 server runs · 0 findings",
+      "skipped": "live AI: the exit code follows the findings the model reports"
+    },
+    {
+      "name": "a remote review runs the server's extension once on the server, and the client sees its finding",
+      "ok": false,
+      "detail": "exit 2 · 1 server runs · 0 findings"
+    },
+    {
+      "name": "a remote client cannot make the server run a command",
+      "ok": false,
+      "detail": "submit carried extensions, extensionCommand · marker written"
+    }
+  ],
+  "empty fake": [
+    {
+      "name": "without a registration --json has extensions [] and every finding extensionId null, and nothing runs",
+      "ok": false,
+      "detail": "extensions undefined · 0 findings · 0 script runs · run folder made"
+    },
+    {
+      "name": "extension register saves the registration in config.json",
+      "ok": false,
+      "detail": "exit undefined · saved undefined"
+    },
+    {
+      "name": "a request_changes verdict makes the local review exit 1 with the finding in --json",
+      "ok": false,
+      "detail": "exit undefined · undefined"
+    },
+    {
+      "name": "details.json holds the review's context the way the issue describes it",
+      "ok": false,
+      "detail": "the script did not run"
+    },
+    {
+      "name": "the run folder is gone after every review",
+      "ok": true,
+      "detail": "0 left in <root>/co-maintainer-extensions"
+    },
+    {
+      "name": "the command gets only the three paths and an empty environment, with no token, key, secret or key path anywhere it can read",
+      "ok": false,
+      "detail": "0 runs · env keys none · leaks none"
+    },
+    {
+      "name": "CM_EXTENSIONS_DISABLED=1: register refuses and a review runs no script",
+      "ok": false,
+      "detail": "register exit undefined · review extensions undefined · 0 runs"
+    },
+    {
+      "name": "a CLI pull request review joins the extension's findings and reads the pull request once",
+      "ok": false,
+      "detail": "pull read 0 · files read 0 · details none"
+    },
+    {
+      "name": "the App review carries the Extensions section, an inline comment, a summary entry, the Metadata lines, and the verdict's event",
+      "ok": false,
+      "detail": "no review posted"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed",
+      "ok": false,
+      "detail": "[] · round 2 not posted"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed, in the posted review",
+      "ok": false,
+      "detail": "[] · round 2 not posted"
+    },
+    {
+      "name": "a review's total includes the extension's reported cost once",
+      "ok": false,
+      "detail": "App total undefined over AI 0 · local {}"
+    },
+    {
+      "name": "a hostile answer leaves the review intact",
+      "ok": false,
+      "detail": "no review posted"
+    },
+    {
+      "name": "more findings than the cap: inline comments are capped and the body fits and says how many more",
+      "ok": false,
+      "detail": "no review posted"
+    },
+    {
+      "name": "failing extensions are reported, the review is still posted, and nothing hangs",
+      "ok": false,
+      "detail": "[] · undefined ms"
+    },
+    {
+      "name": "ready together, priority 3 starts before priority 0",
+      "ok": false,
+      "detail": "low did not run"
+    },
+    {
+      "name": "a run-after extension starts after its target finished, with the review results",
+      "ok": false,
+      "detail": "after-low did not run"
+    },
+    {
+      "name": "a skipped target skips what waits on it, and a fail-fast failure skips what waits on it",
+      "ok": false,
+      "detail": "after-skipper undefined · after-failer undefined · loner undefined"
+    },
+    {
+      "name": "a remote review runs the server's extension on the server and the client sees its result",
+      "ok": false,
+      "detail": "exit undefined · 0 server runs · 0 findings"
+    },
+    {
+      "name": "a remote review runs the server's extension once on the server, and the client sees its finding",
+      "ok": false,
+      "detail": "exit undefined · 0 server runs · 0 findings"
+    },
+    {
+      "name": "a remote client cannot make the server run a command",
+      "ok": false,
+      "detail": "submit carried  · marker absent"
+    }
+  ],
+  "empty live": [
+    {
+      "name": "without a registration --json has extensions [] and every finding extensionId null, and nothing runs",
+      "ok": false,
+      "detail": "extensions undefined · 0 findings · 0 script runs · run folder made"
+    },
+    {
+      "name": "extension register saves the registration in config.json",
+      "ok": false,
+      "detail": "exit undefined · saved undefined"
+    },
+    {
+      "name": "a request_changes verdict makes the local review exit 1 with the finding in --json",
+      "ok": false,
+      "detail": "exit undefined · undefined"
+    },
+    {
+      "name": "details.json holds the review's context the way the issue describes it",
+      "ok": false,
+      "detail": "the script did not run"
+    },
+    {
+      "name": "the run folder is gone after every review",
+      "ok": true,
+      "detail": "0 left in <root>/co-maintainer-extensions"
+    },
+    {
+      "name": "the command gets only the three paths and an empty environment, with no token, key, secret or key path anywhere it can read",
+      "ok": false,
+      "detail": "0 runs · env keys none · leaks none"
+    },
+    {
+      "name": "CM_EXTENSIONS_DISABLED=1: register refuses and a review runs no script",
+      "ok": false,
+      "detail": "register exit undefined · review extensions undefined · 0 runs"
+    },
+    {
+      "name": "a CLI pull request review joins the extension's findings and reads the pull request once",
+      "ok": false,
+      "detail": "pull read 0 · files read 0 · details none"
+    },
+    {
+      "name": "the App review carries the Extensions section, an inline comment, a summary entry, the Metadata lines, and the verdict's event",
+      "ok": false,
+      "detail": "no review posted"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed",
+      "ok": true,
+      "detail": "[] · round 2 not posted",
+      "skipped": "live AI: the review event also follows the findings the model reports"
+    },
+    {
+      "name": "a keyed finding seen again stays open, one that is gone is closed, in the posted review",
+      "ok": false,
+      "detail": "[] · round 2 not posted"
+    },
+    {
+      "name": "a review's total includes the extension's reported cost once",
+      "ok": false,
+      "detail": "App total undefined over AI 0 · local {}"
+    },
+    {
+      "name": "a hostile answer leaves the review intact",
+      "ok": false,
+      "detail": "no review posted"
+    },
+    {
+      "name": "more findings than the cap: inline comments are capped and the body fits and says how many more",
+      "ok": false,
+      "detail": "no review posted"
+    },
+    {
+      "name": "failing extensions are reported, the review is still posted, and nothing hangs",
+      "ok": false,
+      "detail": "[] · undefined ms"
+    },
+    {
+      "name": "ready together, priority 3 starts before priority 0",
+      "ok": false,
+      "detail": "low did not run"
+    },
+    {
+      "name": "a run-after extension starts after its target finished, with the review results",
+      "ok": false,
+      "detail": "after-low did not run"
+    },
+    {
+      "name": "a skipped target skips what waits on it, and a fail-fast failure skips what waits on it",
+      "ok": false,
+      "detail": "after-skipper undefined · after-failer undefined · loner undefined"
+    },
+    {
+      "name": "a remote review runs the server's extension on the server and the client sees its result",
+      "ok": true,
+      "detail": "exit undefined · 0 server runs · 0 findings",
+      "skipped": "live AI: the exit code follows the findings the model reports"
+    },
+    {
+      "name": "a remote review runs the server's extension once on the server, and the client sees its finding",
+      "ok": false,
+      "detail": "exit undefined · 0 server runs · 0 findings"
+    },
+    {
+      "name": "a remote client cannot make the server run a command",
+      "ok": false,
+      "detail": "submit carried  · marker absent"
+    }
+  ]
+}
