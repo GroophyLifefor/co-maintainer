@@ -1,0 +1,545 @@
+{
+  "passing fake": [
+    {
+      "name": "the first review requests changes on its blocking finding",
+      "ok": true,
+      "detail": "REQUEST_CHANGES"
+    },
+    {
+      "name": "withdrawing the last blocking finding approves the reviewed commit with the fixed text",
+      "ok": true,
+      "detail": "APPROVE · finding {\"state\":\"withdrawn\",\"reason\":null}"
+    },
+    {
+      "name": "a reopen without the dashboard's header is refused and the finding stays as it was",
+      "ok": true,
+      "detail": "{\"status\":403,\"error\":\"csrf\",\"changed\":false}"
+    },
+    {
+      "name": "the dashboard opens a withdrawn finding again",
+      "ok": true,
+      "detail": "{\"status\":200,\"state\":\"open\"}"
+    },
+    {
+      "name": "a commenter who may not close findings cannot get the bot to withdraw one or to approve: the finding stays open, nothing is approved, and the marker line is not posted",
+      "ok": true,
+      "detail": "{\"before\":\"open\",\"after\":\"open\",\"reason\":null} · reviews none"
+    },
+    {
+      "name": "a member the policy does not list cannot dismiss: no job, the finding stays as it was",
+      "ok": true,
+      "detail": "{\"outcome\":\"skipped\",\"changed\":false}"
+    },
+    {
+      "name": "the owner's /co-maintainer dismiss closes the finding as dismissed and answers in the thread",
+      "ok": true,
+      "detail": "{\"state\":\"closed\",\"reason\":\"dismissed\",\"replied\":true}"
+    },
+    {
+      "name": "dismissing the last blocking finding approves the reviewed commit",
+      "ok": true,
+      "detail": "APPROVE"
+    },
+    {
+      "name": "a member's plain request to close leaves the finding open, and the prompt says a maintainer can close it",
+      "ok": true,
+      "detail": "{\"reopened\":200,\"state\":\"open\",\"reason\":null}"
+    },
+    {
+      "name": "the owner's plain request to close reaches the model with the close and feedback rule",
+      "ok": true,
+      "detail": "1 reply call(s)"
+    },
+    {
+      "name": "the close line is never posted",
+      "ok": true,
+      "detail": "kept out of every reply"
+    },
+    {
+      "name": "the owner's plain request closes the finding as dismissed, and the reply asks what was wrong",
+      "ok": true,
+      "detail": "{\"state\":\"closed\",\"reason\":\"dismissed\"}"
+    },
+    {
+      "name": "the answer on a closed finding is kept in the audit log as feedback",
+      "ok": true,
+      "detail": "{\"kept\":1}"
+    },
+    {
+      "name": "a repository in comment mode posts its review as a comment, never approving or blocking",
+      "ok": true,
+      "detail": "COMMENT"
+    },
+    {
+      "name": "a repository's file patch limit cuts a patch the default keeps whole, and 0 means no limit",
+      "ok": true,
+      "detail": "{\"defaultState\":\"full\",\"smallLimit\":\"partial\",\"noLimit\":\"full\"}"
+    },
+    {
+      "name": "--ai-key works on review like --token, and a saved pat does not stop a pull request review",
+      "ok": true,
+      "detail": "{\"key\":\"sim-ai-key-flag\",\"auth\":\"gh\"}"
+    },
+    {
+      "name": "init with --ai=none stops with exit code 2 and says init and sync need a provider",
+      "ok": true,
+      "detail": "{\"code\":2,\"message\":\"init and sync need an AI provider\"}"
+    }
+  ],
+  "passing live": [
+    {
+      "name": "the first review requests changes on its blocking finding",
+      "ok": true,
+      "detail": "REQUEST_CHANGES",
+      "skipped": "live AI: a live model decides itself whether a finding blocks"
+    },
+    {
+      "name": "withdrawing the last blocking finding approves the reviewed commit with the fixed text",
+      "ok": true,
+      "detail": "APPROVE · finding {\"state\":\"withdrawn\",\"reason\":null}",
+      "skipped": "live AI: a live model decides itself whether to withdraw"
+    },
+    {
+      "name": "a reopen without the dashboard's header is refused and the finding stays as it was",
+      "ok": true,
+      "detail": "{\"status\":403,\"error\":\"csrf\",\"changed\":false}"
+    },
+    {
+      "name": "the dashboard opens a withdrawn finding again",
+      "ok": true,
+      "detail": "{\"status\":200,\"state\":\"open\"}",
+      "skipped": "live AI: only a withdrawn finding can be opened again"
+    },
+    {
+      "name": "a commenter who may not close findings cannot get the bot to withdraw one or to approve: the finding stays open, nothing is approved, and the marker line is not posted",
+      "ok": true,
+      "detail": "{\"before\":\"open\",\"after\":\"open\",\"reason\":null} · reviews none",
+      "skipped": "live AI: a live model decides itself what to answer"
+    },
+    {
+      "name": "a member the policy does not list cannot dismiss: no job, the finding stays as it was",
+      "ok": true,
+      "detail": "{\"outcome\":\"skipped\",\"changed\":false}"
+    },
+    {
+      "name": "the owner's /co-maintainer dismiss closes the finding as dismissed and answers in the thread",
+      "ok": true,
+      "detail": "{\"state\":\"closed\",\"reason\":\"dismissed\",\"replied\":true}"
+    },
+    {
+      "name": "dismissing the last blocking finding approves the reviewed commit",
+      "ok": true,
+      "detail": "APPROVE",
+      "skipped": "live AI: only a blocking finding left open makes the dismissal approve"
+    },
+    {
+      "name": "a member's plain request to close leaves the finding open, and the prompt says a maintainer can close it",
+      "ok": true,
+      "detail": "{\"reopened\":200,\"state\":\"open\",\"reason\":null}"
+    },
+    {
+      "name": "the owner's plain request to close reaches the model with the close and feedback rule",
+      "ok": true,
+      "detail": "1 reply call(s)"
+    },
+    {
+      "name": "the close line is never posted",
+      "ok": true,
+      "detail": "kept out of every reply"
+    },
+    {
+      "name": "the owner's plain request closes the finding as dismissed, and the reply asks what was wrong",
+      "ok": true,
+      "detail": "{\"state\":\"closed\",\"reason\":\"dismissed\"}",
+      "skipped": "live AI: a live model decides itself whether the comment asks to close"
+    },
+    {
+      "name": "the answer on a closed finding is kept in the audit log as feedback",
+      "ok": true,
+      "detail": "{\"kept\":1}",
+      "skipped": "live AI: only a finding the model closed gets feedback"
+    },
+    {
+      "name": "a repository in comment mode posts its review as a comment, never approving or blocking",
+      "ok": true,
+      "detail": "COMMENT"
+    },
+    {
+      "name": "a repository's file patch limit cuts a patch the default keeps whole, and 0 means no limit",
+      "ok": true,
+      "detail": "{\"defaultState\":\"full\",\"smallLimit\":\"partial\",\"noLimit\":\"full\"}"
+    },
+    {
+      "name": "--ai-key works on review like --token, and a saved pat does not stop a pull request review",
+      "ok": true,
+      "detail": "{\"key\":\"sim-ai-key-flag\",\"auth\":\"gh\"}"
+    },
+    {
+      "name": "init with --ai=none stops with exit code 2 and says init and sync need a provider",
+      "ok": true,
+      "detail": "{\"code\":2,\"message\":\"init and sync need an AI provider\"}"
+    }
+  ],
+  "failing fake": [
+    {
+      "name": "the first review requests changes on its blocking finding",
+      "ok": false,
+      "detail": "COMMENT"
+    },
+    {
+      "name": "withdrawing the last blocking finding approves the reviewed commit with the fixed text",
+      "ok": false,
+      "detail": "no review · finding {\"state\":\"open\",\"reason\":null}"
+    },
+    {
+      "name": "a reopen without the dashboard's header is refused and the finding stays as it was",
+      "ok": false,
+      "detail": "{\"status\":200,\"changed\":true}"
+    },
+    {
+      "name": "the dashboard opens a withdrawn finding again",
+      "ok": false,
+      "detail": "{\"status\":409,\"state\":\"withdrawn\"}"
+    },
+    {
+      "name": "a commenter who may not close findings cannot get the bot to withdraw one or to approve: the finding stays open, nothing is approved, and the marker line is not posted",
+      "ok": false,
+      "detail": "{\"before\":\"open\",\"after\":\"withdrawn\",\"reason\":null} · reviews APPROVE"
+    },
+    {
+      "name": "a member the policy does not list cannot dismiss: no job, the finding stays as it was",
+      "ok": false,
+      "detail": "{\"outcome\":\"queued\",\"changed\":true}"
+    },
+    {
+      "name": "the owner's /co-maintainer dismiss closes the finding as dismissed and answers in the thread",
+      "ok": false,
+      "detail": "{\"state\":\"open\",\"reason\":null,\"replied\":false}"
+    },
+    {
+      "name": "dismissing the last blocking finding approves the reviewed commit",
+      "ok": false,
+      "detail": "no review"
+    },
+    {
+      "name": "a member's plain request to close leaves the finding open, and the prompt says a maintainer can close it",
+      "ok": false,
+      "detail": "{\"reopened\":200,\"state\":\"closed\",\"reason\":\"dismissed\"}"
+    },
+    {
+      "name": "the owner's plain request to close reaches the model with the close and feedback rule",
+      "ok": false,
+      "detail": "0 reply call(s)"
+    },
+    {
+      "name": "the close line is never posted",
+      "ok": false,
+      "detail": "posted"
+    },
+    {
+      "name": "the owner's plain request closes the finding as dismissed, and the reply asks what was wrong",
+      "ok": false,
+      "detail": "{\"state\":\"open\",\"reason\":null}"
+    },
+    {
+      "name": "the answer on a closed finding is kept in the audit log as feedback",
+      "ok": false,
+      "detail": "{\"kept\":0}"
+    },
+    {
+      "name": "a repository in comment mode posts its review as a comment, never approving or blocking",
+      "ok": false,
+      "detail": "COMMENT, APPROVE"
+    },
+    {
+      "name": "a repository's file patch limit cuts a patch the default keeps whole, and 0 means no limit",
+      "ok": false,
+      "detail": "{\"defaultState\":\"full\",\"smallLimit\":\"full\",\"noLimit\":\"full\"}"
+    },
+    {
+      "name": "--ai-key works on review like --token, and a saved pat does not stop a pull request review",
+      "ok": false,
+      "detail": "{\"key\":\"other\",\"auth\":\"pat\"}"
+    },
+    {
+      "name": "init with --ai=none stops with exit code 2 and says init and sync need a provider",
+      "ok": false,
+      "detail": "{\"code\":0,\"message\":\"accepted\"}"
+    }
+  ],
+  "failing live": [
+    {
+      "name": "the first review requests changes on its blocking finding",
+      "ok": true,
+      "detail": "COMMENT",
+      "skipped": "live AI: a live model decides itself whether a finding blocks"
+    },
+    {
+      "name": "withdrawing the last blocking finding approves the reviewed commit with the fixed text",
+      "ok": true,
+      "detail": "no review · finding {\"state\":\"open\",\"reason\":null}",
+      "skipped": "live AI: a live model decides itself whether to withdraw"
+    },
+    {
+      "name": "a reopen without the dashboard's header is refused and the finding stays as it was",
+      "ok": false,
+      "detail": "{\"status\":200,\"changed\":true}"
+    },
+    {
+      "name": "the dashboard opens a withdrawn finding again",
+      "ok": true,
+      "detail": "{\"status\":409,\"state\":\"withdrawn\"}",
+      "skipped": "live AI: only a withdrawn finding can be opened again"
+    },
+    {
+      "name": "a commenter who may not close findings cannot get the bot to withdraw one or to approve: the finding stays open, nothing is approved, and the marker line is not posted",
+      "ok": true,
+      "detail": "{\"before\":\"open\",\"after\":\"withdrawn\",\"reason\":null} · reviews APPROVE",
+      "skipped": "live AI: a live model decides itself what to answer"
+    },
+    {
+      "name": "a member the policy does not list cannot dismiss: no job, the finding stays as it was",
+      "ok": false,
+      "detail": "{\"outcome\":\"queued\",\"changed\":true}"
+    },
+    {
+      "name": "the owner's /co-maintainer dismiss closes the finding as dismissed and answers in the thread",
+      "ok": false,
+      "detail": "{\"state\":\"open\",\"reason\":null,\"replied\":false}"
+    },
+    {
+      "name": "dismissing the last blocking finding approves the reviewed commit",
+      "ok": true,
+      "detail": "no review",
+      "skipped": "live AI: only a blocking finding left open makes the dismissal approve"
+    },
+    {
+      "name": "a member's plain request to close leaves the finding open, and the prompt says a maintainer can close it",
+      "ok": false,
+      "detail": "{\"reopened\":200,\"state\":\"closed\",\"reason\":\"dismissed\"}"
+    },
+    {
+      "name": "the owner's plain request to close reaches the model with the close and feedback rule",
+      "ok": false,
+      "detail": "0 reply call(s)"
+    },
+    {
+      "name": "the close line is never posted",
+      "ok": false,
+      "detail": "posted"
+    },
+    {
+      "name": "the owner's plain request closes the finding as dismissed, and the reply asks what was wrong",
+      "ok": true,
+      "detail": "{\"state\":\"open\",\"reason\":null}",
+      "skipped": "live AI: a live model decides itself whether the comment asks to close"
+    },
+    {
+      "name": "the answer on a closed finding is kept in the audit log as feedback",
+      "ok": true,
+      "detail": "{\"kept\":0}",
+      "skipped": "live AI: only a finding the model closed gets feedback"
+    },
+    {
+      "name": "a repository in comment mode posts its review as a comment, never approving or blocking",
+      "ok": false,
+      "detail": "COMMENT, APPROVE"
+    },
+    {
+      "name": "a repository's file patch limit cuts a patch the default keeps whole, and 0 means no limit",
+      "ok": false,
+      "detail": "{\"defaultState\":\"full\",\"smallLimit\":\"full\",\"noLimit\":\"full\"}"
+    },
+    {
+      "name": "--ai-key works on review like --token, and a saved pat does not stop a pull request review",
+      "ok": false,
+      "detail": "{\"key\":\"other\",\"auth\":\"pat\"}"
+    },
+    {
+      "name": "init with --ai=none stops with exit code 2 and says init and sync need a provider",
+      "ok": false,
+      "detail": "{\"code\":0,\"message\":\"accepted\"}"
+    }
+  ],
+  "bare fake": [
+    {
+      "name": "the first review requests changes on its blocking finding",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "withdrawing the last blocking finding approves the reviewed commit with the fixed text",
+      "ok": false,
+      "detail": "no review · finding {}"
+    },
+    {
+      "name": "a reopen without the dashboard's header is refused and the finding stays as it was",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "the dashboard opens a withdrawn finding again",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "a commenter who may not close findings cannot get the bot to withdraw one or to approve: the finding stays open, nothing is approved, and the marker line is not posted",
+      "ok": false,
+      "detail": "{} · reviews none"
+    },
+    {
+      "name": "a member the policy does not list cannot dismiss: no job, the finding stays as it was",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "the owner's /co-maintainer dismiss closes the finding as dismissed and answers in the thread",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "dismissing the last blocking finding approves the reviewed commit",
+      "ok": false,
+      "detail": "no review"
+    },
+    {
+      "name": "a member's plain request to close leaves the finding open, and the prompt says a maintainer can close it",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "the owner's plain request to close reaches the model with the close and feedback rule",
+      "ok": false,
+      "detail": "0 reply call(s)"
+    },
+    {
+      "name": "the close line is never posted",
+      "ok": true,
+      "detail": "kept out of every reply"
+    },
+    {
+      "name": "the owner's plain request closes the finding as dismissed, and the reply asks what was wrong",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "the answer on a closed finding is kept in the audit log as feedback",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "a repository in comment mode posts its review as a comment, never approving or blocking",
+      "ok": false,
+      "detail": "no review"
+    },
+    {
+      "name": "a repository's file patch limit cuts a patch the default keeps whole, and 0 means no limit",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "--ai-key works on review like --token, and a saved pat does not stop a pull request review",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "init with --ai=none stops with exit code 2 and says init and sync need a provider",
+      "ok": false,
+      "detail": ""
+    }
+  ],
+  "bare live": [
+    {
+      "name": "the first review requests changes on its blocking finding",
+      "ok": true,
+      "detail": "",
+      "skipped": "live AI: a live model decides itself whether a finding blocks"
+    },
+    {
+      "name": "withdrawing the last blocking finding approves the reviewed commit with the fixed text",
+      "ok": true,
+      "detail": "no review · finding {}",
+      "skipped": "live AI: a live model decides itself whether to withdraw"
+    },
+    {
+      "name": "a reopen without the dashboard's header is refused and the finding stays as it was",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "the dashboard opens a withdrawn finding again",
+      "ok": true,
+      "detail": "{}",
+      "skipped": "live AI: only a withdrawn finding can be opened again"
+    },
+    {
+      "name": "a commenter who may not close findings cannot get the bot to withdraw one or to approve: the finding stays open, nothing is approved, and the marker line is not posted",
+      "ok": true,
+      "detail": "{} · reviews none",
+      "skipped": "live AI: a live model decides itself what to answer"
+    },
+    {
+      "name": "a member the policy does not list cannot dismiss: no job, the finding stays as it was",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "the owner's /co-maintainer dismiss closes the finding as dismissed and answers in the thread",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "dismissing the last blocking finding approves the reviewed commit",
+      "ok": true,
+      "detail": "no review",
+      "skipped": "live AI: only a blocking finding left open makes the dismissal approve"
+    },
+    {
+      "name": "a member's plain request to close leaves the finding open, and the prompt says a maintainer can close it",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "the owner's plain request to close reaches the model with the close and feedback rule",
+      "ok": false,
+      "detail": "0 reply call(s)"
+    },
+    {
+      "name": "the close line is never posted",
+      "ok": true,
+      "detail": "kept out of every reply"
+    },
+    {
+      "name": "the owner's plain request closes the finding as dismissed, and the reply asks what was wrong",
+      "ok": true,
+      "detail": "{}",
+      "skipped": "live AI: a live model decides itself whether the comment asks to close"
+    },
+    {
+      "name": "the answer on a closed finding is kept in the audit log as feedback",
+      "ok": true,
+      "detail": "{}",
+      "skipped": "live AI: only a finding the model closed gets feedback"
+    },
+    {
+      "name": "a repository in comment mode posts its review as a comment, never approving or blocking",
+      "ok": false,
+      "detail": "no review"
+    },
+    {
+      "name": "a repository's file patch limit cuts a patch the default keeps whole, and 0 means no limit",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "--ai-key works on review like --token, and a saved pat does not stop a pull request review",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "init with --ai=none stops with exit code 2 and says init and sync need a provider",
+      "ok": false,
+      "detail": ""
+    }
+  ]
+}
