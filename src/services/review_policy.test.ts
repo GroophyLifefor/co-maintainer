@@ -498,10 +498,7 @@ test("parsePolicy reports the first problem in reading order, word for word", ()
       "requestCommand must be non-empty text",
     ],
     [{ skippers: 1, requesters: 1 }, "requesters must be a list of strings"],
-    [
-      { approvalScope: "x", skippers: 1 },
-      "skippers must be a list of strings",
-    ],
+    [{ approvalScope: "x", skippers: 1 }, "skippers must be a list of strings"],
     [
       { maxRounds: 0, approvalScope: "x" },
       "approvalScope must be head or pull-request",
