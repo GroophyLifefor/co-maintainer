@@ -34,19 +34,25 @@ function folderOf(env: Record<string, string | undefined>): string {
 
 test("a sample panel that never started stops and closes twice", async () => {
   const panel = await createSamplePanel("cm-sample-panel-test-");
-  assert.equal(await panel.stop(), undefined);
-  assert.equal(await panel.stop(), undefined);
-  await closeTwice(panel);
+  try {
+    assert.equal(await panel.stop(), undefined);
+    assert.equal(await panel.stop(), undefined);
+  } finally {
+    await closeTwice(panel);
+  }
   assert.equal(existsSync(folderOf(panel.env)), false);
 });
 
 test("a start that fails half way still stops and closes twice", async () => {
   const panel = await createSamplePanel("cm-sample-panel-test-");
-  // A file where the repositories folder goes, so the first step throws.
-  writeFileSync(panel.env.CM_REPOS_DIR!, "");
-  await assert.rejects(panel.start(), { code: "ENOTDIR" });
-  assert.equal(await panel.stop(), undefined);
-  await closeTwice(panel);
+  try {
+    // A file where the repositories folder goes, so the first step throws.
+    writeFileSync(panel.env.CM_REPOS_DIR!, "");
+    await assert.rejects(panel.start(), { code: "ENOTDIR" });
+    assert.equal(await panel.stop(), undefined);
+  } finally {
+    await closeTwice(panel);
+  }
   assert.equal(existsSync(folderOf(panel.env)), false);
 });
 
