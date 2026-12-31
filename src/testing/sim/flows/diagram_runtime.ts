@@ -390,9 +390,8 @@ const MERMAID_MARKERS = [
 
 // -------------------------------------------------------------------- checks
 
-function localChecks(sim: Sim): CheckResult[] {
-  const out: CheckResult[] = [];
-
+/** The run with no diagram flag and no setting. */
+function defaultRuntimeChecks(sim: Sim): CheckResult[] {
   const base = runOf(sim, LOCAL.default);
   const baseChat = reviewChat(base)[0];
   const problems: string[] = [];
@@ -415,7 +414,7 @@ function localChecks(sim: Sim): CheckResult[] {
       problems.push("PlantUML wording in a default review");
     }
   }
-  out.push(
+  return [
     result(
       "the default runtime asks for Mermaid exactly as before",
       problems,
@@ -430,24 +429,31 @@ function localChecks(sim: Sim): CheckResult[] {
       "no PlantUML block in the output",
       "what the model writes is its answer",
     ),
-  );
+  ];
+}
 
+/** The run with `--diagram-runtime=plantuml`. */
+function plantumlRuntimeChecks(
+  sim: Sim,
+  plantumlChat: Chat | undefined,
+): CheckResult[] {
   const plantuml = runOf(sim, LOCAL.plantuml);
-  const chat = reviewChat(plantuml)[0];
   const asked: string[] = [];
-  if (!chat) asked.push("no review request");
+  if (!plantumlChat) asked.push("no review request");
   else {
-    if (!chat.system.includes("PlantUML selection and minimal syntax:")) {
+    if (
+      !plantumlChat.system.includes("PlantUML selection and minimal syntax:")
+    ) {
       asked.push("no PlantUML guidance in the system prompt");
     }
-    if (!chat.user.includes("@startuml and @enduml")) {
+    if (!plantumlChat.user.includes("@startuml and @enduml")) {
       asked.push("the review prompt does not ask for @startuml source");
     }
-    if (/Mermaid|mermaid/.test(wording(chat))) {
+    if (/Mermaid|mermaid/.test(wording(plantumlChat))) {
       asked.push("Mermaid wording left in the request");
     }
-    if (diagramTools(chat).length !== 0) {
-      asked.push(`tools ${JSON.stringify(chat.tools)}`);
+    if (diagramTools(plantumlChat).length !== 0) {
+      asked.push(`tools ${JSON.stringify(plantumlChat.tools)}`);
     }
   }
   const bodies = bodiesOf(plantuml);
@@ -465,7 +471,7 @@ function localChecks(sim: Sim): CheckResult[] {
   const image = bodies.some((body) => body.includes("![PlantUML diagram]"))
     ? ["plantuml turned the source into an image"]
     : [];
-  out.push(
+  return [
     scriptedResult(
       sim,
       "plantuml asks for PlantUML, offers no Mermaid tool and keeps the fenced source",
@@ -481,8 +487,14 @@ function localChecks(sim: Sim): CheckResult[] {
       ],
       "PlantUML wording, no tools, each of the model's fences is in the output unchanged",
     ),
-  );
+  ];
+}
 
+/** The run with `--diagram-runtime=plantuml-server`. */
+function plantumlServerChecks(
+  sim: Sim,
+  plantumlChat: Chat | undefined,
+): CheckResult[] {
   const server = runOf(sim, LOCAL.server);
   const serverChat = reviewChat(server)[0];
   const linked: string[] = [];
@@ -501,7 +513,7 @@ function localChecks(sim: Sim): CheckResult[] {
       linked.push("a link does not decode to a diagram the model wrote");
     }
   }
-  if (serverChat && chat && serverChat.system !== chat.system) {
+  if (serverChat && plantumlChat && serverChat.system !== plantumlChat.system) {
     linked.push("plantuml-server asked for something other than plantuml");
   }
   // The model must have written source: it is the product that makes links.
@@ -520,7 +532,7 @@ function localChecks(sim: Sim): CheckResult[] {
   if (serverBodies.some((body) => body.includes("```plantuml"))) {
     oneLink.push("a fence is left next to the link");
   }
-  out.push(
+  return [
     scriptedResult(
       sim,
       "plantuml-server turns the diagram into one image link on the chosen server and format",
@@ -532,19 +544,29 @@ function localChecks(sim: Sim): CheckResult[] {
       linked,
       `${links.length} ${SERVER}/png links, each decoding to a diagram the model wrote`,
     ),
-  );
+  ];
+}
 
+/** The run that takes the runtime `set --repo` stored. */
+function storedRuntimeChecks(
+  sim: Sim,
+  plantumlChat: Chat | undefined,
+): CheckResult[] {
   const stored = runOf(sim, LOCAL.stored);
   const storedChat = reviewChat(stored)[0];
   const fromSetting: string[] = [];
-  if (!storedChat || !chat || storedChat.system !== chat.system) {
+  if (
+    !storedChat ||
+    !plantumlChat ||
+    storedChat.system !== plantumlChat.system
+  ) {
     fromSetting.push("the request differs from --diagram-runtime=plantuml");
   }
   const repo = configRepo(sim, LOCAL_REPO_NAME);
   if (repo.diagramRuntime !== "plantuml") {
     fromSetting.push(`config holds ${JSON.stringify(repo)}`);
   }
-  out.push(
+  return [
     result(
       "set --repo stores the runtime and a review without the flag uses it",
       fromSetting,
@@ -558,8 +580,11 @@ function localChecks(sim: Sim): CheckResult[] {
         : ["the fenced source is not in the output"],
       "the fence is in the output",
     ),
-  );
+  ];
+}
 
+/** The runs with a flag the command refuses. */
+function usageErrorChecks(sim: Sim): CheckResult[] {
   const refusals: [string, RegExp][] = [
     [LOCAL.remote, /--diagram-runtime cannot be used with --remote/],
     [LOCAL.badRuntime, /--diagram-runtime must be one of: mermaid, plantuml/],
@@ -576,14 +601,26 @@ function localChecks(sim: Sim): CheckResult[] {
     if (run.ai.length > 0) usage.push(`${label}: called the model`);
     if (run.githubWrites > 0) usage.push(`${label}: wrote to GitHub`);
   }
-  out.push(
+  return [
     result(
       "a bad diagram flag, or one with --remote, is a usage error before any call",
       usage,
       "4 refusals, exit 2, the message names the flag, no model call, no write",
     ),
-  );
-  return out;
+  ];
+}
+
+function localChecks(sim: Sim): CheckResult[] {
+  const defaults = defaultRuntimeChecks(sim);
+  // The request the server and stored runtimes are compared with.
+  const plantumlChat = reviewChat(runOf(sim, LOCAL.plantuml))[0];
+  return [
+    ...defaults,
+    ...plantumlRuntimeChecks(sim, plantumlChat),
+    ...plantumlServerChecks(sim, plantumlChat),
+    ...storedRuntimeChecks(sim, plantumlChat),
+    ...usageErrorChecks(sim),
+  ];
 }
 
 function appChecks(sim: Sim): CheckResult[] {
