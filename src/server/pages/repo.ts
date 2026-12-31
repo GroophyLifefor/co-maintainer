@@ -79,52 +79,83 @@ function seconds(ms: number): string {
   return s < 60 ? `${s} s` : `${Math.round(s / 60)} min`;
 }
 
+type RepoData = ReturnType<typeof repoOverview>;
+
 export function renderRepo(
   username: string,
-  data: ReturnType<typeof repoOverview>,
+  data: RepoData,
   webhookUrl: string,
   /** The commit watch status line, rendered by `repo_pushes.ts`. The setup
    * lives on the Pushes tab. */
   commitWatch = "",
 ): Response {
   const name = data.repo.full_name;
-  const stats = data.stats;
-  const drift = data.drift;
-  const notice =
-    drift &&
+  const notice = driftNotice(data.drift);
+  const pulls = recentPullsList(name, data.recentPulls);
+  const webhook = webhookStatus(name, webhookUrl);
+  const how = howItReviews(data.repo, webhook.row);
+  const lead = leadLine(data.repo);
+  const cost = costTotalParts(data.stats);
+  return repoPage(username, data, {
+    notices: `${notice}${webhook.notice}`,
+    lead,
+    cost,
+    pulls,
+    how,
+    commitWatch,
+  });
+}
+
+/** Says the guide is behind, when anything changed since it was built. */
+function driftNotice(drift: RepoData["drift"]): string {
+  return drift &&
     (drift.prs_since > 0 || drift.prs_updated > 0 || drift.commits_since > 0)
-      ? `<div data-async>${skSlot()}${dsNotice("info", {
-          title: "Update recommended",
-          body: `Since the guide was built: ${plural(drift.prs_since, "new pull request")}, ${plural(drift.prs_updated, "changed pull request")}, ${plural(
-            capped(drift.commits_since, MAX_COMMITS_COUNTED),
-            "commit",
-          )}, ${plural(capped(drift.files_changed, COMPARE_FILE_CAP), "file")} changed. Use Sync to update it.`,
-          icon: "refresh-cw",
-        })}</div>`
-      : "";
-  const pulls =
-    data.recentPulls.length === 0
-      ? dsEmpty({
-          title: "No reviews yet",
-          lead: "Reviews appear here after a pull request is opened.",
-          icon: "git-pull-request",
-          actions: `<a class="btn sm" href="/repos/${text(name)}/pulls">Review an open pull request</a>`,
-        })
-      : dsList(
-          data.recentPulls.map((review) => ({
-            href: `/repos/${name}/pulls/${review.pr_number}`,
-            title: `<a href="/repos/${text(name)}/pulls/${review.pr_number}">#${review.pr_number}</a>`,
-            sub: `Reviewed ${when(review.created_at)} · ${plural(review.findings_count, "finding")}`,
-            end: topSeverity(
-              `/repos/${name}/pulls/${review.pr_number}#round-${review.round}`,
-              review.severities,
-            ),
-          })),
-        );
+    ? `<div data-async>${skSlot()}${dsNotice("info", {
+        title: "Update recommended",
+        body: `Since the guide was built: ${plural(drift.prs_since, "new pull request")}, ${plural(drift.prs_updated, "changed pull request")}, ${plural(
+          capped(drift.commits_since, MAX_COMMITS_COUNTED),
+          "commit",
+        )}, ${plural(capped(drift.files_changed, COMPARE_FILE_CAP), "file")} changed. Use Sync to update it.`,
+        icon: "refresh-cw",
+      })}</div>`
+    : "";
+}
+
+/** The latest reviewed pull requests, or what to do when there are none. */
+function recentPullsList(
+  name: string,
+  recent: RepoData["recentPulls"],
+): string {
+  return recent.length === 0
+    ? dsEmpty({
+        title: "No reviews yet",
+        lead: "Reviews appear here after a pull request is opened.",
+        icon: "git-pull-request",
+        actions: `<a class="btn sm" href="/repos/${text(name)}/pulls">Review an open pull request</a>`,
+      })
+    : dsList(
+        recent.map((review) => ({
+          href: `/repos/${name}/pulls/${review.pr_number}`,
+          title: `<a href="/repos/${text(name)}/pulls/${review.pr_number}">#${review.pr_number}</a>`,
+          sub: `Reviewed ${when(review.created_at)} · ${plural(review.findings_count, "finding")}`,
+          end: topSeverity(
+            `/repos/${name}/pulls/${review.pr_number}#round-${review.round}`,
+            review.severities,
+          ),
+        })),
+      );
+}
+
+/** The notice about webhooks that cannot or did not arrive, and the webhook
+ * row of "How it reviews", from one read of the last delivery. */
+function webhookStatus(
+  name: string,
+  webhookUrl: string,
+): { notice: string; row: string } {
   const reach = webhookReachabilityProblem(webhookUrl);
   const last = lastDeliveryForRepo(name);
   const delivery = last ? when(last.received_at) : "never";
-  const webhookNotice = reach
+  const notice = reach
     ? dsNotice("danger", {
         title:
           "GitHub cannot reach this address, so automatic reviews will not arrive.",
@@ -141,45 +172,60 @@ export function renderRepo(
           icon: "info",
         })
       : "";
-  const config = readConfig();
-  const blocking =
-    reviewBlockingFrom(
-      config.repos?.[name]?.reviewBlocking ?? config.reviewBlocking,
-    ) === "severity"
-      ? "Severity is Critical or High"
-      : "When the model says so";
-  const webhookRow =
+  const row =
     last && !reach
       ? `${dsBadge("ok", "Receiving", { icon: "circle-check" })} Last webhook delivery: ${delivery}`
       : `${dsBadge("warn", "Not receiving", { icon: "triangle-alert" })} Last webhook delivery: ${delivery}`;
-  const how = dsDl([
+  return { notice, row };
+}
+
+/** Who is reviewed, how much of a change, what blocks and the webhook. */
+function howItReviews(repo: RepoData["repo"], webhookRow: string): string {
+  const config = readConfig();
+  const blocking =
+    reviewBlockingFrom(
+      config.repos?.[repo.full_name]?.reviewBlocking ?? config.reviewBlocking,
+    ) === "severity"
+      ? "Severity is Critical or High"
+      : "When the model says so";
+  return dsDl([
     {
       k: "Who",
-      v: describePolicy(policyForRepo(data.repo)).map(text).join(" "),
+      v: describePolicy(policyForRepo(repo)).map(text).join(" "),
     },
     {
       k: "Scope",
       v:
-        data.repo.review_scope === "incremental"
+        repo.review_scope === "incremental"
           ? "Only what changed since the last review"
-          : data.repo.review_scope === "smart"
+          : repo.review_scope === "smart"
             ? "Smart: decided for each review"
             : "The whole pull request every time",
     },
     { k: "Blocking", v: blocking },
     { k: "Webhook", v: webhookRow },
   ]);
-  const auto = data.repo.auto_review === 1;
-  const lead = `${
-    auto ? "Reviewing pull requests automatically" : "Automatic review is off"
+}
+
+/** The line under the title: automatic review and the age of the guide. */
+function leadLine(repo: RepoData["repo"]): string {
+  return `${
+    repo.auto_review === 1
+      ? "Reviewing pull requests automatically"
+      : "Automatic review is off"
   } · knowledge ${
-    data.repo.knowledge_built_at
-      ? when(data.repo.knowledge_built_at)
-      : "not built yet"
+    repo.knowledge_built_at ? when(repo.knowledge_built_at) : "not built yet"
   }`;
-  const costParts = costTotalParts(stats);
-  // Each figure opens the list it counts. The Activity filters read `repo`
-  // and `status`.
+}
+
+/** The 30 day figures. Each one opens the list it counts. */
+function repoFigures(
+  data: RepoData,
+  cost: ReturnType<typeof costTotalParts>,
+): string {
+  const name = data.repo.full_name;
+  const stats = data.stats;
+  // The Activity filters read `repo` and `status`.
   const activityHref = `/activity?repo=${encodeURIComponent(name)}`;
   const reviewedHint = [
     plural(stats.completed, "review"),
@@ -196,24 +242,7 @@ export function renderRepo(
     (sum, row) => sum + row.findings,
     0,
   );
-  return html(
-    layout({
-      title: `${name} · co-maintainer`,
-      username,
-      active: "/",
-      body: `${dsPage(`${dsRepoHead({
-        fullName: name,
-        tab: "overview",
-        leadHtml: lead,
-        actions: `${
-          allows("repo.sync", name)
-            ? `<button type="button" class="btn" id="remake">${icon("refresh-cw")}Sync</button>`
-            : ""
-        }<a class="btn" href="https://github.com/${text(
-          name,
-        )}">${icon("external-link")}GitHub</a>`,
-      })}${notice}${webhookNotice}
-  ${dsStats([
+  return dsStats([
     dsStat({
       label: "Pull requests (30d)",
       value: String(stats.pullRequests),
@@ -232,8 +261,8 @@ export function renderRepo(
       ? [
           dsStat({
             label: "Cost (30d)",
-            value: costParts.value,
-            sub: costParts.note ? text(costParts.note) : undefined,
+            value: cost.value,
+            sub: cost.note ? text(cost.note) : undefined,
             icon: "coins",
           }),
         ]
@@ -246,29 +275,68 @@ export function renderRepo(
   ]).replace(
     'class="stats"',
     seesCost(name) ? 'class="stats"' : 'class="grid-3"',
-  )}
-  <div class="grid-2">
-    ${dsCard({
-      title: "Recent pull requests",
-      actions: `<a class="btn sm" href="/repos/${text(name)}/pulls">View all</a>`,
-      body: pulls,
-      flush: true,
-    })}
-    ${dsCard({
-      title: "How it reviews",
-      actions: `<a class="btn sm" href="/repos/${text(name)}/settings">Change</a>`,
-      body: how,
-    })}
-  </div>
-  ${ruleEventsCard(data.ruleEvents)}
-  ${commitWatch}`)}
-<script>
+  );
+}
+
+/** The Sync button's script. */
+function pageScript(name: string): string {
+  return `<script>
 var repo = ${scriptJson(name)};
 var remake = document.getElementById("remake");
 if (remake) remake.addEventListener("click", function() {
   postAndGo("/api/repos/" + repo + "/remake", {}, "/activity", remake);
 });
-</script>`,
+</script>`;
+}
+
+/** The page around the parts `renderRepo` built. */
+function repoPage(
+  username: string,
+  data: RepoData,
+  parts: {
+    notices: string;
+    lead: string;
+    cost: ReturnType<typeof costTotalParts>;
+    pulls: string;
+    how: string;
+    commitWatch: string;
+  },
+): Response {
+  const name = data.repo.full_name;
+  return html(
+    layout({
+      title: `${name} · co-maintainer`,
+      username,
+      active: "/",
+      body: `${dsPage(`${dsRepoHead({
+        fullName: name,
+        tab: "overview",
+        leadHtml: parts.lead,
+        actions: `${
+          allows("repo.sync", name)
+            ? `<button type="button" class="btn" id="remake">${icon("refresh-cw")}Sync</button>`
+            : ""
+        }<a class="btn" href="https://github.com/${text(
+          name,
+        )}">${icon("external-link")}GitHub</a>`,
+      })}${parts.notices}
+  ${repoFigures(data, parts.cost)}
+  <div class="grid-2">
+    ${dsCard({
+      title: "Recent pull requests",
+      actions: `<a class="btn sm" href="/repos/${text(name)}/pulls">View all</a>`,
+      body: parts.pulls,
+      flush: true,
+    })}
+    ${dsCard({
+      title: "How it reviews",
+      actions: `<a class="btn sm" href="/repos/${text(name)}/settings">Change</a>`,
+      body: parts.how,
+    })}
+  </div>
+  ${ruleEventsCard(data.ruleEvents)}
+  ${parts.commitWatch}`)}
+${pageScript(name)}`,
     }),
   );
 }
