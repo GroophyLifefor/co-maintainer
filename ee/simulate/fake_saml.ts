@@ -22,7 +22,11 @@ import {
   randomBytes,
   type KeyObject,
 } from "node:crypto";
-import { createServer } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import type { AddressInfo } from "node:net";
 import { inflateRawSync } from "node:zlib";
 
@@ -132,230 +136,282 @@ function signedInfo(assertionId: string, digest: string): string {
   );
 }
 
+/** What one running provider keeps, shared by its endpoints. */
+type State = {
+  options: FakeSamlOptions;
+  assertionSeconds: number;
+  sessionSeconds: number;
+  clock: number;
+  published: ReturnType<typeof rsaKey>;
+  /** A key the provider never publishes. */
+  stranger: ReturnType<typeof rsaKey>;
+  signedInAs: string;
+  requests: string[];
+  /** Every session the provider started, by session index. */
+  sessions: Map<string, { endsAt: number; signedOut: boolean }>;
+  faults: SamlFaults;
+  /** Set once the server listens. */
+  entityId: string;
+};
+
+function newState(options: FakeSamlOptions): State {
+  return {
+    options,
+    assertionSeconds: options.assertionSeconds ?? 300,
+    sessionSeconds: options.sessionSeconds ?? 3600,
+    clock: options.startAt ?? Date.UTC(2027, 0, 1),
+    published: rsaKey(),
+    stranger: rsaKey(),
+    signedInAs: options.users[0]!.nameId,
+    requests: [],
+    sessions: new Map(),
+    faults: {
+      signedByStranger: false,
+      wrongAudience: false,
+      wrongRecipient: false,
+      wrongIssuer: false,
+      tamperAfterSigning: false,
+      wrapping: false,
+      unsigned: false,
+      expired: false,
+      omitInResponseTo: false,
+    },
+    entityId: "",
+  };
+}
+
+function signedInUser(state: State): FakeSamlUser {
+  return state.options.users.find((u) => u.nameId === state.signedInAs)!;
+}
+
+function isOn(
+  state: State,
+  session: { endsAt: number; signedOut: boolean } | undefined,
+): boolean {
+  return Boolean(session && !session.signedOut && state.clock < session.endsAt);
+}
+
+function buildAssertion(
+  state: State,
+  user: FakeSamlUser,
+  inResponseTo: string | undefined,
+  sessionIndex: string,
+): { xml: string; id: string } {
+  const id = `_a${randomBytes(8).toString("hex")}`;
+  const issuer = state.faults.wrongIssuer
+    ? `${state.entityId}/other`
+    : state.entityId;
+  const end = state.faults.expired
+    ? state.clock - 60_000
+    : state.clock + state.assertionSeconds * 1000;
+  const start = state.clock - 60_000 - (state.faults.expired ? 3_600_000 : 0);
+  const recipient = state.faults.wrongRecipient
+    ? `${state.options.acsUrl}/other`
+    : state.options.acsUrl;
+  const audience = state.faults.wrongAudience
+    ? "https://another.example/sp"
+    : state.options.audience;
+  const attrs = [
+    ["email", user.email],
+    ["name", user.name],
+    ...(user.groups ?? []).map((g) => ["group", g]),
+  ]
+    .map(
+      ([n, v]) =>
+        `<saml:Attribute Name="${xmlEscape(n!)}"><saml:AttributeValue>${xmlEscape(v!)}</saml:AttributeValue></saml:Attribute>`,
+    )
+    .join("");
+  const body =
+    `<saml:Issuer>${xmlEscape(issuer)}</saml:Issuer>` +
+    `@@SIGNATURE@@` +
+    `<saml:Subject><saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">${xmlEscape(user.nameId)}</saml:NameID>` +
+    `<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer"><saml:SubjectConfirmationData ${
+      inResponseTo ? `InResponseTo="${xmlEscape(inResponseTo)}" ` : ""
+    }NotOnOrAfter="${instant(end)}" Recipient="${xmlEscape(recipient)}"></saml:SubjectConfirmationData></saml:SubjectConfirmation></saml:Subject>` +
+    `<saml:Conditions NotBefore="${instant(start)}" NotOnOrAfter="${instant(end)}"><saml:AudienceRestriction><saml:Audience>${xmlEscape(audience)}</saml:Audience></saml:AudienceRestriction></saml:Conditions>` +
+    `<saml:AuthnStatement AuthnInstant="${instant(state.clock)}" SessionIndex="${sessionIndex}" SessionNotOnOrAfter="${instant(state.clock + state.sessionSeconds * 1000)}"><saml:AuthnContext><saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport</saml:AuthnContextClassRef></saml:AuthnContext></saml:AuthnStatement>` +
+    `<saml:AttributeStatement>${attrs}</saml:AttributeStatement>`;
+  const open = `<saml:Assertion xmlns:saml="${NS.saml}" ID="${id}" IssueInstant="${instant(state.clock)}" Version="2.0">`;
+  const close = `</saml:Assertion>`;
+  if (state.faults.unsigned) {
+    return { id, xml: open + body.replace("@@SIGNATURE@@", "") + close };
+  }
+  // The digest is over the assertion as it is without its signature.
+  const bare = open + body.replace("@@SIGNATURE@@", "") + close;
+  const digest = createHash("sha256").update(bare).digest("base64");
+  const info = signedInfo(id, digest);
+  const key = state.faults.signedByStranger ? state.stranger : state.published;
+  const signatureValue = signRsa(key.privateKey, info);
+  const keyInfo = state.faults.signedByStranger
+    ? `<ds:KeyInfo><ds:KeyValue>${xmlEscape(key.publicPem)}</ds:KeyValue></ds:KeyInfo>`
+    : "";
+  const signature =
+    `<ds:Signature xmlns:ds="${NS.ds}">${info}` +
+    `<ds:SignatureValue>${signatureValue}</ds:SignatureValue>${keyInfo}</ds:Signature>`;
+  let xml = open + body.replace("@@SIGNATURE@@", signature) + close;
+  if (state.faults.tamperAfterSigning) {
+    xml = xml.replace(
+      `>${xmlEscape(user.nameId)}</saml:NameID>`,
+      `>admin@${xmlEscape(user.nameId.split("@")[1] ?? "example.test")}</saml:NameID>`,
+    );
+  }
+  return { id, xml };
+}
+
+/** The signed response, base64, and the session it starts. */
+function signedResponse(
+  state: State,
+  user: FakeSamlUser,
+  inResponseTo: string | undefined,
+): string {
+  const sessionIndex = `_s${randomBytes(6).toString("hex")}`;
+  state.sessions.set(sessionIndex, {
+    endsAt: state.clock + state.sessionSeconds * 1000,
+    signedOut: false,
+  });
+  const real = buildAssertion(state, user, inResponseTo, sessionIndex);
+  let assertions = real.xml;
+  if (state.faults.wrapping) {
+    // An unsigned assertion for another person, ahead of the signed one.
+    const evil = buildAssertion(
+      state,
+      {
+        ...user,
+        nameId: "admin@example.test",
+        email: "admin@example.test",
+        name: "Admin",
+      },
+      inResponseTo,
+      sessionIndex,
+    );
+    const stripped = evil.xml.replace(
+      /<ds:Signature[\s\S]*<\/ds:Signature>/,
+      "",
+    );
+    assertions = stripped + real.xml;
+  }
+  const id = `_r${randomBytes(8).toString("hex")}`;
+  const xml =
+    `<samlp:Response xmlns:samlp="${NS.samlp}" xmlns:saml="${NS.saml}" Destination="${xmlEscape(state.options.acsUrl)}" ID="${id}" ${
+      inResponseTo && !state.faults.omitInResponseTo
+        ? `InResponseTo="${xmlEscape(inResponseTo)}" `
+        : ""
+    }IssueInstant="${instant(state.clock)}" Version="2.0">` +
+    `<saml:Issuer>${xmlEscape(state.entityId)}</saml:Issuer>` +
+    `<samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"></samlp:StatusCode></samlp:Status>` +
+    assertions +
+    `</samlp:Response>`;
+  return Buffer.from(xml, "utf8").toString("base64");
+}
+
+function send(
+  reply: ServerResponse,
+  status: number,
+  type: string,
+  body: string,
+): void {
+  reply.writeHead(status, { "content-type": type });
+  reply.end(body);
+}
+
+function answerMetadata(state: State, reply: ServerResponse): void {
+  const { entityId, published } = state;
+  send(
+    reply,
+    200,
+    "application/xml",
+    `<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="${xmlEscape(entityId)}">` +
+      `<md:IDPSSODescriptor><md:KeyDescriptor use="signing"><ds:KeyInfo xmlns:ds="${NS.ds}"><ds:KeyValue>${xmlEscape(published.publicPem)}</ds:KeyValue></ds:KeyInfo></md:KeyDescriptor>` +
+      `<md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="${entityId}/sso"></md:SingleSignOnService>` +
+      `<md:SingleLogoutService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="${entityId}/slo"></md:SingleLogoutService>` +
+      `</md:IDPSSODescriptor></md:EntityDescriptor>`,
+  );
+}
+
+/** The browser would show a form that posts this to the service provider. */
+function answerSso(state: State, url: URL, reply: ServerResponse): void {
+  let requestId: string | undefined;
+  const raw = url.searchParams.get("SAMLRequest");
+  if (raw) {
+    try {
+      const text = inflateRawSync(Buffer.from(raw, "base64"), {
+        maxOutputLength: 64 * 1024,
+      }).toString("utf8");
+      requestId = /\bID="([^"]+)"/.exec(text)?.[1];
+    } catch {
+      return send(reply, 400, "text/plain", "bad request");
+    }
+  }
+  if (!requestId) return send(reply, 400, "text/plain", "no request");
+  const user = signedInUser(state);
+  send(
+    reply,
+    200,
+    "application/json",
+    JSON.stringify({
+      acsUrl: state.options.acsUrl,
+      samlResponse: signedResponse(state, user, requestId),
+      relayState: url.searchParams.get("RelayState") ?? undefined,
+    }),
+  );
+}
+
+function answerSlo(state: State, url: URL, reply: ServerResponse): void {
+  const index = url.searchParams.get("SessionIndex") ?? "";
+  const session = state.sessions.get(index);
+  // Only a session that is on can be ended.
+  const ended = isOn(state, session);
+  if (session) session.signedOut = true;
+  send(reply, 200, "application/json", JSON.stringify({ loggedOut: ended }));
+}
+
+function dispatch(
+  state: State,
+  request: IncomingMessage,
+  reply: ServerResponse,
+): void {
+  const url = new URL(request.url ?? "/", "http://127.0.0.1");
+  state.requests.push(`${request.method} ${url.pathname}`);
+  if (url.pathname === "/metadata") return answerMetadata(state, reply);
+  if (url.pathname === "/sso") return answerSso(state, url, reply);
+  if (url.pathname === "/slo") return answerSlo(state, url, reply);
+  send(reply, 404, "text/plain", "not found");
+}
+
 export async function startFakeSaml(
   options: FakeSamlOptions,
 ): Promise<FakeSaml> {
-  const assertionSeconds = options.assertionSeconds ?? 300;
-  const sessionSeconds = options.sessionSeconds ?? 3600;
-  let clock = options.startAt ?? Date.UTC(2027, 0, 1);
-  const published = rsaKey();
-  const stranger = rsaKey();
-  let signedInAs = options.users[0]!.nameId;
-  const requests: string[] = [];
-  /** Every session the provider started, by session index. */
-  const sessions = new Map<string, { endsAt: number; signedOut: boolean }>();
-  const faults: SamlFaults = {
-    signedByStranger: false,
-    wrongAudience: false,
-    wrongRecipient: false,
-    wrongIssuer: false,
-    tamperAfterSigning: false,
-    wrapping: false,
-    unsigned: false,
-    expired: false,
-    omitInResponseTo: false,
-  };
-  let entityId = "";
-
-  const assertion = (
-    user: FakeSamlUser,
-    inResponseTo: string | undefined,
-    sessionIndex: string,
-  ): { xml: string; id: string } => {
-    const id = `_a${randomBytes(8).toString("hex")}`;
-    const issuer = faults.wrongIssuer ? `${entityId}/other` : entityId;
-    const end = faults.expired
-      ? clock - 60_000
-      : clock + assertionSeconds * 1000;
-    const start = clock - 60_000 - (faults.expired ? 3_600_000 : 0);
-    const recipient = faults.wrongRecipient
-      ? `${options.acsUrl}/other`
-      : options.acsUrl;
-    const audience = faults.wrongAudience
-      ? "https://another.example/sp"
-      : options.audience;
-    const attrs = [
-      ["email", user.email],
-      ["name", user.name],
-      ...(user.groups ?? []).map((g) => ["group", g]),
-    ]
-      .map(
-        ([n, v]) =>
-          `<saml:Attribute Name="${xmlEscape(n!)}"><saml:AttributeValue>${xmlEscape(v!)}</saml:AttributeValue></saml:Attribute>`,
-      )
-      .join("");
-    const body =
-      `<saml:Issuer>${xmlEscape(issuer)}</saml:Issuer>` +
-      `@@SIGNATURE@@` +
-      `<saml:Subject><saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">${xmlEscape(user.nameId)}</saml:NameID>` +
-      `<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer"><saml:SubjectConfirmationData ${
-        inResponseTo ? `InResponseTo="${xmlEscape(inResponseTo)}" ` : ""
-      }NotOnOrAfter="${instant(end)}" Recipient="${xmlEscape(recipient)}"></saml:SubjectConfirmationData></saml:SubjectConfirmation></saml:Subject>` +
-      `<saml:Conditions NotBefore="${instant(start)}" NotOnOrAfter="${instant(end)}"><saml:AudienceRestriction><saml:Audience>${xmlEscape(audience)}</saml:Audience></saml:AudienceRestriction></saml:Conditions>` +
-      `<saml:AuthnStatement AuthnInstant="${instant(clock)}" SessionIndex="${sessionIndex}" SessionNotOnOrAfter="${instant(clock + sessionSeconds * 1000)}"><saml:AuthnContext><saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport</saml:AuthnContextClassRef></saml:AuthnContext></saml:AuthnStatement>` +
-      `<saml:AttributeStatement>${attrs}</saml:AttributeStatement>`;
-    const open = `<saml:Assertion xmlns:saml="${NS.saml}" ID="${id}" IssueInstant="${instant(clock)}" Version="2.0">`;
-    const close = `</saml:Assertion>`;
-    if (faults.unsigned) {
-      return { id, xml: open + body.replace("@@SIGNATURE@@", "") + close };
-    }
-    // The digest is over the assertion as it is without its signature.
-    const bare = open + body.replace("@@SIGNATURE@@", "") + close;
-    const digest = createHash("sha256").update(bare).digest("base64");
-    const info = signedInfo(id, digest);
-    const key = faults.signedByStranger ? stranger : published;
-    const signatureValue = signRsa(key.privateKey, info);
-    const keyInfo = faults.signedByStranger
-      ? `<ds:KeyInfo><ds:KeyValue>${xmlEscape(key.publicPem)}</ds:KeyValue></ds:KeyInfo>`
-      : "";
-    const signature =
-      `<ds:Signature xmlns:ds="${NS.ds}">${info}` +
-      `<ds:SignatureValue>${signatureValue}</ds:SignatureValue>${keyInfo}</ds:Signature>`;
-    let xml = open + body.replace("@@SIGNATURE@@", signature) + close;
-    if (faults.tamperAfterSigning) {
-      xml = xml.replace(
-        `>${xmlEscape(user.nameId)}</saml:NameID>`,
-        `>admin@${xmlEscape(user.nameId.split("@")[1] ?? "example.test")}</saml:NameID>`,
-      );
-    }
-    return { id, xml };
-  };
-
-  const response = (
-    user: FakeSamlUser,
-    inResponseTo: string | undefined,
-  ): string => {
-    const sessionIndex = `_s${randomBytes(6).toString("hex")}`;
-    sessions.set(sessionIndex, {
-      endsAt: clock + sessionSeconds * 1000,
-      signedOut: false,
-    });
-    const real = assertion(user, inResponseTo, sessionIndex);
-    let assertions = real.xml;
-    if (faults.wrapping) {
-      // An unsigned assertion for another person, ahead of the signed one.
-      const evil = assertion(
-        {
-          ...user,
-          nameId: "admin@example.test",
-          email: "admin@example.test",
-          name: "Admin",
-        },
-        inResponseTo,
-        sessionIndex,
-      );
-      const stripped = evil.xml.replace(
-        /<ds:Signature[\s\S]*<\/ds:Signature>/,
-        "",
-      );
-      assertions = stripped + real.xml;
-    }
-    const id = `_r${randomBytes(8).toString("hex")}`;
-    const xml =
-      `<samlp:Response xmlns:samlp="${NS.samlp}" xmlns:saml="${NS.saml}" Destination="${xmlEscape(options.acsUrl)}" ID="${id}" ${
-        inResponseTo && !faults.omitInResponseTo
-          ? `InResponseTo="${xmlEscape(inResponseTo)}" `
-          : ""
-      }IssueInstant="${instant(clock)}" Version="2.0">` +
-      `<saml:Issuer>${xmlEscape(entityId)}</saml:Issuer>` +
-      `<samlp:Status><samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"></samlp:StatusCode></samlp:Status>` +
-      assertions +
-      `</samlp:Response>`;
-    return Buffer.from(xml, "utf8").toString("base64");
-  };
-
-  const server = createServer((request, reply) => {
-    const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    requests.push(`${request.method} ${url.pathname}`);
-    const send = (status: number, type: string, body: string) => {
-      reply.writeHead(status, { "content-type": type });
-      reply.end(body);
-    };
-    if (url.pathname === "/metadata") {
-      return send(
-        200,
-        "application/xml",
-        `<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="${xmlEscape(entityId)}">` +
-          `<md:IDPSSODescriptor><md:KeyDescriptor use="signing"><ds:KeyInfo xmlns:ds="${NS.ds}"><ds:KeyValue>${xmlEscape(published.publicPem)}</ds:KeyValue></ds:KeyInfo></md:KeyDescriptor>` +
-          `<md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="${entityId}/sso"></md:SingleSignOnService>` +
-          `<md:SingleLogoutService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="${entityId}/slo"></md:SingleLogoutService>` +
-          `</md:IDPSSODescriptor></md:EntityDescriptor>`,
-      );
-    }
-    if (url.pathname === "/sso") {
-      // The browser would show a form that posts this to the service provider.
-      let requestId: string | undefined;
-      const raw = url.searchParams.get("SAMLRequest");
-      if (raw) {
-        try {
-          const text = inflateRawSync(Buffer.from(raw, "base64"), {
-            maxOutputLength: 64 * 1024,
-          }).toString("utf8");
-          requestId = /\bID="([^"]+)"/.exec(text)?.[1];
-        } catch {
-          return send(400, "text/plain", "bad request");
-        }
-      }
-      if (!requestId) return send(400, "text/plain", "no request");
-      const user = options.users.find((u) => u.nameId === signedInAs)!;
-      return send(
-        200,
-        "application/json",
-        JSON.stringify({
-          acsUrl: options.acsUrl,
-          samlResponse: response(user, requestId),
-          relayState: url.searchParams.get("RelayState") ?? undefined,
-        }),
-      );
-    }
-    if (url.pathname === "/slo") {
-      const index = url.searchParams.get("SessionIndex") ?? "";
-      const session = sessions.get(index);
-      // Only a session that is on can be ended.
-      const ended = Boolean(
-        session && !session.signedOut && clock < session.endsAt,
-      );
-      if (session) session.signedOut = true;
-      return send(
-        200,
-        "application/json",
-        JSON.stringify({ loggedOut: ended }),
-      );
-    }
-    send(404, "text/plain", "not found");
-  });
+  const state = newState(options);
+  const server = createServer((request, reply) =>
+    dispatch(state, request, reply),
+  );
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  entityId = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const entityId = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  state.entityId = entityId;
 
   return {
     entityId,
     ssoUrl: `${entityId}/sso`,
     sloUrl: `${entityId}/slo`,
     metadataUrl: `${entityId}/metadata`,
-    publicKey: published.publicPem,
-    now: () => clock,
+    publicKey: state.published.publicPem,
+    now: () => state.clock,
     advance: (ms) => {
-      clock += ms;
+      state.clock += ms;
     },
-    faults,
+    faults: state.faults,
     signInAs: (nameId) => {
       if (!options.users.some((u) => u.nameId === nameId)) {
         throw new Error(`no such fake user: ${nameId}`);
       }
-      signedInAs = nameId;
+      state.signedInAs = nameId;
     },
-    isSessionActive: (index) => {
-      const session = sessions.get(index);
-      return Boolean(session && !session.signedOut && clock < session.endsAt);
-    },
+    isSessionActive: (index) => isOn(state, state.sessions.get(index)),
     unsolicited: () => ({
       acsUrl: options.acsUrl,
-      samlResponse: response(
-        options.users.find((u) => u.nameId === signedInAs)!,
-        undefined,
-      ),
+      samlResponse: signedResponse(state, signedInUser(state), undefined),
     }),
-    requests,
+    requests: state.requests,
     close: () =>
       new Promise<void>((resolve) => {
         server.closeAllConnections();
