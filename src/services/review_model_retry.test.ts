@@ -144,163 +144,236 @@ const ENV = [
   "CO_MAINTAINER_TOKEN",
 ];
 
+/** What the clean-up gives back, recorded by each step as it takes it. */
+type Held = {
+  env: (readonly [string, string | undefined])[];
+  consoles: { mock: { restore: () => void } }[];
+  dir?: string;
+  offline?: ReturnType<typeof offlineEnv>;
+};
+
+/** Points the app at a new temporary folder, away from the network. */
+function isolateEnvironment(held: Held): string {
+  const dir = tempDirSync();
+  held.dir = dir;
+  for (const name of ENV) deleteEnv(name);
+  setEnv("CM_APP_DB", `${dir}/app.db`);
+  setEnv("CM_REPOS_DIR", `${dir}/repos`);
+  setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
+  held.offline = offlineEnv(dir);
+  return dir;
+}
+
+function captureConsole(held: Held, lines: string[]): void {
+  for (const name of ["log", "info", "warn", "error"] as const) {
+    held.consoles.push(
+      mock.method(console, name, (...parts: unknown[]) => {
+        lines.push(parts.map(String).join(" "));
+      }),
+    );
+  }
+}
+
+type Clock = {
+  mocked: () => boolean;
+  mock: () => void;
+  unmock: () => void;
+};
+
+function retryClock(): Clock {
+  let mocked = false;
+  return {
+    mocked: () => mocked,
+    mock: () => {
+      if (mocked) return;
+      mock.timers.enable({ apis: ["setTimeout"] });
+      syncBuiltinESMExports();
+      mocked = true;
+    },
+    unmock: () => {
+      if (mocked) mock.timers.reset();
+      mocked = false;
+      // A wait imported from node:timers/promises follows the mock too.
+      syncBuiltinESMExports();
+    },
+  };
+}
+
+function modelAnswer(provider: Provider, answer: Answer): Promise<Response> {
+  if (answer === "network") {
+    return Promise.reject(new TypeError("fetch failed"));
+  }
+  if (answer === "review") {
+    return Promise.resolve(new Response(reviewBody(provider), { status: 200 }));
+  }
+  return Promise.resolve(
+    new Response(errorBody(answer), {
+      status: answer.status,
+      headers: answer.retryAfter
+        ? { "retry-after": answer.retryAfter }
+        : undefined,
+    }),
+  );
+}
+
+/** Answers the model calls from the script and returns a call counter. */
+function serveModel(
+  provider: Provider,
+  answers: Answer[],
+  clock: Clock,
+): () => number {
+  let calls = 0;
+  const refused = globalThis.fetch;
+  globalThis.fetch = ((input: unknown, init?: RequestInit) => {
+    const url = String(input);
+    if (!/\/(messages|responses|chat\/completions)$/.test(url)) {
+      return refused(url, init);
+    }
+    const answer = answers[calls++] ?? "review";
+    // The clock is mocked from the first failed call to the last answer.
+    if (calls >= answers.length) clock.unmock();
+    else clock.mock();
+    return modelAnswer(provider, answer);
+  }) as typeof fetch;
+  return () => calls;
+}
+
+/** The files and database rows of one queued review of acme/widgets#1. */
+async function queueReviewJob(
+  dir: string,
+  provider: Provider,
+): Promise<JobRow> {
+  await mkdirPath(`${dir}/repos/acme/widgets`, { recursive: true });
+  await writeTextFile(
+    `${dir}/repos/acme/widgets/PR_REVIEW_GUIDE.md`,
+    "# guide\nKeep helpers honest.\n",
+  );
+  await writeTextFile(
+    `${dir}/config.json`,
+    JSON.stringify({
+      ai: provider,
+      token: "fake-key",
+      lowModel: "fake-model",
+      highModel: "fake-model",
+    }),
+  );
+  await openAppDb();
+  activateRepo("acme/widgets", 7);
+  markKnowledgeBuilt("acme/widgets", "head1");
+  insertJob({
+    id: "job-retry",
+    type: "review",
+    repo: "acme/widgets",
+    prNumber: 1,
+    args: { trigger: "opened" },
+  });
+  return getJob("job-retry")!;
+}
+
+/** Starts the review job and gives the check its handle on it. */
+function startReview(
+  job: JobRow,
+  lines: string[],
+  cancel: AbortController,
+  clock: Clock,
+  calls: () => number,
+): Run {
+  const github = new FakeGithub();
+  let done = false;
+  let error: Error | undefined;
+  const running = runReviewJob(
+    job,
+    (_phase, message) => lines.push(message),
+    github,
+    undefined,
+    cancel.signal,
+  ).then(
+    () => {
+      done = true;
+    },
+    (failure: Error) => {
+      done = true;
+      error = failure;
+    },
+  );
+  return {
+    github,
+    calls,
+    done: () => done,
+    error: () => error,
+    lines,
+    cancel,
+    finish: async () => {
+      for (let step = 0; step < 300 && !done; step++) {
+        await settle(20);
+        if (clock.mocked()) mock.timers.tick(1000);
+      }
+      assert.ok(done, `the review never ended, ${calls()} calls`);
+      await running;
+    },
+    reached: async (n) => {
+      for (let step = 0; step < 500 && calls() < n && !done; step++) {
+        await settle(10);
+      }
+      assert.equal(calls(), n, `model call ${n} was not made`);
+      await settle();
+    },
+  };
+}
+
+async function cleanUp(
+  held: Held,
+  clock: Clock,
+  cancel: AbortController,
+): Promise<void> {
+  // No step may skip the ones after it, even if it throws.
+  const steps: (() => unknown)[] = [
+    clock.unmock,
+    // unmock stops short of this when the timer reset throws.
+    () => syncBuiltinESMExports(),
+    () => cancel.abort(),
+    ...held.consoles.map((spy) => () => spy.mock.restore()),
+    () => closeAppDb(),
+    () => held.offline?.restore(),
+    ...held.env.map(([name, value]) => () => {
+      if (value === undefined) deleteEnv(name);
+      else setEnv(name, value);
+    }),
+    () => held.dir && removePath(held.dir, { recursive: true }),
+  ];
+  const failures: unknown[] = [];
+  for (const step of steps) {
+    try {
+      await step();
+    } catch (failure) {
+      failures.push(failure);
+    }
+  }
+  if (failures.length > 0) {
+    throw new AggregateError(failures, "the review test cleanup failed");
+  }
+}
+
 async function review(
   provider: Provider,
   answers: Answer[],
   check: (run: Run) => Promise<void>,
 ): Promise<void> {
-  const saved = ENV.map((name) => [name, getEnv(name)] as const);
-  const lines: string[] = [];
-  const consoles: { mock: { restore: () => void } }[] = [];
-  const cancel = new AbortController();
-  let dir: string | undefined;
-  let offline: ReturnType<typeof offlineEnv> | undefined;
-  let calls = 0;
-  let mocked = false;
-  const unmock = () => {
-    if (mocked) mock.timers.reset();
-    mocked = false;
-    // A wait imported from node:timers/promises follows the mock too.
-    syncBuiltinESMExports();
+  const held: Held = {
+    env: ENV.map((name) => [name, getEnv(name)] as const),
+    consoles: [],
   };
+  const lines: string[] = [];
+  const cancel = new AbortController();
+  const clock = retryClock();
   try {
-    dir = tempDirSync();
-    for (const name of ENV) deleteEnv(name);
-    setEnv("CM_APP_DB", `${dir}/app.db`);
-    setEnv("CM_REPOS_DIR", `${dir}/repos`);
-    setEnv("CM_CONFIG_PATH", `${dir}/config.json`);
-    offline = offlineEnv(dir);
-    const refused = globalThis.fetch;
-    for (const name of ["log", "info", "warn", "error"] as const) {
-      consoles.push(
-        mock.method(console, name, (...parts: unknown[]) => {
-          lines.push(parts.map(String).join(" "));
-        }),
-      );
-    }
-    globalThis.fetch = ((input: unknown, init?: RequestInit) => {
-      const url = String(input);
-      if (!/\/(messages|responses|chat\/completions)$/.test(url)) {
-        return refused(url, init);
-      }
-      const answer = answers[calls++] ?? "review";
-      // The clock is mocked from the first failed call to the last answer.
-      if (calls >= answers.length) unmock();
-      else if (!mocked) {
-        mock.timers.enable({ apis: ["setTimeout"] });
-        syncBuiltinESMExports();
-        mocked = true;
-      }
-      if (answer === "network") {
-        return Promise.reject(new TypeError("fetch failed"));
-      }
-      if (answer === "review") {
-        return Promise.resolve(
-          new Response(reviewBody(provider), { status: 200 }),
-        );
-      }
-      return Promise.resolve(
-        new Response(errorBody(answer), {
-          status: answer.status,
-          headers: answer.retryAfter
-            ? { "retry-after": answer.retryAfter }
-            : undefined,
-        }),
-      );
-    }) as typeof fetch;
-    await mkdirPath(`${dir}/repos/acme/widgets`, { recursive: true });
-    await writeTextFile(
-      `${dir}/repos/acme/widgets/PR_REVIEW_GUIDE.md`,
-      "# guide\nKeep helpers honest.\n",
-    );
-    await writeTextFile(
-      `${dir}/config.json`,
-      JSON.stringify({
-        ai: provider,
-        token: "fake-key",
-        lowModel: "fake-model",
-        highModel: "fake-model",
-      }),
-    );
-    await openAppDb();
-    activateRepo("acme/widgets", 7);
-    markKnowledgeBuilt("acme/widgets", "head1");
-    insertJob({
-      id: "job-retry",
-      type: "review",
-      repo: "acme/widgets",
-      prNumber: 1,
-      args: { trigger: "opened" },
-    });
-    const job: JobRow = getJob("job-retry")!;
-    const github = new FakeGithub();
-    let done = false;
-    let error: Error | undefined;
-    const running = runReviewJob(
-      job,
-      (_phase, message) => lines.push(message),
-      github,
-      undefined,
-      cancel.signal,
-    ).then(
-      () => {
-        done = true;
-      },
-      (failure: Error) => {
-        done = true;
-        error = failure;
-      },
-    );
-    await check({
-      github,
-      calls: () => calls,
-      done: () => done,
-      error: () => error,
-      lines,
-      cancel,
-      finish: async () => {
-        for (let step = 0; step < 300 && !done; step++) {
-          await settle(20);
-          if (mocked) mock.timers.tick(1000);
-        }
-        assert.ok(done, `the review never ended, ${calls} calls`);
-        await running;
-      },
-      reached: async (n) => {
-        for (let step = 0; step < 500 && calls < n && !done; step++) {
-          await settle(10);
-        }
-        assert.equal(calls, n, `model call ${n} was not made`);
-        await settle();
-      },
-    });
+    const dir = isolateEnvironment(held);
+    captureConsole(held, lines);
+    const calls = serveModel(provider, answers, clock);
+    const job = await queueReviewJob(dir, provider);
+    await check(startReview(job, lines, cancel, clock, calls));
   } finally {
-    // No step may skip the ones after it, even if it throws.
-    const steps: (() => unknown)[] = [
-      unmock,
-      // unmock stops short of this when the timer reset throws.
-      () => syncBuiltinESMExports(),
-      () => cancel.abort(),
-      ...consoles.map((spy) => () => spy.mock.restore()),
-      () => closeAppDb(),
-      () => offline?.restore(),
-      ...saved.map(([name, value]) => () => {
-        if (value === undefined) deleteEnv(name);
-        else setEnv(name, value);
-      }),
-      () => dir && removePath(dir, { recursive: true }),
-    ];
-    const failures: unknown[] = [];
-    for (const step of steps) {
-      try {
-        await step();
-      } catch (failure) {
-        failures.push(failure);
-      }
-    }
-    if (failures.length > 0) {
-      throw new AggregateError(failures, "the review test cleanup failed");
-    }
+    await cleanUp(held, clock, cancel);
   }
 }
 
