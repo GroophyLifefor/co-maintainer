@@ -8,7 +8,7 @@ import { OutputLimitError } from "./output_limit.ts";
 import { cacheDeletePrefix, cacheGet } from "../store/cache_db.ts";
 import { withLogSink } from "../util/log.ts";
 import { isolateTestFile } from "../testing/locations.ts";
-import type { AiProvider, AiRequest, AiResponse } from "../types.ts";
+import type { AiProvider, AiResponse } from "../types.ts";
 
 isolateTestFile();
 
@@ -40,31 +40,32 @@ async function trace(
   const repo = `steps-${crypto.randomUUID()}`;
   const events: string[] = [];
   let calls = 0;
-  mock.timers.enable({ apis: ["setTimeout"] });
-  const timeout = globalThis.setTimeout;
-  globalThis.setTimeout = ((done: () => void, ms: number) => {
-    events.push(`wait ${ms}ms`);
-    return timeout(done, ms);
-  }) as typeof setTimeout;
-  const provider: AiProvider = {
-    async complete(request) {
-      const step = steps[calls++] ?? "ok";
-      events.push(
-        `call ${request.maxTokens} callerRetries=${request.callerRetries}`,
-      );
-      return answer(step);
-    },
-  };
-  const batch = new AiBatch(provider, repo, 1, "mock:v1", (_, response) =>
-    response.text === "yes" ? null : "not yes",
-  );
-  const inner = batch as unknown as { persist(): Promise<void> };
-  const persist = inner.persist.bind(batch);
-  inner.persist = async () => {
-    await persist();
-    events.push("persist");
-  };
+  // reset() also puts back the real setTimeout that the wrapper below replaces.
   try {
+    mock.timers.enable({ apis: ["setTimeout"] });
+    const timeout = globalThis.setTimeout;
+    globalThis.setTimeout = ((done: () => void, ms: number) => {
+      events.push(`wait ${ms}ms`);
+      return timeout(done, ms);
+    }) as typeof setTimeout;
+    const provider: AiProvider = {
+      async complete(request) {
+        const step = steps[calls++] ?? "ok";
+        events.push(
+          `call ${request.maxTokens} callerRetries=${request.callerRetries}`,
+        );
+        return answer(step);
+      },
+    };
+    const batch = new AiBatch(provider, repo, 1, "mock:v1", (_, response) =>
+      response.text === "yes" ? null : "not yes",
+    );
+    const inner = batch as unknown as { persist(): Promise<void> };
+    const persist = inner.persist.bind(batch);
+    inner.persist = async () => {
+      await persist();
+      events.push("persist");
+    };
     let settled = false;
     const run = withLogSink(
       (_, message) => events.push(message.replace(/\b[0-9a-f]{8}\b/, "<id>")),
@@ -95,9 +96,11 @@ async function trace(
     );
     return events;
   } finally {
-    globalThis.setTimeout = timeout;
-    mock.timers.reset();
-    await cacheDeletePrefix("ai-jobs", `${repo}:`);
+    try {
+      mock.timers.reset();
+    } finally {
+      await cacheDeletePrefix("ai-jobs", `${repo}:`);
+    }
   }
 }
 
