@@ -500,3 +500,20 @@ test("a pull request with no files gets a passing review without a model call", 
   must(comment!.body.body === `${COMMENT_MARKER}\n${output.summary}`, comment);
   must(!output.summary.includes("Done in"), output.summary);
 });
+
+test("a model failure is posted masked, escaped and cut at 500 characters", async () => {
+  const setup = github();
+  const token = `ghp_${"a1B2".repeat(9)}`;
+  const thrown = new Error(`model <down> ${token} ${"x".repeat(600)}`);
+  const ai = model(0);
+  ai.provider.complete = () => Promise.reject(thrown);
+  const error = await review(setup, ai.provider).catch((e) => e);
+  must(error === thrown, String(error));
+  const [check, comment] = setup.writes;
+  const output = check!.body.output as { summary: string };
+  const head = "## co-maintainer review\n\nReview failed: ";
+  must(output.summary.startsWith(`${head}model \\<down\\> `), output);
+  must(!output.summary.includes(token), output);
+  must(output.summary.length === head.length + 500, output.summary.length);
+  must(comment!.body.body === `${COMMENT_MARKER}\n${output.summary}`, comment);
+});
