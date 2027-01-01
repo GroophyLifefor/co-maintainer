@@ -511,106 +511,186 @@ function answerRefusal(
     : undefined;
 }
 
+/** The fields of a `pull_request_review_comment` payload. */
+type ReviewCommentFields = {
+  action: string;
+  repo: string | undefined;
+  prNumber: number | undefined;
+  comment: Record<string, unknown> | undefined;
+  pr: Record<string, unknown> | undefined;
+  author: Record<string, unknown> | undefined;
+};
+
+/** A person's new review comment. */
+type ReviewComment = ReviewCommentFields & {
+  repo: string;
+  prNumber: number;
+};
+
+/** A review comment written as a reply in a thread. */
+type ThreadComment = ReviewComment & { sourceId: string; parentId: string };
+
+function readReviewComment(
+  payload: Record<string, unknown>,
+): ReviewCommentFields {
+  const comment = asRecord(payload.comment);
+  const pr = asRecord(payload.pull_request);
+  return {
+    action: asString(payload.action) ?? "",
+    repo: asString(asRecord(payload.repository)?.full_name),
+    prNumber: asNumber(pr?.number),
+    comment,
+    pr,
+    author: asRecord(comment?.user),
+  };
+}
+
+/** The comment, or the result for one that goes no further. */
+function reviewCommentExit(
+  fields: ReviewCommentFields,
+): { comment: ReviewComment } | { result: WebhookResult } {
+  const { action, repo, prNumber, author } = fields;
+  if (action !== "created" || !repo || prNumber === undefined) {
+    return { result: { outcome: "ignored", repo, prNumber } };
+  }
+  if (isBot(author)) {
+    return {
+      result: {
+        outcome: "skipped",
+        reason: "own-comment",
+        repo,
+        prNumber,
+      },
+    };
+  }
+  return { comment: { ...fields, repo, prNumber } };
+}
+
+/** The comment with its own id and its thread's, when it has both. */
+function threadComment(read: ReviewComment): ThreadComment | undefined {
+  const sourceId = read.comment?.id;
+  const parentId = read.comment?.in_reply_to_id;
+  if (
+    (typeof sourceId !== "number" && typeof sourceId !== "string") ||
+    (typeof parentId !== "number" && typeof parentId !== "string")
+  ) {
+    return undefined;
+  }
+  return { ...read, sourceId: String(sourceId), parentId: String(parentId) };
+}
+
+/** A maintainer closes the finding this thread is about. The model is not
+ * asked: the owner has the last word. Undefined when the comment is no dismiss
+ * command or the repository is not active. */
+function dismissFromThread(
+  payload: Record<string, unknown>,
+  deliveryId: string,
+  thread: ThreadComment,
+): WebhookResult | undefined {
+  const { repo, prNumber, comment, author, sourceId, parentId } = thread;
+  const dismissReason = dismissCommandOf(asString(comment?.body) ?? "");
+  const row = dismissReason === undefined ? undefined : getRepo(repo);
+  if (dismissReason === undefined || row?.active !== 1) return undefined;
+  const commenter = asString(comment?.author_association) ?? "NONE";
+  if (!maySkip(policyForRepo(row), commenter)) {
+    return {
+      outcome: "skipped",
+      reason: `Not allowed to dismiss: ${commenter} is not the owner or one of ${(policyForRepo(row).skippers ?? []).join(", ") || "nobody else"}.`,
+      repo,
+      prNumber,
+    };
+  }
+  const installationId = asNumber(asRecord(payload.installation)?.id);
+  if (installationId !== undefined) setInstallationId(repo, installationId);
+  const { id } = enqueue({
+    type: SKIP_JOB,
+    repo,
+    prNumber,
+    deliveryId,
+    args: {
+      command: "dismiss",
+      by: asString(author?.login) ?? null,
+      targetCommentId: parentId,
+      reason: dismissReason,
+    },
+    queueKey: `skip:${repo}:${prNumber}:${sourceId}`,
+  });
+  return { outcome: "enqueued", repo, prNumber, jobId: id };
+}
+
+/** Whether the commenter may close the finding, and why they get no answer.
+ * The same people who may dismiss may close a finding by asking in its
+ * thread. */
+function threadAccess(
+  thread: ThreadComment,
+): { mayClose: boolean } | { result: WebhookResult } {
+  const { repo, prNumber, comment, pr, author, sourceId } = thread;
+  const policyRow = getRepo(repo);
+  const policy = policyRow && policyForRepo(policyRow);
+  const commenter = asString(comment?.author_association) ?? "NONE";
+  const login = asString(author?.login);
+  const mayClose = policy !== undefined && maySkip(policy, commenter);
+  // As for a mention, a redelivery and an inactive repository are left to
+  // enqueueReply.
+  if (
+    policy &&
+    policyRow.active === 1 &&
+    !findReplyRequest(repo, "review_comment", sourceId)
+  ) {
+    // The pull request's author can always discuss findings on it.
+    const allowed =
+      mayClose ||
+      policy.requesters.includes(commenter as Association) ||
+      (login !== undefined && login === asString(asRecord(pr?.user)?.login));
+    const reason = answerRefusal(policy, repo, prNumber, login, allowed);
+    if (reason) {
+      return { result: { outcome: "skipped", reason, repo, prNumber } };
+    }
+  }
+  return { mayClose };
+}
+
+/** A reply in the thread of a finding. Undefined when the thread is not one. */
+function replyInThread(
+  payload: Record<string, unknown>,
+  deliveryId: string,
+  thread: ThreadComment,
+): WebhookResult | undefined {
+  const { repo, prNumber, comment, author, sourceId, parentId } = thread;
+  const target = replyTarget(repo, prNumber, parentId);
+  if (!target) return undefined;
+  const access = threadAccess(thread);
+  if ("result" in access) return access.result;
+  return enqueueReply(
+    payload,
+    deliveryId,
+    "review_comment",
+    sourceId,
+    repo,
+    prNumber,
+    asString(comment?.body) ?? "",
+    asString(author?.login),
+    target,
+    asString(comment?.path),
+    asNumber(comment?.line) ?? asNumber(comment?.original_line),
+    asString(comment?.commit_id),
+    access.mayClose,
+  );
+}
+
 function reviewCommentEvent(
   payload: Record<string, unknown>,
   deliveryId: string,
   maxDiffLines?: number,
 ): WebhookResult {
-  const comment = asRecord(payload.comment);
-  const repo = asString(asRecord(payload.repository)?.full_name);
-  const pr = asRecord(payload.pull_request);
-  const prNumber = asNumber(pr?.number);
-  const action = asString(payload.action) ?? "";
-  const sourceId = comment?.id;
-  const parentId = comment?.in_reply_to_id;
-  const author = asRecord(comment?.user);
-  if (action !== "created" || !repo || prNumber === undefined) {
-    return { outcome: "ignored", repo, prNumber };
-  }
-  if (isBot(author)) {
-    return {
-      outcome: "skipped",
-      reason: "own-comment",
-      repo,
-      prNumber,
-    };
-  }
-  if (
-    (typeof sourceId === "number" || typeof sourceId === "string") &&
-    (typeof parentId === "number" || typeof parentId === "string")
-  ) {
-    // A maintainer closes the finding this thread is about. The model is not
-    // asked: the owner has the last word.
-    const dismissReason = dismissCommandOf(asString(comment?.body) ?? "");
-    const row = dismissReason === undefined ? undefined : getRepo(repo);
-    if (dismissReason !== undefined && row?.active === 1) {
-      const commenter = asString(comment?.author_association) ?? "NONE";
-      if (!maySkip(policyForRepo(row), commenter)) {
-        return {
-          outcome: "skipped",
-          reason: `Not allowed to dismiss: ${commenter} is not the owner or one of ${(policyForRepo(row).skippers ?? []).join(", ") || "nobody else"}.`,
-          repo,
-          prNumber,
-        };
-      }
-      const installationId = asNumber(asRecord(payload.installation)?.id);
-      if (installationId !== undefined) setInstallationId(repo, installationId);
-      const { id } = enqueue({
-        type: SKIP_JOB,
-        repo,
-        prNumber,
-        deliveryId,
-        args: {
-          command: "dismiss",
-          by: asString(author?.login) ?? null,
-          targetCommentId: String(parentId),
-          reason: dismissReason,
-        },
-        queueKey: `skip:${repo}:${prNumber}:${String(sourceId)}`,
-      });
-      return { outcome: "enqueued", repo, prNumber, jobId: id };
-    }
-    const target = replyTarget(repo, prNumber, String(parentId));
-    if (target) {
-      // The same people who may dismiss may close a finding by asking in
-      // its thread.
-      const policyRow = getRepo(repo);
-      const policy = policyRow && policyForRepo(policyRow);
-      const commenter = asString(comment?.author_association) ?? "NONE";
-      const login = asString(author?.login);
-      const mayClose = policy !== undefined && maySkip(policy, commenter);
-      // As for a mention, a redelivery and an inactive repository are left to
-      // enqueueReply.
-      if (
-        policy &&
-        policyRow.active === 1 &&
-        !findReplyRequest(repo, "review_comment", String(sourceId))
-      ) {
-        // The pull request's author can always discuss findings on it.
-        const allowed =
-          mayClose ||
-          policy.requesters.includes(commenter as Association) ||
-          (login !== undefined &&
-            login === asString(asRecord(pr?.user)?.login));
-        const reason = answerRefusal(policy, repo, prNumber, login, allowed);
-        if (reason) return { outcome: "skipped", reason, repo, prNumber };
-      }
-      return enqueueReply(
-        payload,
-        deliveryId,
-        "review_comment",
-        String(sourceId),
-        repo,
-        prNumber,
-        asString(comment?.body) ?? "",
-        login,
-        target,
-        asString(comment?.path),
-        asNumber(comment?.line) ?? asNumber(comment?.original_line),
-        asString(comment?.commit_id),
-        mayClose,
-      );
-    }
+  const exit = reviewCommentExit(readReviewComment(payload));
+  if ("result" in exit) return exit.result;
+  const thread = threadComment(exit.comment);
+  if (thread) {
+    const done =
+      dismissFromThread(payload, deliveryId, thread) ??
+      replyInThread(payload, deliveryId, thread);
+    if (done) return done;
   }
   return reviewWakeEvent(
     "pull_request_review_comment",

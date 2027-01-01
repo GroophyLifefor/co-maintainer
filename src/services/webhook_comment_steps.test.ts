@@ -1,6 +1,7 @@
-/** What an `issue_comment` on a pull request answers, which statements it
- * runs on app.db and in which order, what it writes and what it prints, in one
- * scenario per branch. Compared with a committed file. */
+/** What an `issue_comment` on a pull request and a
+ * `pull_request_review_comment` answer, which statements they run on app.db and
+ * in which order, what they write and what they print, in one scenario per
+ * branch. Compared with committed files. */
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
@@ -12,6 +13,9 @@ import {
   updateRepoSettings,
 } from "../store/repos.ts";
 import { setPrReviewsOff } from "../store/subjects.ts";
+import { insertReview, setReviewStatus } from "../store/reviews.ts";
+import { insertFinding, setFindingPosted } from "../store/findings.ts";
+import { findReplyRequest, setReplyStatus } from "../store/replies.ts";
 import { isolateTestFile, setEnvFor } from "../testing/locations.ts";
 import { getEnv, mkdirPathSync } from "../testing/runtime.ts";
 import { dispatchGithubEvent } from "./webhook.ts";
@@ -211,14 +215,17 @@ function stable(value: unknown): unknown {
   );
 }
 
-async function run(): Promise<unknown> {
+async function run<C>(
+  all: Record<string, { setup?: () => void; calls: C[] }>,
+  dispatch: (call: C, deliveryId: string) => unknown,
+): Promise<unknown> {
   const seen: Record<string, unknown> = {};
-  for (const [name, scenario] of Object.entries(scenarios)) {
+  for (const [name, scenario] of Object.entries(all)) {
     await withTempDb(() => {
       scenario.setup?.();
       const calls = scenario.calls.map((comment, index) => {
         const { result, sql, lines } = watched(() =>
-          dispatchGithubEvent("issue_comment", payload(comment), `d-${index}`),
+          dispatch(comment, `d-${index}`),
         );
         // A string, so the order of the answer's keys is compared too.
         return { answer: JSON.stringify(result), sql, lines };
@@ -229,12 +236,18 @@ async function run(): Promise<unknown> {
   return stable(seen);
 }
 
-test("an issue comment keeps its answers, statement order and writes", async () => {
-  const seen = await run();
+function compare(seen: unknown, file: URL): void {
   if (getEnv("CM_WRITE_EXPECTED")) {
-    writeFileSync(EXPECTED, `${JSON.stringify(seen, null, 2)}\n`);
+    writeFileSync(file, `${JSON.stringify(seen, null, 2)}\n`);
   }
-  assert.deepEqual(seen, JSON.parse(readFileSync(EXPECTED, "utf8")));
+  assert.deepEqual(seen, JSON.parse(readFileSync(file, "utf8")));
+}
+
+test("an issue comment keeps its answers, statement order and writes", async () => {
+  const seen = await run(scenarios, (comment, deliveryId) =>
+    dispatchGithubEvent("issue_comment", payload(comment), deliveryId),
+  );
+  compare(seen, EXPECTED);
 });
 
 test("a failed job write reaches the caller from every comment step", async () => {
@@ -259,6 +272,222 @@ test("a failed job write reaches the caller from every comment step", async () =
         /jobs are closed/,
       );
       db.prepare = prepare;
+      assert.deepEqual(rows("SELECT * FROM jobs"), []);
+      assert.deepEqual(rows("SELECT * FROM reply_requests"), []);
+    });
+  }
+});
+
+const REVIEW_EXPECTED = new URL(
+  "./webhook_review_comment_steps.expected.json",
+  import.meta.url,
+);
+const FINDING = "finding-comment";
+
+type ReviewComment = {
+  body?: string;
+  association?: string;
+  id?: unknown;
+  parent?: unknown;
+  login?: string;
+  userType?: string;
+  action?: string;
+  repo?: string;
+  number?: number;
+  line?: number;
+  installation?: Record<string, unknown>;
+  maxDiffLines?: number;
+  /** Marks the reply job of this comment as posted under this comment id. */
+  postedBefore?: { sourceId: string; as: string };
+};
+
+function reviewComment(c: ReviewComment, deliveryId: string) {
+  if (c.postedBefore) {
+    const { sourceId, as } = c.postedBefore;
+    const request = findReplyRequest(REPO, "review_comment", sourceId);
+    assert.ok(request, `no reply request for ${sourceId}`);
+    setReplyStatus(request.id, "posted", { posted_comment_id: as });
+  }
+  return dispatchGithubEvent(
+    "pull_request_review_comment",
+    {
+      action: c.action ?? "created",
+      comment: {
+        id: "id" in c ? c.id : 100,
+        in_reply_to_id: "parent" in c ? c.parent : FINDING,
+        body: c.body ?? "why?",
+        path: "src/app.ts",
+        line: c.line,
+        original_line: 9,
+        commit_id: "head",
+        author_association: c.association ?? "OWNER",
+        user: { login: c.login ?? "octocat", type: c.userType ?? "User" },
+      },
+      pull_request: {
+        number: "number" in c ? c.number : 7,
+        draft: false,
+        additions: 3,
+        deletions: 2,
+        changed_files: 1,
+        author_association: "CONTRIBUTOR",
+        user: { login: "author", type: "User" },
+        head: { sha: "head", repo: { full_name: REPO } },
+        base: { ref: "main" },
+        labels: [{ name: "bug" }],
+      },
+      repository: { full_name: "repo" in c ? c.repo : REPO },
+      installation: c.installation,
+    },
+    deliveryId,
+    c.maxDiffLines,
+  );
+}
+
+/** One posted finding, the root of the thread replied in. */
+function finding(): void {
+  insertReview({
+    id: "review-1",
+    repo: REPO,
+    prNumber: 7,
+    jobId: "job-1",
+    headSha: "earlier",
+    baseSha: "base",
+    scope: "whole-pr",
+    model: "fake",
+  });
+  setReviewStatus("review-1", "posted");
+  insertFinding({
+    id: "finding-1",
+    reviewId: "review-1",
+    severity: "P1",
+    path: "src/app.ts",
+    lineFrom: 4,
+    lineTo: 4,
+    title: "Bad branch",
+    bodyMd: "The branch is wrong.",
+  });
+  setFindingPosted("finding-1", FINDING);
+}
+
+function thread(): void {
+  ready();
+  finding();
+}
+
+const dismiss = "/co-maintainer dismiss false positive";
+
+const reviewScenarios: Record<
+  string,
+  { setup?: () => void; calls: ReviewComment[] }
+> = {
+  "ignored payloads": {
+    setup: thread,
+    calls: [
+      { action: "edited", installation },
+      { repo: undefined },
+      { number: undefined },
+    ],
+  },
+  "bot comment": {
+    setup: thread,
+    calls: [{ userType: "Bot", body: dismiss, installation }],
+  },
+  "no thread, so a review wake": {
+    setup: thread,
+    calls: [
+      { parent: undefined, body: dismiss, installation },
+      { id: undefined, body: dismiss },
+      { id: {} },
+      { parent: {} },
+      { parent: "someone-else" },
+      { parent: undefined, maxDiffLines: 1 },
+    ],
+  },
+  "dismiss not allowed": {
+    setup: thread,
+    calls: [{ body: dismiss, association: "NONE", installation }],
+  },
+  "dismiss not allowed, with listed skippers": {
+    setup: () => {
+      policy({ default: "review", skippers: ["MEMBER", "COLLABORATOR"] });
+      finding();
+    },
+    calls: [{ body: dismiss, association: "NONE" }],
+  },
+  dismiss: {
+    setup: thread,
+    calls: [
+      { body: dismiss, installation },
+      { body: dismiss, id: "101", parent: 55 },
+      { body: dismiss },
+    ],
+  },
+  "repository unknown": {
+    setup: finding,
+    calls: [{ body: dismiss, installation }, { id: 101 }],
+  },
+  "repository inactive": {
+    setup: () => {
+      thread();
+      deactivateRepoByGithub(REPO);
+    },
+    calls: [
+      { body: dismiss, installation },
+      { id: 101 },
+      { body: dismiss, id: 102, parent: "someone-else" },
+    ],
+  },
+  "thread replies": {
+    setup: thread,
+    calls: [
+      { association: "NONE" },
+      { association: "NONE", login: "author", installation, line: 4 },
+      { association: "COLLABORATOR", id: "101", body: "x".repeat(20_001) },
+      { id: 102 },
+      { id: 102 },
+      {
+        id: 103,
+        parent: "bot-reply",
+        postedBefore: { sourceId: "102", as: "bot-reply" },
+      },
+    ],
+  },
+  "thread reply limit, then a redelivery": {
+    setup: () => {
+      policy({ default: "review", mentionLimitPerPersonPerPr: 1 });
+      finding();
+    },
+    calls: [{}, { id: 101 }, {}],
+  },
+};
+
+test("a review comment keeps its answers, statement order and writes", async () => {
+  compare(await run(reviewScenarios, reviewComment), REVIEW_EXPECTED);
+});
+
+test("a failed job write reaches the caller from every review comment step", async () => {
+  const calls: ReviewComment[] = [
+    { body: dismiss },
+    {},
+    { parent: "someone-else" },
+  ];
+  for (const call of calls) {
+    await withTempDb(() => {
+      ready();
+      finding();
+      const db = getAppDb();
+      const prepare = db.prepare;
+      db.prepare = ((text: string) => {
+        if (text.includes("INSERT INTO jobs")) {
+          throw new Error("jobs are closed");
+        }
+        return prepare.call(db, text);
+      }) as typeof db.prepare;
+      try {
+        assert.throws(() => reviewComment(call, "d-1"), /jobs are closed/);
+      } finally {
+        db.prepare = prepare;
+      }
       assert.deepEqual(rows("SELECT * FROM jobs"), []);
       assert.deepEqual(rows("SELECT * FROM reply_requests"), []);
     });
