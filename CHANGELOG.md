@@ -7,12 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.74] - 2027-01-01
+
+### Changed
+
+- **The repository file read of the codebase extraction is split into named steps.** The file tree, the instruction files, the checkpoint, the GraphQL batches and the REST reads each have a function of their own. The GitHub calls, their order, the log lines and the result are the same. The product is unchanged.
+- **The contrast and save feedback checks of the dashboard smoke test are split into named steps.** Reading, judging and saving each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
+
 ## [0.7.73] - 2026-12-31
 
 ### Changed
 
 - **Starting the MCP review tools is split into named steps.** Starting the servers, deciding which tools are offered, building each definition and running a tool have a function of their own. The tools, warnings and log lines are the same.
 - **The sample panel setup is split into named steps.** The panel the dashboard smoke test and the design audit run on has a function for each part of its setup, start, stop and clean-up. The data and pages are the same. The product is unchanged.
+- **The job log panel's set-up is split into named steps.** Finding its elements, adding and holding lines, the count, jump and empty notes, the error line, the live status, the poll, the stream and the buttons each have a function of their own. The lines, their order, the texts and the requests are the same. The product is unchanged.
+- **The checks of the CLI review simulation are split into one function per group.** The checks, their order, their results and their messages are the same. The product is unchanged.
+- **The model retry test's review helper is split into named steps.** The environment, the fake model server, the review run and the clean-up each have a function of their own. Its test cases and expectations are the same. The product is unchanged.
+- **One run of the core v3 benchmark is split into named steps.** Preparing a row, reviewing it, scoring a control row, matching findings with the judge, the entries and log lines, the totals, the console summary and the result files each have a function of their own. Reports, log lines and files are the same. The product is unchanged.
+- **The scores of the review checks simulation are built by one function per group.** Catches, false findings, tagged catches, other findings, usage, system prompt, run and per check scores each have a function of their own. The scores, their order, names, values and messages are the same. The product is unchanged.
+- **The skip commands' job is split into one function per command.** `skip-this-commit`, `skip-this-pr`, `pr-off`, `reviews-on` and `dismiss` each have a function of their own. GitHub calls, log lines and replies are the same. The product is unchanged.
+- **The tests of the simulated GitHub's repository routes compare whole answers.** Each group's statuses and bodies are compared with an expected file, and a repository GitHub does not have is tested. The product is unchanged.
+- **Commit watch's issue step is split into named steps.** Checking a tracked issue against a push and placing a found finding each have a function of their own. The GitHub calls, their order, the log lines and the stored rows are the same. The product is unchanged.
+- **Writing the repository instructions and the rules file is split into named steps.** Building the rules, writing or removing the rules file, finding contradictions and logging the changes each have a function of their own. The files written and removed, their content, the log lines and the result are the same. The product is unchanged.
+
+### Fixed
+
+- **A test and the design audit find their files on Windows.** They turned a file address into a path in a way that repeats the drive letter there.
 
 ## [0.7.72] - 2026-12-31
 
