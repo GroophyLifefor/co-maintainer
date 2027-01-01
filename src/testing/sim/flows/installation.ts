@@ -169,7 +169,9 @@ function auditOf(sim: Sim, summary: string) {
   );
 }
 
-function checks(sim: Sim): CheckResult[] {
+/** A new and a deleted installation, and a removed repository with the pull
+ * request opened on it. */
+function removalChecks(sim: Sim): CheckResult[] {
   const created = sim.state.createdRow as Json | undefined;
   const deleted = installationRow(sim, OTHER_INSTALLATION);
   const removedReply = sim.state.removedReply as Json | undefined;
@@ -181,18 +183,6 @@ function checks(sim: Sim): CheckResult[] {
   const pullJobs = sim.trace.jobs.filter(
     (job) => job.step === STEP.removedPull,
   );
-  const ret = sim.state.marksAfterReturn as ReturnType<typeof marks>;
-  const cameBack = auditOf(sim, "A repository came back to the installation");
-  const returnedPull = sim.state.returnedPull as
-    | Awaited<ReturnType<typeof openAndDeliver>>
-    | undefined;
-  const resumed = sim.state.marksAfterResume as ReturnType<typeof marks>;
-  const resumedAudit = auditOf(sim, "Resumed reviews on a repository");
-  const resumedPull = sim.state.resumedPull as
-    | Awaited<ReturnType<typeof openAndDeliver>>
-    | undefined;
-  const reinstalled = sim.state.marksAfterReinstall as ReturnType<typeof marks>;
-  const byHand = sim.state.marksAfterByHand as ReturnType<typeof marks>;
   return [
     check(
       "a new installation is recorded with its account, type and permissions",
@@ -222,6 +212,17 @@ function checks(sim: Sim): CheckResult[] {
       Boolean(deleted?.removed_at),
       deleted ? `removed_at ${String(deleted.removed_at ?? "none")}` : "no row",
     ),
+  ];
+}
+
+/** The repository added back, before anyone resumes it. */
+function returnChecks(sim: Sim): CheckResult[] {
+  const ret = sim.state.marksAfterReturn as ReturnType<typeof marks>;
+  const cameBack = auditOf(sim, "A repository came back to the installation");
+  const returnedPull = sim.state.returnedPull as
+    | Awaited<ReturnType<typeof openAndDeliver>>
+    | undefined;
+  return [
     check(
       "a repository added back stays off, records that GitHub removed it and when it came back, and the return is audited as GitHub",
       ret?.active === 0 &&
@@ -248,6 +249,17 @@ function checks(sim: Sim): CheckResult[] {
         (returnedPull.jobs.length ?? 0) === 0,
       `${String(returnedPull?.reply.outcome)} ${String(returnedPull?.reply.reason ?? "")} · ${returnedPull?.jobs.length ?? 0} jobs`,
     ),
+  ];
+}
+
+/** Who may resume reviews, what resume changes, and the review after it. */
+function resumeChecks(sim: Sim): CheckResult[] {
+  const resumed = sim.state.marksAfterResume as ReturnType<typeof marks>;
+  const resumedAudit = auditOf(sim, "Resumed reviews on a repository");
+  const resumedPull = sim.state.resumedPull as
+    | Awaited<ReturnType<typeof openAndDeliver>>
+    | undefined;
+  return [
     check(
       "resume needs a session and the request header",
       sim.state.noCookie === 401 && sim.state.noHeader === 403,
@@ -282,6 +294,14 @@ function checks(sim: Sim): CheckResult[] {
         ),
       `${String(resumedPull?.reply.outcome)} ${String(resumedPull?.reply.reason ?? "")} · ${resumedPull?.jobs.map((job) => `${job.type} ${job.status}`).join(", ") || "no job"}`,
     ),
+  ];
+}
+
+/** The repository after a reinstall, and one that was turned off by hand. */
+function rejoinChecks(sim: Sim): CheckResult[] {
+  const reinstalled = sim.state.marksAfterReinstall as ReturnType<typeof marks>;
+  const byHand = sim.state.marksAfterByHand as ReturnType<typeof marks>;
+  return [
     check(
       "a reinstall takes the same path: the new installation id, off, the notice, and resume works",
       reinstalled?.installation_id === Number(sim.state.newInstallationId) &&
@@ -298,6 +318,15 @@ function checks(sim: Sim): CheckResult[] {
         !String(sim.state.homeAfterByHand ?? "").includes(NOTICE),
       `remove ${String(sim.state.byHandRemove)} · returned ${byHand?.returned_at ? "set" : "empty"}`,
     ),
+  ];
+}
+
+function checks(sim: Sim): CheckResult[] {
+  return [
+    ...removalChecks(sim),
+    ...returnChecks(sim),
+    ...resumeChecks(sim),
+    ...rejoinChecks(sim),
   ];
 }
 
