@@ -605,14 +605,21 @@ test(
             longStarted.resolve(true);
         },
       });
-      await wait.within("the long extension to start", longStarted.promise);
-      controller.abort();
-      review.resolve(true);
-      const results = byName(
-        await wait.within("the cancelled run to end", running),
-      );
-      if (results.get("later")?.reason !== "the review was cancelled") {
-        throw new Error(JSON.stringify(results.get("later")));
+      // A wait that times out must not leave `sleep 30` running.
+      try {
+        await wait.within("the long extension to start", longStarted.promise);
+        controller.abort();
+        review.resolve(true);
+        const results = byName(
+          await wait.within("the cancelled run to end", running),
+        );
+        if (results.get("later")?.reason !== "the review was cancelled") {
+          throw new Error(JSON.stringify(results.get("later")));
+        }
+      } finally {
+        controller.abort();
+        review.resolve(true);
+        await running;
       }
       const state = await startedAndFinished(folder);
       if (state.started.join() !== "long" || state.finished.length !== 0) {
