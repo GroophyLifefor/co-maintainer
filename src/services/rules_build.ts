@@ -286,6 +286,151 @@ function instructionsLine(counts: InstructionCounts): string {
   return `${INSTRUCTIONS_FILE} skipped: the instruction files hold no rule a reviewer can check · ${dropped} dropped · ${counts.overCap} over the cap`;
 }
 
+/** Writes or removes `INSTRUCTIONS.md` as the outcome says, and returns the
+ * `I` entries that go into `RULES.json`. */
+async function applyInstructions(input: {
+  directory: string;
+  command: string;
+  instructions: InstructionsOutcome;
+  source: Source;
+  previous: Record<string, RuleEntry> | undefined;
+  hadInstructions: boolean;
+}): Promise<Record<string, RuleEntry>> {
+  const { directory, instructions, previous } = input;
+  switch (instructions.status) {
+    case "written": {
+      const { writeTextFileAtomic } = await import("../util/atomic.ts");
+      await writeTextFileAtomic(
+        `${directory}/${INSTRUCTIONS_FILE}`,
+        instructions.markdown,
+      );
+      const head = input.source.commits[0] as { sha?: string } | undefined;
+      const entries = instructionRuleEntries(
+        instructions.rules,
+        head?.sha ? String(head.sha) : undefined,
+      );
+      log(
+        "write",
+        instructionsWriteLine(instructions.rules.length, instructions.counts),
+      );
+      return entries;
+    }
+    case "failed": {
+      // As with the guide: a provider hiccup must not delete the file the
+      // last run wrote, so it and its ids are kept.
+      const entries = rulesOfKind(previous, "I");
+      log(
+        "write",
+        `${INSTRUCTIONS_FILE} not regenerated: the AI produced no usable rules, keeping any existing file`,
+      );
+      return entries;
+    }
+    case "unreadable": {
+      // A failed fetch is not a removed file: keep what the last run wrote.
+      const entries = rulesOfKind(previous, "I");
+      log(
+        "write",
+        `${INSTRUCTIONS_FILE} not regenerated: no matched instruction file could be read, keeping any existing file`,
+      );
+      return entries;
+    }
+    case "empty":
+      await remove(`${directory}/${INSTRUCTIONS_FILE}`).catch(() => {});
+      log("write", instructionsLine(instructions.counts));
+      return {};
+    case "skipped":
+      await remove(`${directory}/${INSTRUCTIONS_FILE}`).catch(() => {});
+      // Guide rules bring every repository here, so the skip is only named
+      // when a file was removed or on a first build.
+      if (input.hadInstructions || input.command === "init") {
+        log("write", `${INSTRUCTIONS_FILE} skipped: ${instructions.reason}`);
+      }
+      return {};
+  }
+}
+
+/** The rules of this build: the guide's line in the log for each file, then
+ * the `R` entries with the `I` entries of the instruction documents. */
+async function buildRules(
+  input: Parameters<typeof applyInstructions>[0] & {
+    documents: ReviewDocuments | undefined;
+    guideRules: Record<string, RuleEntry>;
+  },
+): Promise<Record<string, RuleEntry>> {
+  for (const count of input.documents?.counts ?? []) {
+    log("write", guideWriteLine(count));
+  }
+  return { ...input.guideRules, ...(await applyInstructions(input)) };
+}
+
+/** Writes `RULES.json`, or removes it when there is no rule. */
+async function writeOrRemoveRulesFile(input: {
+  path: string;
+  rules: Record<string, RuleEntry>;
+  previousIds: { R: number; I: number } | undefined;
+  givenIds: { R: number; I: number } | undefined;
+}): Promise<void> {
+  const { path, rules } = input;
+  if (Object.keys(rules).length === 0) {
+    // No rule means no file, as with `INSTRUCTIONS.md`.
+    await remove(path).catch(() => {});
+    return;
+  }
+  const { writeTextFileAtomic } = await import("../util/atomic.ts");
+  await writeTextFileAtomic(
+    path,
+    rulesFileText({
+      schemaVersion: 1,
+      builtAt: new Date().toISOString(),
+      rules,
+      lastIds: lastIdsFor(rules, input.previousIds, input.givenIds),
+    }),
+  );
+}
+
+/** Old rules a new guide rule goes against. */
+function findContradictions(
+  previous: Record<string, RuleEntry>,
+  rules: Record<string, RuleEntry>,
+  documents: ReviewDocuments | undefined,
+): Contradiction[] {
+  return contradictions(
+    previous,
+    rules,
+    new Map(
+      (documents?.rules ?? [])
+        .filter((rule) => rule.overturns?.length)
+        .map((rule) => [rule.id, rule.overturns ?? []]),
+    ),
+  );
+}
+
+/** What the pull requests in the window changed, by source, logged with the
+ * contradictions. */
+function logRuleChanges(
+  previous: Record<string, RuleEntry>,
+  rules: Record<string, RuleEntry>,
+  contradicted: Contradiction[],
+  source: Source,
+): { guide: RuleChanges; instructions: RuleChanges } {
+  const inWindow = new Set(source.pullRequests.map((pr) => pr.number));
+  const changes = {
+    guide: compareRules(previous, rules, "R", inWindow),
+    instructions: compareRules(previous, rules, "I"),
+  };
+  for (const [phase, kind, change] of [
+    ["guide", "R", changes.guide],
+    ["instructions", "I", changes.instructions],
+  ] as const) {
+    const any =
+      Object.keys(rulesOfKind(previous, kind)).length > 0 ||
+      Object.keys(rulesOfKind(rules, kind)).length > 0;
+    if (any) log(phase, ruleChangeLine(change));
+  }
+  for (const item of contradicted) log("guide", contradictionLine(item));
+  return changes;
+}
+
 /** Writes or removes `INSTRUCTIONS.md`, writes `RULES.json`, and reports
  * what changed since the last build. The caller holds the knowledge lock, so
  * the ids here and the guides just written belong to one build. */
@@ -303,7 +448,6 @@ export async function writeInstructionsAndRules(input: {
 }): Promise<RulesWriteResult> {
   const { repo, documents, instructions, source } = input;
   const directory = `${reposDir()}/${repo}`;
-  const { writeTextFileAtomic } = await import("../util/atomic.ts");
   const previous = await readRulesFile(repo);
   const hadInstructions = await exists(`${directory}/${INSTRUCTIONS_FILE}`);
   const hadRules = await exists(`${directory}/${RULES_FILE}`);
@@ -326,111 +470,27 @@ export async function writeInstructionsAndRules(input: {
     return { rules: 0, changes: null, contradicted: [], reported: false };
   }
 
-  for (const count of documents?.counts ?? []) {
-    log("write", guideWriteLine(count));
-  }
-
-  let instructionRules: Record<string, RuleEntry> = {};
-  switch (instructions.status) {
-    case "written": {
-      await writeTextFileAtomic(
-        `${directory}/${INSTRUCTIONS_FILE}`,
-        instructions.markdown,
-      );
-      const head = source.commits[0] as { sha?: string } | undefined;
-      instructionRules = instructionRuleEntries(
-        instructions.rules,
-        head?.sha ? String(head.sha) : undefined,
-      );
-      log(
-        "write",
-        instructionsWriteLine(instructions.rules.length, instructions.counts),
-      );
-      break;
-    }
-    case "failed":
-      // As with the guide: a provider hiccup must not delete the file the
-      // last run wrote, so it and its ids are kept.
-      instructionRules = rulesOfKind(previous?.rules, "I");
-      log(
-        "write",
-        `${INSTRUCTIONS_FILE} not regenerated: the AI produced no usable rules, keeping any existing file`,
-      );
-      break;
-    case "unreadable":
-      // A failed fetch is not a removed file: keep what the last run wrote.
-      instructionRules = rulesOfKind(previous?.rules, "I");
-      log(
-        "write",
-        `${INSTRUCTIONS_FILE} not regenerated: no matched instruction file could be read, keeping any existing file`,
-      );
-      break;
-    case "empty":
-      await remove(`${directory}/${INSTRUCTIONS_FILE}`).catch(() => {});
-      log("write", instructionsLine(instructions.counts));
-      break;
-    case "skipped":
-      await remove(`${directory}/${INSTRUCTIONS_FILE}`).catch(() => {});
-      // Guide rules bring every repository here, so the skip is only named
-      // when a file was removed or on a first build.
-      if (hadInstructions || input.command === "init") {
-        log("write", `${INSTRUCTIONS_FILE} skipped: ${instructions.reason}`);
-      }
-      break;
-  }
-
-  const rules = { ...guideRules, ...instructionRules };
-  if (Object.keys(rules).length > 0) {
-    await writeTextFileAtomic(
-      `${directory}/${RULES_FILE}`,
-      rulesFileText({
-        schemaVersion: 1,
-        builtAt: new Date().toISOString(),
-        rules,
-        lastIds: lastIdsFor(rules, previous?.lastIds, input.lastIds),
-      }),
-    );
-  } else {
-    // No rule means no file, as with `INSTRUCTIONS.md`.
-    await remove(`${directory}/${RULES_FILE}`).catch(() => {});
-  }
-
-  if (!previous) {
-    return {
-      rules: Object.keys(rules).length,
-      changes: null,
-      contradicted: [],
-      reported: true,
-    };
-  }
-  const contradicted = contradictions(
-    previous.rules,
+  const rules = await buildRules({
+    directory,
+    command: input.command,
+    documents,
+    guideRules,
+    instructions,
+    source,
+    previous: previous?.rules,
+    hadInstructions,
+  });
+  await writeOrRemoveRulesFile({
+    path: `${directory}/${RULES_FILE}`,
     rules,
-    new Map(
-      (documents?.rules ?? [])
-        .filter((rule) => rule.overturns?.length)
-        .map((rule) => [rule.id, rule.overturns ?? []]),
-    ),
-  );
-  const inWindow = new Set(source.pullRequests.map((pr) => pr.number));
-  const changes = {
-    guide: compareRules(previous.rules, rules, "R", inWindow),
-    instructions: compareRules(previous.rules, rules, "I"),
-  };
-  for (const [phase, kind, change] of [
-    ["guide", "R", changes.guide],
-    ["instructions", "I", changes.instructions],
-  ] as const) {
-    const any =
-      Object.keys(rulesOfKind(previous.rules, kind)).length > 0 ||
-      Object.keys(rulesOfKind(rules, kind)).length > 0;
-    if (any) log(phase, ruleChangeLine(change));
+    previousIds: previous?.lastIds,
+    givenIds: input.lastIds,
+  });
+  const count = Object.keys(rules).length;
+  if (!previous) {
+    return { rules: count, changes: null, contradicted: [], reported: true };
   }
-  for (const item of contradicted) log("guide", contradictionLine(item));
-  return {
-    rules: Object.keys(rules).length,
-    changes,
-    contradicted,
-    reported: true,
-  };
+  const contradicted = findContradictions(previous.rules, rules, documents);
+  const changes = logRuleChanges(previous.rules, rules, contradicted, source);
+  return { rules: count, changes, contradicted, reported: true };
 }

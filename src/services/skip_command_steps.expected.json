@@ -1,0 +1,428 @@
+{
+  "no head commit": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    ["throws", "the pull request has no head commit"]
+  ],
+  "pull request read fails": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    ["throws", "request failed"]
+  ],
+  "unknown command": [["request", "repos/acme/widgets/pulls/3"]],
+  "commit: no review": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "write",
+      "repos/acme/widgets/issues/3/comments",
+      {
+        "body": "Nothing to skip. Only a failed review of the latest commit can be skipped, and the review of `aaaaaaa` did not fail."
+      }
+    ],
+    ["log", "info", "nothing to skip on aaaaaaa"]
+  ],
+  "commit: nothing to skip, cannot post": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    ["throws", "this GitHub client cannot post"]
+  ],
+  "commit: note edited": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "createCheckRun",
+      "repos/acme/widgets/check-runs",
+      {
+        "name": "co-maintainer review",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "completed",
+        "conclusion": "skipped",
+        "completed_at": "<now>",
+        "output": {
+          "title": "Review skipped.",
+          "summary": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+        }
+      }
+    ],
+    [
+      "patch",
+      "repos/acme/widgets/issues/comments/4242",
+      {
+        "body": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+      }
+    ],
+    ["log", "info", "skipped aaaaaaa, the failed note says so"]
+  ],
+  "commit: note edit fails": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "createCheckRun",
+      "repos/acme/widgets/check-runs",
+      {
+        "name": "co-maintainer review",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "completed",
+        "conclusion": "skipped",
+        "completed_at": "<now>",
+        "output": {
+          "title": "Review skipped.",
+          "summary": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+        }
+      }
+    ],
+    [
+      "patch",
+      "repos/acme/widgets/issues/comments/4242",
+      {
+        "body": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+      }
+    ],
+    ["log", "info", "could not edit the failed note: Error: patch failed"],
+    [
+      "write",
+      "repos/acme/widgets/issues/3/comments",
+      {
+        "body": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+      }
+    ],
+    ["log", "info", "skipped aaaaaaa"]
+  ],
+  "commit: client cannot edit": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "createCheckRun",
+      "repos/acme/widgets/check-runs",
+      {
+        "name": "co-maintainer review",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "completed",
+        "conclusion": "skipped",
+        "completed_at": "<now>",
+        "output": {
+          "title": "Review skipped.",
+          "summary": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+        }
+      }
+    ],
+    [
+      "write",
+      "repos/acme/widgets/issues/3/comments",
+      {
+        "body": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+      }
+    ],
+    ["log", "info", "skipped aaaaaaa"]
+  ],
+  "commit: no note, no check runs": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    ["log", "info", "this GitHub client cannot create check runs"],
+    [
+      "write",
+      "repos/acme/widgets/issues/3/comments",
+      {
+        "body": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+      }
+    ],
+    ["log", "info", "skipped aaaaaaa"]
+  ],
+  "commit: check run fails": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "createCheckRun",
+      "repos/acme/widgets/check-runs",
+      {
+        "name": "co-maintainer review",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "completed",
+        "conclusion": "skipped",
+        "completed_at": "<now>",
+        "output": {
+          "title": "Review skipped.",
+          "summary": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+        }
+      }
+    ],
+    ["throws", "createCheckRun failed"]
+  ],
+  "commit: comment fails": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "createCheckRun",
+      "repos/acme/widgets/check-runs",
+      {
+        "name": "co-maintainer review",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "completed",
+        "conclusion": "skipped",
+        "completed_at": "<now>",
+        "output": {
+          "title": "Review skipped.",
+          "summary": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+        }
+      }
+    ],
+    [
+      "write",
+      "repos/acme/widgets/issues/3/comments",
+      {
+        "body": "co-maintainer skipped the review of `aaaaaaa` at the request of `@owner`. The next commit is reviewed again."
+      }
+    ],
+    ["throws", "write failed"]
+  ],
+  "pr: twice, a waiting review is canceled": [
+    [
+      ["request", "repos/acme/widgets/pulls/3"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "status": "completed",
+          "conclusion": "skipped",
+          "completed_at": "<now>",
+          "output": {
+            "title": "Reviews are off for this pull request.",
+            "summary": "`@owner` turned co-maintainer reviews off for this pull request. Comment `/co-maintainer review` to turn them back on."
+          }
+        }
+      ],
+      [
+        "write",
+        "repos/acme/widgets/issues/3/comments",
+        {
+          "body": "`@owner` turned co-maintainer reviews off for this pull request. Comment `/co-maintainer review` to turn them back on."
+        }
+      ],
+      ["log", "info", "reviews are off for this pull request"]
+    ],
+    "canceled",
+    "reviews_off",
+    "owner",
+    [
+      ["request", "repos/acme/widgets/pulls/3"],
+      [
+        "write",
+        "repos/acme/widgets/issues/3/comments",
+        {
+          "body": "Reviews are already off for this pull request. Comment `/co-maintainer review` to turn them back on."
+        }
+      ]
+    ]
+  ],
+  "pr: unnamed": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "createCheckRun",
+      "repos/acme/widgets/check-runs",
+      {
+        "name": "co-maintainer review",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "completed",
+        "conclusion": "skipped",
+        "completed_at": "<now>",
+        "output": {
+          "title": "Reviews are off for this pull request.",
+          "summary": "A maintainer turned co-maintainer reviews off for this pull request. Comment `/co-maintainer review` to turn them back on."
+        }
+      }
+    ],
+    [
+      "write",
+      "repos/acme/widgets/issues/3/comments",
+      {
+        "body": "A maintainer turned co-maintainer reviews off for this pull request. Comment `/co-maintainer review` to turn them back on."
+      }
+    ],
+    ["log", "info", "reviews are off for this pull request"]
+  ],
+  "pr: check run fails, reviews stay off": [
+    [
+      ["request", "repos/acme/widgets/pulls/3"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "status": "completed",
+          "conclusion": "skipped",
+          "completed_at": "<now>",
+          "output": {
+            "title": "Reviews are off for this pull request.",
+            "summary": "`@owner` turned co-maintainer reviews off for this pull request. Comment `/co-maintainer review` to turn them back on."
+          }
+        }
+      ],
+      ["throws", "createCheckRun failed"]
+    ],
+    "owner"
+  ],
+  "pr: comment fails": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "createCheckRun",
+      "repos/acme/widgets/check-runs",
+      {
+        "name": "co-maintainer review",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "completed",
+        "conclusion": "skipped",
+        "completed_at": "<now>",
+        "output": {
+          "title": "Reviews are off for this pull request.",
+          "summary": "`@owner` turned co-maintainer reviews off for this pull request. Comment `/co-maintainer review` to turn them back on."
+        }
+      }
+    ],
+    [
+      "write",
+      "repos/acme/widgets/issues/3/comments",
+      {
+        "body": "`@owner` turned co-maintainer reviews off for this pull request. Comment `/co-maintainer review` to turn them back on."
+      }
+    ],
+    ["throws", "write failed"]
+  ],
+  "pr-off": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "createCheckRun",
+      "repos/acme/widgets/check-runs",
+      {
+        "name": "co-maintainer review",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "completed",
+        "conclusion": "skipped",
+        "completed_at": "<now>",
+        "output": {
+          "title": "Reviews are off for this pull request.",
+          "summary": "A maintainer turned co-maintainer reviews off for this pull request. Comment `/co-maintainer review` to turn them back on."
+        }
+      }
+    ],
+    ["log", "info", "skipped aaaaaaa, reviews are off"]
+  ],
+  "pr-off: given head": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "createCheckRun",
+      "repos/acme/widgets/check-runs",
+      {
+        "name": "co-maintainer review",
+        "head_sha": "cccccccccccccccccccccccccccccccccccccccc",
+        "status": "completed",
+        "conclusion": "skipped",
+        "completed_at": "<now>",
+        "output": {
+          "title": "Reviews are off for this pull request.",
+          "summary": "A maintainer turned co-maintainer reviews off for this pull request. Comment `/co-maintainer review` to turn them back on."
+        }
+      }
+    ],
+    ["log", "info", "skipped ccccccc, reviews are off"]
+  ],
+  "pr-off: check run fails": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "createCheckRun",
+      "repos/acme/widgets/check-runs",
+      {
+        "name": "co-maintainer review",
+        "head_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "status": "completed",
+        "conclusion": "skipped",
+        "completed_at": "<now>",
+        "output": {
+          "title": "Reviews are off for this pull request.",
+          "summary": "A maintainer turned co-maintainer reviews off for this pull request. Comment `/co-maintainer review` to turn them back on."
+        }
+      }
+    ],
+    ["throws", "createCheckRun failed"]
+  ],
+  "reviews-on": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "write",
+      "repos/acme/widgets/issues/3/comments",
+      {
+        "body": "A maintainer turned co-maintainer reviews back on for this pull request."
+      }
+    ],
+    ["log", "info", "reviews are back on for this pull request"]
+  ],
+  "reviews-on: comment fails": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "write",
+      "repos/acme/widgets/issues/3/comments",
+      {
+        "body": "A maintainer turned co-maintainer reviews back on for this pull request."
+      }
+    ],
+    ["throws", "write failed"]
+  ],
+  "dismiss: no target": [["request", "repos/acme/widgets/pulls/3"]],
+  "dismiss: no finding": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "write",
+      "repos/acme/widgets/pulls/3/comments",
+      {
+        "body": "Nothing to close here. `/co-maintainer dismiss` works as a reply to one of co-maintainer's findings.",
+        "in_reply_to": 900
+      }
+    ]
+  ],
+  "dismiss: no finding, cannot post": [
+    ["request", "repos/acme/widgets/pulls/3"]
+  ],
+  "dismiss: closed, then already closed": [
+    [
+      ["request", "repos/acme/widgets/pulls/3"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/3/comments",
+        {
+          "body": "`@owner` closed this finding: accepted. It is not raised again while these lines stay the same.",
+          "in_reply_to": 900
+        }
+      ],
+      ["log", "info", "finding closed by a maintainer"]
+    ],
+    [
+      ["request", "repos/acme/widgets/pulls/3"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/3/comments",
+        {
+          "body": "`@owner` closed this finding: accepted. It is not raised again while these lines stay the same.",
+          "in_reply_to": 900
+        }
+      ],
+      ["log", "info", "finding closed by a maintainer"]
+    ]
+  ],
+  "dismiss: unnamed, no reason": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "write",
+      "repos/acme/widgets/pulls/3/comments",
+      {
+        "body": "A maintainer closed this finding. It is not raised again while these lines stay the same.",
+        "in_reply_to": 900
+      }
+    ],
+    ["log", "info", "finding closed by a maintainer"]
+  ],
+  "dismiss: reply fails": [
+    ["request", "repos/acme/widgets/pulls/3"],
+    [
+      "write",
+      "repos/acme/widgets/pulls/3/comments",
+      {
+        "body": "`@owner` closed this finding: accepted. It is not raised again while these lines stay the same.",
+        "in_reply_to": 900
+      }
+    ],
+    ["throws", "write failed"]
+  ]
+}
