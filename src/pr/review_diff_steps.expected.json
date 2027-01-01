@@ -32,10 +32,7 @@
         "withheld": []
       },
       "warnings": [],
-      "seenPaths": [
-        "b.ts",
-        "a.ts"
-      ],
+      "seenPaths": ["b.ts", "a.ts"],
       "planned": [
         {
           "path": "b.ts",
@@ -73,9 +70,7 @@
         "partial": [],
         "summarized": [],
         "dropped": [],
-        "withheld": [
-          "w.lock"
-        ]
+        "withheld": ["w.lock"]
       },
       "warnings": [
         {
@@ -109,14 +104,10 @@
       "diff": "14460 chars 009410b9c738305c1aa7e0c615683fd5a5ce6bc682f9b4e367dee9218f0301fb",
       "coverage": {
         "full": 1,
-        "partial": [
-          "p.ts"
-        ],
+        "partial": ["p.ts"],
         "summarized": [],
         "dropped": [],
-        "withheld": [
-          "w.lock"
-        ]
+        "withheld": ["w.lock"]
       },
       "warnings": [
         {
@@ -124,10 +115,7 @@
           "message": "1 file was not reviewed because GitHub sent no diff for it."
         }
       ],
-      "seenPaths": [
-        "p.ts",
-        "small.ts"
-      ],
+      "seenPaths": ["p.ts", "small.ts"],
       "planned": [
         {
           "path": "p.ts",
@@ -188,9 +176,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
@@ -217,18 +203,12 @@
       "coverage": {
         "full": 0,
         "partial": [],
-        "summarized": [
-          "b.ts",
-          "a.ts"
-        ],
+        "summarized": ["b.ts", "a.ts"],
         "dropped": [],
         "withheld": []
       },
       "warnings": [],
-      "seenPaths": [
-        "b.ts",
-        "a.ts"
-      ],
+      "seenPaths": ["b.ts", "a.ts"],
       "planned": [
         {
           "path": "b.ts",
@@ -278,9 +258,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
@@ -334,13 +312,8 @@
       "diff": "28395 chars 381f5ff2ac5aa8a3b3746946e7b62380a73e2b7ab3f17984612de81f8a3919ff",
       "coverage": {
         "full": 0,
-        "partial": [
-          "z.ts",
-          "e.ts"
-        ],
-        "summarized": [
-          "a.ts"
-        ],
+        "partial": ["z.ts", "e.ts"],
+        "summarized": ["a.ts"],
         "dropped": [],
         "withheld": []
       },
@@ -350,11 +323,7 @@
           "message": "The summaries of 2 files failed, so the review saw their diffs instead, up to the first 12,000 characters each: e.ts, z.ts."
         }
       ],
-      "seenPaths": [
-        "z.ts",
-        "e.ts",
-        "a.ts"
-      ],
+      "seenPaths": ["z.ts", "e.ts", "a.ts"],
       "planned": [
         {
           "path": "z.ts",
@@ -414,9 +383,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
@@ -483,10 +450,7 @@
       "diff": "28114 chars ca6a712f9b8c710eeae1521466a3b76de033b6ad08efcb9253bdaf422ab897bd",
       "coverage": {
         "full": 0,
-        "partial": [
-          "b.ts",
-          "a.ts"
-        ],
+        "partial": ["b.ts", "a.ts"],
         "summarized": [],
         "dropped": [],
         "withheld": []
@@ -497,10 +461,7 @@
           "message": "The summaries of 2 files failed, so the review saw their diffs instead, up to the first 12,000 characters each: a.ts, b.ts."
         }
       ],
-      "seenPaths": [
-        "b.ts",
-        "a.ts"
-      ],
+      "seenPaths": ["b.ts", "a.ts"],
       "planned": [
         {
           "path": "b.ts",
@@ -550,9 +511,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
@@ -585,9 +544,7 @@
       "diff": "14056 chars e7c5f578029e463c7b477796a41b0b8176909bfb67e266124f92fccbc8764a4a",
       "coverage": {
         "full": 0,
-        "partial": [
-          "a.ts"
-        ],
+        "partial": ["a.ts"],
         "summarized": [],
         "dropped": [],
         "withheld": []
@@ -598,9 +555,7 @@
           "message": "The summary of a.ts failed, so the review saw its diff instead, up to the first 12,000 characters."
         }
       ],
-      "seenPaths": [
-        "a.ts"
-      ],
+      "seenPaths": ["a.ts"],
       "planned": [
         {
           "path": "a.ts",
@@ -640,9 +595,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
@@ -680,9 +633,7 @@
       "diff": "14056 chars e7c5f578029e463c7b477796a41b0b8176909bfb67e266124f92fccbc8764a4a",
       "coverage": {
         "full": 0,
-        "partial": [
-          "a.ts"
-        ],
+        "partial": ["a.ts"],
         "summarized": [],
         "dropped": [],
         "withheld": []
@@ -693,9 +644,7 @@
           "message": "The summary of a.ts failed, so the review saw its diff instead, up to the first 12,000 characters."
         }
       ],
-      "seenPaths": [
-        "a.ts"
-      ],
+      "seenPaths": ["a.ts"],
       "planned": [
         {
           "path": "a.ts",
@@ -735,9 +684,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
@@ -779,16 +726,8 @@
       "coverage": {
         "full": 0,
         "partial": [],
-        "summarized": [
-          "big0.ts",
-          "big1.ts",
-          "big2.ts"
-        ],
-        "dropped": [
-          "big3.ts",
-          "big4.ts",
-          "big5.ts"
-        ],
+        "summarized": ["big0.ts", "big1.ts", "big2.ts"],
+        "dropped": ["big3.ts", "big4.ts", "big5.ts"],
         "withheld": []
       },
       "warnings": [
@@ -797,11 +736,7 @@
           "message": "3 files were not reviewed because the diff is too large. Run review again to cover them."
         }
       ],
-      "seenPaths": [
-        "big0.ts",
-        "big1.ts",
-        "big2.ts"
-      ],
+      "seenPaths": ["big0.ts", "big1.ts", "big2.ts"],
       "planned": [
         {
           "path": "big0.ts",
@@ -891,9 +826,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
@@ -1012,16 +945,8 @@
       "coverage": {
         "full": 0,
         "partial": [],
-        "summarized": [
-          "big0.ts",
-          "big1.ts",
-          "big2.ts"
-        ],
-        "dropped": [
-          "big3.ts",
-          "big4.ts",
-          "big5.ts"
-        ],
+        "summarized": ["big0.ts", "big1.ts", "big2.ts"],
+        "dropped": ["big3.ts", "big4.ts", "big5.ts"],
         "withheld": []
       },
       "warnings": [
@@ -1030,11 +955,7 @@
           "message": "3 files were not reviewed because the diff is too large. This review mode does not cover them in a later run."
         }
       ],
-      "seenPaths": [
-        "big0.ts",
-        "big1.ts",
-        "big2.ts"
-      ],
+      "seenPaths": ["big0.ts", "big1.ts", "big2.ts"],
       "planned": [
         {
           "path": "big0.ts",
@@ -1124,9 +1045,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
@@ -1245,11 +1164,7 @@
       "coverage": {
         "full": 3,
         "partial": [],
-        "summarized": [
-          "big0.ts",
-          "big1.ts",
-          "big2.ts"
-        ],
+        "summarized": ["big0.ts", "big1.ts", "big2.ts"],
         "dropped": [],
         "withheld": []
       },
@@ -1351,9 +1266,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
@@ -1471,13 +1384,9 @@
       "diff": "14246 chars c2b1a730eceb32d298f660a55e4a55e092461c3dfdd540091ebc810ad31cab8d",
       "coverage": {
         "full": 0,
-        "partial": [
-          "a.ts"
-        ],
+        "partial": ["a.ts"],
         "summarized": [],
-        "dropped": [
-          "z.ts"
-        ],
+        "dropped": ["z.ts"],
         "withheld": []
       },
       "warnings": [
@@ -1490,9 +1399,7 @@
           "message": "The summary of a.ts failed, so the review saw its diff instead, up to the first 12,000 characters."
         }
       ],
-      "seenPaths": [
-        "a.ts"
-      ],
+      "seenPaths": ["a.ts"],
       "planned": [
         {
           "path": "a.ts",
@@ -1542,9 +1449,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
@@ -1592,19 +1497,13 @@
       "diff": "1672 chars acbcc66c4ee8863cefb9880bd42fd39cc24c805b61dec179960716fea8883223",
       "coverage": {
         "full": 0,
-        "partial": [
-          "a.ts",
-          "b.ts"
-        ],
+        "partial": ["a.ts", "b.ts"],
         "summarized": [],
         "dropped": [],
         "withheld": []
       },
       "warnings": [],
-      "seenPaths": [
-        "a.ts",
-        "b.ts"
-      ],
+      "seenPaths": ["a.ts", "b.ts"],
       "planned": [
         {
           "path": "a.ts",
@@ -1654,9 +1553,7 @@
                   "description": "The most diff lines to return."
                 }
               },
-              "required": [
-                "path"
-              ],
+              "required": ["path"],
               "additionalProperties": false
             }
           }
