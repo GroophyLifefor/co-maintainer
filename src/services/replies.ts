@@ -101,10 +101,11 @@ export function findingRules(
 const MAX_FINDING_RULES = 10;
 const MAX_RULE_CHARS = 600;
 
-async function replyContext(
+/** What the context of a reply is built from, read in one go. */
+async function readReplySources(
   client: GitHubClient,
   request: ReplyRequestRow,
-): Promise<string> {
+) {
   const [pr, issueComments, reviewComments, reviews, files, guides] =
     await Promise.all([
       getPull(client, request.repo, request.pr_number),
@@ -128,46 +129,77 @@ async function replyContext(
         : Promise.resolve([] as Json[]),
       loadGuides(request.repo),
     ]);
-  const guide = guides.shortGuide;
-  const detailed = guides.detailed;
+  return { pr, issueComments, reviewComments, reviews, files, guides };
+}
 
-  const rootId = request.target_comment_id;
+type ReplySources = Awaited<ReturnType<typeof readReplySources>>;
+
+/** The root comment and every reply under it, in the order GitHub lists them. */
+function threadOf(
+  reviewComments: Json[],
+  rootId: string | null | undefined,
+): Json[] {
   const thread: Json[] = [];
-  if (rootId) {
-    const ids = new Set([rootId]);
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (const comment of reviewComments) {
-        const parent = String(comment.in_reply_to_id ?? "");
-        if (ids.has(parent) && !ids.has(String(comment.id ?? ""))) {
-          ids.add(String(comment.id ?? ""));
-          changed = true;
-        }
+  if (!rootId) return thread;
+  const ids = new Set([rootId]);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const comment of reviewComments) {
+      const parent = String(comment.in_reply_to_id ?? "");
+      if (ids.has(parent) && !ids.has(String(comment.id ?? ""))) {
+        ids.add(String(comment.id ?? ""));
+        changed = true;
       }
     }
-    for (const comment of reviewComments) {
-      if (ids.has(String(comment.id ?? ""))) thread.push(comment);
-    }
   }
-  const finding = rootId
+  for (const comment of reviewComments) {
+    if (ids.has(String(comment.id ?? ""))) thread.push(comment);
+  }
+  return thread;
+}
+
+/** The finding posted as the thread's root, whatever kind of comment asks. */
+function findingOfThread(
+  request: ReplyRequestRow,
+  rootId: string | null | undefined,
+): FindingRow | undefined {
+  return rootId
     ? findFindingByPostedComment(request.repo, request.pr_number, rootId)
     : undefined;
-  const relevantComments =
-    request.source_kind === "review_comment"
-      ? thread
-      : issueComments.slice(-20);
-  const fileHint = request.source_path
-    ? `\nTARGET FILE: ${request.source_path}:${request.source_line ?? ""}\n` +
-      `CURRENT DIFF:\n${
-        clip(
-          files.find(
-            (file) => String(file.filename ?? "") === request.source_path,
-          )?.patch,
-          20_000,
-        ) || "No patch available."
-      }`
-    : "";
+}
+
+/** The comments the model reads: the thread, or the latest on the pull request. */
+function relevantCommentsOf(
+  request: ReplyRequestRow,
+  thread: Json[],
+  issueComments: Json[],
+): Json[] {
+  return request.source_kind === "review_comment"
+    ? thread
+    : issueComments.slice(-20);
+}
+
+/** The diff of the file the source comment is on, or `""` without a file. */
+function fileHintOf(request: ReplyRequestRow, files: Json[]): string {
+  if (!request.source_path) return "";
+  const patch = files.find(
+    (file) => String(file.filename ?? "") === request.source_path,
+  )?.patch;
+  return (
+    `\nTARGET FILE: ${request.source_path}:${request.source_line ?? ""}\n` +
+    `CURRENT DIFF:\n${clip(patch, 20_000) || "No patch available."}`
+  );
+}
+
+/** The parts in the order the model reads them, cut at `MAX_CONTEXT`. */
+function joinReplyContext(
+  request: ReplyRequestRow,
+  { pr, reviews, guides }: ReplySources,
+  comments: Json[],
+  finding: FindingRow | undefined,
+  fileHint: string,
+): string {
   const context = [
     "PULL REQUEST:",
     JSON.stringify({
@@ -187,7 +219,7 @@ async function replyContext(
       commit: request.source_commit_id,
     }),
     "THREAD:",
-    relevantComments.map(commentLine).join("\n") || "None.",
+    comments.map(commentLine).join("\n") || "None.",
     "RELATED REVIEWS:",
     reviews.map(commentLine).join("\n") || "None.",
     "RELATED FINDING:",
@@ -201,13 +233,26 @@ async function replyContext(
       : "None.",
     fileHint,
     "REVIEW GUIDE:",
-    clip(guide, 16_000) || "None recorded.",
+    clip(guides.shortGuide, 16_000) || "None recorded.",
     "DETAILED GUIDE:",
-    clip(detailed, 16_000) || "None recorded.",
+    clip(guides.detailed, 16_000) || "None recorded.",
   ].join("\n\n");
   return context.length > MAX_CONTEXT
     ? `${context.slice(0, MAX_CONTEXT)}\n[context truncated]`
     : context;
+}
+
+async function replyContext(
+  client: GitHubClient,
+  request: ReplyRequestRow,
+): Promise<string> {
+  const sources = await readReplySources(client, request);
+  const rootId = request.target_comment_id;
+  const thread = threadOf(sources.reviewComments, rootId);
+  const finding = findingOfThread(request, rootId);
+  const comments = relevantCommentsOf(request, thread, sources.issueComments);
+  const fileHint = fileHintOf(request, sources.files);
+  return joinReplyContext(request, sources, comments, finding, fileHint);
 }
 
 async function existingReply(
