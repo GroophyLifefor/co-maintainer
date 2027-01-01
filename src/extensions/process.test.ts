@@ -138,6 +138,7 @@ test(
   posixOnly,
   async () => {
     const outcome = await runCommandOnce({
+      // punctuation: code, a shell command line that the test runs
       command: "echo out; sleep 0.2; echo err >&2; exit 3",
       timeoutMs: 5_000,
     });
@@ -158,6 +159,7 @@ test(
   posixOnly,
   async () => {
     const outcome = await runCommandOnce({
+      // punctuation: code, a shell command line that the test runs
       command: "trap '' TERM; sleep 30",
       timeoutMs: 200,
       killGraceMs: 200,
