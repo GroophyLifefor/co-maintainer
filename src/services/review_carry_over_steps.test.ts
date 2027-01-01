@@ -74,9 +74,30 @@ const subjectRevision = {
   created_at: "2026-12-01T00:00:00Z",
 } as Input["subjectRevision"];
 
+const CARRY_PROMPT = `PREVIOUS FINDINGS (this run has two separate jobs):
+1. Scan the DIFF from scratch for every actionable violation under the
+   current review guide, exactly as a first review would. Do not let the
+   list below shorten or replace that scan. A changed file can contain a
+   new finding even when a previous finding already covers its location.
+2. For each entry under VERIFY, decide whether the code in the DIFF still
+   has that problem. An entry whose file is unchanged stays open unless
+   the DIFF fixes it in another file. A maintainer reply that shows the
+   finding is wrong is a reason to close it, an unexplained objection is
+   not. Report every decision in a final section headed
+   exactly "## Previous findings", one line per id, exactly as
+   "- F1: open path:from-to" or "- F1: closed".
+Do not repeat an open previous finding under "## Findings". Report there
+only findings from job 1 that are not already covered below.
+
+VERIFY:
+F1 · file unchanged since the last review, the fix may be in another file · src/same.ts:1
+on-same
+on-same body
+`;
+
 async function carry(
   input: Partial<Input>,
-  pages: () => Promise<Json[]> = () => Promise.resolve([]),
+  pages: (...args: unknown[]) => Promise<Json[]> = () => Promise.resolve([]),
 ) {
   const original = getEnv("CM_APP_DB");
   const dir = tempDirSync();
@@ -163,6 +184,83 @@ test("an incremental round sends what the comparison left out and carries only f
     result.carryPrevious?.findings.map((finding) => finding.id),
     ["on-same"],
   );
+});
+
+test("the whole result and the GitHub calls of an incremental round", async () => {
+  const calls: string[] = [];
+  const signal = new AbortController().signal;
+  const priorReviews: Json[] = [{ id: 1 }];
+  const companions = { files: [] } as unknown as NonNullable<
+    Input["companions"]["extras"]
+  >;
+  const pr = {
+    title: "Change",
+    body: "",
+    base: { ref: "main" },
+  } as Input["pr"];
+  const result = await carry(
+    {
+      pr,
+      priorReviews,
+      signal,
+      companions: { extras: companions } as Input["companions"],
+    },
+    (...args: unknown[]) => {
+      calls.push(String(args[0]));
+      return Promise.resolve([]);
+    },
+  );
+  assert.deepEqual(calls, ["repos/acme/widgets/pulls/7/comments"]);
+  assert.deepEqual(result, {
+    logs: [],
+    revision: {
+      files: [
+        stored("src/edited.ts", patch("const edited = 2")),
+        stored("src/same.ts", patch("const same = 1")),
+        stored("src/late.ts", patch("const late = 1")),
+        stored("src/dropped.ts", patch("const dropped = 1")),
+      ],
+      title: "Change",
+      description: "",
+      baseLabel: "origin/main",
+      producer: "github",
+    },
+    catchesUp: true,
+    extras: {
+      catchesUp: true,
+      signal,
+      prefetched: { pull: pr, files: publishFiles, reviews: priorReviews },
+      mcpForkRule: true,
+      companions,
+      unchangedPaths: ["src/same.ts"],
+      resend: [publishFiles[2], publishFiles[3]],
+      carryPrompt: CARRY_PROMPT,
+    },
+    carryPrevious: {
+      files: [
+        stored("src/edited.ts", patch("const edited = 1")),
+        stored("src/same.ts", patch("const same = 1")),
+        stored("src/dropped.ts", patch("const dropped = 1")),
+      ],
+      visiblePaths: new Set(["src/edited.ts", "src/same.ts"]),
+      findings: [
+        {
+          id: "on-same",
+          path: "src/same.ts",
+          lineFrom: 1,
+          lineTo: 1,
+          title: "on-same",
+          bodyMd: "on-same body",
+          anchorText: "const same = 1",
+          references: [],
+          severity: "P1",
+          firstSeenReviewId: "first",
+          replies: undefined,
+        },
+      ],
+      guideBuiltAt: null,
+    },
+  });
 });
 
 test("a changed companion has a finding in an unchanged file checked again", async () => {
