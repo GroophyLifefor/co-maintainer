@@ -623,11 +623,14 @@ function localChecks(sim: Sim): CheckResult[] {
   ];
 }
 
-function appChecks(sim: Sim): CheckResult[] {
-  const out: CheckResult[] = [];
-
+/** What is wrong with the image links and the text the App review posted.
+ * `problems` fails both checks of the review, `drawn` only the one that
+ * depends on the model's diagram. */
+function postedLinkProblems(sim: Sim): {
+  problems: string[];
+  drawn: string[];
+} {
   const stored = sim.state.stored as Json | undefined;
-  const served = appRequest(sim, APP.server);
   const posts = reviewPosts(sim, APP.server);
   const posted = postedIn(sim, APP.server);
   // The finding is posted in the review's inline comment and again in the
@@ -678,19 +681,31 @@ function appChecks(sim: Sim): CheckResult[] {
   if (!JSON.stringify(answer?.response ?? "").includes(DRAWN_TOKEN)) {
     drawn.push("the model never quoted the token, so this proves nothing");
   }
-  if (!served) problems.push("no review request");
-  else {
-    if (!served.system.includes("PlantUML selection and minimal syntax:")) {
-      problems.push("the App request has no PlantUML wording");
-    }
-    if (/Mermaid|mermaid/.test(wording(served))) {
-      problems.push("Mermaid wording in the App request");
-    }
-    if (diagramTools(served).length !== 0) {
-      problems.push(`tools ${JSON.stringify(served.tools)}`);
-    }
+  return { problems, drawn };
+}
+
+/** What is wrong with the review request the App sent. */
+function servedRequestProblems(sim: Sim): string[] {
+  const served = appRequest(sim, APP.server);
+  if (!served) return ["no review request"];
+  const problems: string[] = [];
+  if (!served.system.includes("PlantUML selection and minimal syntax:")) {
+    problems.push("the App request has no PlantUML wording");
   }
-  out.push(
+  if (/Mermaid|mermaid/.test(wording(served))) {
+    problems.push("Mermaid wording in the App request");
+  }
+  if (diagramTools(served).length !== 0) {
+    problems.push(`tools ${JSON.stringify(served.tools)}`);
+  }
+  return problems;
+}
+
+/** The App review with plantuml-server: its links and its request. */
+function appServerChecks(sim: Sim): CheckResult[] {
+  const { problems, drawn } = postedLinkProblems(sim);
+  problems.push(...servedRequestProblems(sim));
+  return [
     scriptedResult(
       sim,
       "an App review with plantuml-server posts an image link, no fence and no secret",
@@ -703,8 +718,11 @@ function appChecks(sim: Sim): CheckResult[] {
       problems,
       "one review, every link on the chosen server, no token in a link or a post, PlantUML wording, no tools",
     ),
-  );
+  ];
+}
 
+/** No request of the trace reached the PlantUML server. */
+function plantumlHostChecks(sim: Sim): CheckResult[] {
   const hosts = [
     ...sim.trace.github.map((call) => call.url),
     ...sim.trace.ai.map((call) => call.url),
@@ -713,7 +731,7 @@ function appChecks(sim: Sim): CheckResult[] {
     ...sim.trace.leaks.map((leak) => leak.url),
   ];
   const reached = hosts.filter((url) => url.includes("uml.example.com"));
-  out.push(
+  return [
     check(
       "the product builds the PlantUML link and never fetches it",
       reached.length === 0,
@@ -721,8 +739,11 @@ function appChecks(sim: Sim): CheckResult[] {
         ? `${reached.length} calls to the PlantUML server`
         : `${hosts.length} calls in the trace, none to ${SERVER}`,
     ),
-  );
+  ];
+}
 
+/** A bad stored value: the App review falls back to mermaid and warns. */
+function appFallbackChecks(sim: Sim): CheckResult[] {
   const fallback = appRequest(sim, APP.fallback);
   const fell: string[] = [];
   if (reviewPosts(sim, APP.fallback).length !== 1) {
@@ -754,14 +775,21 @@ function appChecks(sim: Sim): CheckResult[] {
   ) {
     fell.push(`warning "${warnings[0]}"`);
   }
-  out.push(
+  return [
     result(
       "a bad stored value does not stop the App review and the job log says why",
       fell,
       "review posted with Mermaid wording and tool, one warning line naming the field",
     ),
-  );
-  return out;
+  ];
+}
+
+function appChecks(sim: Sim): CheckResult[] {
+  return [
+    ...appServerChecks(sim),
+    ...plantumlHostChecks(sim),
+    ...appFallbackChecks(sim),
+  ];
 }
 
 const scores = (sim: Sim): Score[] => {
