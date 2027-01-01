@@ -306,10 +306,8 @@ function checkRemoteFlags(args: string[]): void {
   }
 }
 
-/** Parses `co-maintainer review` after the `review` token. */
-export async function parseReviewArgs(args: string[]): Promise<ReviewCliArgs> {
-  const positional = args.filter((a) => !a.startsWith("--"));
-  const flags = reviewFlags(args);
+/** Refuses the flags that do not go together. */
+function checkFlagCombinations(args: string[], flags: ReviewFlags): void {
   // Remote review runs on the server's provider, so the experimental local
   // provider has nothing to attach to.
   if (flags.remote && args.includes("--experimental-siwc")) {
@@ -362,6 +360,83 @@ export async function parseReviewArgs(args: string[]): Promise<ReviewCliArgs> {
       "--system-prompt-file and --system-prompt-override-file are not supported with --range. Save the instructions for the repository with set --repo --review-system-prompt instead.",
     );
   }
+}
+
+/** The pull request form: `review owner/repo PR_NUMBER`. */
+async function parsePrReview(
+  args: string[],
+  positional: string[],
+  flags: ReviewFlags,
+): Promise<ReviewCliArgs> {
+  if (flags.remoteHost || flags.remoteToken) {
+    die("--remote-host is only for remote review without a PR number");
+  }
+  if (flags.remoteByok !== undefined) {
+    die("--remote-byok is only for remote review without a PR number");
+  }
+  const options = await parseArgs([
+    "review",
+    positional[0],
+    positional[1],
+    ...filterReviewConfigArgs(args),
+  ]);
+  if (flags.remote)
+    die("--remote is only for local review without a PR number");
+  if (flags.remakeBeforeReview) {
+    die("--sync-before-review is not supported for PR review");
+  }
+  const promptFlags = await loadReviewSystemPromptFlags(
+    flags,
+    reviewSystemPromptLimitFor(options.repo),
+  );
+  const intentLoad = await loadIntentFlag(
+    flags.intentFile,
+    reviewSystemPromptLimitFor(options.repo),
+  );
+  // These were dropped without a word, so the user believed they took
+  // effect. The review goes on, and the line goes to stderr so `--json`
+  // stdout stays one object.
+  const ignoredFlags = prIgnoredFlags(args);
+  if (ignoredFlags.length) {
+    console.error(
+      `A pull request review ignores ${ignoredFlags.join(", ")}: only a local review uses ${ignoredFlags.length === 1 ? "it" : "them"}.`,
+    );
+  }
+  return {
+    mode: "pr",
+    ignoredFlags,
+    options: {
+      ...options,
+      useCodegraph: flags.disableCodegraph ? false : true,
+      allowToolInstall: flags.allowToolInstall,
+      reviewSystemPromptAdd: promptFlags.add,
+      reviewSystemPromptOverride: promptFlags.override,
+      reviewIntent: intentLoad.intent?.text,
+      reviewExcludeGlobs: flags.exclude,
+    },
+    intentLoad,
+    ...flags,
+  };
+}
+
+/** The form without a positional argument: a local or a remote review. */
+function parseLocalReview(args: string[], flags: ReviewFlags): ReviewCliArgs {
+  if (flags.remote) {
+    checkRemoteFlags(args);
+    setRemoteDiagnostics({
+      debug: args.includes("--debug"),
+      logTime: args.includes("--log-time"),
+    });
+    return { mode: "remote", rawArgs: args, ...flags };
+  }
+  return { mode: "local", rawArgs: args, ...flags };
+}
+
+/** Parses `co-maintainer review` after the `review` token. */
+export async function parseReviewArgs(args: string[]): Promise<ReviewCliArgs> {
+  const positional = args.filter((a) => !a.startsWith("--"));
+  const flags = reviewFlags(args);
+  checkFlagCombinations(args, flags);
   // `--json` must never prompt. `parseArgs` only receives the
   // filtered args, and `--json` is stripped before it sees them, so the flag
   // has to be applied here rather than after the parse returns.
@@ -370,68 +445,8 @@ export async function parseReviewArgs(args: string[]): Promise<ReviewCliArgs> {
     positional.length >= 2 &&
     /^[^/]+\/[^/]+$/.test(positional[0]!) &&
     /^\d+$/.test(positional[1]!);
-  if (isPr) {
-    if (flags.remoteHost || flags.remoteToken) {
-      die("--remote-host is only for remote review without a PR number");
-    }
-    if (flags.remoteByok !== undefined) {
-      die("--remote-byok is only for remote review without a PR number");
-    }
-    const options = await parseArgs([
-      "review",
-      positional[0],
-      positional[1],
-      ...filterReviewConfigArgs(args),
-    ]);
-    if (flags.remote)
-      die("--remote is only for local review without a PR number");
-    if (flags.remakeBeforeReview) {
-      die("--sync-before-review is not supported for PR review");
-    }
-    const promptFlags = await loadReviewSystemPromptFlags(
-      flags,
-      reviewSystemPromptLimitFor(options.repo),
-    );
-    const intentLoad = await loadIntentFlag(
-      flags.intentFile,
-      reviewSystemPromptLimitFor(options.repo),
-    );
-    // These were dropped without a word, so the user believed they took
-    // effect. The review goes on, and the line goes to stderr so `--json`
-    // stdout stays one object.
-    const ignoredFlags = prIgnoredFlags(args);
-    if (ignoredFlags.length) {
-      console.error(
-        `A pull request review ignores ${ignoredFlags.join(", ")}: only a local review uses ${ignoredFlags.length === 1 ? "it" : "them"}.`,
-      );
-    }
-    return {
-      mode: "pr",
-      ignoredFlags,
-      options: {
-        ...options,
-        useCodegraph: flags.disableCodegraph ? false : true,
-        allowToolInstall: flags.allowToolInstall,
-        reviewSystemPromptAdd: promptFlags.add,
-        reviewSystemPromptOverride: promptFlags.override,
-        reviewIntent: intentLoad.intent?.text,
-        reviewExcludeGlobs: flags.exclude,
-      },
-      intentLoad,
-      ...flags,
-    };
-  }
-  if (positional.length === 0) {
-    if (flags.remote) {
-      checkRemoteFlags(args);
-      setRemoteDiagnostics({
-        debug: args.includes("--debug"),
-        logTime: args.includes("--log-time"),
-      });
-      return { mode: "remote", rawArgs: args, ...flags };
-    }
-    return { mode: "local", rawArgs: args, ...flags };
-  }
+  if (isPr) return parsePrReview(args, positional, flags);
+  if (positional.length === 0) return parseLocalReview(args, flags);
   die(
     "Usage: co-maintainer review [options]\n" +
       "       co-maintainer review owner/repo PR_NUMBER [options]",
