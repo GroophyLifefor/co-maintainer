@@ -483,8 +483,11 @@ test("a failed job write reaches the caller from every review comment step", asy
         }
         return prepare.call(db, text);
       }) as typeof db.prepare;
-      assert.throws(() => reviewComment(call, "d-1"), /jobs are closed/);
-      db.prepare = prepare;
+      try {
+        assert.throws(() => reviewComment(call, "d-1"), /jobs are closed/);
+      } finally {
+        db.prepare = prepare;
+      }
       assert.deepEqual(rows("SELECT * FROM jobs"), []);
       assert.deepEqual(rows("SELECT * FROM reply_requests"), []);
     });
