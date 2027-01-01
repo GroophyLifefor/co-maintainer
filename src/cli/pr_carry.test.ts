@@ -740,9 +740,9 @@ test("a carry-over that cannot be saved warns and still returns the findings", a
   );
   // A file where the cache directory should be: nothing can be written there.
   await writeTextFile(`${dir}/not-a-directory`, "");
-  setEnv("XDG_CACHE_HOME", `${dir}/not-a-directory`);
-  setEnv("LOCALAPPDATA", `${dir}/not-a-directory`);
   try {
+    setEnv("XDG_CACHE_HOME", `${dir}/not-a-directory`);
+    setEnv("LOCALAPPDATA", `${dir}/not-a-directory`);
     const resolved = await carry.finish(ONE_ANSWER);
     deepStrictEqual(
       resolved.map((row) => [row.path, row.state]),
