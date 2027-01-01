@@ -20,12 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The `review` argument parsing is split into named steps.** The checks of flags that do not go together, the pull request form and the local form each have a function of their own. The checks, their order, the error texts and the results are the same. The product is unchanged.
 - **The terminal review text is written by one function per part.** The header, the grouped findings, the extension findings and the closing lines each have a function of their own. The text is the same. The product is unchanged.
 - **The review policy reader is split into one function per field group.** Fields are checked in the same order, with the same accepted values, defaults and problem messages. The product is unchanged.
+- **The repository probe's analysis is split into named steps.** Reading the pull request counts and diff samples, the windows, the commit signal and each reason have a function of their own. The recommendations, report and texts are the same.
 
 ## [0.7.73] - 2026-12-31
 
 ### Changed
 
-- **The repository probe's analysis is split into named steps.** Reading the pull request counts and diff samples, the windows, the commit signal and each reason have a function of their own. The recommendations, report and texts are the same.
 - **The sample panel setup is split into named steps.** The panel the dashboard smoke test and the design audit run on has a function for each part of its setup, start, stop and clean-up. The data and pages are the same. The product is unchanged.
 - **The job log panel's set-up is split into named steps.** Finding its elements, adding and holding lines, the count, jump and empty notes, the error line, the live status, the poll, the stream and the buttons each have a function of their own. The lines, their order, the texts and the requests are the same. The product is unchanged.
 - **The checks of the CLI review simulation are split into one function per group.** The checks, their order, their results and their messages are the same. The product is unchanged.
