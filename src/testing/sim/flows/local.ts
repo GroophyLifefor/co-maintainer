@@ -1155,17 +1155,10 @@ const JSON_FIELDS = [
   "extensions",
 ];
 
-function round1Checks(sim: Sim): CheckResult[] {
-  const human = runOf(sim, L.r1h);
-  const json = runOf(sim, L.r1j);
-  const github = runOf(sim, L.r1g);
+/** What the product prints around the findings, and what the findings give. */
+function textChecks(sim: Sim, human: ReviewRun): CheckResult[] {
   const out = human.cli.stdout;
   const groups = humanGroups(out);
-  const guides = guideFiles(sim);
-  const chat = firstChat(human);
-  const problems: string[] = [];
-
-  // What the product prints around the findings, and what the findings give.
   const headerProblems: string[] = [];
   const humanProblems: string[] = [];
   if (human.cli.exitCode !== 1)
@@ -1188,10 +1181,26 @@ function round1Checks(sim: Sim): CheckResult[] {
   if (!same(groups.New, ["src/math.ts:10", "src/stats.ts:4"])) {
     humanProblems.push(`New group ${JSON.stringify(groups.New)}`);
   }
+  return [
+    scriptedResult(
+      sim,
+      "round 1 human output",
+      humanProblems,
+      "exit code, blocking and non-blocking marks, group and summary",
+    ),
+    result(
+      "round 1 human output names the branch, the stats and the codegraph state",
+      headerProblems,
+      "header, stats and codegraph state",
+    ),
+  ];
+}
 
-  // Every fresh review of the same change sends the same four files.
+/** Every fresh review of the same change sends the same four files. `chat`
+ * is the first request of the first one. */
+function promptChecks(runs: ReviewRun[], chat: Chat): CheckResult[] {
   const promptProblems: string[] = [];
-  for (const run of [human, json, github]) {
+  for (const run of runs) {
     const sent = firstChat(run);
     if (!same(workspaceFiles(sent), LOCAL_CHANGED)) {
       promptProblems.push(
@@ -1214,7 +1223,20 @@ function round1Checks(sim: Sim): CheckResult[] {
     if (!chat.user.includes(marker))
       promptProblems.push(`${kind} change missing`);
   }
+  return [
+    result(
+      "the prompt holds the diff of exactly the changed files",
+      promptProblems,
+      "4 files, one change of each kind, in 3 fresh reviews",
+    ),
+  ];
+}
 
+/** SKILL.md and CODEBASE.md reach the model in the system prompt only. */
+function guideChecks(
+  guides: Record<string, string>,
+  chat: Chat,
+): CheckResult[] {
   const guideProblems: string[] = [];
   for (const name of ["SKILL.md", "CODEBASE.md"]) {
     const text = guides[name]?.trim();
@@ -1225,7 +1247,16 @@ function round1Checks(sim: Sim): CheckResult[] {
       guideProblems.push(`${name} is in the user prompt too`);
     }
   }
+  return [
+    result(
+      "the system prompt holds the guide text",
+      guideProblems,
+      "SKILL.md and CODEBASE.md, system prompt only",
+    ),
+  ];
+}
 
+function systemPromptChecks(sim: Sim): CheckResult[] {
   const systems = new Set<string>();
   let requests = 0;
   for (const run of localState(sim).runs.values()) {
@@ -1235,7 +1266,17 @@ function round1Checks(sim: Sim): CheckResult[] {
       requests++;
     }
   }
+  return [
+    check(
+      "one system prompt in every review request",
+      systems.size === 1,
+      `${requests} requests, ${systems.size} distinct system prompts`,
+    ),
+  ];
+}
 
+/** The findings the model returned and the ones the output reports. */
+function findingChecks(sim: Sim, json: ReviewRun): CheckResult[] {
   const model = modelFindings(json);
   const reported = jsonFindings(json);
   const findingProblems: string[] = [];
@@ -1257,35 +1298,7 @@ function round1Checks(sim: Sim): CheckResult[] {
   if (!same(reported.map(keyOf), expected)) {
     scriptedProblems.push(`expected ${expected.join(", ")}`);
   }
-
-  void problems;
   return [
-    scriptedResult(
-      sim,
-      "round 1 human output",
-      humanProblems,
-      "exit code, blocking and non-blocking marks, group and summary",
-    ),
-    result(
-      "round 1 human output names the branch, the stats and the codegraph state",
-      headerProblems,
-      "header, stats and codegraph state",
-    ),
-    result(
-      "the prompt holds the diff of exactly the changed files",
-      promptProblems,
-      "4 files, one change of each kind, in 3 fresh reviews",
-    ),
-    result(
-      "the system prompt holds the guide text",
-      guideProblems,
-      "SKILL.md and CODEBASE.md, system prompt only",
-    ),
-    check(
-      "one system prompt in every review request",
-      systems.size === 1,
-      `${requests} requests, ${systems.size} distinct system prompts`,
-    ),
     result(
       "findings in the output are the ones the model returned",
       findingProblems,
@@ -1297,6 +1310,21 @@ function round1Checks(sim: Sim): CheckResult[] {
       scriptedProblems,
       "src/math.ts P1 blocking, src/stats.ts P2 non-blocking",
     ),
+  ];
+}
+
+export function round1Checks(sim: Sim): CheckResult[] {
+  const human = runOf(sim, L.r1h);
+  const json = runOf(sim, L.r1j);
+  const github = runOf(sim, L.r1g);
+  const guides = guideFiles(sim);
+  const chat = firstChat(human);
+  return [
+    ...textChecks(sim, human),
+    ...promptChecks([human, json, github], chat),
+    ...guideChecks(guides, chat),
+    ...systemPromptChecks(sim),
+    ...findingChecks(sim, json),
   ];
 }
 
