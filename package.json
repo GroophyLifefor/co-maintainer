@@ -88,7 +88,8 @@
     "oxfmt": "^0.83.0",
     "oxlint": "^1.96.0",
     "playwright": "^1.65.2",
-    "typescript": "^5.7.0"
+    "typescript": "^7.1.2",
+    "typescript-5": "npm:typescript@5.9.3"
   },
   "peerDependencies": {
     "pg": "^8.11.0"
