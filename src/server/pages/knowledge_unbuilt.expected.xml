@@ -1,0 +1,19 @@
+<div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Repositories</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets">acme/widgets</a><span class="slash" aria-hidden="true">/</span><span aria-current="page">Knowledge</span></nav><h1>acme/widgets</h1><p class="lead">What co-maintainer learned about this repository, and checks every pull request against.</p></div></div><nav class="tabs" aria-label="acme/widgets"><a role="tab" href="/repos/acme/widgets" aria-selected="false">Overview</a><a role="tab" href="/repos/acme/widgets/pulls" aria-selected="false">Pull requests</a><a role="tab" href="/repos/acme/widgets/findings" aria-selected="false">Findings</a><a role="tab" href="/repos/acme/widgets/knowledge" aria-selected="true" aria-current="page">Knowledge</a><a role="tab" href="/repos/acme/widgets/remote" aria-selected="false">Remote reviews</a><a role="tab" href="/repos/acme/widgets/pushes" aria-selected="false">Pushes</a><a role="tab" href="/repos/acme/widgets/settings" aria-selected="false">Settings</a></nav></div><div data-async><div class="sk-slot" hidden><div class="sk"></div><div class="sk"></div></div><div class="notice warn" role="status"><svg class="ic" aria-hidden="true"><use href="#i-book-open"></use></svg><div class="txt"><b>Knowledge has not been built yet</b><p>Use Sync to build it.</p></div><div class="actions"><button type="button" class="btn pri" id="update"><svg class="ic" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>Sync knowledge</button></div></div></div><section class="card"><div class="card-head"><div><h2>Documents</h2><p>What co-maintainer learned about this repository, and checks every pull request against. They are rebuilt by Sync.</p></div></div><div class="card-body"><div class="empty"><p class="empty-t"><svg class="ic" aria-hidden="true"><use href="#i-book-open"></use></svg><b>No documents</b></p><p>Init this repository to generate the review guide.</p></div></div></section><div data-async><div class="sk-slot" hidden><div class="sk"></div><div class="sk"></div></div><section class="card danger-card"><div class="card-head"><div><h2>Clear</h2><p>Delete the guides and the saved settings for this repository. The next Sync builds them from scratch.</p></div></div><div class="card-body"><div class="field"><label class="check"><input type="checkbox" id="clear-cache"><span class="txt"><b>Also delete the cached evidence</b><span>Pull request listings, costs, clones and worktrees. Without it the next build still reuses the files and pull requests it already paid for.</span></span></label></div>
+        <div class="actions start"><button type="button" class="btn danger" id="clear">Clear knowledge</button></div></div></section></div></div></div>
+<script>
+// A control the role may not use is not on the page.
+var update = document.getElementById("update");
+if (update) update.addEventListener("click", function() {
+  postAndGo("/api/repos/" + "acme/widgets" + "/remake", {}, "/activity", this);
+});
+var clear = document.getElementById("clear");
+if (clear) clear.addEventListener("click", function() {
+  if (!confirm("Delete the guides and saved settings for this repository?")) return;
+  var includeCache = document.getElementById("clear-cache").checked;
+  var btn = this;
+  run(btn, btn.closest("[data-async]"), async function() {
+    var done = await clearKnowledge("/api/repos/acme/widgets/knowledge", includeCache);
+    if (done !== false) location.reload();
+  });
+});
+</script>
