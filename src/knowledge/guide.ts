@@ -484,24 +484,15 @@ ${gone || "None."}`,
   };
 }
 
-/** Edits the guide on disk with the findings that changed. Returns `FULL`
- * when the guide must be rewritten instead: no usable answer, or an edit that
- * does not fit the file. A sync whose findings did not change keeps the guide
- * as it is and makes no call. */
-async function editReviewGuides(
-  provider: AiProvider,
-  repo: string,
-  ai: Options["ai"],
-  model: string,
-  concurrency: number,
-  facts: Fact[],
-  material: string,
-  edit: GuideEditInput,
-  usage?: UsageSink,
-): Promise<
-  | { mode: "edit" | "unchanged"; documents: ReviewDocuments | undefined }
-  | typeof FULL
-> {
+/** What an edit sync did: the documents of the edited or kept guide. */
+type EditedGuide = {
+  mode: "edit" | "unchanged";
+  documents: ReviewDocuments | undefined;
+};
+
+/** The findings added and gone since the guide was written, and how many
+ * findings the guide is written from now. */
+function findingChanges(facts: Fact[], material: string, edit: GuideEditInput) {
   const current = guideFindings(facts).slice(0, MAX_FINDINGS);
   const keys = current.map(findingKey);
   const before = new Set(edit.findings);
@@ -510,27 +501,39 @@ async function editReviewGuides(
     (_item, index) => !before.has(keys[index]!),
   );
   const gone = edit.findings.filter((key) => !now.has(key));
-  const main = edit.detailed ?? edit.guide;
-  const ids = [
+  return { added, gone, findingCount: current.length };
+}
+
+/** The rule ids of the guide files on disk, each one once. */
+function editedRuleIds(edit: GuideEditInput): string[] {
+  return [
     ...new Set([
-      ...guideRuleIds(main),
+      ...guideRuleIds(edit.detailed ?? edit.guide),
       ...(edit.detailed ? guideRuleIds(edit.guide) : []),
     ]),
   ];
-  const kept = keptSources(ids, edit.rules, current.length);
+}
+
+/** Returns the function that applies edits to the guide files on disk and
+ * turns the result into documents with `R` ids. */
+function guideRelabeller(
+  facts: Fact[],
+  edit: GuideEditInput,
+  findingCount: number,
+): (edits: GuideEdits) => ReviewDocuments {
+  const kept = keptSources(editedRuleIds(edit), edit.rules, findingCount);
   const sources = [...findingPullRequests(facts), ...kept.pullRequests];
   const links = [...findingLinks(facts), ...kept.links];
-  const total = current.length + kept.pullRequests.length;
-  const noEdits: GuideEdits = { add: [], change: [], remove: [] };
-  const relabel = (edits: GuideEdits) => {
+  const total = findingCount + kept.pullRequests.length;
+  return (edits) => {
     const detailed = edit.detailed
-      ? applyGuideEdits(edit.detailed, edits, kept.pseudo, current.length, true)
+      ? applyGuideEdits(edit.detailed, edits, kept.pseudo, findingCount, true)
       : undefined;
     const guide = applyGuideEdits(
       edit.guide,
       edits,
       kept.pseudo,
-      current.length,
+      findingCount,
       !edit.detailed,
     );
     return withRuleIds(
@@ -541,29 +544,54 @@ async function editReviewGuides(
       total,
     );
   };
-  if (added.length === 0 && gone.length === 0) {
-    log(
-      "ai",
-      "the review guide's findings did not change, keeping it as it is",
-    );
-    return { mode: "unchanged", documents: relabel(noEdits) };
-  }
-  if (edit.rewriteIfChanged) return FULL;
+}
+
+/** The guide as it is, relabelled, for a sync whose findings did not change. */
+function unchangedGuide(
+  relabel: (edits: GuideEdits) => ReviewDocuments,
+): EditedGuide {
+  log("ai", "the review guide's findings did not change, keeping it as it is");
+  return {
+    mode: "unchanged",
+    documents: relabel({ add: [], change: [], remove: [] }),
+  };
+}
+
+/** The edit request, or `FULL` when the guide or the prompt is over the size
+ * limits. */
+function boundedEditRequest(
+  current: string,
+  added: unknown[],
+  gone: string[],
+): AiRequest | typeof FULL {
   const addedText = added.length ? JSON.stringify(added, null, 2) : "";
   const goneText = gone.length ? JSON.stringify(gone, null, 2) : "";
   // The whole edit prompt is bounded: the guide and the changed findings.
   // Past it, a full rewrite is cheaper than an edit and stays in the limit.
-  const request = editGuideRequest(main.trim(), addedText, goneText);
+  const request = editGuideRequest(current.trim(), addedText, goneText);
   const tokens = estimatedTokens(
     (request.system ?? "").length + request.prompt.length,
   );
-  if (main.length > MAX_EDIT_GUIDE_CHARS || tokens > MAX_EDIT_INPUT_TOKENS) {
+  if (current.length > MAX_EDIT_GUIDE_CHARS || tokens > MAX_EDIT_INPUT_TOKENS) {
     log(
       "ai",
       `the edit prompt would be about ${tokens} tokens, rewriting the guide in full instead of editing it`,
     );
     return FULL;
   }
+  return request;
+}
+
+/** Makes the edit call. `FULL` when it fails or gives no usable answer. */
+async function askForEdits(
+  provider: AiProvider,
+  repo: string,
+  ai: Options["ai"],
+  model: string,
+  concurrency: number,
+  request: AiRequest,
+  usage: UsageSink | undefined,
+): Promise<AiResponse | typeof FULL> {
   const queue = new AiBatch(
     provider,
     repo,
@@ -586,6 +614,11 @@ async function editReviewGuides(
     log("ai", "edit_guide gave no usable answer, rewriting the guide in full");
     return FULL;
   }
+  return response;
+}
+
+/** The edits of an answer, or `FULL` when it is not in the edit format. */
+function readEdits(response: AiResponse): GuideEdits | typeof FULL {
   const edits = parseGuideEdits(response.text);
   if (!edits) {
     log(
@@ -594,6 +627,14 @@ async function editReviewGuides(
     );
     return FULL;
   }
+  return edits;
+}
+
+/** The edited documents, or `FULL` when an edit does not fit the file. */
+function relabelledEdit(
+  relabel: (edits: GuideEdits) => ReviewDocuments,
+  edits: GuideEdits,
+): EditedGuide | typeof FULL {
   try {
     const documents = relabel(edits);
     log(
@@ -606,6 +647,43 @@ async function editReviewGuides(
     log("ai", `edit_guide: ${error.message}, rewriting the guide in full`);
     return FULL;
   }
+}
+
+/** Edits the guide on disk with the findings that changed. Returns `FULL`
+ * when the guide must be rewritten instead: no usable answer, or an edit that
+ * does not fit the file. A sync whose findings did not change keeps the guide
+ * as it is and makes no call. */
+async function editReviewGuides(
+  provider: AiProvider,
+  repo: string,
+  ai: Options["ai"],
+  model: string,
+  concurrency: number,
+  facts: Fact[],
+  material: string,
+  edit: GuideEditInput,
+  usage?: UsageSink,
+): Promise<EditedGuide | typeof FULL> {
+  const { added, gone, findingCount } = findingChanges(facts, material, edit);
+  const relabel = guideRelabeller(facts, edit, findingCount);
+  if (added.length === 0 && gone.length === 0) return unchangedGuide(relabel);
+  if (edit.rewriteIfChanged) return FULL;
+  const main = edit.detailed ?? edit.guide;
+  const request = boundedEditRequest(main, added, gone);
+  if (request === FULL) return FULL;
+  const response = await askForEdits(
+    provider,
+    repo,
+    ai,
+    model,
+    concurrency,
+    request,
+    usage,
+  );
+  if (response === FULL) return FULL;
+  const edits = readEdits(response);
+  if (edits === FULL) return FULL;
+  return relabelledEdit(relabel, edits);
 }
 
 /** Replaces the finding brackets with `R` ids and attaches each id's pull
