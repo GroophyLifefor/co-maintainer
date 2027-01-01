@@ -13,6 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 /** What the site still serves in its old design: pages, folders and files, as paths under the root, that the audits
  *  leave alone until the redesign replaces them. Take a path off this list when its page is redesigned. */
@@ -40,7 +41,7 @@ export const ROOT = REMOTE
   ? rootArg.replace(/\/+$/, "")
   : path.resolve(rootArg);
 export const SITE_DIR = path.resolve(
-  new URL("../../design/", import.meta.url).pathname,
+  fileURLToPath(new URL("../../design/", import.meta.url)),
 );
 
 /** The URL of one page of the target. `p` is a path under the root, with an optional query or hash. */

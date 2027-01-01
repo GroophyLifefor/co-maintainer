@@ -37,6 +37,9 @@ export type SkipJobArgs = {
   reason?: string;
 };
 
+/** A job `runSkipJob` has checked for a pull request. */
+type PrJob = JobRow & { pr_number: number };
+
 const CHECK_NAME = "co-maintainer review";
 
 const short = (sha: string) => sha.slice(0, 7);
@@ -111,12 +114,155 @@ async function githubFor(
   return clientFor(id);
 }
 
+/** Ends the check of a failed review of `head` as skipped. */
+async function skipThisCommit(
+  job: PrJob,
+  log: LogFn,
+  github: GitHubClient,
+  args: SkipJobArgs,
+  head: string,
+): Promise<void> {
+  const review = listReviewsForPr(job.repo, job.pr_number).find(
+    (row) => row.head_sha === head,
+  );
+  if (review?.status !== "failed") {
+    await comment(github, job, nothingToSkipText(head));
+    log("info", `nothing to skip on ${short(head)}`);
+    return;
+  }
+  const text = skippedCommitText(head, args.by);
+  await skippedCheck(github, job, head, "Review skipped.", text, log);
+  // The failed note says the review was skipped. Without a note, or a
+  // client that cannot edit one, the text is a new comment.
+  const note =
+    review.note_comment_id ?? findNoteCommentId(job.repo, job.pr_number, head);
+  if (note && github.patch) {
+    try {
+      await github.patch<Json>(`repos/${job.repo}/issues/comments/${note}`, {
+        body: text,
+      });
+      log("info", `skipped ${short(head)}, the failed note says so`);
+      return;
+    } catch (error) {
+      log("info", `could not edit the failed note: ${redact(String(error))}`);
+    }
+  }
+  await comment(github, job, text);
+  log("info", `skipped ${short(head)}`);
+}
+
+/** Turns reviews off for the pull request. */
+async function skipThisPr(
+  job: PrJob,
+  log: LogFn,
+  github: GitHubClient,
+  args: SkipJobArgs,
+  head: string,
+): Promise<void> {
+  if (prReviewsOff(job.repo, job.pr_number)) {
+    await comment(github, job, ALREADY_OFF_TEXT);
+    return;
+  }
+  setPrReviewsOff(job.repo, job.pr_number, args.by ?? "unknown");
+  // A review that is waiting or running posts nothing.
+  const key = `review:${job.repo}:${job.pr_number}`;
+  for (const pending of [
+    getQueuedJob(job.repo, job.pr_number),
+    getRunningJobByKey(key),
+  ]) {
+    if (pending) cancel(pending.id, "reviews_off");
+  }
+  const text = reviewsOffText(args.by);
+  await skippedCheck(
+    github,
+    job,
+    head,
+    "Reviews are off for this pull request.",
+    text,
+    log,
+  );
+  await comment(github, job, text);
+  log("info", "reviews are off for this pull request");
+}
+
+/** A new commit while reviews are off. */
+async function prOff(
+  job: PrJob,
+  log: LogFn,
+  github: GitHubClient,
+  args: SkipJobArgs,
+  head: string,
+): Promise<void> {
+  await skippedCheck(
+    github,
+    job,
+    head,
+    "Reviews are off for this pull request.",
+    reviewsOffText(args.by),
+    log,
+  );
+  log("info", `skipped ${short(head)}, reviews are off`);
+}
+
+/** Says that reviews are back on. */
+async function reviewsOn(
+  job: PrJob,
+  log: LogFn,
+  github: GitHubClient,
+  args: SkipJobArgs,
+): Promise<void> {
+  await comment(github, job, reviewsOnText(args.by));
+  log("info", "reviews are back on for this pull request");
+}
+
+/** Closes the finding whose thread the command replied to. */
+async function dismiss(
+  job: PrJob,
+  log: LogFn,
+  github: GitHubClient,
+  args: SkipJobArgs,
+): Promise<void> {
+  const finding = args.targetCommentId
+    ? findFindingByPostedComment(job.repo, job.pr_number, args.targetCommentId)
+    : undefined;
+  const reply = async (text: string) => {
+    if (!github.write || !args.targetCommentId) return;
+    // The same thread reply the reply job posts.
+    await github.write<Json>(
+      `repos/${job.repo}/pulls/${job.pr_number}/comments`,
+      { body: text, in_reply_to: Number(args.targetCommentId) },
+    );
+  };
+  if (!finding) {
+    await reply(
+      "Nothing to close here. `/co-maintainer dismiss` works as a reply to one of co-maintainer's findings.",
+    );
+    return;
+  }
+  const result = await setFindingClosed({
+    findingId: finding.id,
+    close: true,
+    reason: args.reason || undefined,
+    by: args.by ?? "a maintainer",
+    ...(args.by ? { auditActor: args.by } : {}),
+    client: github,
+    log,
+  });
+  await reply(
+    result.ok
+      ? `${who(args.by)} closed this finding${args.reason ? `: ${args.reason}` : ""}. It is not raised again while these lines stay the same.`
+      : result.reason,
+  );
+  log("info", result.ok ? "finding closed by a maintainer" : result.reason);
+}
+
 export async function runSkipJob(
   job: JobRow,
   log: LogFn,
   client?: GitHubClient,
 ): Promise<void> {
   if (job.pr_number === null) throw new Error("skip job has no pull request");
+  const prJob = job as PrJob;
   const args = JSON.parse(job.args || "{}") as SkipJobArgs;
   const github = await githubFor(job, client);
   const pull = await getPull(github, job.repo, job.pr_number);
@@ -124,124 +270,16 @@ export async function runSkipJob(
   if (!head) throw new Error("the pull request has no head commit");
 
   switch (args.command) {
-    case "skip-this-commit": {
-      const review = listReviewsForPr(job.repo, job.pr_number).find(
-        (row) => row.head_sha === head,
-      );
-      if (review?.status !== "failed") {
-        await comment(github, job, nothingToSkipText(head));
-        log("info", `nothing to skip on ${short(head)}`);
-        return;
-      }
-      const text = skippedCommitText(head, args.by);
-      await skippedCheck(github, job, head, "Review skipped.", text, log);
-      // The failed note says the review was skipped. Without a note, or a
-      // client that cannot edit one, the text is a new comment.
-      const note =
-        review.note_comment_id ??
-        findNoteCommentId(job.repo, job.pr_number, head);
-      if (note && github.patch) {
-        try {
-          await github.patch<Json>(
-            `repos/${job.repo}/issues/comments/${note}`,
-            { body: text },
-          );
-          log("info", `skipped ${short(head)}, the failed note says so`);
-          return;
-        } catch (error) {
-          log(
-            "info",
-            `could not edit the failed note: ${redact(String(error))}`,
-          );
-        }
-      }
-      await comment(github, job, text);
-      log("info", `skipped ${short(head)}`);
-      return;
-    }
-    case "skip-this-pr": {
-      if (prReviewsOff(job.repo, job.pr_number)) {
-        await comment(github, job, ALREADY_OFF_TEXT);
-        return;
-      }
-      setPrReviewsOff(job.repo, job.pr_number, args.by ?? "unknown");
-      // A review that is waiting or running posts nothing.
-      const key = `review:${job.repo}:${job.pr_number}`;
-      for (const pending of [
-        getQueuedJob(job.repo, job.pr_number),
-        getRunningJobByKey(key),
-      ]) {
-        if (pending) cancel(pending.id, "reviews_off");
-      }
-      const text = reviewsOffText(args.by);
-      await skippedCheck(
-        github,
-        job,
-        head,
-        "Reviews are off for this pull request.",
-        text,
-        log,
-      );
-      await comment(github, job, text);
-      log("info", "reviews are off for this pull request");
-      return;
-    }
-    case "pr-off": {
-      await skippedCheck(
-        github,
-        job,
-        head,
-        "Reviews are off for this pull request.",
-        reviewsOffText(args.by),
-        log,
-      );
-      log("info", `skipped ${short(head)}, reviews are off`);
-      return;
-    }
-    case "reviews-on": {
-      await comment(github, job, reviewsOnText(args.by));
-      log("info", "reviews are back on for this pull request");
-      return;
-    }
-    case "dismiss": {
-      const finding = args.targetCommentId
-        ? findFindingByPostedComment(
-            job.repo,
-            job.pr_number,
-            args.targetCommentId,
-          )
-        : undefined;
-      const reply = async (text: string) => {
-        if (!github.write || !args.targetCommentId) return;
-        // The same thread reply the reply job posts.
-        await github.write<Json>(
-          `repos/${job.repo}/pulls/${job.pr_number}/comments`,
-          { body: text, in_reply_to: Number(args.targetCommentId) },
-        );
-      };
-      if (!finding) {
-        await reply(
-          "Nothing to close here. `/co-maintainer dismiss` works as a reply to one of co-maintainer's findings.",
-        );
-        return;
-      }
-      const result = await setFindingClosed({
-        findingId: finding.id,
-        close: true,
-        reason: args.reason || undefined,
-        by: args.by ?? "a maintainer",
-        ...(args.by ? { auditActor: args.by } : {}),
-        client: github,
-        log,
-      });
-      await reply(
-        result.ok
-          ? `${who(args.by)} closed this finding${args.reason ? `: ${args.reason}` : ""}. It is not raised again while these lines stay the same.`
-          : result.reason,
-      );
-      log("info", result.ok ? "finding closed by a maintainer" : result.reason);
-      return;
-    }
+    case "skip-this-commit":
+      return skipThisCommit(prJob, log, github, args, head);
+    case "skip-this-pr":
+      return skipThisPr(prJob, log, github, args, head);
+    case "pr-off":
+      return prOff(prJob, log, github, args, head);
+    case "reviews-on":
+      return reviewsOn(prJob, log, github, args);
+    case "dismiss":
+      return dismiss(prJob, log, github, args);
   }
 }
 

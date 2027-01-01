@@ -791,6 +791,167 @@ export type IssueActivity = {
   closedStillFound: number[];
 };
 
+/** What the two steps of `applyIssues` share. `activity` is filled in by
+ * both. */
+type IssueRun = {
+  client: GitHubClient;
+  repo: string;
+  branch: string;
+  before: string;
+  after: string;
+  range: string;
+  reviewId: string;
+  openIssues: boolean;
+  activity: IssueActivity;
+  log: LogFn;
+};
+
+/** The one check after a maintainer closed an issue: a comment when the
+ * problem is still there, and the outcome on the row either way. */
+async function checkClosedIssue(
+  run: IssueRun,
+  issue: WatchIssueRow,
+  verdict: PreviousVerdict["state"],
+  location: ReturnType<typeof trackedLocation>,
+  now: string,
+): Promise<void> {
+  const { client, repo, range, activity } = run;
+  if (verdict === "open") {
+    await commentOnIssue(
+      client,
+      repo,
+      issue.issue_number,
+      closedStillFoundComment(range),
+    );
+    activity.closedStillFound.push(issue.issue_number);
+  }
+  updateWatchIssue(issue.id, {
+    ...location,
+    closed_check: verdict === "open" ? "still_found" : "fixed",
+    last_review_id: run.reviewId,
+    last_check:
+      verdict === "open" ? `still found by ${range}` : `fixed in ${range}`,
+    last_check_at: now,
+  });
+}
+
+/** Checks one tracked issue against the push: comments on it, closes it when
+ * the model says it is fixed, and records where it is now. */
+async function checkTrackedIssue(
+  run: IssueRun,
+  check: KnownCheck,
+  answer: PreviousVerdict | undefined,
+  revision: Revision,
+  now: string,
+): Promise<void> {
+  const { client, repo, after, range, activity } = run;
+  const issue = check.issue;
+  // No answer counts as still there: closing needs an explicit "fixed".
+  const verdict = answer?.state ?? "open";
+  const location = trackedLocation(check, answer, revision);
+  if (check.closedOnce) {
+    await checkClosedIssue(run, issue, verdict, location, now);
+    return;
+  }
+  // A deleted file has no last commit at `after`. Then the push itself is
+  // the commit that moved or deleted it.
+  const where = location.path ?? issue.path;
+  const commit =
+    (where && (await lastCommitFor(client, repo, where, after))) || after;
+  if (verdict === "closed") {
+    await commentOnIssue(
+      client,
+      repo,
+      issue.issue_number,
+      fixedComment(commit, range),
+    );
+    const closed = await closeIssue(client, repo, issue.issue_number);
+    (closed ? activity.closed : activity.closeDenied).push(issue.issue_number);
+    // An issue it could not close is still open on GitHub, so it stays open
+    // here too: counted on the dashboard, and no duplicate is opened.
+    updateWatchIssue(issue.id, {
+      ...location,
+      state: closed ? "closed_by_us" : "open",
+      last_review_id: run.reviewId,
+      last_check: `fixed in ${range}`,
+      last_check_at: now,
+    });
+  } else {
+    await commentOnIssue(
+      client,
+      repo,
+      issue.issue_number,
+      stillFoundComment(commit, after, range),
+    );
+    activity.stillFound.push(issue.issue_number);
+    updateWatchIssue(issue.id, {
+      ...location,
+      last_review_id: run.reviewId,
+      last_check: `still found by ${range}`,
+      last_check_at: now,
+    });
+  }
+}
+
+/** Places one found finding against the tracked issues, opening an issue when
+ * it needs a new one. Returns false for a problem a maintainer said to
+ * ignore, which is not reported either. */
+async function placeFinding(
+  run: IssueRun,
+  finding: ResolvedFinding,
+  tracked: WatchIssueRow[],
+): Promise<boolean> {
+  const { client, repo, log } = run;
+  // One problem can have had several issues over time (fixed, back again).
+  // An ignore on any of them holds for good.
+  const matches = tracked.filter((issue) => sameFinding(issue, finding));
+  if (matches.some((issue) => issue.state === "ignored")) return false;
+  if (!run.openIssues || !ISSUE_SEVERITIES.has(finding.severity)) return true;
+  // The same problem already has an issue. A maintainer closed it and it is
+  // still there: it stays closed, once per closing. Fixed and back again:
+  // a new issue.
+  if (
+    matches.some(
+      (issue) =>
+        issue.state === "open" ||
+        (issue.state === "closed_by_user" && issue.closed_check !== "fixed"),
+    )
+  ) {
+    return true;
+  }
+  const summary = findingSummary(finding.title, finding.bodyMd);
+  const number = await openIssue(client, repo, {
+    title: issueTitle(finding.severity, summary),
+    severity: finding.severity,
+    body: issueBody({
+      id: finding.id,
+      body: finding.bodyMd,
+      repo,
+      after: run.after,
+      before: run.before,
+      branch: run.branch,
+      path: finding.path,
+      lineFrom: finding.lineFrom,
+      lineTo: finding.lineTo,
+    }),
+  });
+  insertWatchIssue({
+    repo,
+    issueNumber: number,
+    severity: finding.severity,
+    title: summary,
+    bodyMd: finding.bodyMd,
+    path: finding.path,
+    lineFrom: finding.lineFrom,
+    lineTo: finding.lineTo,
+    anchorText: finding.anchorText,
+    reviewId: run.reviewId,
+  });
+  run.activity.opened.push(number);
+  log("info", `opened issue #${number} for a ${finding.severity} finding`);
+  return true;
+}
+
 /** Applies the review's verdicts to the tracked issues and opens an issue
  * for each new P0/P1 finding. Returns the findings left to report, without
  * the ones a maintainer said to ignore. */
@@ -808,8 +969,6 @@ async function applyIssues(input: {
   openIssues: boolean;
   log: LogFn;
 }): Promise<{ report: ResolvedFinding[]; activity: IssueActivity }> {
-  const { client, repo, log } = input;
-  const range = pushRange(input.before, input.after);
   const activity: IssueActivity = {
     opened: [],
     stillFound: [],
@@ -817,127 +976,21 @@ async function applyIssues(input: {
     closeDenied: [],
     closedStillFound: [],
   };
+  const run: IssueRun = {
+    ...input,
+    range: pushRange(input.before, input.after),
+    activity,
+  };
   const now = new Date().toISOString();
   for (const check of input.checks) {
-    const issue = check.issue;
-    // No answer counts as still there: closing needs an explicit "fixed".
     const answer = input.verdicts.get(check.promptId);
-    const verdict = answer?.state ?? "open";
-    const location = trackedLocation(check, answer, input.revision);
-    if (check.closedOnce) {
-      if (verdict === "open") {
-        await commentOnIssue(
-          client,
-          repo,
-          issue.issue_number,
-          closedStillFoundComment(range),
-        );
-        activity.closedStillFound.push(issue.issue_number);
-      }
-      updateWatchIssue(issue.id, {
-        ...location,
-        closed_check: verdict === "open" ? "still_found" : "fixed",
-        last_review_id: input.reviewId,
-        last_check:
-          verdict === "open" ? `still found by ${range}` : `fixed in ${range}`,
-        last_check_at: now,
-      });
-      continue;
-    }
-    // A deleted file has no last commit at `after`. Then the push itself is
-    // the commit that moved or deleted it.
-    const where = location.path ?? issue.path;
-    const commit =
-      (where && (await lastCommitFor(client, repo, where, input.after))) ||
-      input.after;
-    if (verdict === "closed") {
-      await commentOnIssue(
-        client,
-        repo,
-        issue.issue_number,
-        fixedComment(commit, range),
-      );
-      const closed = await closeIssue(client, repo, issue.issue_number);
-      (closed ? activity.closed : activity.closeDenied).push(
-        issue.issue_number,
-      );
-      // An issue it could not close is still open on GitHub, so it stays open
-      // here too: counted on the dashboard, and no duplicate is opened.
-      updateWatchIssue(issue.id, {
-        ...location,
-        state: closed ? "closed_by_us" : "open",
-        last_review_id: input.reviewId,
-        last_check: `fixed in ${range}`,
-        last_check_at: now,
-      });
-    } else {
-      await commentOnIssue(
-        client,
-        repo,
-        issue.issue_number,
-        stillFoundComment(commit, input.after, range),
-      );
-      activity.stillFound.push(issue.issue_number);
-      updateWatchIssue(issue.id, {
-        ...location,
-        last_review_id: input.reviewId,
-        last_check: `still found by ${range}`,
-        last_check_at: now,
-      });
-    }
+    await checkTrackedIssue(run, check, answer, input.revision, now);
   }
 
-  const tracked = listWatchIssues(repo);
+  const tracked = listWatchIssues(input.repo);
   const report: ResolvedFinding[] = [];
   for (const finding of input.found) {
-    // One problem can have had several issues over time (fixed, back again).
-    // An ignore on any of them holds for good.
-    const matches = tracked.filter((issue) => sameFinding(issue, finding));
-    if (matches.some((issue) => issue.state === "ignored")) continue;
-    report.push(finding);
-    if (!input.openIssues || !ISSUE_SEVERITIES.has(finding.severity)) continue;
-    // The same problem already has an issue. A maintainer closed it and it is
-    // still there: it stays closed, once per closing. Fixed and back again:
-    // a new issue.
-    if (
-      matches.some(
-        (issue) =>
-          issue.state === "open" ||
-          (issue.state === "closed_by_user" && issue.closed_check !== "fixed"),
-      )
-    ) {
-      continue;
-    }
-    const summary = findingSummary(finding.title, finding.bodyMd);
-    const number = await openIssue(client, repo, {
-      title: issueTitle(finding.severity, summary),
-      severity: finding.severity,
-      body: issueBody({
-        id: finding.id,
-        body: finding.bodyMd,
-        repo,
-        after: input.after,
-        before: input.before,
-        branch: input.branch,
-        path: finding.path,
-        lineFrom: finding.lineFrom,
-        lineTo: finding.lineTo,
-      }),
-    });
-    insertWatchIssue({
-      repo,
-      issueNumber: number,
-      severity: finding.severity,
-      title: summary,
-      bodyMd: finding.bodyMd,
-      path: finding.path,
-      lineFrom: finding.lineFrom,
-      lineTo: finding.lineTo,
-      anchorText: finding.anchorText,
-      reviewId: input.reviewId,
-    });
-    activity.opened.push(number);
-    log("info", `opened issue #${number} for a ${finding.severity} finding`);
+    if (await placeFinding(run, finding, tracked)) report.push(finding);
   }
   return { report, activity };
 }
