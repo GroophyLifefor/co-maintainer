@@ -776,6 +776,499 @@ async function checkRepoSettingsVision(
   await checkFreeModelWarning(page, base, issues);
 }
 
+type Theme = "light" | "dark";
+
+type ContrastItem = {
+  bg: string;
+  fg: string;
+  ratio: number;
+  bgLum: number;
+  borderColor: string;
+  borderWidth: number;
+  borderRatio: number;
+  borderLum: number;
+};
+
+/** The colours and contrast ratios of the sampled elements on the open page. */
+async function readContrast(
+  page: import("playwright").Page,
+): Promise<Record<string, ContrastItem | null>> {
+  return await page.evaluate(() => {
+    const lum = (rgb: string): number => {
+      const parts = (rgb.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+      const channel = (value: number): number => {
+        const v = value / 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      };
+      return (
+        0.2126 * channel(parts[0] ?? 0) +
+        0.7152 * channel(parts[1] ?? 0) +
+        0.0722 * channel(parts[2] ?? 0)
+      );
+    };
+    const ratio = (a: string, b: string): number => {
+      const first = lum(a);
+      const second = lum(b);
+      const light = Math.max(first, second);
+      const dark = Math.min(first, second);
+      return (light + 0.05) / (dark + 0.05);
+    };
+    const composite = (fg: string, bg: string): string => {
+      const f = (fg.match(/[\d.]+/g) ?? []).map(Number);
+      const b = (bg.match(/[\d.]+/g) ?? []).map(Number);
+      const alpha = f[3] ?? 1;
+      const channel = (index: number): number =>
+        Math.round((f[index] ?? 0) * alpha + (b[index] ?? 0) * (1 - alpha));
+      return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
+    };
+    const pick = (sel: string) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      let bg = style.backgroundColor;
+      const card = el.closest(".card");
+      const base = card
+        ? getComputedStyle(card).backgroundColor
+        : getComputedStyle(document.body).backgroundColor;
+      const alpha = Number((bg.match(/[\d.]+/g) ?? [])[3] ?? 1);
+      if (bg === "rgba(0, 0, 0, 0)" || bg === "transparent") bg = base;
+      else if (alpha < 1) bg = composite(bg, base);
+      const borderWidth = Math.max(
+        parseFloat(style.borderTopWidth),
+        parseFloat(style.borderRightWidth),
+        parseFloat(style.borderBottomWidth),
+        parseFloat(style.borderLeftWidth),
+      );
+      const borderColor = style.borderBottomColor;
+      return {
+        bg,
+        fg: style.color,
+        ratio: ratio(style.color, bg),
+        bgLum: lum(bg),
+        borderColor,
+        borderWidth,
+        borderRatio: ratio(borderColor, bg),
+        borderLum: lum(borderColor),
+      };
+    };
+    return {
+      primary: pick(".primary"),
+      btn: pick("button.btn"),
+      input: pick('input:not([type="checkbox"]):not([type="radio"])'),
+      select: pick("select"),
+      hint: pick(".hint"),
+      help: pick(".help"),
+      ft: pick(".card .ft"),
+      stepN: pick(".steps .n"),
+      stepLi: pick(".steps li"),
+      th: pick("th"),
+    };
+  });
+}
+
+/** Records every sampled element whose colours fail in this theme. */
+function reportContrast(
+  path: string,
+  theme: Theme,
+  data: Record<string, ContrastItem | null>,
+  issues: Issue[],
+): void {
+  for (const [label, item] of Object.entries(data)) {
+    if (!item) continue;
+    if (item.ratio < 4.5) {
+      issues.push({
+        path,
+        kind: "text",
+        text: `${theme} ${label} contrast ${item.ratio.toFixed(2)} is below 4.5`,
+      });
+    }
+    if (
+      theme === "dark" &&
+      (label === "input" || label === "select" || label === "ft") &&
+      item.bgLum > 0.3
+    ) {
+      issues.push({
+        path,
+        kind: "text",
+        text: `${theme} ${label} background is too bright`,
+      });
+    }
+    if (
+      theme === "dark" &&
+      (label === "input" || label === "select") &&
+      item.borderWidth > 0 &&
+      item.borderRatio < 1.5
+    ) {
+      issues.push({
+        path,
+        kind: "text",
+        text: `${theme} ${label} border contrast ${item.borderRatio.toFixed(2)} is too low`,
+      });
+    }
+    if (
+      theme === "dark" &&
+      (label === "hint" || label === "help") &&
+      item.ratio < 4.5
+    ) {
+      issues.push({
+        path,
+        kind: "text",
+        text: `${theme} ${label} contrast ${item.ratio.toFixed(2)} is below 4.5`,
+      });
+    }
+    if (theme === "dark" && label === "stepN" && item.bgLum > 0.3) {
+      issues.push({
+        path,
+        kind: "text",
+        text: `${theme} setup number circle is too bright`,
+      });
+    }
+    if (
+      theme === "dark" &&
+      label === "stepLi" &&
+      item.borderWidth > 0 &&
+      item.borderLum > 0.3
+    ) {
+      issues.push({
+        path,
+        kind: "text",
+        text: `${theme} setup separator is too bright`,
+      });
+    }
+    if (theme === "dark" && label === "th" && item.bgLum > 0.3) {
+      issues.push({
+        path,
+        kind: "text",
+        text: `${theme} table header is too bright`,
+      });
+    }
+  }
+}
+
+async function setTheme(
+  page: import("playwright").Page,
+  theme: Theme,
+): Promise<void> {
+  await page.evaluate((dark) => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }, theme === "dark");
+  await sleep(120);
+}
+
+async function shootContrast(
+  page: import("playwright").Page,
+  name: string,
+  theme: Theme,
+): Promise<void> {
+  if (process.env.SMOKE_SHOTS) {
+    await page.screenshot({
+      path: join(process.env.SMOKE_SHOTS, `${name}-${theme}.png`),
+      fullPage: true,
+    });
+  }
+}
+
+async function resetTheme(page: import("playwright").Page): Promise<void> {
+  await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+}
+
+type SaveTarget = {
+  cardIndex: number;
+  cardId: string;
+  buttonIndex: number;
+  buttonId: string;
+  label: string;
+};
+
+type IsSaveRequest = (route: import("playwright").Route) => boolean;
+
+function setSaveMarker(page: import("playwright").Page): Promise<void> {
+  return page.evaluate(() => {
+    (window as unknown as Record<string, string>).__saveMarker = "kept";
+  });
+}
+
+function saveMarker(
+  page: import("playwright").Page,
+): Promise<string | undefined> {
+  return page.evaluate(
+    () =>
+      (window as unknown as Record<string, string | undefined>).__saveMarker,
+  );
+}
+
+/** Success path: the request is delayed, so "Saved" cannot appear before the
+ * server answers, and the page must stay in place. False when Save could not
+ * be tested at all. */
+async function checkSaveSuccess(
+  page: import("playwright").Page,
+  base: string,
+  path: string,
+  routePattern: string,
+  isSaveRequest: IsSaveRequest,
+  name: string,
+  target: SaveTarget,
+  issues: Issue[],
+): Promise<boolean> {
+  const card = page.locator("[data-async]").nth(target.cardIndex);
+  const button = card.locator("button").nth(target.buttonIndex);
+  await page.goto(`${base}${path}`, { waitUntil: "load" });
+  await sleep(200);
+  if (await button.isDisabled().catch(() => false)) {
+    issues.push({
+      path,
+      kind: "text",
+      text: `${name}: Save was disabled before the click, so the save feedback could not be tested`,
+    });
+    return false;
+  }
+  await setSaveMarker(page);
+  let requests = 0;
+  const okHandler = async (route: import("playwright").Route) => {
+    if (!isSaveRequest(route)) {
+      await route.continue();
+      return;
+    }
+    requests++;
+    await sleep(700);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: "{}",
+    });
+  };
+  await page.route(routePattern, okHandler);
+  await button.click();
+  await sleep(200);
+  const early = await page.evaluate(
+    ({ cardIndex, buttonIndex }) => {
+      const scope = document.querySelectorAll("[data-async]")[cardIndex];
+      const control = scope?.querySelectorAll("button")[buttonIndex];
+      return {
+        disabled: Boolean(control && control.disabled),
+        busy: Boolean(scope && scope.classList.contains("busy")),
+        savedText: document.body.innerText.includes("Saved"),
+      };
+    },
+    { cardIndex: target.cardIndex, buttonIndex: target.buttonIndex },
+  );
+  if (!early.disabled && !early.busy) {
+    issues.push({
+      path,
+      kind: "text",
+      text: `${name}: Save showed no busy state within 300 ms`,
+    });
+  }
+  if (early.savedText) {
+    issues.push({
+      path,
+      kind: "text",
+      text: `${name}: "Saved" appeared before the save finished`,
+    });
+  }
+  let sawSaved = true;
+  try {
+    await page.waitForFunction(
+      () => document.body.innerText.includes("Saved"),
+      null,
+      { timeout: 2000 },
+    );
+  } catch {
+    sawSaved = false;
+  }
+  await page.waitForLoadState("load", { timeout: 2000 }).catch(() => undefined);
+  const markerAfter = await saveMarker(page).catch(() => undefined);
+  if (!sawSaved) {
+    issues.push({
+      path,
+      kind: "text",
+      text: `${name}: no "Saved" toast within 2 s after the response`,
+    });
+  }
+  if (markerAfter !== "kept") {
+    issues.push({
+      path,
+      kind: "text",
+      text: `${name}: the page reloaded instead of updating in place`,
+    });
+  }
+  if (requests !== 1) {
+    issues.push({
+      path,
+      kind: "text",
+      text: `${name}: Save sent ${requests} requests, want 1`,
+    });
+  }
+  await page.unroute(routePattern, okHandler);
+  return true;
+}
+
+/** Types a new value into the card's first control. An empty tag means the
+ * card has none. */
+async function fillSaveControl(card: import("playwright").Locator) {
+  let control = card
+    .locator('input:not([type="checkbox"]):not([type="radio"]), textarea')
+    .first();
+  let controlTag = await control
+    .evaluate((el) => el.tagName.toLowerCase())
+    .catch(() => "");
+  if (!controlTag) {
+    control = card.locator("select").first();
+    controlTag = await control
+      .evaluate((el) => el.tagName.toLowerCase())
+      .catch(() => "");
+  }
+  if (controlTag) {
+    await control
+      .evaluate((el) => {
+        if (el instanceof HTMLSelectElement) {
+          el.value = el.options[0]?.value ?? "";
+        } else if (
+          el instanceof HTMLInputElement ||
+          el instanceof HTMLTextAreaElement
+        ) {
+          el.value = "1";
+        }
+      })
+      .catch(() => undefined);
+  }
+  return { control, controlTag };
+}
+
+/** Error path: the card keeps the typed value and does not reload. */
+async function checkSaveError(
+  page: import("playwright").Page,
+  base: string,
+  path: string,
+  routePattern: string,
+  isSaveRequest: IsSaveRequest,
+  name: string,
+  target: SaveTarget,
+  issues: Issue[],
+): Promise<void> {
+  await page.goto(`${base}${path}`, { waitUntil: "load" });
+  await sleep(200);
+  const errorCard = page.locator("[data-async]").nth(target.cardIndex);
+  const errorButton = errorCard.locator("button").nth(target.buttonIndex);
+  const { control, controlTag } = await fillSaveControl(errorCard);
+  const valueBefore = controlTag
+    ? await control.inputValue().catch(() => "")
+    : "";
+  await setSaveMarker(page);
+  const errorIssuesBefore = issues.length;
+  const failHandler = async (route: import("playwright").Route) => {
+    if (!isSaveRequest(route)) {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { message: "save failed" } }),
+    });
+  };
+  await page.route(routePattern, failHandler);
+  await errorButton.click();
+  let sawFail = true;
+  try {
+    await page.waitForFunction(
+      () => {
+        const box = document.querySelector("[data-fail]");
+        return Boolean(box && (box.textContent || "").includes("save failed"));
+      },
+      null,
+      { timeout: 2000 },
+    );
+  } catch {
+    sawFail = false;
+  }
+  const valueAfter = controlTag
+    ? await control.inputValue().catch(() => "")
+    : "";
+  await page.waitForLoadState("load", { timeout: 1000 }).catch(() => undefined);
+  const errorMarker = await saveMarker(page).catch(() => undefined);
+  if (!sawFail) {
+    issues.push({
+      path,
+      kind: "text",
+      text: `${name}: the fail box did not show "save failed"`,
+    });
+  }
+  if (controlTag && valueAfter !== valueBefore) {
+    issues.push({
+      path,
+      kind: "text",
+      text: `${name}: the input value changed after a failed save`,
+    });
+  }
+  if (errorMarker !== "kept") {
+    issues.push({
+      path,
+      kind: "text",
+      text: `${name}: the page reloaded after a failed save`,
+    });
+  }
+  // The deliberate 500 is logged by the browser. It is the asserted
+  // condition here, not a product error.
+  await sleep(100);
+  for (let i = issues.length - 1; i >= errorIssuesBefore; i--) {
+    const issue = issues[i]!;
+    if (issue.kind === "console" && /\b500\b/.test(issue.text)) {
+      issues.splice(i, 1);
+    }
+  }
+  await page.unroute(routePattern, failHandler);
+}
+
+/** Double-click path: only one request may leave the page. */
+async function checkSaveDoubleClick(
+  page: import("playwright").Page,
+  base: string,
+  path: string,
+  routePattern: string,
+  isSaveRequest: IsSaveRequest,
+  name: string,
+  target: SaveTarget,
+  issues: Issue[],
+): Promise<void> {
+  await page.goto(`${base}${path}`, { waitUntil: "load" });
+  await sleep(200);
+  let doubleRequests = 0;
+  const doubleHandler = async (route: import("playwright").Route) => {
+    if (!isSaveRequest(route)) {
+      await route.continue();
+      return;
+    }
+    doubleRequests++;
+    await sleep(500);
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: "{}",
+    });
+  };
+  await page.route(routePattern, doubleHandler);
+  await page.evaluate(
+    ({ cardIndex, buttonIndex }) => {
+      const scope = document.querySelectorAll("[data-async]")[cardIndex];
+      const control = scope?.querySelectorAll("button")[buttonIndex];
+      if (!control) return;
+      control.click();
+      control.click();
+    },
+    { cardIndex: target.cardIndex, buttonIndex: target.buttonIndex },
+  );
+  await sleep(900);
+  if (doubleRequests !== 1) {
+    issues.push({
+      path,
+      kind: "text",
+      text: `${name}: double-click sent ${doubleRequests} requests, want 1`,
+    });
+  }
+  await page.unroute(routePattern, doubleHandler);
+}
+
 try {
   const base = await sample.start();
   console.log(`serve up on ${base}`);
@@ -811,177 +1304,12 @@ try {
             ? "settings-ai"
             : "repo-settings";
       for (const theme of ["light", "dark"] as const) {
-        await page.evaluate((dark) => {
-          document.documentElement.dataset.theme = dark ? "dark" : "light";
-        }, theme === "dark");
-        await sleep(120);
-        const data = (await page.evaluate(() => {
-          const lum = (rgb: string): number => {
-            const parts = (rgb.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
-            const channel = (value: number): number => {
-              const v = value / 255;
-              return v <= 0.03928
-                ? v / 12.92
-                : Math.pow((v + 0.055) / 1.055, 2.4);
-            };
-            return (
-              0.2126 * channel(parts[0] ?? 0) +
-              0.7152 * channel(parts[1] ?? 0) +
-              0.0722 * channel(parts[2] ?? 0)
-            );
-          };
-          const ratio = (a: string, b: string): number => {
-            const first = lum(a);
-            const second = lum(b);
-            const light = Math.max(first, second);
-            const dark = Math.min(first, second);
-            return (light + 0.05) / (dark + 0.05);
-          };
-          const composite = (fg: string, bg: string): string => {
-            const f = (fg.match(/[\d.]+/g) ?? []).map(Number);
-            const b = (bg.match(/[\d.]+/g) ?? []).map(Number);
-            const alpha = f[3] ?? 1;
-            const channel = (index: number): number =>
-              Math.round(
-                (f[index] ?? 0) * alpha + (b[index] ?? 0) * (1 - alpha),
-              );
-            return `rgb(${channel(0)}, ${channel(1)}, ${channel(2)})`;
-          };
-          const pick = (sel: string) => {
-            const el = document.querySelector(sel);
-            if (!el) return null;
-            const style = getComputedStyle(el);
-            let bg = style.backgroundColor;
-            const card = el.closest(".card");
-            const base = card
-              ? getComputedStyle(card).backgroundColor
-              : getComputedStyle(document.body).backgroundColor;
-            const alpha = Number((bg.match(/[\d.]+/g) ?? [])[3] ?? 1);
-            if (bg === "rgba(0, 0, 0, 0)" || bg === "transparent") bg = base;
-            else if (alpha < 1) bg = composite(bg, base);
-            const borderWidth = Math.max(
-              parseFloat(style.borderTopWidth),
-              parseFloat(style.borderRightWidth),
-              parseFloat(style.borderBottomWidth),
-              parseFloat(style.borderLeftWidth),
-            );
-            const borderColor = style.borderBottomColor;
-            return {
-              bg,
-              fg: style.color,
-              ratio: ratio(style.color, bg),
-              bgLum: lum(bg),
-              borderColor,
-              borderWidth,
-              borderRatio: ratio(borderColor, bg),
-              borderLum: lum(borderColor),
-            };
-          };
-          return {
-            primary: pick(".primary"),
-            btn: pick("button.btn"),
-            input: pick('input:not([type="checkbox"]):not([type="radio"])'),
-            select: pick("select"),
-            hint: pick(".hint"),
-            help: pick(".help"),
-            ft: pick(".card .ft"),
-            stepN: pick(".steps .n"),
-            stepLi: pick(".steps li"),
-            th: pick("th"),
-          };
-        })) as Record<
-          string,
-          {
-            bg: string;
-            fg: string;
-            ratio: number;
-            bgLum: number;
-            borderColor: string;
-            borderWidth: number;
-            borderRatio: number;
-            borderLum: number;
-          } | null
-        >;
-        for (const [label, item] of Object.entries(data)) {
-          if (!item) continue;
-          if (item.ratio < 4.5) {
-            issues.push({
-              path,
-              kind: "text",
-              text: `${theme} ${label} contrast ${item.ratio.toFixed(2)} is below 4.5`,
-            });
-          }
-          if (
-            theme === "dark" &&
-            (label === "input" || label === "select" || label === "ft") &&
-            item.bgLum > 0.3
-          ) {
-            issues.push({
-              path,
-              kind: "text",
-              text: `${theme} ${label} background is too bright`,
-            });
-          }
-          if (
-            theme === "dark" &&
-            (label === "input" || label === "select") &&
-            item.borderWidth > 0 &&
-            item.borderRatio < 1.5
-          ) {
-            issues.push({
-              path,
-              kind: "text",
-              text: `${theme} ${label} border contrast ${item.borderRatio.toFixed(2)} is too low`,
-            });
-          }
-          if (
-            theme === "dark" &&
-            (label === "hint" || label === "help") &&
-            item.ratio < 4.5
-          ) {
-            issues.push({
-              path,
-              kind: "text",
-              text: `${theme} ${label} contrast ${item.ratio.toFixed(2)} is below 4.5`,
-            });
-          }
-          if (theme === "dark" && label === "stepN" && item.bgLum > 0.3) {
-            issues.push({
-              path,
-              kind: "text",
-              text: `${theme} setup number circle is too bright`,
-            });
-          }
-          if (
-            theme === "dark" &&
-            label === "stepLi" &&
-            item.borderWidth > 0 &&
-            item.borderLum > 0.3
-          ) {
-            issues.push({
-              path,
-              kind: "text",
-              text: `${theme} setup separator is too bright`,
-            });
-          }
-          if (theme === "dark" && label === "th" && item.bgLum > 0.3) {
-            issues.push({
-              path,
-              kind: "text",
-              text: `${theme} table header is too bright`,
-            });
-          }
-        }
-        if (process.env.SMOKE_SHOTS) {
-          await page.screenshot({
-            path: join(process.env.SMOKE_SHOTS, `${name}-${theme}.png`),
-            fullPage: true,
-          });
-        }
+        await setTheme(page, theme);
+        const data = await readContrast(page);
+        reportContrast(path, theme, data, issues);
+        await shootContrast(page, name, theme);
       }
-      await page.evaluate(
-        () => (document.documentElement.dataset.theme = "light"),
-      );
+      await resetTheme(page);
     };
     // One listener for the whole run, plus a per-navigation set of failed
     // requests so each page is judged on its own.
@@ -2960,13 +3288,6 @@ try {
     // --- Save feedback: every settings Save button reports Saving then Saved
     // without reloading the page. These checks are red until `save()` stops
     // calling `location.reload()` and shows a "Saved" toast.
-    type SaveTarget = {
-      cardIndex: number;
-      cardId: string;
-      buttonIndex: number;
-      buttonId: string;
-      label: string;
-    };
     const saveTargets = async (): Promise<SaveTarget[]> =>
       await page.evaluate(() => {
         const cards = Array.from(document.querySelectorAll("[data-async]"));
@@ -2988,17 +3309,6 @@ try {
         });
         return found;
       });
-    const setSaveMarker = (): Promise<void> =>
-      page.evaluate(() => {
-        (window as unknown as Record<string, string>).__saveMarker = "kept";
-      });
-    const saveMarker = (): Promise<string | undefined> =>
-      page.evaluate(
-        () =>
-          (window as unknown as Record<string, string | undefined>)
-            .__saveMarker,
-      );
-
     const checkSaveFeedback = async (
       path: string,
       routePattern: string,
@@ -3013,244 +3323,21 @@ try {
       }
       for (const target of targets) {
         const name = `${path}#${target.buttonId || target.label}`;
-        const card = page.locator("[data-async]").nth(target.cardIndex);
-        const button = card.locator("button").nth(target.buttonIndex);
-        const isSaveRequest = (route: import("playwright").Route): boolean =>
+        const isSaveRequest: IsSaveRequest = (route) =>
           route.request().method() === method;
-
-        // Success path: the request is delayed, so "Saved" cannot appear
-        // before the server answers, and the page must stay in place.
-        await page.goto(`${base}${path}`, { waitUntil: "load" });
-        await sleep(200);
-        if (await button.isDisabled().catch(() => false)) {
-          issues.push({
-            path,
-            kind: "text",
-            text: `${name}: Save was disabled before the click, so the save feedback could not be tested`,
-          });
-          continue;
-        }
-        await setSaveMarker();
-        let requests = 0;
-        const okHandler = async (route: import("playwright").Route) => {
-          if (!isSaveRequest(route)) {
-            await route.continue();
-            return;
-          }
-          requests++;
-          await sleep(700);
-          await route.fulfill({
-            status: 200,
-            contentType: "application/json",
-            body: "{}",
-          });
-        };
-        await page.route(routePattern, okHandler);
-        await button.click();
-        await sleep(200);
-        const early = await page.evaluate(
-          ({ cardIndex, buttonIndex }) => {
-            const scope = document.querySelectorAll("[data-async]")[cardIndex];
-            const control = scope?.querySelectorAll("button")[buttonIndex];
-            return {
-              disabled: Boolean(control && control.disabled),
-              busy: Boolean(scope && scope.classList.contains("busy")),
-              savedText: document.body.innerText.includes("Saved"),
-            };
-          },
-          { cardIndex: target.cardIndex, buttonIndex: target.buttonIndex },
-        );
-        if (!early.disabled && !early.busy) {
-          issues.push({
-            path,
-            kind: "text",
-            text: `${name}: Save showed no busy state within 300 ms`,
-          });
-        }
-        if (early.savedText) {
-          issues.push({
-            path,
-            kind: "text",
-            text: `${name}: "Saved" appeared before the save finished`,
-          });
-        }
-        let sawSaved = true;
-        try {
-          await page.waitForFunction(
-            () => document.body.innerText.includes("Saved"),
-            null,
-            { timeout: 2000 },
-          );
-        } catch {
-          sawSaved = false;
-        }
-        await page
-          .waitForLoadState("load", { timeout: 2000 })
-          .catch(() => undefined);
-        const markerAfter = await saveMarker().catch(() => undefined);
-        if (!sawSaved) {
-          issues.push({
-            path,
-            kind: "text",
-            text: `${name}: no "Saved" toast within 2 s after the response`,
-          });
-        }
-        if (markerAfter !== "kept") {
-          issues.push({
-            path,
-            kind: "text",
-            text: `${name}: the page reloaded instead of updating in place`,
-          });
-        }
-        if (requests !== 1) {
-          issues.push({
-            path,
-            kind: "text",
-            text: `${name}: Save sent ${requests} requests, want 1`,
-          });
-        }
-        await page.unroute(routePattern, okHandler);
-
-        // Error path: the card keeps the typed value and does not reload.
-        await page.goto(`${base}${path}`, { waitUntil: "load" });
-        await sleep(200);
-        const errorCard = page.locator("[data-async]").nth(target.cardIndex);
-        const errorButton = errorCard.locator("button").nth(target.buttonIndex);
-        let control = errorCard
-          .locator('input:not([type="checkbox"]):not([type="radio"]), textarea')
-          .first();
-        let controlTag = await control
-          .evaluate((el) => el.tagName.toLowerCase())
-          .catch(() => "");
-        if (!controlTag) {
-          control = errorCard.locator("select").first();
-          controlTag = await control
-            .evaluate((el) => el.tagName.toLowerCase())
-            .catch(() => "");
-        }
-        if (controlTag) {
-          await control
-            .evaluate((el) => {
-              if (el instanceof HTMLSelectElement) {
-                el.value = el.options[0]?.value ?? "";
-              } else if (
-                el instanceof HTMLInputElement ||
-                el instanceof HTMLTextAreaElement
-              ) {
-                el.value = "1";
-              }
-            })
-            .catch(() => undefined);
-        }
-        const valueBefore = controlTag
-          ? await control.inputValue().catch(() => "")
-          : "";
-        await setSaveMarker();
-        const errorIssuesBefore = issues.length;
-        const failHandler = async (route: import("playwright").Route) => {
-          if (!isSaveRequest(route)) {
-            await route.continue();
-            return;
-          }
-          await route.fulfill({
-            status: 500,
-            contentType: "application/json",
-            body: JSON.stringify({ error: { message: "save failed" } }),
-          });
-        };
-        await page.route(routePattern, failHandler);
-        await errorButton.click();
-        let sawFail = true;
-        try {
-          await page.waitForFunction(
-            () => {
-              const box = document.querySelector("[data-fail]");
-              return Boolean(
-                box && (box.textContent || "").includes("save failed"),
-              );
-            },
-            null,
-            { timeout: 2000 },
-          );
-        } catch {
-          sawFail = false;
-        }
-        const valueAfter = controlTag
-          ? await control.inputValue().catch(() => "")
-          : "";
-        await page
-          .waitForLoadState("load", { timeout: 1000 })
-          .catch(() => undefined);
-        const errorMarker = await saveMarker().catch(() => undefined);
-        if (!sawFail) {
-          issues.push({
-            path,
-            kind: "text",
-            text: `${name}: the fail box did not show "save failed"`,
-          });
-        }
-        if (controlTag && valueAfter !== valueBefore) {
-          issues.push({
-            path,
-            kind: "text",
-            text: `${name}: the input value changed after a failed save`,
-          });
-        }
-        if (errorMarker !== "kept") {
-          issues.push({
-            path,
-            kind: "text",
-            text: `${name}: the page reloaded after a failed save`,
-          });
-        }
-        // The deliberate 500 is logged by the browser. It is the asserted
-        // condition here, not a product error.
-        await sleep(100);
-        for (let i = issues.length - 1; i >= errorIssuesBefore; i--) {
-          const issue = issues[i]!;
-          if (issue.kind === "console" && /\b500\b/.test(issue.text)) {
-            issues.splice(i, 1);
-          }
-        }
-        await page.unroute(routePattern, failHandler);
-
-        // Double-click path: only one request may leave the page.
-        await page.goto(`${base}${path}`, { waitUntil: "load" });
-        await sleep(200);
-        let doubleRequests = 0;
-        const doubleHandler = async (route: import("playwright").Route) => {
-          if (!isSaveRequest(route)) {
-            await route.continue();
-            return;
-          }
-          doubleRequests++;
-          await sleep(500);
-          await route.fulfill({
-            status: 200,
-            contentType: "application/json",
-            body: "{}",
-          });
-        };
-        await page.route(routePattern, doubleHandler);
-        await page.evaluate(
-          ({ cardIndex, buttonIndex }) => {
-            const scope = document.querySelectorAll("[data-async]")[cardIndex];
-            const control = scope?.querySelectorAll("button")[buttonIndex];
-            if (!control) return;
-            control.click();
-            control.click();
-          },
-          { cardIndex: target.cardIndex, buttonIndex: target.buttonIndex },
-        );
-        await sleep(900);
-        if (doubleRequests !== 1) {
-          issues.push({
-            path,
-            kind: "text",
-            text: `${name}: double-click sent ${doubleRequests} requests, want 1`,
-          });
-        }
-        await page.unroute(routePattern, doubleHandler);
+        const step = [
+          page,
+          base,
+          path,
+          routePattern,
+          isSaveRequest,
+          name,
+          target,
+          issues,
+        ] as const;
+        if (!(await checkSaveSuccess(...step))) continue;
+        await checkSaveError(...step);
+        await checkSaveDoubleClick(...step);
       }
     };
 
