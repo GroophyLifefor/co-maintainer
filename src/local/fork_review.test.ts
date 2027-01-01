@@ -1,6 +1,6 @@
 /** Stage two of the serverless fork review, against a GitHub made of a map. */
 import { test } from "node:test";
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs, setCliInteractive } from "../cli/args.ts";
 import { GitHubHttpError } from "../github/client.ts";
@@ -151,6 +151,7 @@ async function review(
       if (value === undefined) deleteEnv(name);
       else setEnv(name, value);
     }
+    rmSync(root, { recursive: true, force: true });
   }
 }
 
@@ -434,20 +435,24 @@ test("a refused post throws what the workflow has to grant", async () => {
 test("an artifact with no pull request number is refused before GitHub is asked", async () => {
   const setup = github();
   const root = tempDirSync();
-  writeFileSync(join(root, "pull.json"), JSON.stringify({ number: 0 }));
-  const error = await reviewFork(
-    setup.client,
-    {} as Options,
-    RUN,
-    root,
-    model(0).provider,
-  ).catch((e) => e);
-  must(
-    error.message ===
-      "The pull request was not reviewed: the artifact names no pull request.",
-    String(error),
-  );
-  must(setup.read.length === 0 && setup.writes.length === 0, setup.read);
+  try {
+    writeFileSync(join(root, "pull.json"), JSON.stringify({ number: 0 }));
+    const error = await reviewFork(
+      setup.client,
+      {} as Options,
+      RUN,
+      root,
+      model(0).provider,
+    ).catch((e) => e);
+    must(
+      error.message ===
+        "The pull request was not reviewed: the artifact names no pull request.",
+      String(error),
+    );
+    must(setup.read.length === 0 && setup.writes.length === 0, setup.read);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("a pull request whose head is not this run's fork writes nothing", async () => {
