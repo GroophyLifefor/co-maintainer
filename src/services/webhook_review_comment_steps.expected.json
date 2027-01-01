@@ -1,0 +1,738 @@
+{
+  "ignored payloads": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"ignored\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"ignored\",\"prNumber\":7}",
+        "sql": [],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"ignored\",\"repo\":\"acme/widgets\"}",
+        "sql": [],
+        "lines": []
+      }
+    ],
+    "written": {
+      "jobs": [],
+      "replies": [],
+      "repos": [
+        {
+          "full_name": "acme/widgets",
+          "installation_id": 1
+        }
+      ],
+      "subjects": [],
+      "audit": []
+    }
+  },
+  "bot comment": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"own-comment\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [],
+        "lines": []
+      }
+    ],
+    "written": {
+      "jobs": [],
+      "replies": [],
+      "repos": [
+        {
+          "full_name": "acme/widgets",
+          "installation_id": 1
+        }
+      ],
+      "subjects": [],
+      "audit": []
+    }
+  },
+  "no thread, so a review wake": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-1\"}",
+        "sql": [
+          "UPDATE repos SET installation_id = ? WHERE full_name = ?",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-1\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-1\"}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM reply_requests WHERE repo = ? AND pr_number = ? AND posted_comment_id = ? ORDER BY created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"diff-too-large\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM subjects WHERE kind = 'pr' AND repo = ? AND pr_number = ?",
+          "SELECT * FROM reviews WHERE repo = ? AND pr_number = ? AND status = 'posted' ORDER BY round DESC, created_at DESC LIMIT 1"
+        ],
+        "lines": []
+      }
+    ],
+    "written": {
+      "jobs": [
+        {
+          "id": "id-1",
+          "type": "review",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "status": "queued",
+          "args": "{\"trigger\":\"review-comment\"}",
+          "delivery_id": "d-0",
+          "attempt": 0,
+          "created_at": "time",
+          "started_at": null,
+          "finished_at": null,
+          "error": null,
+          "superseded_by": null,
+          "queue_key": "review:acme/widgets:7",
+          "cancel_reason": null,
+          "seen_at": null,
+          "resolved_by": null
+        }
+      ],
+      "replies": [],
+      "repos": [
+        {
+          "full_name": "acme/widgets",
+          "installation_id": 55
+        }
+      ],
+      "subjects": [],
+      "audit": []
+    }
+  },
+  "dismiss not allowed": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Not allowed to dismiss: NONE is not the owner or one of nobody else.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": ["SELECT * FROM repos WHERE full_name = ?"],
+        "lines": []
+      }
+    ],
+    "written": {
+      "jobs": [],
+      "replies": [],
+      "repos": [
+        {
+          "full_name": "acme/widgets",
+          "installation_id": 1
+        }
+      ],
+      "subjects": [],
+      "audit": []
+    }
+  },
+  "dismiss not allowed, with listed skippers": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"Not allowed to dismiss: NONE is not the owner or one of MEMBER, COLLABORATOR.\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": ["SELECT * FROM repos WHERE full_name = ?"],
+        "lines": []
+      }
+    ],
+    "written": {
+      "jobs": [],
+      "replies": [],
+      "repos": [
+        {
+          "full_name": "acme/widgets",
+          "installation_id": 1
+        }
+      ],
+      "subjects": [],
+      "audit": []
+    }
+  },
+  "dismiss": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-2\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "UPDATE repos SET installation_id = ? WHERE full_name = ?",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-3\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-4\"}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM jobs WHERE queue_key = ? AND status = 'queued'",
+          "UPDATE jobs SET status = ?, started_at = COALESCE(?, started_at), finished_at = COALESCE(?, finished_at), error = COALESCE(?, error), superseded_by = COALESCE(?, superseded_by), cancel_reason = COALESCE(?, cancel_reason) WHERE id = ?",
+          "SELECT MAX(seq) AS max_seq FROM job_logs WHERE job_id = ?",
+          "INSERT INTO job_logs (job_id, seq, at, level, message) VALUES (?, ?, ?, ?, ?)",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)"
+        ],
+        "lines": []
+      }
+    ],
+    "written": {
+      "jobs": [
+        {
+          "id": "id-2",
+          "type": "skip",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "status": "canceled",
+          "args": "{\"command\":\"dismiss\",\"by\":\"octocat\",\"targetCommentId\":\"finding-comment\",\"reason\":\"false positive\"}",
+          "delivery_id": "d-0",
+          "attempt": 0,
+          "created_at": "time",
+          "started_at": null,
+          "finished_at": "time",
+          "error": null,
+          "superseded_by": "id-4",
+          "queue_key": "skip:acme/widgets:7:100",
+          "cancel_reason": "superseded",
+          "seen_at": null,
+          "resolved_by": null
+        },
+        {
+          "id": "id-3",
+          "type": "skip",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "status": "queued",
+          "args": "{\"command\":\"dismiss\",\"by\":\"octocat\",\"targetCommentId\":\"55\",\"reason\":\"false positive\"}",
+          "delivery_id": "d-1",
+          "attempt": 0,
+          "created_at": "time",
+          "started_at": null,
+          "finished_at": null,
+          "error": null,
+          "superseded_by": null,
+          "queue_key": "skip:acme/widgets:7:101",
+          "cancel_reason": null,
+          "seen_at": null,
+          "resolved_by": null
+        },
+        {
+          "id": "id-4",
+          "type": "skip",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "status": "queued",
+          "args": "{\"command\":\"dismiss\",\"by\":\"octocat\",\"targetCommentId\":\"finding-comment\",\"reason\":\"false positive\"}",
+          "delivery_id": "d-2",
+          "attempt": 0,
+          "created_at": "time",
+          "started_at": null,
+          "finished_at": null,
+          "error": null,
+          "superseded_by": null,
+          "queue_key": "skip:acme/widgets:7:100",
+          "cancel_reason": null,
+          "seen_at": null,
+          "resolved_by": null
+        }
+      ],
+      "replies": [],
+      "repos": [
+        {
+          "full_name": "acme/widgets",
+          "installation_id": 55
+        }
+      ],
+      "subjects": [],
+      "audit": []
+    }
+  },
+  "repository unknown": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"repo-not-active\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "UPDATE repos SET installation_id = ? WHERE full_name = ?",
+          "SELECT * FROM repos WHERE full_name = ?"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"repo-not-active\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM repos WHERE full_name = ?"
+        ],
+        "lines": []
+      }
+    ],
+    "written": {
+      "jobs": [],
+      "replies": [],
+      "repos": [],
+      "subjects": [],
+      "audit": []
+    }
+  },
+  "repository inactive": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"repo-not-active\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "UPDATE repos SET installation_id = ? WHERE full_name = ?",
+          "SELECT * FROM repos WHERE full_name = ?"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"repo-not-active\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM repos WHERE full_name = ?"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"repo-not-active\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM reply_requests WHERE repo = ? AND pr_number = ? AND posted_comment_id = ? ORDER BY created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?"
+        ],
+        "lines": []
+      }
+    ],
+    "written": {
+      "jobs": [],
+      "replies": [],
+      "repos": [
+        {
+          "full_name": "acme/widgets",
+          "installation_id": 55
+        }
+      ],
+      "subjects": [],
+      "audit": []
+    }
+  },
+  "thread replies": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"not-a-requester\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-5\"}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "SELECT COUNT(*) AS in_repo, COUNT(CASE WHEN pr_number = ? AND source_author IS ? THEN 1 END) AS by_person FROM reply_requests WHERE repo = ? AND created_at > ?",
+          "UPDATE repos SET installation_id = ? WHERE full_name = ?",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "INSERT INTO reply_requests (id, repo, pr_number, source_kind, source_comment_id, target_comment_id, source_body, source_author, source_path, source_line, source_commit_id, may_close, status, job_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)",
+          "SELECT * FROM reply_requests WHERE id = ?"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-6\"}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "SELECT COUNT(*) AS in_repo, COUNT(CASE WHEN pr_number = ? AND source_author IS ? THEN 1 END) AS by_person FROM reply_requests WHERE repo = ? AND created_at > ?",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "INSERT INTO reply_requests (id, repo, pr_number, source_kind, source_comment_id, target_comment_id, source_body, source_author, source_path, source_line, source_commit_id, may_close, status, job_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)",
+          "SELECT * FROM reply_requests WHERE id = ?"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-7\"}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "SELECT COUNT(*) AS in_repo, COUNT(CASE WHEN pr_number = ? AND source_author IS ? THEN 1 END) AS by_person FROM reply_requests WHERE repo = ? AND created_at > ?",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "INSERT INTO reply_requests (id, repo, pr_number, source_kind, source_comment_id, target_comment_id, source_body, source_author, source_path, source_line, source_commit_id, may_close, status, job_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)",
+          "SELECT * FROM reply_requests WHERE id = ?"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"duplicate-reply\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-7\"}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-8\"}",
+        "sql": [
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "UPDATE reply_requests SET status = ?, answer_md = COALESCE(?, answer_md), posted_comment_id = COALESCE(?, posted_comment_id), error = COALESCE(?, error), attempts = attempts + ?, updated_at = ? WHERE id = ?",
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM reply_requests WHERE repo = ? AND pr_number = ? AND posted_comment_id = ? ORDER BY created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "SELECT COUNT(*) AS in_repo, COUNT(CASE WHEN pr_number = ? AND source_author IS ? THEN 1 END) AS by_person FROM reply_requests WHERE repo = ? AND created_at > ?",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "INSERT INTO reply_requests (id, repo, pr_number, source_kind, source_comment_id, target_comment_id, source_body, source_author, source_path, source_line, source_commit_id, may_close, status, job_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)",
+          "SELECT * FROM reply_requests WHERE id = ?"
+        ],
+        "lines": []
+      }
+    ],
+    "written": {
+      "jobs": [
+        {
+          "id": "id-5",
+          "type": "reply",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "status": "queued",
+          "args": "{\"requestId\":\"id-9\"}",
+          "delivery_id": "d-1",
+          "attempt": 0,
+          "created_at": "time",
+          "started_at": null,
+          "finished_at": null,
+          "error": null,
+          "superseded_by": null,
+          "queue_key": "reply:acme/widgets:review_comment:100",
+          "cancel_reason": null,
+          "seen_at": null,
+          "resolved_by": null
+        },
+        {
+          "id": "id-6",
+          "type": "reply",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "status": "queued",
+          "args": "{\"requestId\":\"id-10\"}",
+          "delivery_id": "d-2",
+          "attempt": 0,
+          "created_at": "time",
+          "started_at": null,
+          "finished_at": null,
+          "error": null,
+          "superseded_by": null,
+          "queue_key": "reply:acme/widgets:review_comment:101",
+          "cancel_reason": null,
+          "seen_at": null,
+          "resolved_by": null
+        },
+        {
+          "id": "id-7",
+          "type": "reply",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "status": "queued",
+          "args": "{\"requestId\":\"id-11\"}",
+          "delivery_id": "d-3",
+          "attempt": 0,
+          "created_at": "time",
+          "started_at": null,
+          "finished_at": null,
+          "error": null,
+          "superseded_by": null,
+          "queue_key": "reply:acme/widgets:review_comment:102",
+          "cancel_reason": null,
+          "seen_at": null,
+          "resolved_by": null
+        },
+        {
+          "id": "id-8",
+          "type": "reply",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "status": "queued",
+          "args": "{\"requestId\":\"id-12\"}",
+          "delivery_id": "d-5",
+          "attempt": 0,
+          "created_at": "time",
+          "started_at": null,
+          "finished_at": null,
+          "error": null,
+          "superseded_by": null,
+          "queue_key": "reply:acme/widgets:review_comment:103",
+          "cancel_reason": null,
+          "seen_at": null,
+          "resolved_by": null
+        }
+      ],
+      "replies": [
+        {
+          "id": "id-9",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "source_kind": "review_comment",
+          "source_comment_id": "100",
+          "target_comment_id": "finding-comment",
+          "source_body": "why?",
+          "source_author": "author",
+          "source_path": "src/app.ts",
+          "source_line": 4,
+          "source_commit_id": "head",
+          "status": "queued",
+          "answer_md": null,
+          "posted_comment_id": null,
+          "job_id": "id-5",
+          "error": null,
+          "attempts": 0,
+          "created_at": "time",
+          "updated_at": "time",
+          "may_close": 0
+        },
+        {
+          "id": "id-10",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "source_kind": "review_comment",
+          "source_comment_id": "101",
+          "target_comment_id": "finding-comment",
+          "source_body": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "source_author": "octocat",
+          "source_path": "src/app.ts",
+          "source_line": 9,
+          "source_commit_id": "head",
+          "status": "queued",
+          "answer_md": null,
+          "posted_comment_id": null,
+          "job_id": "id-6",
+          "error": null,
+          "attempts": 0,
+          "created_at": "time",
+          "updated_at": "time",
+          "may_close": 0
+        },
+        {
+          "id": "id-11",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "source_kind": "review_comment",
+          "source_comment_id": "102",
+          "target_comment_id": "finding-comment",
+          "source_body": "why?",
+          "source_author": "octocat",
+          "source_path": "src/app.ts",
+          "source_line": 9,
+          "source_commit_id": "head",
+          "status": "posted",
+          "answer_md": null,
+          "posted_comment_id": "bot-reply",
+          "job_id": "id-7",
+          "error": null,
+          "attempts": 0,
+          "created_at": "time",
+          "updated_at": "time",
+          "may_close": 1
+        },
+        {
+          "id": "id-12",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "source_kind": "review_comment",
+          "source_comment_id": "103",
+          "target_comment_id": "finding-comment",
+          "source_body": "why?",
+          "source_author": "octocat",
+          "source_path": "src/app.ts",
+          "source_line": 9,
+          "source_commit_id": "head",
+          "status": "queued",
+          "answer_md": null,
+          "posted_comment_id": null,
+          "job_id": "id-8",
+          "error": null,
+          "attempts": 0,
+          "created_at": "time",
+          "updated_at": "time",
+          "may_close": 1
+        }
+      ],
+      "repos": [
+        {
+          "full_name": "acme/widgets",
+          "installation_id": 55
+        }
+      ],
+      "subjects": [],
+      "audit": []
+    }
+  },
+  "thread reply limit, then a redelivery": {
+    "calls": [
+      {
+        "answer": "{\"outcome\":\"enqueued\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-13\"}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "SELECT COUNT(*) AS in_repo, COUNT(CASE WHEN pr_number = ? AND source_author IS ? THEN 1 END) AS by_person FROM reply_requests WHERE repo = ? AND created_at > ?",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "INSERT INTO reply_requests (id, repo, pr_number, source_kind, source_comment_id, target_comment_id, source_body, source_author, source_path, source_line, source_commit_id, may_close, status, job_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?)",
+          "INSERT INTO jobs (id, type, repo, pr_number, status, args, delivery_id, queue_key, created_at) VALUES (?, ?, ?, ?, 'queued', ?, ?, ?, ?)",
+          "SELECT * FROM reply_requests WHERE id = ?"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"mention-limit\",\"repo\":\"acme/widgets\",\"prNumber\":7}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "SELECT COUNT(*) AS in_repo, COUNT(CASE WHEN pr_number = ? AND source_author IS ? THEN 1 END) AS by_person FROM reply_requests WHERE repo = ? AND created_at > ?"
+        ],
+        "lines": []
+      },
+      {
+        "answer": "{\"outcome\":\"skipped\",\"reason\":\"duplicate-reply\",\"repo\":\"acme/widgets\",\"prNumber\":7,\"jobId\":\"id-13\"}",
+        "sql": [
+          "SELECT f.* FROM findings f INNER JOIN reviews r ON r.id = f.review_id WHERE r.repo = ? AND r.pr_number = ? AND f.posted_comment_id = ? ORDER BY r.created_at DESC LIMIT 1",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?",
+          "SELECT * FROM repos WHERE full_name = ?",
+          "SELECT * FROM reply_requests WHERE repo = ? AND source_kind = ? AND source_comment_id = ?"
+        ],
+        "lines": []
+      }
+    ],
+    "written": {
+      "jobs": [
+        {
+          "id": "id-13",
+          "type": "reply",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "status": "queued",
+          "args": "{\"requestId\":\"id-14\"}",
+          "delivery_id": "d-0",
+          "attempt": 0,
+          "created_at": "time",
+          "started_at": null,
+          "finished_at": null,
+          "error": null,
+          "superseded_by": null,
+          "queue_key": "reply:acme/widgets:review_comment:100",
+          "cancel_reason": null,
+          "seen_at": null,
+          "resolved_by": null
+        }
+      ],
+      "replies": [
+        {
+          "id": "id-14",
+          "repo": "acme/widgets",
+          "pr_number": 7,
+          "source_kind": "review_comment",
+          "source_comment_id": "100",
+          "target_comment_id": "finding-comment",
+          "source_body": "why?",
+          "source_author": "octocat",
+          "source_path": "src/app.ts",
+          "source_line": 9,
+          "source_commit_id": "head",
+          "status": "queued",
+          "answer_md": null,
+          "posted_comment_id": null,
+          "job_id": "id-13",
+          "error": null,
+          "attempts": 0,
+          "created_at": "time",
+          "updated_at": "time",
+          "may_close": 1
+        }
+      ],
+      "repos": [
+        {
+          "full_name": "acme/widgets",
+          "installation_id": 1
+        }
+      ],
+      "subjects": [],
+      "audit": []
+    }
+  }
+}
