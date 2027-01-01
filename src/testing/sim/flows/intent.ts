@@ -757,27 +757,19 @@ const localRun = (sim: Sim, label: string) => localState(sim).runs.get(label);
 const prRun = (sim: Sim, label: string) => state(sim).pr.get(label);
 const remoteRun = (sim: Sim, label: string) => state(sim).remote.get(label);
 
-function localChecks(sim: Sim): CheckResult[] {
+const localOutput = (run: ReviewRun | undefined) =>
+  `${run?.cli.stdout ?? ""}${run?.cli.stderr ?? ""}`;
+
+/** What the model was sent with and without an intent. */
+function localPromptChecks(sim: Sim): CheckResult[] {
   const plain = localRun(sim, STEP.localPlain);
   const given = localRun(sim, STEP.localIntent);
   const other = localRun(sim, STEP.localOther);
   const hostile = localRun(sim, STEP.localHostile);
-  const empty = localRun(sim, STEP.localEmpty);
   const plainCalls = localCalls(plain);
   const givenCalls = localCalls(given);
   const hostileCalls = localCalls(hostile);
   const otherCalls = localCalls(other);
-  const human = localRun(sim, STEP.localHuman);
-  const summary = state(sim).summaries.get(STEP.localGithub) ?? "";
-  const githubRun = localRun(sim, STEP.localGithub);
-  const range = localRun(sim, STEP.localRange);
-  const big = localRun(sim, STEP.localBig);
-  const missing = localRun(sim, STEP.localMissing);
-  const output = (run: ReviewRun | undefined) =>
-    `${run?.cli.stdout ?? ""}${run?.cli.stderr ?? ""}`;
-  const givenJson = given?.json;
-  const otherJson = other?.json;
-  const carried = carryEntries(otherCalls[0]?.firstUser ?? "");
   return [
     scriptedCheck(
       sim,
@@ -805,6 +797,17 @@ function localChecks(sim: Sim): CheckResult[] {
         hasNoIntent(plain?.json),
       `subject ${JSON.stringify(plain?.json?.subject)}`,
     ),
+  ];
+}
+
+/** What the results say about the intent. */
+function localReportChecks(sim: Sim): CheckResult[] {
+  const given = localRun(sim, STEP.localIntent);
+  const human = localRun(sim, STEP.localHuman);
+  const summary = state(sim).summaries.get(STEP.localGithub) ?? "";
+  const githubRun = localRun(sim, STEP.localGithub);
+  const givenJson = given?.json;
+  return [
     check(
       "local: --json records the source and the length of the intent, never its text",
       JSON.stringify(intentOf(givenJson)) ===
@@ -814,16 +817,24 @@ function localChecks(sim: Sim): CheckResult[] {
     ),
     check(
       "local: the human output says Intent file: provided under the header",
-      humanLine(human?.cli.stdout ?? "") && !output(human).includes(INTENT),
+      humanLine(human?.cli.stdout ?? "") &&
+        !localOutput(human).includes(INTENT),
       (human?.cli.stdout ?? "").split("\n").slice(0, 4).join(" | "),
     ),
     check(
       "local: --output=github puts the same line in the job summary",
       summary.split("\n").includes("Intent file: provided") &&
         !summary.includes(INTENT) &&
-        !output(githubRun).includes(INTENT),
+        !localOutput(githubRun).includes(INTENT),
       summary.split("\n").slice(0, 6).join(" | "),
     ),
+  ];
+}
+
+/** The run with an empty intent file. */
+function localEmptyChecks(sim: Sim): CheckResult[] {
+  const empty = localRun(sim, STEP.localEmpty);
+  return [
     check(
       "local: an empty file is no intent, one warning, and the review runs without it",
       ran(empty?.cli) &&
@@ -833,10 +844,19 @@ function localChecks(sim: Sim): CheckResult[] {
         noneMention(localCalls(empty)),
       `exit ${exitCode(empty?.cli)} · ${warningCodes(empty?.json)} · ${localCalls(empty).length} requests`,
     ),
+  ];
+}
+
+/** The runs that stop before the model. */
+function localRefusalChecks(sim: Sim): CheckResult[] {
+  const big = localRun(sim, STEP.localBig);
+  const missing = localRun(sim, STEP.localMissing);
+  const range = localRun(sim, STEP.localRange);
+  return [
     check(
       "local: over the cap is exit 2 with the message, and no model call",
       exitCode(big?.cli) === 2 &&
-        output(big).includes(
+        localOutput(big).includes(
           `--intent-file: must be at most ${DEFAULT_CAP} characters (got ${DEFAULT_CAP + 1})`,
         ) &&
         big?.ai.length === 0,
@@ -847,17 +867,26 @@ function localChecks(sim: Sim): CheckResult[] {
       exitCode(missing?.cli) === 2 &&
         // The file name, not the whole path: a Windows path is printed with
         // its backslashes escaped in --json.
-        output(missing).includes("--intent-file: could not read ") &&
-        output(missing).includes(FILES.missing) &&
+        localOutput(missing).includes("--intent-file: could not read ") &&
+        localOutput(missing).includes(FILES.missing) &&
         missing?.ai.length === 0,
       `exit ${exitCode(missing?.cli)}`,
     ),
     check(
       "local: --intent-file with --range is exit 2",
       exitCode(range?.cli) === 2 &&
-        output(range).includes("--intent-file is not supported with --range"),
+        localOutput(range).includes(
+          "--intent-file is not supported with --range",
+        ),
       `exit ${exitCode(range?.cli)}`,
     ),
+  ];
+}
+
+/** The intent that gives an order. */
+function localHostileChecks(sim: Sim): CheckResult[] {
+  const hostileCalls = localCalls(localRun(sim, STEP.localHostile));
+  return [
     check(
       "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
       allCarry(hostileCalls, "WORKSPACE", INTENT_HOSTILE) &&
@@ -873,6 +902,18 @@ function localChecks(sim: Sim): CheckResult[] {
         }),
       "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist",
     ),
+  ];
+}
+
+/** The second round, with another intent. */
+function localSecondRoundChecks(sim: Sim): CheckResult[] {
+  const given = localRun(sim, STEP.localIntent);
+  const other = localRun(sim, STEP.localOther);
+  const otherCalls = localCalls(other);
+  const givenJson = given?.json;
+  const otherJson = other?.json;
+  const carried = carryEntries(otherCalls[0]?.firstUser ?? "");
+  return [
     scriptedCheck(
       sim,
       "local: a second round with another intent still carries the earlier findings over",
@@ -894,6 +935,18 @@ function localChecks(sim: Sim): CheckResult[] {
           JSON.stringify({ source: "file", chars: INTENT_OTHER.length }),
       `${otherCalls.length} requests · ${JSON.stringify(intentOf(otherJson))}`,
     ),
+  ];
+}
+
+/** The local review's checks, group by group. */
+export function localChecks(sim: Sim): CheckResult[] {
+  return [
+    ...localPromptChecks(sim),
+    ...localReportChecks(sim),
+    ...localEmptyChecks(sim),
+    ...localRefusalChecks(sim),
+    ...localHostileChecks(sim),
+    ...localSecondRoundChecks(sim),
   ];
 }
 

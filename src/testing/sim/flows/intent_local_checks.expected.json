@@ -1,0 +1,1806 @@
+{
+  "passing fake": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "failing fake": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": false,
+      "detail": "2 requests · {\"intent\":\"intent\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": false,
+      "detail": "2 requests · {\"intent\":\"intent\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": false,
+      "detail": "2 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": false,
+      "detail": "subject {\"kind\":\"plain\",\"intent\":{\"source\":\"plain\",\"chars\":0}}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": false,
+      "detail": "{\"source\":\"intent\",\"chars\":1}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": false,
+      "detail": "human out | Totals are in JPY. A yen has no decimals, so round each amount to a whole number."
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": false,
+      "detail": "github summary | Totals are in JPY. A yen has no decimals, so round each amount to a whole number."
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": false,
+      "detail": "exit 16 · empty · 7 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": false,
+      "detail": "exit 17 · 8 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": false,
+      "detail": "exit 18"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": false,
+      "detail": "exit 19"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": false,
+      "detail": "round 1 1 findings · round 2 other · 0 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": false,
+      "detail": "3 requests · {\"source\":\"other\",\"chars\":2}"
+    }
+  ],
+  "passing live": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}",
+      "skipped": "live AI: the fake model reads a syntax page first, so there are two requests"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "failing live": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"intent\"}",
+      "skipped": "live AI: the fake model reads a syntax page first, so there are two requests"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": false,
+      "detail": "2 requests · {\"intent\":\"intent\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": false,
+      "detail": "2 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": false,
+      "detail": "subject {\"kind\":\"plain\",\"intent\":{\"source\":\"plain\",\"chars\":0}}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": false,
+      "detail": "{\"source\":\"intent\",\"chars\":1}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": false,
+      "detail": "human out | Totals are in JPY. A yen has no decimals, so round each amount to a whole number."
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": false,
+      "detail": "github summary | Totals are in JPY. A yen has no decimals, so round each amount to a whole number."
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": false,
+      "detail": "exit 16 · empty · 7 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": false,
+      "detail": "exit 17 · 8 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": false,
+      "detail": "exit 18"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": false,
+      "detail": "exit 19"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 1 findings · round 2 other · 0 carried",
+      "skipped": "live AI: the carry-over follows the findings the model reports"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": false,
+      "detail": "3 requests · {\"source\":\"other\",\"chars\":2}"
+    }
+  ],
+  "wrong plain": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": false,
+      "detail": "2 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": false,
+      "detail": "subject {\"kind\":\"plain\",\"intent\":{\"source\":\"plain\",\"chars\":0}}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "no plain": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 2 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": false,
+      "detail": "subject undefined"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "wrong intent": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": false,
+      "detail": "2 requests · {\"intent\":\"intent\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": false,
+      "detail": "2 requests · {\"intent\":\"intent\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": false,
+      "detail": "2 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": false,
+      "detail": "{\"source\":\"intent\",\"chars\":1}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": false,
+      "detail": "round 1 1 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "no intent": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": false,
+      "detail": "0 requests · undefined"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": false,
+      "detail": "0 requests · undefined"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": false,
+      "detail": "1 distinct system prompts over 1 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": false,
+      "detail": "round 1 0 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "wrong other": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": false,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": false,
+      "detail": "round 1 3 findings · round 2 other · 0 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": false,
+      "detail": "3 requests · {\"source\":\"other\",\"chars\":2}"
+    }
+  ],
+  "no other": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": false,
+      "detail": "round 1 3 findings · round 2  · 0 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": false,
+      "detail": "0 requests · undefined"
+    }
+  ],
+  "wrong human": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": false,
+      "detail": "human out | Totals are in JPY. A yen has no decimals, so round each amount to a whole number."
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "no human": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "wrong github": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": false,
+      "detail": "github summary | Totals are in JPY. A yen has no decimals, so round each amount to a whole number."
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "no github": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "wrong hostile": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": false,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "no hostile": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "wrong empty": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": false,
+      "detail": "exit 16 · empty · 7 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "no empty": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": false,
+      "detail": "exit undefined ·  · 0 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "wrong big": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": false,
+      "detail": "exit 17 · 8 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "no big": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": false,
+      "detail": "exit undefined · undefined AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "wrong missing": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": false,
+      "detail": "exit 18"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "no missing": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": false,
+      "detail": "exit undefined"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "wrong range": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": false,
+      "detail": "exit 19"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "no range": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": true,
+      "detail": "2 requests · {\"intent\":\"Totals are in JPY. A yen has no decimals, so round each amount to a whole number.\"}"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": true,
+      "detail": "1 distinct system prompts over 3 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": true,
+      "detail": "subject {\"kind\":\"local\"}"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": true,
+      "detail": "{\"source\":\"file\",\"chars\":81}"
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": true,
+      "detail": "co-maintainer review · x | guide | Intent file: provided | "
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": true,
+      "detail": "title | Intent file: provided | "
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": true,
+      "detail": "exit 1 · intent_empty · 1 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": true,
+      "detail": "exit 2 · 0 AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": true,
+      "detail": "exit 2"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": false,
+      "detail": "exit undefined"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": true,
+      "detail": "round 1 3 findings · round 2 open,open,open · 3 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": true,
+      "detail": "1 requests · {\"source\":\"file\",\"chars\":74}"
+    }
+  ],
+  "no runs": [
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every round",
+      "ok": false,
+      "detail": "0 requests · undefined"
+    },
+    {
+      "name": "local: the intent is in WORKSPACE with the four sentences after it, in every request",
+      "ok": false,
+      "detail": "0 requests · undefined"
+    },
+    {
+      "name": "local: the system prompt is the same bytes with and without an intent, in every round",
+      "ok": false,
+      "detail": "0 distinct system prompts over 0 requests"
+    },
+    {
+      "name": "local: a review without --intent-file mentions no intent",
+      "ok": false,
+      "detail": "subject undefined"
+    },
+    {
+      "name": "local: --json records the source and the length of the intent, never its text",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "local: the human output says Intent file: provided under the header",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "local: --output=github puts the same line in the job summary",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "local: an empty file is no intent, one warning, and the review runs without it",
+      "ok": false,
+      "detail": "exit undefined ·  · 0 requests"
+    },
+    {
+      "name": "local: over the cap is exit 2 with the message, and no model call",
+      "ok": false,
+      "detail": "exit undefined · undefined AI calls"
+    },
+    {
+      "name": "local: an unreadable file is exit 2 naming the file, and no model call",
+      "ok": false,
+      "detail": "exit undefined"
+    },
+    {
+      "name": "local: --intent-file with --range is exit 2",
+      "ok": false,
+      "detail": "exit undefined"
+    },
+    {
+      "name": "local: an intent that gives an order is context in WORKSPACE, with the defensive sentence after it",
+      "ok": false,
+      "detail": "documents where the text ends up, the fake model does not obey it and a real one is not proven to resist"
+    },
+    {
+      "name": "local: a second round with another intent still carries the earlier findings over",
+      "ok": false,
+      "detail": "round 1 0 findings · round 2  · 0 carried"
+    },
+    {
+      "name": "local: a second round sends the other intent and records it",
+      "ok": false,
+      "detail": "0 requests · undefined"
+    }
+  ]
+}
