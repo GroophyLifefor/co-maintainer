@@ -1561,6 +1561,7 @@ export class SimGithub {
     return undefined;
   }
 
+  /** One pull request's own routes: `rest` is the path after `pulls/<n>`. */
   private pullRoute(
     request: RouteRequest,
     repo: SimRepo,
@@ -1572,127 +1573,166 @@ export class SimGithub {
     const get = method === "GET";
     let m: RegExpExecArray | null;
     if (get && rest === "") return ok(this.pullJson(pull));
-    if (get && rest === "/files") {
-      const base = this.diffBase(repo, pull);
+    if (get && rest === "/files") return this.pullFilesRoute(repo, pull, url);
+    if (get && rest === "/commits") {
+      return this.pullCommitsRoute(repo, pull, url);
+    }
+    if (rest === "/comments") {
+      return this.pullCommentsRoute(request, repo, pull, body);
+    }
+    if (method === "POST" && (m = /^\/comments\/(\d+)\/replies$/.exec(rest))) {
+      return this.commentRepliesRoute(request, pull, Number(m[1]), body);
+    }
+    if (rest === "/reviews") {
+      return this.reviewsRoute(request, repo, pull, body);
+    }
+    if (get && (m = /^\/reviews\/(\d+)\/comments$/.exec(rest))) {
+      return this.reviewCommentsRoute(Number(m[1]));
+    }
+    return undefined;
+  }
+
+  private pullFilesRoute(repo: SimRepo, pull: SimPull, url: URL): RouteResult {
+    const base = this.diffBase(repo, pull);
+    return ok(
+      this.page(
+        this.files(repo, base, pull.headSha).slice(0, MAX_PULL_FILES),
+        url,
+      ),
+    );
+  }
+
+  private pullCommitsRoute(
+    repo: SimRepo,
+    pull: SimPull,
+    url: URL,
+  ): RouteResult {
+    const base = this.diffBase(repo, pull);
+    const shas = this.git(repo, [
+      "rev-list",
+      "--reverse",
+      `${base}..${pull.headSha}`,
+    ])
+      .split("\n")
+      .filter(Boolean);
+    return ok(this.page(shas, url).map((sha) => this.commitJson(repo, sha)));
+  }
+
+  /** Listing the review comments and creating one. */
+  private pullCommentsRoute(
+    request: RouteRequest,
+    repo: SimRepo,
+    pull: SimPull,
+    body: Json,
+  ): RouteResult | undefined {
+    const { method, url } = request;
+    if (method === "GET") {
       return ok(
-        this.page(
-          this.files(repo, base, pull.headSha).slice(0, MAX_PULL_FILES),
-          url,
+        this.page(this.listComments(pull, "review"), url).map((comment) =>
+          this.commentJson(comment),
         ),
       );
     }
-    if (get && rest === "/commits") {
-      const base = this.diffBase(repo, pull);
-      const shas = this.git(repo, [
-        "rev-list",
-        "--reverse",
-        `${base}..${pull.headSha}`,
-      ])
-        .split("\n")
-        .filter(Boolean);
-      return ok(this.page(shas, url).map((sha) => this.commitJson(repo, sha)));
-    }
-    if (rest === "/comments") {
-      if (get) {
-        return ok(
-          this.page(this.listComments(pull, "review"), url).map((comment) =>
-            this.commentJson(comment),
-          ),
-        );
-      }
-      if (method === "POST") {
-        const parent =
-          body.in_reply_to === undefined
-            ? undefined
-            : this.comments.find((c) => c.id === asNumber(body.in_reply_to));
-        if (body.in_reply_to !== undefined && !parent) return notFound();
-        const refused = parent ? undefined : this.unplaceable(repo, pull, body);
-        if (refused) return refused;
-        const comment = this.addComment(request, pull, "review", body, parent);
-        return ok(this.commentJson(comment), 201);
-      }
-      return undefined;
-    }
-    if (method === "POST" && (m = /^\/comments\/(\d+)\/replies$/.exec(rest))) {
-      const parent = this.comments.find((c) => c.id === Number(m![1]));
-      if (!parent || parent.kind !== "review") return notFound();
-      const comment = this.addComment(request, pull, "review", body, parent);
-      return ok(this.commentJson(comment), 201);
-    }
-    if (rest === "/reviews") {
-      if (get) {
-        const reviews = this.reviews.filter(
-          (review) =>
-            review.repo === pull.repo && review.number === pull.number,
-        );
-        return ok(this.page(reviews, url).map((r) => this.reviewJson(r)));
-      }
-      if (method === "POST") {
-        // One comment GitHub cannot place rejects the whole review.
-        const inline = Array.isArray(body.comments)
-          ? (body.comments as Json[])
-          : [];
-        for (const item of inline) {
-          const refused = this.unplaceable(repo, pull, {
-            ...item,
-            commit_id: body.commit_id,
-          });
-          if (refused) return refused;
-        }
-        const event = String(body.event ?? "");
-        if (
-          (event === "COMMENT" || event === "REQUEST_CHANGES") &&
-          !String(body.body ?? "").trim() &&
-          inline.length === 0
-        ) {
-          return {
-            status: 422,
-            body: {
-              message: "Unprocessable Entity",
-              errors: ["Review body is required"],
-            },
-          };
-        }
-        const review: SimReview = {
-          id: this.id(),
-          repo: pull.repo,
-          number: pull.number,
-          body: String(body.body ?? ""),
-          state:
-            body.event === "APPROVE"
-              ? "APPROVED"
-              : body.event === "REQUEST_CHANGES"
-                ? "CHANGES_REQUESTED"
-                : body.event === "COMMENT"
-                  ? "COMMENTED"
-                  : "PENDING",
-          user: this.actor(request),
-          association: "NONE",
-          commitId: String(body.commit_id ?? pull.headSha),
-          submittedAt: this.now(),
-        };
-        this.reviews.push(review);
-        this.touch(pull.repo, pull.number, review.submittedAt);
-        for (const item of inline) {
-          const comment = this.addComment(request, pull, "review", {
-            ...item,
-            commit_id: review.commitId,
-          });
-          comment.reviewId = review.id;
-        }
-        return ok(this.reviewJson(review));
-      }
-      return undefined;
-    }
-    if (get && (m = /^\/reviews\/(\d+)\/comments$/.exec(rest))) {
-      const id = Number(m[1]);
-      return ok(
-        this.comments
-          .filter((comment) => comment.reviewId === id)
-          .map((comment) => this.commentJson(comment)),
+    if (method !== "POST") return undefined;
+    const parent =
+      body.in_reply_to === undefined
+        ? undefined
+        : this.comments.find((c) => c.id === asNumber(body.in_reply_to));
+    if (body.in_reply_to !== undefined && !parent) return notFound();
+    const refused = parent ? undefined : this.unplaceable(repo, pull, body);
+    if (refused) return refused;
+    const comment = this.addComment(request, pull, "review", body, parent);
+    return ok(this.commentJson(comment), 201);
+  }
+
+  private commentRepliesRoute(
+    request: RouteRequest,
+    pull: SimPull,
+    parentId: number,
+    body: Json,
+  ): RouteResult {
+    const parent = this.comments.find((c) => c.id === parentId);
+    if (!parent || parent.kind !== "review") return notFound();
+    const comment = this.addComment(request, pull, "review", body, parent);
+    return ok(this.commentJson(comment), 201);
+  }
+
+  /** Listing the reviews and submitting one. */
+  private reviewsRoute(
+    request: RouteRequest,
+    repo: SimRepo,
+    pull: SimPull,
+    body: Json,
+  ): RouteResult | undefined {
+    const { method, url } = request;
+    if (method === "GET") {
+      const reviews = this.reviews.filter(
+        (review) => review.repo === pull.repo && review.number === pull.number,
       );
+      return ok(this.page(reviews, url).map((r) => this.reviewJson(r)));
     }
-    return undefined;
+    if (method !== "POST") return undefined;
+    // One comment GitHub cannot place rejects the whole review.
+    const inline = Array.isArray(body.comments)
+      ? (body.comments as Json[])
+      : [];
+    for (const item of inline) {
+      const refused = this.unplaceable(repo, pull, {
+        ...item,
+        commit_id: body.commit_id,
+      });
+      if (refused) return refused;
+    }
+    const event = String(body.event ?? "");
+    if (
+      (event === "COMMENT" || event === "REQUEST_CHANGES") &&
+      !String(body.body ?? "").trim() &&
+      inline.length === 0
+    ) {
+      return {
+        status: 422,
+        body: {
+          message: "Unprocessable Entity",
+          errors: ["Review body is required"],
+        },
+      };
+    }
+    const review: SimReview = {
+      id: this.id(),
+      repo: pull.repo,
+      number: pull.number,
+      body: String(body.body ?? ""),
+      state:
+        body.event === "APPROVE"
+          ? "APPROVED"
+          : body.event === "REQUEST_CHANGES"
+            ? "CHANGES_REQUESTED"
+            : body.event === "COMMENT"
+              ? "COMMENTED"
+              : "PENDING",
+      user: this.actor(request),
+      association: "NONE",
+      commitId: String(body.commit_id ?? pull.headSha),
+      submittedAt: this.now(),
+    };
+    this.reviews.push(review);
+    this.touch(pull.repo, pull.number, review.submittedAt);
+    for (const item of inline) {
+      const comment = this.addComment(request, pull, "review", {
+        ...item,
+        commit_id: review.commitId,
+      });
+      comment.reviewId = review.id;
+    }
+    return ok(this.reviewJson(review));
+  }
+
+  private reviewCommentsRoute(reviewId: number): RouteResult {
+    return ok(
+      this.comments
+        .filter((comment) => comment.reviewId === reviewId)
+        .map((comment) => this.commentJson(comment)),
+    );
   }
 
   private issueRoute(

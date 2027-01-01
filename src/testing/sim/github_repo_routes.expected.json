@@ -500,6 +500,484 @@
       "call": "DELETE /pulls/1"
     }
   ],
+  "pull request sub-routes and what they refuse": [
+    {
+      "call": "GET /pulls/1/files?per_page=1",
+      "status": 200,
+      "body": [
+        {
+          "sha": "<sha 1>",
+          "filename": "a.txt",
+          "status": "added",
+          "additions": 1,
+          "deletions": 0,
+          "changes": 1,
+          "patch": "@@ -0,0 +1 @@\n+one"
+        }
+      ]
+    },
+    {
+      "call": "GET /pulls/1/commits?per_page=1",
+      "status": 200,
+      "body": [
+        {
+          "sha": "<sha 1>",
+          "commit": {
+            "message": "Change",
+            "author": {
+              "name": "e2e simulate",
+              "email": "simulate@example.com",
+              "date": "<time>"
+            },
+            "committer": {
+              "name": "e2e simulate",
+              "email": "simulate@example.com",
+              "date": "<time>"
+            }
+          },
+          "author": {
+            "login": "e2e-simulate"
+          },
+          "parents": [
+            {
+              "sha": "<sha 2>"
+            }
+          ],
+          "html_url": "https://github.com/sim/sample/commit/<sha 1>"
+        }
+      ]
+    },
+    {
+      "call": "POST /pulls/1/comments",
+      "status": 201,
+      "body": {
+        "id": 1002,
+        "node_id": "C_1002",
+        "body": "inline",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "created_at": "<time>",
+        "updated_at": "<time>",
+        "path": "a.txt",
+        "line": 1,
+        "original_line": 1,
+        "start_line": null,
+        "side": "RIGHT",
+        "commit_id": "<sha 1>",
+        "original_commit_id": "<sha 1>",
+        "pull_request_review_id": null,
+        "html_url": "https://github.com/sim/sample/pull/1#discussion_r1002"
+      }
+    },
+    {
+      "call": "POST /pulls/1/comments",
+      "status": 201,
+      "body": {
+        "id": 1003,
+        "node_id": "C_1003",
+        "body": "by field",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "created_at": "<time>",
+        "updated_at": "<time>",
+        "path": "a.txt",
+        "line": 1,
+        "original_line": 1,
+        "start_line": null,
+        "side": "RIGHT",
+        "commit_id": "<sha 1>",
+        "original_commit_id": "<sha 1>",
+        "in_reply_to_id": 1002,
+        "pull_request_review_id": null,
+        "html_url": "https://github.com/sim/sample/pull/1#discussion_r1003"
+      }
+    },
+    {
+      "call": "POST /pulls/1/comments/1002/replies",
+      "status": 201,
+      "body": {
+        "id": 1004,
+        "node_id": "C_1004",
+        "body": "by path",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "created_at": "<time>",
+        "updated_at": "<time>",
+        "path": "a.txt",
+        "line": 1,
+        "original_line": 1,
+        "start_line": null,
+        "side": "RIGHT",
+        "commit_id": "<sha 1>",
+        "original_commit_id": "<sha 1>",
+        "in_reply_to_id": 1002,
+        "pull_request_review_id": null,
+        "html_url": "https://github.com/sim/sample/pull/1#discussion_r1004"
+      }
+    },
+    {
+      "call": "GET /pulls/1/comments",
+      "status": 200,
+      "body": [
+        {
+          "id": 1002,
+          "node_id": "C_1002",
+          "body": "inline",
+          "user": {
+            "login": "sim-maintainer",
+            "type": "User"
+          },
+          "author_association": "NONE",
+          "created_at": "<time>",
+          "updated_at": "<time>",
+          "path": "a.txt",
+          "line": 1,
+          "original_line": 1,
+          "start_line": null,
+          "side": "RIGHT",
+          "commit_id": "<sha 1>",
+          "original_commit_id": "<sha 1>",
+          "pull_request_review_id": null,
+          "html_url": "https://github.com/sim/sample/pull/1#discussion_r1002"
+        },
+        {
+          "id": 1003,
+          "node_id": "C_1003",
+          "body": "by field",
+          "user": {
+            "login": "sim-maintainer",
+            "type": "User"
+          },
+          "author_association": "NONE",
+          "created_at": "<time>",
+          "updated_at": "<time>",
+          "path": "a.txt",
+          "line": 1,
+          "original_line": 1,
+          "start_line": null,
+          "side": "RIGHT",
+          "commit_id": "<sha 1>",
+          "original_commit_id": "<sha 1>",
+          "in_reply_to_id": 1002,
+          "pull_request_review_id": null,
+          "html_url": "https://github.com/sim/sample/pull/1#discussion_r1003"
+        },
+        {
+          "id": 1004,
+          "node_id": "C_1004",
+          "body": "by path",
+          "user": {
+            "login": "sim-maintainer",
+            "type": "User"
+          },
+          "author_association": "NONE",
+          "created_at": "<time>",
+          "updated_at": "<time>",
+          "path": "a.txt",
+          "line": 1,
+          "original_line": 1,
+          "start_line": null,
+          "side": "RIGHT",
+          "commit_id": "<sha 1>",
+          "original_commit_id": "<sha 1>",
+          "in_reply_to_id": 1002,
+          "pull_request_review_id": null,
+          "html_url": "https://github.com/sim/sample/pull/1#discussion_r1004"
+        }
+      ]
+    },
+    {
+      "call": "POST /pulls/1/comments",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "POST /pulls/1/comments/999/replies",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "POST /issues/1/comments",
+      "status": 201,
+      "body": {
+        "id": 1005,
+        "node_id": "C_1005",
+        "body": "talk",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "created_at": "<time>",
+        "updated_at": "<time>",
+        "html_url": "https://github.com/sim/sample/pull/1#issuecomment-1005"
+      }
+    },
+    {
+      "call": "POST /pulls/1/comments/1005/replies",
+      "status": 404,
+      "body": {
+        "message": "Not Found"
+      }
+    },
+    {
+      "call": "POST /pulls/1/comments",
+      "status": 422,
+      "body": {
+        "message": "Unprocessable Entity",
+        "errors": ["Line could not be resolved"]
+      }
+    },
+    {
+      "call": "POST /pulls/1/reviews",
+      "status": 422,
+      "body": {
+        "message": "Unprocessable Entity",
+        "errors": ["Line could not be resolved"]
+      }
+    },
+    {
+      "call": "POST /pulls/1/reviews",
+      "status": 422,
+      "body": {
+        "message": "Unprocessable Entity",
+        "errors": ["Review body is required"]
+      }
+    },
+    {
+      "call": "POST /pulls/1/reviews",
+      "status": 422,
+      "body": {
+        "message": "Unprocessable Entity",
+        "errors": ["Review body is required"]
+      }
+    },
+    {
+      "call": "POST /pulls/1/reviews",
+      "status": 200,
+      "body": {
+        "id": 1006,
+        "body": "body",
+        "state": "APPROVED",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "commit_id": "<sha 1>",
+        "submitted_at": "<time>",
+        "html_url": "https://github.com/sim/sample/pull/1#pullrequestreview-1006"
+      }
+    },
+    {
+      "call": "POST /pulls/1/reviews",
+      "status": 200,
+      "body": {
+        "id": 1007,
+        "body": "body",
+        "state": "CHANGES_REQUESTED",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "commit_id": "<sha 1>",
+        "submitted_at": "<time>",
+        "html_url": "https://github.com/sim/sample/pull/1#pullrequestreview-1007"
+      }
+    },
+    {
+      "call": "POST /pulls/1/reviews",
+      "status": 200,
+      "body": {
+        "id": 1008,
+        "body": "body",
+        "state": "COMMENTED",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "commit_id": "<sha 1>",
+        "submitted_at": "<time>",
+        "html_url": "https://github.com/sim/sample/pull/1#pullrequestreview-1008"
+      }
+    },
+    {
+      "call": "POST /pulls/1/reviews",
+      "status": 200,
+      "body": {
+        "id": 1009,
+        "body": "body",
+        "state": "PENDING",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "commit_id": "<sha 1>",
+        "submitted_at": "<time>",
+        "html_url": "https://github.com/sim/sample/pull/1#pullrequestreview-1009"
+      }
+    },
+    {
+      "call": "POST /pulls/1/reviews",
+      "status": 200,
+      "body": {
+        "id": 1010,
+        "body": "",
+        "state": "COMMENTED",
+        "user": {
+          "login": "sim-maintainer",
+          "type": "User"
+        },
+        "author_association": "NONE",
+        "commit_id": "<sha 1>",
+        "submitted_at": "<time>",
+        "html_url": "https://github.com/sim/sample/pull/1#pullrequestreview-1010"
+      }
+    },
+    {
+      "call": "GET /pulls/1/reviews?per_page=100",
+      "status": 200,
+      "body": [
+        {
+          "id": 1006,
+          "body": "body",
+          "state": "APPROVED",
+          "user": {
+            "login": "sim-maintainer",
+            "type": "User"
+          },
+          "author_association": "NONE",
+          "commit_id": "<sha 1>",
+          "submitted_at": "<time>",
+          "html_url": "https://github.com/sim/sample/pull/1#pullrequestreview-1006"
+        },
+        {
+          "id": 1007,
+          "body": "body",
+          "state": "CHANGES_REQUESTED",
+          "user": {
+            "login": "sim-maintainer",
+            "type": "User"
+          },
+          "author_association": "NONE",
+          "commit_id": "<sha 1>",
+          "submitted_at": "<time>",
+          "html_url": "https://github.com/sim/sample/pull/1#pullrequestreview-1007"
+        },
+        {
+          "id": 1008,
+          "body": "body",
+          "state": "COMMENTED",
+          "user": {
+            "login": "sim-maintainer",
+            "type": "User"
+          },
+          "author_association": "NONE",
+          "commit_id": "<sha 1>",
+          "submitted_at": "<time>",
+          "html_url": "https://github.com/sim/sample/pull/1#pullrequestreview-1008"
+        },
+        {
+          "id": 1009,
+          "body": "body",
+          "state": "PENDING",
+          "user": {
+            "login": "sim-maintainer",
+            "type": "User"
+          },
+          "author_association": "NONE",
+          "commit_id": "<sha 1>",
+          "submitted_at": "<time>",
+          "html_url": "https://github.com/sim/sample/pull/1#pullrequestreview-1009"
+        },
+        {
+          "id": 1010,
+          "body": "",
+          "state": "COMMENTED",
+          "user": {
+            "login": "sim-maintainer",
+            "type": "User"
+          },
+          "author_association": "NONE",
+          "commit_id": "<sha 1>",
+          "submitted_at": "<time>",
+          "html_url": "https://github.com/sim/sample/pull/1#pullrequestreview-1010"
+        }
+      ]
+    },
+    {
+      "call": "GET /pulls/1/reviews/1010/comments",
+      "status": 200,
+      "body": [
+        {
+          "id": 1011,
+          "node_id": "C_1011",
+          "body": "inline",
+          "user": {
+            "login": "sim-maintainer",
+            "type": "User"
+          },
+          "author_association": "NONE",
+          "created_at": "<time>",
+          "updated_at": "<time>",
+          "path": "a.txt",
+          "line": 1,
+          "original_line": 1,
+          "start_line": null,
+          "side": "RIGHT",
+          "commit_id": "<sha 1>",
+          "original_commit_id": "<sha 1>",
+          "pull_request_review_id": 1010,
+          "html_url": "https://github.com/sim/sample/pull/1#discussion_r1011"
+        }
+      ]
+    },
+    {
+      "call": "GET /pulls/1/reviews/999/comments",
+      "status": 200,
+      "body": []
+    },
+    {
+      "call": "PATCH /pulls/1"
+    },
+    {
+      "call": "POST /pulls/1/files"
+    },
+    {
+      "call": "POST /pulls/1/commits"
+    },
+    {
+      "call": "PUT /pulls/1/comments"
+    },
+    {
+      "call": "GET /pulls/1/comments/1/replies"
+    },
+    {
+      "call": "DELETE /pulls/1/reviews"
+    },
+    {
+      "call": "POST /pulls/1/reviews/1/comments"
+    },
+    {
+      "call": "GET /pulls/1/nope"
+    }
+  ],
   "issues and issue comments": [
     {
       "call": "POST /issues",
