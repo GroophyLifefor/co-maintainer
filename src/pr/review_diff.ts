@@ -70,11 +70,12 @@ export type PrepareDiffInput = {
   report: (message: string) => void;
 };
 
-export async function prepareReviewDiff(
+/** Summarizes the files the plan marked `summarized`. A file whose summary
+ * fails is turned `partial` in `planned` and returned in `failed`. */
+async function summarizeFiles(
   input: PrepareDiffInput,
-): Promise<PreparedDiff> {
-  const limits = input.limits ?? diffLimitsFrom();
-  const planned = planDiff(input.files, limits.diff, limits.filePatch);
+  planned: PlannedFile[],
+): Promise<{ summaries: Map<string, string>; failed: string[] }> {
   const summarize = planned.filter((file) => file.state === "summarized");
   const summaries = new Map<string, string>();
   const failed: string[] = [];
@@ -107,9 +108,20 @@ export async function prepareReviewDiff(
       }
     });
   }
+  return { summaries, failed };
+}
+
+/** Renders the planned files into the file sections and the lists, dropping
+ * and restoring files in `planned` until the real text fits the limit. */
+function renderPlanned(
+  planned: PlannedFile[],
+  summaries: Map<string, string>,
+  tools: boolean,
+  limits: { diff: number; filePatch: number },
+): { sections: string; lists: string } {
   const render = (file: PlannedFile) =>
     renderSection(file, {
-      tools: input.tools,
+      tools,
       summary: summaries.get(file.path),
       filePatchMax: limits.filePatch,
     });
@@ -135,35 +147,59 @@ export async function prepareReviewDiff(
     .filter((file) => file.state !== "dropped" && !file.listed)
     .map(textOf)
     .join("\n\n");
-  const lists = [
-    noDiffBlock(planned),
-    notShownBlock(planned, { tools: input.tools }),
-  ]
+  const lists = [noDiffBlock(planned), notShownBlock(planned, { tools })]
     .filter(Boolean)
     .join("\n\n");
+  return { sections, lists };
+}
 
-  const readable = new Map<string, ReadableDiff>(
+/** What `read-full-diff` knows about each planned file, by path. */
+function readableDiffs(planned: PlannedFile[]): Map<string, ReadableDiff> {
+  return new Map<string, ReadableDiff>(
     planned.map((file) => [
       file.path,
       { state: file.state, patch: file.patch },
     ]),
   );
+}
+
+/** `read-full-diff`, or no tool when every file is shown in full or has no
+ * diff to read. */
+function diffTools(
+  planned: PlannedFile[],
+  readable: Map<string, ReadableDiff>,
+  maxChars: number | null,
+): ToolHandler[] {
   const anyReadable = planned.some(
     (file) =>
       file.state === "partial" ||
       file.state === "summarized" ||
       file.state === "dropped",
   );
-  const tools: ToolHandler[] = anyReadable
+  return anyReadable
     ? [
         {
           name: "read-full-diff",
           tool: READ_FULL_DIFF_TOOL,
-          run: (args: unknown) =>
-            readFullDiff(readable, args, input.readDiffMaxChars),
+          run: (args: unknown) => readFullDiff(readable, args, maxChars),
         },
       ]
     : [];
+}
+
+/** Puts the rendered text and the tools together with the coverage, the
+ * warnings and the seen paths of the round. */
+function preparedDiff(
+  input: PrepareDiffInput,
+  parts: {
+    planned: PlannedFile[];
+    sections: string;
+    lists: string;
+    tools: ToolHandler[];
+    failed: string[];
+  },
+): PreparedDiff {
+  const { planned, sections, lists, tools, failed } = parts;
   const unchanged = input.unchangedPaths ?? [];
   const coverage = coverageFromPlan(planned, unchanged);
   // A file that fell back to partial and was then dropped is reported as
@@ -181,4 +217,21 @@ export async function prepareReviewDiff(
     seenPaths: pathsSeenInRound(planned),
     planned,
   };
+}
+
+export async function prepareReviewDiff(
+  input: PrepareDiffInput,
+): Promise<PreparedDiff> {
+  const limits = input.limits ?? diffLimitsFrom();
+  const planned = planDiff(input.files, limits.diff, limits.filePatch);
+  const { summaries, failed } = await summarizeFiles(input, planned);
+  const { sections, lists } = renderPlanned(
+    planned,
+    summaries,
+    input.tools,
+    limits,
+  );
+  const readable = readableDiffs(planned);
+  const tools = diffTools(planned, readable, input.readDiffMaxChars);
+  return preparedDiff(input, { planned, sections, lists, tools, failed });
 }
