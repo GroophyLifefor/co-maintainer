@@ -172,6 +172,79 @@ group("pull requests, their comments and reactions", () => {
   assert.equal(send("DELETE", `/pulls/${pull.number}`), undefined);
 });
 
+group("pull request sub-routes and what they refuse", () => {
+  const base = `/pulls/${pull.number}`;
+  const counts = () => [github.comments.length, github.reviews.length];
+  assert.equal(answer(200, "GET", `${base}/files?per_page=1`).length, 1);
+  assert.equal(answer(200, "GET", `${base}/commits?per_page=1`).length, 1);
+
+  const inline = { path: "a.txt", line: 1, body: "inline" };
+  const first = answer(201, "POST", `${base}/comments`, inline);
+  const reply = answer(201, "POST", `${base}/comments`, {
+    in_reply_to: first.id,
+    body: "by field",
+  });
+  assert.equal(reply.in_reply_to_id, first.id);
+  const replies = `${base}/comments/${first.id}/replies`;
+  answer(201, "POST", replies, { body: "by path" });
+  assert.equal(answer(200, "GET", `${base}/comments`).length, 3);
+
+  const before = counts();
+  assert.deepEqual(
+    answer(404, "POST", `${base}/comments`, { in_reply_to: 999, body: "x" }),
+    NOT_FOUND,
+  );
+  assert.deepEqual(
+    answer(404, "POST", `${base}/comments/999/replies`, { body: "x" }),
+    NOT_FOUND,
+  );
+  const issueComment = answer(201, "POST", `/issues/${pull.number}/comments`, {
+    body: "talk",
+  });
+  assert.deepEqual(
+    answer(404, "POST", `${base}/comments/${issueComment.id}/replies`, {}),
+    NOT_FOUND,
+  );
+  answer(422, "POST", `${base}/comments`, { ...inline, line: 9 });
+  answer(422, "POST", `${base}/reviews`, {
+    event: "COMMENT",
+    comments: [inline, { ...inline, line: 9 }],
+  });
+  for (const event of ["COMMENT", "REQUEST_CHANGES"]) {
+    answer(422, "POST", `${base}/reviews`, { event, body: "  " });
+  }
+  assert.deepEqual(counts(), [before[0]! + 1, before[1]]);
+
+  for (const event of ["APPROVE", "REQUEST_CHANGES", "COMMENT", undefined]) {
+    answer(200, "POST", `${base}/reviews`, { event, body: "body" });
+  }
+  const review = answer(200, "POST", `${base}/reviews`, {
+    event: "COMMENT",
+    comments: [inline],
+  });
+  assert.equal(answer(200, "GET", `${base}/reviews?per_page=100`).length, 5);
+  const own = answer(200, "GET", `${base}/reviews/${review.id}/comments`);
+  assert.equal(own.length, 1);
+  assert.deepEqual(answer(200, "GET", `${base}/reviews/999/comments`), []);
+
+  for (const [method, rest] of [
+    ["PATCH", ""],
+    ["POST", "/files"],
+    ["POST", "/commits"],
+    ["PUT", "/comments"],
+    ["GET", "/comments/1/replies"],
+    ["DELETE", "/reviews"],
+    ["POST", "/reviews/1/comments"],
+    ["GET", "/nope"],
+  ] as const) {
+    assert.equal(
+      send(method, `${base}${rest}`),
+      undefined,
+      `${method} ${rest}`,
+    );
+  }
+});
+
 group("issues and issue comments", () => {
   const issue = answer(201, "POST", "/issues", { title: "Bug" });
   assert.equal(answer(200, "GET", `/issues/${issue.number}`).title, "Bug");
