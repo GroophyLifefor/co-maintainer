@@ -48,131 +48,169 @@ function noteText(note: LicenseNote): string {
   }
 }
 
-function viewFor(state: LicenseState | undefined): LicenseView {
-  const none = (): LicenseView => ({
+function noneView(): LicenseView {
+  return {
     tone: "neutral",
     label: "Free",
     headline: "FOSS",
     body: "This server runs FOSS. Every review works as usual. A license file for an enterprise installation can be loaded below.",
     notes: [],
-  });
-  if (!state || state.status === "none") return none();
-  const notes = state.notes.map(noteText);
+  };
+}
+
+function endText(state: LicenseState): string {
+  return state.expiresAt === undefined ? "" : dateText(state.expiresAt);
+}
+
+function forCustomer(state: LicenseState): string {
+  return state.customer ? ` for ${state.customer}` : "";
+}
+
+function days(n: number): string {
+  return `${n} day${n === 1 ? "" : "s"}`;
+}
+
+function invalidView(state: LicenseState): LicenseView {
+  const why = REASONS[state.invalidReason ?? ""] ?? "it could not be verified";
+  return {
+    tone: "amber",
+    label: "Not usable",
+    headline: "The license file cannot be used",
+    body: `The file was not accepted because ${why}. Enterprise modules are off. Reviews keep running. Load a new file below, or write to ${CONTACT_EMAIL}.`,
+    banner: {
+      tone: "amber",
+      text: `The license file cannot be used, so enterprise modules are off. Reviews are not affected. Details are under Settings, License.`,
+    },
+    notes: state.notes.map(noteText),
+  };
+}
+
+function pendingView(state: LicenseState): LicenseView {
+  return {
+    tone: "sky",
+    label: "Not started",
+    headline: "The license starts later",
+    body: `This license${forCustomer(state)} is valid but starts after today. Enterprise modules stay off until it starts. Reviews are not affected.`,
+    notes: state.notes.map(noteText),
+  };
+}
+
+/** The banner of a running license: always for staging, else only in the last
+ * 30 days. */
+function activeBanner(state: LicenseState): LicenseBanner | undefined {
+  if (state.kind === "staging") {
+    return {
+      tone: "sky",
+      text: "Staging license. Reviews are made and shown here, but nothing is written to GitHub.",
+    };
+  }
   const end = state.expiresAt;
-  const effective = state.effectiveAt;
-  const endText = end === undefined ? "" : dateText(end);
+  if (end === undefined) return undefined;
+  const left = Math.ceil((end - state.effectiveAt) / DAY);
+  if (left > 30) return undefined;
+  const trial = state.kind === "trial";
+  return {
+    tone: left <= 7 ? "amber" : "sky",
+    text: `Your ${trial ? "trial" : "license"} ends in ${days(Math.max(left, 0))}, on ${endText(state)}. Write to ${CONTACT_EMAIL} to ${trial ? "talk about what comes next" : "renew"}.`,
+  };
+}
+
+function activeView(state: LicenseState): LicenseView {
+  const staging = state.kind === "staging";
+  const trial = state.kind === "trial";
+  const kind = staging ? "Staging" : trial ? "Trial" : "Enterprise";
+  return {
+    tone: "emerald",
+    label: kind,
+    headline: `${kind} license${forCustomer(state)}`,
+    body:
+      `Valid until ${endText(state)}.` +
+      (state.seats !== undefined ? ` Seats: ${state.seats}.` : "") +
+      (staging
+        ? " Reviews are made and shown here, but nothing is written to GitHub."
+        : ""),
+    banner: activeBanner(state),
+    notes: state.notes.map(noteText),
+  };
+}
+
+function graceView(state: LicenseState): LicenseView {
+  return {
+    tone: "amber",
+    label: "Ended",
+    headline: "The license ended recently",
+    body: `The license${forCustomer(state)} ended on ${endText(state)}. Everything stays on while we sort out the renewal.`,
+    notes: state.notes.map(noteText),
+  };
+}
+
+function warnView(state: LicenseState): LicenseView {
   const past = state.daysPastEnd ?? 0;
-  const who = state.customer ? ` for ${state.customer}` : "";
-  const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+  return {
+    tone: "amber",
+    label: "Ended",
+    headline: "The license ended",
+    body: `The license${forCustomer(state)} ended ${days(past)} ago, on ${endText(state)}. Enterprise modules are still on. Please write to ${CONTACT_EMAIL} to renew.`,
+    banner: {
+      tone: "amber",
+      text: `The license ended ${days(past)} ago. Enterprise modules are still on. Please write to ${CONTACT_EMAIL} to renew.`,
+    },
+    notes: state.notes.map(noteText),
+  };
+}
+
+function extensionView(state: LicenseState): LicenseView {
+  const past = state.daysPastEnd ?? 0;
+  const left = Math.max(30 - past, 0);
+  return {
+    tone: "red",
+    label: "Ended",
+    headline: "The license ended and needs attention",
+    body: `The license${forCustomer(state)} ended ${days(past)} ago, on ${endText(state)}. Enterprise modules stay on for ${days(left)} more. If something is in the way, ask for more time with the link in your payment email, or write to ${CONTACT_EMAIL}. We will find a way together.`,
+    banner: {
+      tone: "red",
+      text: `The license ended ${days(past)} ago. Enterprise modules turn off in ${days(left)}. Ask for more time with the link in your payment email, or write to ${CONTACT_EMAIL}.`,
+    },
+    notes: state.notes.map(noteText),
+  };
+}
+
+function freeView(state: LicenseState): LicenseView {
+  return {
+    tone: "amber",
+    label: "Free",
+    headline: "Back on FOSS",
+    body:
+      state.kind === "trial"
+        ? `The trial ended on ${endText(state)}, so enterprise modules are off. Reviews and your data are untouched. Please write to ${CONTACT_EMAIL} to talk about what comes next.`
+        : `The license${forCustomer(state)} ended on ${endText(state)} and enterprise modules are off. Reviews and your data are untouched. Please get in touch at ${CONTACT_EMAIL}, and we will sort this out together.`,
+    banner: {
+      tone: "amber",
+      text: `Enterprise modules are off because the license ended. Reviews are not affected. Please write to ${CONTACT_EMAIL}.`,
+    },
+    notes: state.notes.map(noteText),
+  };
+}
+
+function viewFor(state: LicenseState | undefined): LicenseView {
+  if (!state) return noneView();
   switch (state.status) {
-    case "invalid": {
-      const why =
-        REASONS[state.invalidReason ?? ""] ?? "it could not be verified";
-      return {
-        tone: "amber",
-        label: "Not usable",
-        headline: "The license file cannot be used",
-        body: `The file was not accepted because ${why}. Enterprise modules are off. Reviews keep running. Load a new file below, or write to ${CONTACT_EMAIL}.`,
-        banner: {
-          tone: "amber",
-          text: `The license file cannot be used, so enterprise modules are off. Reviews are not affected. Details are under Settings, License.`,
-        },
-        notes,
-      };
-    }
+    case "invalid":
+      return invalidView(state);
     case "pending":
-      return {
-        tone: "sky",
-        label: "Not started",
-        headline: "The license starts later",
-        body: `This license${who} is valid but starts after today. Enterprise modules stay off until it starts. Reviews are not affected.`,
-        notes,
-      };
-    case "active": {
-      const left =
-        end === undefined ? undefined : Math.ceil((end - effective) / DAY);
-      const staging = state.kind === "staging";
-      const trial = state.kind === "trial";
-      const kind = staging ? "Staging" : trial ? "Trial" : "Enterprise";
-      let banner: LicenseBanner | undefined;
-      if (staging) {
-        banner = {
-          tone: "sky",
-          text: "Staging license. Reviews are made and shown here, but nothing is written to GitHub.",
-        };
-      } else if (left !== undefined && left <= 30) {
-        const soon = left <= 7;
-        banner = {
-          tone: soon ? "amber" : "sky",
-          text: `Your ${trial ? "trial" : "license"} ends in ${days(Math.max(left, 0))}, on ${endText}. Write to ${CONTACT_EMAIL} to ${trial ? "talk about what comes next" : "renew"}.`,
-        };
-      }
-      return {
-        tone: "emerald",
-        label: kind,
-        headline: `${kind} license${who}`,
-        body:
-          `Valid until ${endText}.` +
-          (state.seats !== undefined ? ` Seats: ${state.seats}.` : "") +
-          (staging
-            ? " Reviews are made and shown here, but nothing is written to GitHub."
-            : ""),
-        banner,
-        notes,
-      };
-    }
+      return pendingView(state);
+    case "active":
+      return activeView(state);
     case "expired-grace":
-      return {
-        tone: "amber",
-        label: "Ended",
-        headline: "The license ended recently",
-        body: `The license${who} ended on ${endText}. Everything stays on while we sort out the renewal.`,
-        notes,
-      };
+      return graceView(state);
     case "expired-warn":
-      return {
-        tone: "amber",
-        label: "Ended",
-        headline: "The license ended",
-        body: `The license${who} ended ${days(past)} ago, on ${endText}. Enterprise modules are still on. Please write to ${CONTACT_EMAIL} to renew.`,
-        banner: {
-          tone: "amber",
-          text: `The license ended ${days(past)} ago. Enterprise modules are still on. Please write to ${CONTACT_EMAIL} to renew.`,
-        },
-        notes,
-      };
-    case "extension": {
-      const left = Math.max(30 - past, 0);
-      return {
-        tone: "red",
-        label: "Ended",
-        headline: "The license ended and needs attention",
-        body: `The license${who} ended ${days(past)} ago, on ${endText}. Enterprise modules stay on for ${days(left)} more. If something is in the way, ask for more time with the link in your payment email, or write to ${CONTACT_EMAIL}. We will find a way together.`,
-        banner: {
-          tone: "red",
-          text: `The license ended ${days(past)} ago. Enterprise modules turn off in ${days(left)}. Ask for more time with the link in your payment email, or write to ${CONTACT_EMAIL}.`,
-        },
-        notes,
-      };
-    }
-    case "free": {
-      const trial = state.kind === "trial";
-      return {
-        tone: "amber",
-        label: "Free",
-        headline: "Back on FOSS",
-        body: trial
-          ? `The trial ended on ${endText}, so enterprise modules are off. Reviews and your data are untouched. Please write to ${CONTACT_EMAIL} to talk about what comes next.`
-          : `The license${who} ended on ${endText} and enterprise modules are off. Reviews and your data are untouched. Please get in touch at ${CONTACT_EMAIL}, and we will sort this out together.`,
-        banner: {
-          tone: "amber",
-          text: `Enterprise modules are off because the license ended. Reviews are not affected. Please write to ${CONTACT_EMAIL}.`,
-        },
-        notes,
-      };
-    }
+      return warnView(state);
+    case "extension":
+      return extensionView(state);
+    case "free":
+      return freeView(state);
     default:
-      return none();
+      return noneView();
   }
 }
 
