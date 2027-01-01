@@ -86,9 +86,12 @@ test("every kind of gap together gives these lines in this order", () => {
   const paths = Array.from({ length: 12 }, (_, i) => `p${i}.ts`);
   const lines = coverageGapLines([
     { kind: "companion", round: 1, head: "" },
-    ...paths.map(
-      (path): CoverageGap => ({ kind: "file", path, round: 1, head: "" }),
-    ),
+    ...paths.map((path): CoverageGap => ({
+      kind: "file",
+      path,
+      round: 1,
+      head: "",
+    })),
     {
       kind: "difference",
       since: "bbbbbbbbbb",
