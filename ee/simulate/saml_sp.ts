@@ -118,13 +118,9 @@ function time(value: string | undefined): number | undefined {
     : undefined;
 }
 
-export function verifyResponse(
-  sp: SpConfig,
-  samlResponse: string,
-  context: VerifyContext,
-): SamlLogin {
-  const xml = Buffer.from(samlResponse, "base64").toString("utf8");
-  const skew = (context.skew ?? 30) * 1000;
+/** The response is one, is for this address and reports success. Returns its
+ * opening tag. */
+function checkResponse(sp: SpConfig, xml: string): string {
   const responseTag = /<samlp:Response\b[^>]*>/.exec(xml)?.[0];
   if (!responseTag) throw new SamlError("malformed", "not a SAML response");
   if (unescapeXml(attr(responseTag, "Destination") ?? "") !== sp.acsUrl) {
@@ -133,18 +129,28 @@ export function verifyResponse(
   if (!xml.includes('Value="urn:oasis:names:tc:SAML:2.0:status:Success"')) {
     throw new SamlError("status", "the provider did not report success");
   }
-  // An unprompted response, or one that answers another request, is refused.
+  return responseTag;
+}
+
+/** An unprompted response, or one that answers another request, is refused. */
+function checkRequestMatch(
+  responseTag: string,
+  expectedRequestId: string | undefined,
+): void {
   const answered = attr(responseTag, "InResponseTo");
-  if (context.expectedRequestId === undefined || answered === undefined) {
+  if (expectedRequestId === undefined || answered === undefined) {
     throw new SamlError("unsolicited", "the response answers no request");
   }
-  if (answered !== context.expectedRequestId) {
+  if (answered !== expectedRequestId) {
     throw new SamlError(
       "in_response_to",
       "the response answers another request",
     );
   }
-  // One assertion only: a signed one cannot vouch for an unsigned one.
+}
+
+/** One assertion only: a signed one cannot vouch for an unsigned one. */
+function singleAssertion(xml: string): string {
   const starts = [...xml.matchAll(/<saml:Assertion\b/g)];
   if (starts.length !== 1) {
     throw new SamlError(
@@ -152,7 +158,12 @@ export function verifyResponse(
       `${starts.length} assertions in the response`,
     );
   }
-  const assertion = /<saml:Assertion\b[\s\S]*<\/saml:Assertion>/.exec(xml)![0];
+  return /<saml:Assertion\b[\s\S]*<\/saml:Assertion>/.exec(xml)![0];
+}
+
+/** The signature and the digest of the assertion. Returns the assertion id,
+ * the one the signature covers. */
+function checkSignature(sp: SpConfig, assertion: string): string {
   const signature = /<ds:Signature\b[\s\S]*<\/ds:Signature>/.exec(
     assertion,
   )?.[0];
@@ -184,7 +195,16 @@ export function verifyResponse(
       "the assertion was changed after it was signed",
     );
   }
-  // Only now is the content believed.
+  return id;
+}
+
+/** The issuer, the time window and the audience. */
+function checkConditions(
+  sp: SpConfig,
+  assertion: string,
+  now: number,
+  skew: number,
+): void {
   const issuer = /<saml:Issuer>([^<]*)<\/saml:Issuer>/.exec(assertion)?.[1];
   if (unescapeXml(issuer ?? "") !== sp.idpEntityId) {
     throw new SamlError("issuer", "wrong issuer");
@@ -195,9 +215,8 @@ export function verifyResponse(
   if (notBefore === undefined || notOnOrAfter === undefined) {
     throw new SamlError("malformed", "the conditions are incomplete");
   }
-  if (context.now + skew < notBefore)
-    throw new SamlError("not_yet", "not valid yet");
-  if (context.now - skew >= notOnOrAfter)
+  if (now + skew < notBefore) throw new SamlError("not_yet", "not valid yet");
+  if (now - skew >= notOnOrAfter)
     throw new SamlError("expired", "the assertion has ended");
   const audience = /<saml:Audience>([^<]*)<\/saml:Audience>/.exec(
     assertion,
@@ -205,6 +224,15 @@ export function verifyResponse(
   if (unescapeXml(audience ?? "") !== sp.entityId) {
     throw new SamlError("audience", "the assertion is for another service");
   }
+}
+
+/** The subject confirmation: this address, this request, still in time. */
+function checkConfirmation(
+  sp: SpConfig,
+  assertion: string,
+  context: VerifyContext,
+  skew: number,
+): void {
   const confirmation =
     /<saml:SubjectConfirmationData\b[^>]*>/.exec(assertion)?.[0] ?? "";
   if (unescapeXml(attr(confirmation, "Recipient") ?? "") !== sp.acsUrl) {
@@ -220,10 +248,10 @@ export function verifyResponse(
   if (confirmedUntil === undefined || context.now - skew >= confirmedUntil) {
     throw new SamlError("expired", "the confirmation has ended");
   }
-  if (context.usedAssertionIds.has(id)) {
-    throw new SamlError("replay", "the assertion was already used");
-  }
-  context.usedAssertionIds.add(id);
+}
+
+/** Who signed in, as the checked assertion says. */
+function readLogin(assertion: string, id: string): SamlLogin {
   const nameId = unescapeXml(
     /<saml:NameID\b[^>]*>([^<]*)<\/saml:NameID>/.exec(assertion)?.[1] ?? "",
   );
@@ -243,4 +271,25 @@ export function verifyResponse(
     sessionNotOnOrAfter: time(attr(authn, "SessionNotOnOrAfter")) ?? 0,
     assertionId: id,
   };
+}
+
+export function verifyResponse(
+  sp: SpConfig,
+  samlResponse: string,
+  context: VerifyContext,
+): SamlLogin {
+  const xml = Buffer.from(samlResponse, "base64").toString("utf8");
+  const skew = (context.skew ?? 30) * 1000;
+  const responseTag = checkResponse(sp, xml);
+  checkRequestMatch(responseTag, context.expectedRequestId);
+  const assertion = singleAssertion(xml);
+  const id = checkSignature(sp, assertion);
+  // Only now is the content believed.
+  checkConditions(sp, assertion, context.now, skew);
+  checkConfirmation(sp, assertion, context, skew);
+  if (context.usedAssertionIds.has(id)) {
+    throw new SamlError("replay", "the assertion was already used");
+  }
+  context.usedAssertionIds.add(id);
+  return readLogin(assertion, id);
 }
