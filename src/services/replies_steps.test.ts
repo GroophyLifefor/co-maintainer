@@ -431,6 +431,8 @@ interface ContextCase {
   body?: string;
   /** The read that is refused, as the end of its endpoint. */
   refused?: string;
+  /** The first read of that endpoint, the marker check, still answers. */
+  refusedAfterFirst?: boolean;
 }
 
 const longText = "x".repeat(13_000);
@@ -466,10 +468,16 @@ async function replyContextOf(wanted: ContextCase) {
         sourceBody: wanted.body ?? "Why?",
         sourcePath: wanted.path,
       });
-      const read = <T>(endpoint: string, value: unknown): Promise<T> =>
-        wanted.refused && endpoint.endsWith(wanted.refused)
+      let matched = 0;
+      const read = <T>(endpoint: string, value: unknown): Promise<T> => {
+        const refuse =
+          wanted.refused !== undefined &&
+          endpoint.endsWith(wanted.refused) &&
+          (matched++ > 0 || !wanted.refusedAfterFirst);
+        return refuse
           ? Promise.reject(new Error(`refused ${wanted.refused}`))
           : Promise.resolve(value as T);
+      };
       const github: GitHubClient = {
         request<T>(endpoint: string): Promise<T> {
           reads.push(endpoint);
@@ -633,4 +641,13 @@ test("a refused context read fails the reply before the model is asked", async (
     assert.equal(result.error, `refused ${refused}`);
     assert.equal(result.context, undefined);
   }
+  // The review comments are read twice: the marker check, then the context.
+  const second = await replyContextOf({
+    kind: "review_comment",
+    target: "10",
+    refused: "/pulls/1/comments",
+    refusedAfterFirst: true,
+  });
+  assert.equal(second.error, "refused /pulls/1/comments");
+  assert.equal(second.context, undefined);
 });
