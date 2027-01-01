@@ -520,107 +520,115 @@ function summaryLines(
   return { lead, reviewsSub, spentSub };
 }
 
-function usagePage(
-  username: string,
+/** The title, the line under it and the period switch. */
+function usageHead(query: UsageQuery, lead: string): string {
+  return dsHead({
+    title: "Usage",
+    lead,
+    actions: dsSeg(
+      "Period",
+      (["7d", "30d", "90d"] as const).map((value) => ({
+        label: `${value.slice(0, -1)} days`,
+        href: usageHref(query, { range: value }),
+        on: value === query.range,
+      })),
+    ),
+  });
+}
+
+/** The filters, then Spent, Reviews, Findings and Avg. review. */
+function usageTotals(
   query: UsageQuery,
   data: Stats,
-  parts: {
+  figures: {
     totalFindings: number;
     spent: string;
+    summary: ReturnType<typeof summaryLines>;
+  },
+): string {
+  const { reviewsSub, spentSub } = figures.summary;
+  return `${usageFilters(query, data.choices)}${dsStats([
+    dsStat({
+      label: "Spent",
+      value: figures.spent,
+      sub: spentSub,
+      icon: "coins",
+    }),
+    dsStat({
+      label: "Reviews",
+      value: String(data.totals.completed),
+      sub: reviewsSub,
+      icon: "git-pull-request",
+    }),
+    dsStat({
+      label: "Findings",
+      // Counted the way the Findings list counts, so the number opens a
+      // list with exactly that many findings.
+      value: String(figures.totalFindings),
+      sub: change(data.change.findings, data.days, "none") || undefined,
+      icon: "flag",
+      href: findingsHref(query.repo, {
+        state: "all",
+        days: data.days,
+        author: query.author,
+      }),
+    }),
+    dsStat({
+      label: "Avg. review",
+      value: duration(data.totals.avgDurationMs),
+      icon: "timer",
+    }),
+  ])}`;
+}
+
+/** Every card under the figures, in page order. */
+function usageCards(
+  data: Stats,
+  parts: {
     byKind: string;
     byRepo: string;
     byModel: string;
     byRemoteToken: string;
     bySeverity: string;
     perDay: ReturnType<typeof perDaySection>;
-    worth: ReturnType<typeof worthALook>;
-    summary: ReturnType<typeof summaryLines>;
+    looks: string;
   },
-): Response {
-  const { totalFindings, byKind, byRepo, byModel, byRemoteToken } = parts;
-  const { bySeverity, perDay } = parts;
-  const { emptyLooks, looks } = parts.worth;
-  const { lead, reviewsSub, spentSub } = parts.summary;
-  return html(
-    layout({
-      title: "Usage · co-maintainer",
-      username,
-      active: "/usage",
-      body: `${dsPage(
-        `${dsHead({
-          title: "Usage",
-          lead,
-          actions: dsSeg(
-            "Period",
-            (["7d", "30d", "90d"] as const).map((value) => ({
-              label: `${value.slice(0, -1)} days`,
-              href: usageHref(query, { range: value }),
-              on: value === query.range,
-            })),
-          ),
-        })}${usageFilters(query, data.choices)}${dsStats([
-          dsStat({
-            label: "Spent",
-            value: parts.spent,
-            sub: spentSub,
-            icon: "coins",
-          }),
-          dsStat({
-            label: "Reviews",
-            value: String(data.totals.completed),
-            sub: reviewsSub,
-            icon: "git-pull-request",
-          }),
-          dsStat({
-            label: "Findings",
-            // Counted the way the Findings list counts, so the number opens a
-            // list with exactly that many findings.
-            value: String(totalFindings),
-            sub: change(data.change.findings, data.days, "none") || undefined,
-            icon: "flag",
-            href: findingsHref(query.repo, {
-              state: "all",
-              days: data.days,
-              author: query.author,
-            }),
-          }),
-          dsStat({
-            label: "Avg. review",
-            value: duration(data.totals.avgDurationMs),
-            icon: "timer",
-          }),
-        ])}${dsCard({
-          title: "Cost per day",
-          lead: perDay.lead,
-          body: perDay.body,
-        })}<div class="grid-2 usage-pair">${dsCard({
-          title: "By model",
-          body: byModel,
-          flush: true,
-        })}${dsCard({
-          title: "Findings by severity",
-          body: bySeverity,
-          flush: true,
-        })}</div>${dsCard({ title: "By kind", body: byKind, flush: true })}${dsCard(
-          {
-            title: "By repository",
-            body: byRepo,
-            flush: true,
-          },
-        )}${dsCard({
-          title: "By remote token",
-          lead: "Reviews run with co-maintainer review --remote.",
-          body: byRemoteToken,
-          flush: true,
-        })}${dsCard({
-          title: "Worth a look",
-          lead: `Failures of the last ${data.days} days that nobody dismissed.`,
-          body: looks,
-          flush: true,
-          id: "worth-a-look",
-        })}`,
-      )}
-<script>
+): string {
+  return `${dsCard({
+    title: "Cost per day",
+    lead: parts.perDay.lead,
+    body: parts.perDay.body,
+  })}<div class="grid-2 usage-pair">${dsCard({
+    title: "By model",
+    body: parts.byModel,
+    flush: true,
+  })}${dsCard({
+    title: "Findings by severity",
+    body: parts.bySeverity,
+    flush: true,
+  })}</div>${dsCard({ title: "By kind", body: parts.byKind, flush: true })}${dsCard(
+    {
+      title: "By repository",
+      body: parts.byRepo,
+      flush: true,
+    },
+  )}${dsCard({
+    title: "By remote token",
+    lead: "Reviews run with co-maintainer review --remote.",
+    body: parts.byRemoteToken,
+    flush: true,
+  })}${dsCard({
+    title: "Worth a look",
+    lead: `Failures of the last ${data.days} days that nobody dismissed.`,
+    body: parts.looks,
+    flush: true,
+    id: "worth-a-look",
+  })}`;
+}
+
+/** Submits a filter on change, and dismisses a failure in Worth a look. */
+function usageScript(emptyLooks: string): string {
+  return `<script>
 document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
   select.addEventListener("change", function() {
     select.form.submit();
@@ -654,7 +662,36 @@ document.querySelectorAll("[data-autosubmit]").forEach(function(select) {
     }
   });
 })();
-</script>`,
+</script>`;
+}
+
+function usagePage(
+  username: string,
+  query: UsageQuery,
+  data: Stats,
+  parts: {
+    totalFindings: number;
+    spent: string;
+    byKind: string;
+    byRepo: string;
+    byModel: string;
+    byRemoteToken: string;
+    bySeverity: string;
+    perDay: ReturnType<typeof perDaySection>;
+    worth: ReturnType<typeof worthALook>;
+    summary: ReturnType<typeof summaryLines>;
+  },
+): Response {
+  const { emptyLooks, looks } = parts.worth;
+  return html(
+    layout({
+      title: "Usage · co-maintainer",
+      username,
+      active: "/usage",
+      body: `${dsPage(
+        `${usageHead(query, parts.summary.lead)}${usageTotals(query, data, parts)}${usageCards(data, { ...parts, looks })}`,
+      )}
+${usageScript(emptyLooks)}`,
     }),
   );
 }

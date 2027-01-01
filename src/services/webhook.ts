@@ -620,10 +620,21 @@ function reviewCommentEvent(
   );
 }
 
-function issueCommentEvent(
+/** A person's new comment on a pull request. */
+type IssueComment = {
+  repo: string;
+  prNumber: number;
+  sourceId: string;
+  body: string;
+  association: string;
+  author: string | undefined;
+  issue: Record<string, unknown> | undefined;
+};
+
+/** The comment of the payload, or the result for one that is not answered. */
+function readIssueComment(
   payload: Record<string, unknown>,
-  deliveryId: string,
-): WebhookResult {
+): { comment: IssueComment } | { result: WebhookResult } {
   const action = asString(payload.action) ?? "";
   const issue = asRecord(payload.issue);
   const comment = asRecord(payload.comment);
@@ -631,7 +642,6 @@ function issueCommentEvent(
   const prNumber = asNumber(issue?.number);
   const sourceId = comment?.id;
   const author = asRecord(comment?.user);
-  const body = asString(comment?.body) ?? "";
   if (
     action !== "created" ||
     !repo ||
@@ -639,88 +649,138 @@ function issueCommentEvent(
     !asRecord(issue?.pull_request) ||
     (typeof sourceId !== "number" && typeof sourceId !== "string")
   ) {
-    return { outcome: "ignored", repo, prNumber };
+    return { result: { outcome: "ignored", repo, prNumber } };
   }
   if (isBot(author)) {
     return {
+      result: {
+        outcome: "skipped",
+        reason: "own-comment",
+        repo,
+        prNumber,
+      },
+    };
+  }
+  return {
+    comment: {
+      repo,
+      prNumber,
+      sourceId: String(sourceId),
+      body: asString(comment?.body) ?? "",
+      association: asString(comment?.author_association) ?? "NONE",
+      author: asString(author?.login),
+      issue,
+    },
+  };
+}
+
+/** A skip or request command on an active repository. Undefined when the
+ * comment is neither. */
+function issueCommentCommand(
+  payload: Record<string, unknown>,
+  deliveryId: string,
+  comment: IssueComment,
+  row: RepoRow,
+): WebhookResult | undefined {
+  const policy = policyForRepo(row);
+  const skip = skipCommandOf(comment.body);
+  if (skip) {
+    return skipFromComment(payload, deliveryId, comment, policy, skip);
+  }
+  if (isRequestCommand(comment.body, policy.requestCommand)) {
+    return requestFromComment(payload, deliveryId, comment, policy);
+  }
+  return undefined;
+}
+
+function skipFromComment(
+  payload: Record<string, unknown>,
+  deliveryId: string,
+  comment: IssueComment,
+  policy: ReviewPolicy,
+  command: NonNullable<ReturnType<typeof skipCommandOf>>,
+): WebhookResult {
+  const { repo, prNumber, sourceId, association, author } = comment;
+  // Anyone else is ignored without a reply or a reaction.
+  if (!maySkip(policy, association)) {
+    return {
       outcome: "skipped",
-      reason: "own-comment",
+      reason: `Not allowed to skip: ${association} is not the owner or one of ${(policy.skippers ?? []).join(", ") || "nobody else"}.`,
       repo,
       prNumber,
     };
   }
-  const row = getRepo(repo);
-  if (row?.active === 1) {
-    const policy = policyForRepo(row);
-    const skip = skipCommandOf(body);
-    if (skip) {
-      const commenter = asString(comment?.author_association) ?? "NONE";
-      // Anyone else is ignored without a reply or a reaction.
-      if (!maySkip(policy, commenter)) {
-        return {
-          outcome: "skipped",
-          reason: `Not allowed to skip: ${commenter} is not the owner or one of ${(policy.skippers ?? []).join(", ") || "nobody else"}.`,
-          repo,
-          prNumber,
-        };
-      }
-      const installationId = asNumber(asRecord(payload.installation)?.id);
-      if (installationId !== undefined) setInstallationId(repo, installationId);
-      const { id } = enqueue({
-        type: SKIP_JOB,
-        repo,
-        prNumber,
-        deliveryId,
-        args: { command: skip, by: asString(author?.login) ?? null },
-        queueKey: `skip:${repo}:${prNumber}:${String(sourceId)}`,
-      });
-      return { outcome: "enqueued", repo, prNumber, jobId: id };
-    }
-    if (isRequestCommand(body, policy.requestCommand)) {
-      const commenter = asString(comment?.author_association) ?? "NONE";
-      if (!policy.requesters.includes(commenter as Association)) {
-        return {
-          outcome: "skipped",
-          reason: `Not allowed to request a review: ${commenter} is not one of ${policy.requesters.join(", ")}.`,
-          repo,
-          prNumber,
-        };
-      }
-      const installationId = asNumber(asRecord(payload.installation)?.id);
-      if (installationId !== undefined) setInstallationId(repo, installationId);
-      // On a pull request turned off with skip-this-pr, the request turns
-      // reviews back on. The policy then decides as for any request.
-      if (prReviewsOff(repo, prNumber)) {
-        setPrReviewsOff(repo, prNumber, null);
-        enqueue({
-          type: SKIP_JOB,
-          repo,
-          prNumber,
-          deliveryId,
-          args: { command: "reviews-on", by: asString(author?.login) ?? null },
-          queueKey: `skip:${repo}:${prNumber}:${String(sourceId)}`,
-        });
-      }
-      // An issue payload carries no head, base or diff size, so rules about
-      // the fork, the target branch and the size do not match here.
-      return maybeEnqueueReview({
-        repo,
-        prNumber,
-        draft: asBool(issue?.draft),
-        bot: isBot(asRecord(issue?.user)),
-        additions: 0,
-        deletions: 0,
-        changedFiles: -1,
-        deliveryId,
-        trigger: "request-comment",
-        association: asString(issue?.author_association),
-        labels: labelNames(issue?.labels),
-        request: {
-          reaction: `repos/${repo}/issues/comments/${String(sourceId)}/reactions`,
-        },
-      });
-    }
+  const installationId = asNumber(asRecord(payload.installation)?.id);
+  if (installationId !== undefined) setInstallationId(repo, installationId);
+  const { id } = enqueue({
+    type: SKIP_JOB,
+    repo,
+    prNumber,
+    deliveryId,
+    args: { command, by: author ?? null },
+    queueKey: `skip:${repo}:${prNumber}:${sourceId}`,
+  });
+  return { outcome: "enqueued", repo, prNumber, jobId: id };
+}
+
+function requestFromComment(
+  payload: Record<string, unknown>,
+  deliveryId: string,
+  comment: IssueComment,
+  policy: ReviewPolicy,
+): WebhookResult {
+  const { repo, prNumber, sourceId, association, author, issue } = comment;
+  if (!policy.requesters.includes(association as Association)) {
+    return {
+      outcome: "skipped",
+      reason: `Not allowed to request a review: ${association} is not one of ${policy.requesters.join(", ")}.`,
+      repo,
+      prNumber,
+    };
   }
+  const installationId = asNumber(asRecord(payload.installation)?.id);
+  if (installationId !== undefined) setInstallationId(repo, installationId);
+  // On a pull request turned off with skip-this-pr, the request turns
+  // reviews back on. The policy then decides as for any request.
+  if (prReviewsOff(repo, prNumber)) {
+    setPrReviewsOff(repo, prNumber, null);
+    enqueue({
+      type: SKIP_JOB,
+      repo,
+      prNumber,
+      deliveryId,
+      args: { command: "reviews-on", by: author ?? null },
+      queueKey: `skip:${repo}:${prNumber}:${sourceId}`,
+    });
+  }
+  // An issue payload carries no head, base or diff size, so rules about
+  // the fork, the target branch and the size do not match here.
+  return maybeEnqueueReview({
+    repo,
+    prNumber,
+    draft: asBool(issue?.draft),
+    bot: isBot(asRecord(issue?.user)),
+    additions: 0,
+    deletions: 0,
+    changedFiles: -1,
+    deliveryId,
+    trigger: "request-comment",
+    association: asString(issue?.author_association),
+    labels: labelNames(issue?.labels),
+    request: {
+      reaction: `repos/${repo}/issues/comments/${sourceId}/reactions`,
+    },
+  });
+}
+
+/** Why a comment gets no reply job: no mention of the app, or a mention the
+ * policy refuses. Undefined when the reply is to be queued. */
+function mentionRefusal(
+  payload: Record<string, unknown>,
+  comment: IssueComment,
+  row: RepoRow | undefined,
+): WebhookResult | undefined {
+  const { repo, prNumber, sourceId, body, association, author } = comment;
   if (!hasAppMention(body, appSlug(payload))) {
     return {
       outcome: "ignored",
@@ -730,31 +790,45 @@ function issueCommentEvent(
     };
   }
   // A redelivered mention was already counted, so it is left to the duplicate
-  // check below. So is a repository that is not active.
-  if (
-    row?.active === 1 &&
-    !findReplyRequest(repo, "issue_comment", String(sourceId))
-  ) {
+  // check of enqueueReply. So is a repository that is not active.
+  if (row?.active === 1 && !findReplyRequest(repo, "issue_comment", sourceId)) {
     const policy = policyForRepo(row);
-    const commenter = asString(comment?.author_association) ?? "NONE";
     const reason = answerRefusal(
       policy,
       repo,
       prNumber,
-      asString(author?.login),
-      policy.requesters.includes(commenter as Association),
+      author,
+      policy.requesters.includes(association as Association),
     );
     if (reason) return { outcome: "skipped", reason, repo, prNumber };
   }
-  return enqueueReply(
-    payload,
-    deliveryId,
-    "issue_comment",
-    String(sourceId),
-    repo,
-    prNumber,
-    body,
-    asString(author?.login),
+  return undefined;
+}
+
+function issueCommentEvent(
+  payload: Record<string, unknown>,
+  deliveryId: string,
+): WebhookResult {
+  const read = readIssueComment(payload);
+  if ("result" in read) return read.result;
+  const { comment } = read;
+  const row = getRepo(comment.repo);
+  if (row?.active === 1) {
+    const done = issueCommentCommand(payload, deliveryId, comment, row);
+    if (done) return done;
+  }
+  return (
+    mentionRefusal(payload, comment, row) ??
+    enqueueReply(
+      payload,
+      deliveryId,
+      "issue_comment",
+      comment.sourceId,
+      comment.repo,
+      comment.prNumber,
+      comment.body,
+      comment.author,
+    )
   );
 }
 

@@ -205,20 +205,19 @@ const px = (v) => (v && v.unit === 'px' ? v.value : v && v.unit === 'number' ? n
 const cmap = (el) => { try { return el.computedStyleMap(); } catch { return null; } };
 
 const all = [html, ...document.querySelectorAll('body, body *')];
-const checkEl = (el) => {
-  if (/^(SCRIPT|STYLE|HEAD|META|LINK|TITLE|TEMPLATE|NOSCRIPT|BR|WBR|OPTION|OPTGROUP|DEFS|SYMBOL|CLIPPATH|MASK|LINEARGRADIENT|RADIALGRADIENT|STOP|TITLE|DESC)$/i.test(el.tagName)) return;
+// ---- element checks: checkEl skips what is not on screen and runs one function per group of rules, in this order
+const skipped = (el) => {
+  if (/^(SCRIPT|STYLE|HEAD|META|LINK|TITLE|TEMPLATE|NOSCRIPT|BR|WBR|OPTION|OPTGROUP|DEFS|SYMBOL|CLIPPATH|MASK|LINEARGRADIENT|RADIALGRADIENT|STOP|TITLE|DESC)$/i.test(el.tagName)) return true;
   if (el !== html && el !== document.body) {
-    if (el.closest('[hidden], dialog:not([open]), template, defs, symbol, [aria-hidden="true"][style*="width:0"]')) return;
-    if (el.checkVisibility && !el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: false })) return;
-    const r = el.getBoundingClientRect(); if (!r.width && !r.height) return;
+    if (el.closest('[hidden], dialog:not([open]), template, defs, symbol, [aria-hidden="true"][style*="width:0"]')) return true;
+    if (el.checkVisibility && !el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: false })) return true;
+    const r = el.getBoundingClientRect(); if (!r.width && !r.height) return true;
   }
-  const cs = getComputedStyle(el);
-  const inSvg = el instanceof SVGElement && el.tagName.toLowerCase() !== 'svg';
-  const tag = el.tagName.toLowerCase();
-  const text = directText(el) || (el.matches('input, select, textarea, button') && (el.value || el.placeholder || el.textContent.trim()));
-  const fs = parseFloat(cs.fontSize);
+  return false;
+};
 
-  // ---- colors
+// ---- colors
+const checkColors = (el, cs, tag, inSvg, text) => {
   const check = (prop, v) => { if (v && !colorOk(el, v)) add(el, prop, v, 'a token color of the theme in force'); };
   if (!inSvg) {
     check('background-color', cs.backgroundColor);
@@ -243,66 +242,69 @@ const checkEl = (el) => {
     if (/^["']./.test(ps.content)) pc('color', ps.color);
     if (!tokenShadow(el, ps.boxShadow)) for (const c of colorsIn(ps.boxShadow)) pc('box-shadow color', c);
   }
-  if (inSvg) {
-    if (tag === 'text' || tag === 'tspan') {
-      if (!(Math.round(fs * 100) / 100 in PAIRS)) add(el, 'font-size (svg text)', cs.fontSize, '12, 13, 14, 16, 18, 26 or 28px');
-      if (!FONT_OK.has(cs.fontFamily)) add(el, 'font-family', cs.fontFamily, 'var(--font-text), --font-display or --font-code');
-    }
-    return;
+};
+
+// an SVG shape or text: only its colors (above) and its text size and font
+const checkSvgText = (el, cs, tag, fs) => {
+  if (tag === 'text' || tag === 'tspan') {
+    if (!(Math.round(fs * 100) / 100 in PAIRS)) add(el, 'font-size (svg text)', cs.fontSize, '12, 13, 14, 16, 18, 26 or 28px');
+    if (!FONT_OK.has(cs.fontFamily)) add(el, 'font-family', cs.fontFamily, 'var(--font-text), --font-display or --font-code');
   }
+};
 
-  // ---- type (only where the element itself holds text)
-  if (text) {
-    const f = FONT_OK.has(cs.fontFamily) ? fam(cs.fontFamily) : null;
-    if (!f) add(el, 'font-family', cs.fontFamily, 'var(--font-text), var(--font-display) or var(--font-code)');
-    const w = Number(cs.fontWeight);
-    if (f === 'display') {
-      if (fs < 24) add(el, 'font-family', 'display font at ' + cs.fontSize, 'Bricolage Grotesque only at 24px and up: page titles and large numbers (Typography)');
-      const okW = SITE ? [700, 800] : [700];
-      if (!okW.includes(w)) add(el, 'font-weight', w, 'display ' + okW.join(' or '));
-    } else if (f === 'code') {
-      if (w !== 400) add(el, 'font-weight', w, 'Geist Mono 400');
-      if (el.matches('button, .btn, .bdg, .badge, .c-badge, label, th, .chip, [role="tab"]') || /^[\\s$€£%+\\-−.,0-9]+$/.test(el.textContent.trim())) add(el, 'font-family', 'mono on a ' + (el.matches('th') ? 'table header' : el.matches('label') ? 'label' : /^[\\s$€£%+\\-−.,0-9]+$/.test(el.textContent.trim()) ? 'number' : 'control'), 'labels, numbers, badges and buttons are never mono (Typography)');
-    } else if (f === 'text' && ![400, 500, 600].includes(w)) add(el, 'font-weight', w, 'Geist 400, 500 or 600 (emphasis is 600)');
+// ---- type (only where the element itself holds text)
+const checkType = (el, cs, fs) => {
+  const f = FONT_OK.has(cs.fontFamily) ? fam(cs.fontFamily) : null;
+  if (!f) add(el, 'font-family', cs.fontFamily, 'var(--font-text), var(--font-display) or var(--font-code)');
+  const w = Number(cs.fontWeight);
+  if (f === 'display') {
+    if (fs < 24) add(el, 'font-family', 'display font at ' + cs.fontSize, 'Bricolage Grotesque only at 24px and up: page titles and large numbers (Typography)');
+    const okW = SITE ? [700, 800] : [700];
+    if (!okW.includes(w)) add(el, 'font-weight', w, 'display ' + okW.join(' or '));
+  } else if (f === 'code') {
+    if (w !== 400) add(el, 'font-weight', w, 'Geist Mono 400');
+    if (el.matches('button, .btn, .bdg, .badge, .c-badge, label, th, .chip, [role="tab"]') || /^[\\s$€£%+\\-−.,0-9]+$/.test(el.textContent.trim())) add(el, 'font-family', 'mono on a ' + (el.matches('th') ? 'table header' : el.matches('label') ? 'label' : /^[\\s$€£%+\\-−.,0-9]+$/.test(el.textContent.trim()) ? 'number' : 'control'), 'labels, numbers, badges and buttons are never mono (Typography)');
+  } else if (f === 'text' && ![400, 500, 600].includes(w)) add(el, 'font-weight', w, 'Geist 400, 500 or 600 (emphasis is 600)');
 
-    const m = cmap(el);
-    const lhv = m && m.get('line-height');
-    let lh = null;
-    if (lhv && lhv.unit === 'px') lh = lhv.value; else if (lhv && lhv.unit === 'number') lh = lhv.value * fs; else if (lhv && lhv.unit === 'percent') lh = lhv.value / 100 * fs;
-    const r2 = (x) => Math.round(x * 100) / 100;
-    const single = el.matches(FIELD) || el.matches('input[type="checkbox"], input[type="radio"]');
-    const isCode = f === 'code' && el.matches('code, pre, kbd, samp, code *, pre *');
-    // a product part placed on the site (the dashboard picture) keeps its product sizes (Typography, Site sizes)
-    const productPart = el.closest('.db, .db-link, [data-product]');
-    const siteHead = SITE && !productPart && el.matches('h1, h2, h3, .hx, .hx *, h1 *, h2 *, h3 *') && f === 'display';
-    const siteIntro = SITE && r2(fs) === 16 && lh !== null && Math.abs(lh - 24.8) < 0.3;
-    let okSize = r2(fs) in PAIRS || (isCode && [11.04, 11.96, 12.88].includes(r2(fs)));
-    if (siteHead) okSize = (fs >= 36 && fs <= 96);
-    if (!okSize && !siteIntro) add(el, 'font-size', cs.fontSize, siteHead ? 'site heading 36 to 96px' : PAIRS_TXT.replace(/\\/\\d+/g, '').replace(/, (?=\\d+$)/, ' or ') + 'px' + (isCode ? ' (code also 0.92em)' : ''));
-    else if (!single && !siteIntro) {
-      if (lhv && lhv.toString() === 'normal') add(el, 'line-height', 'normal (' + cs.fontSize + ')', 'a type-scale line height: ' + PAIRS_TXT);
-      else if (lh !== null) {
-        const L = r2(lh), S = r2(fs);
-        let ok = (PAIRS[S] || []).includes(L);
-        if (isCode) ok = ok || [16, 20, 24].includes(L) || (PAIRS[13] || []).includes(L);
-        if (!ok && el.matches(LH1) && Math.abs(L - S) < 0.5) ok = true; // line-height 1 in button.ts, badge.ts, tabs.ts
-        if (!ok && siteHead) ok = [0.92, 0.95, 1].some((k) => Math.abs(L - k * S) < 1);
-        // an inline run inside its parent's text sits on the parent's line, which the parent's own check covers
-        if (!ok && cs.display === 'inline' && el.parentElement && directText(el.parentElement) && getComputedStyle(el.parentElement).lineHeight === cs.lineHeight) ok = true;
-        if (!ok) add(el, 'line-height', cs.lineHeight + ' on ' + cs.fontSize, PAIRS_TXT + (el.matches(LH1) ? ', or 1 on a control' : ''));
-      }
+  const m = cmap(el);
+  const lhv = m && m.get('line-height');
+  let lh = null;
+  if (lhv && lhv.unit === 'px') lh = lhv.value; else if (lhv && lhv.unit === 'number') lh = lhv.value * fs; else if (lhv && lhv.unit === 'percent') lh = lhv.value / 100 * fs;
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const single = el.matches(FIELD) || el.matches('input[type="checkbox"], input[type="radio"]');
+  const isCode = f === 'code' && el.matches('code, pre, kbd, samp, code *, pre *');
+  // a product part placed on the site (the dashboard picture) keeps its product sizes (Typography, Site sizes)
+  const productPart = el.closest('.db, .db-link, [data-product]');
+  const siteHead = SITE && !productPart && el.matches('h1, h2, h3, .hx, .hx *, h1 *, h2 *, h3 *') && f === 'display';
+  const siteIntro = SITE && r2(fs) === 16 && lh !== null && Math.abs(lh - 24.8) < 0.3;
+  let okSize = r2(fs) in PAIRS || (isCode && [11.04, 11.96, 12.88].includes(r2(fs)));
+  if (siteHead) okSize = (fs >= 36 && fs <= 96);
+  if (!okSize && !siteIntro) add(el, 'font-size', cs.fontSize, siteHead ? 'site heading 36 to 96px' : PAIRS_TXT.replace(/\\/\\d+/g, '').replace(/, (?=\\d+$)/, ' or ') + 'px' + (isCode ? ' (code also 0.92em)' : ''));
+  else if (!single && !siteIntro) {
+    if (lhv && lhv.toString() === 'normal') add(el, 'line-height', 'normal (' + cs.fontSize + ')', 'a type-scale line height: ' + PAIRS_TXT);
+    else if (lh !== null) {
+      const L = r2(lh), S = r2(fs);
+      let ok = (PAIRS[S] || []).includes(L);
+      if (isCode) ok = ok || [16, 20, 24].includes(L) || (PAIRS[13] || []).includes(L);
+      if (!ok && el.matches(LH1) && Math.abs(L - S) < 0.5) ok = true; // line-height 1 in button.ts, badge.ts, tabs.ts
+      if (!ok && siteHead) ok = [0.92, 0.95, 1].some((k) => Math.abs(L - k * S) < 1);
+      // an inline run inside its parent's text sits on the parent's line, which the parent's own check covers
+      if (!ok && cs.display === 'inline' && el.parentElement && directText(el.parentElement) && getComputedStyle(el.parentElement).lineHeight === cs.lineHeight) ok = true;
+      if (!ok) add(el, 'line-height', cs.lineHeight + ' on ' + cs.fontSize, PAIRS_TXT + (el.matches(LH1) ? ', or 1 on a control' : ''));
     }
-    if (cs.fontStyle === 'italic' || cs.fontStyle.startsWith('oblique')) add(el, 'font-style', cs.fontStyle, 'no italics, emphasis is weight 600 (Typography)');
-    if (/uppercase|capitalize/.test(cs.textTransform)) add(el, 'text-transform', cs.textTransform, 'sentence case, no all caps (Typography)');
-    if (cs.textAlign === 'justify') add(el, 'text-align', 'justify', 'left aligned, never justified (Typography)');
-    if (/underline/.test(cs.textDecorationLine) && !el.closest('a, .link, [role="link"]')) add(el, 'text-decoration', cs.textDecorationLine, 'underline is for links only (Typography)');
-    // arrows, ticks, crosses and emoji typed as text (Icon: arrows and keys are icons with hidden text, no emoji)
-    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
-    const sym = own.match(/[←→↑↓↖↗↘↙⇐⇒⟵⟶›»«‹✓✔✕✖✗✘×★☆⚠]|(?![©®™])\\p{Extended_Pictographic}/u); // © ® ™ are typography, not emoji
-    if (sym && !el.closest('pre, code, textarea, .code, kbd')) add(el, 'typed symbol', '"' + sym[0] + '"', 'an icon with hidden text, never a text symbol or emoji (Icon, Button)');
   }
+  if (cs.fontStyle === 'italic' || cs.fontStyle.startsWith('oblique')) add(el, 'font-style', cs.fontStyle, 'no italics, emphasis is weight 600 (Typography)');
+  if (/uppercase|capitalize/.test(cs.textTransform)) add(el, 'text-transform', cs.textTransform, 'sentence case, no all caps (Typography)');
+  if (cs.textAlign === 'justify') add(el, 'text-align', 'justify', 'left aligned, never justified (Typography)');
+  if (/underline/.test(cs.textDecorationLine) && !el.closest('a, .link, [role="link"]')) add(el, 'text-decoration', cs.textDecorationLine, 'underline is for links only (Typography)');
+  // arrows, ticks, crosses and emoji typed as text (Icon: arrows and keys are icons with hidden text, no emoji)
+  const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
+  const sym = own.match(/[←→↑↓↖↗↘↙⇐⇒⟵⟶›»«‹✓✔✕✖✗✘×★☆⚠]|(?![©®™])\\p{Extended_Pictographic}/u); // © ® ™ are typography, not emoji
+  if (sym && !el.closest('pre, code, textarea, .code, kbd')) add(el, 'typed symbol', '"' + sym[0] + '"', 'an icon with hidden text, never a text symbol or emoji (Icon, Button)');
+};
 
-  // ---- space
+// ---- space
+const checkSpace = (el, cs, text, fs) => {
   const m = cmap(el);
   if (m) {
     const small = el.closest(CONTROL) || (text && fs <= 13 && el.getBoundingClientRect().height <= 24);
@@ -320,10 +322,11 @@ const checkEl = (el) => {
       else if (a === 2 && !small) add(el, prop, '2px', '2px only inside small controls (Spacing)');
     }
   }
+};
 
-  // ---- radius
+// ---- radius
+const checkRadius = (el, cs, rect) => {
   const rad = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'].map((k) => cs[k]);
-  const rect = el.getBoundingClientRect();
   const half = Math.min(rect.width, rect.height) / 2;
   const radOk = (s) => { if (/%/.test(s)) return parseFloat(s) >= 50 || parseFloat(s) === 0; const v = parseFloat(s.split(' ')[0]); return RADII.includes(Math.round(v * 100) / 100) || v >= 999 || (v >= half - 0.5 && v > 0 && half > 0 && v >= 12); };
   const badRad = [...new Set(rad.filter((s) => !radOk(s)))];
@@ -334,16 +337,20 @@ const checkEl = (el) => {
     const someBorder = ['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(cs['border' + s + 'Width']) > 0 && cs['border' + s + 'Style'] !== 'none');
     if (!filled && someBorder && !boxed) add(el, 'border-radius', rad.join(' '), 'a radius only on a box with four edges drawn (Radius)');
   }
+};
 
-  // ---- shadow
+// ---- shadow
+const checkShadow = (el, cs) => {
   if (cs.boxShadow !== 'none') {
     if (ENT) add(el, 'box-shadow', cs.boxShadow, 'none: Enterprise has no shadows (Shadow)');
     else {
       if (!tokenShadow(el, cs.boxShadow)) add(el, 'box-shadow', cs.boxShadow, 'none, --shadow-1 or --shadow-2 of the theme in force');
     }
   }
+};
 
-  // ---- lines
+// ---- lines
+const checkLines = (el, cs) => {
   for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
     const w = parseFloat(cs['border' + side + 'Width']);
     if (!w || /none|hidden/.test(cs['border' + side + 'Style'])) continue;
@@ -352,8 +359,10 @@ const checkEl = (el) => {
     if (!tabLine) add(el, 'border-' + side.toLowerCase() + '-width', cs['border' + side + 'Width'], '1px (2px only under the selected tab)');
   }
   if (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && el !== document.activeElement) add(el, 'outline at rest', cs.outlineWidth + ' ' + cs.outlineStyle, 'no outline at rest; the focus ring is 2px --accent on :focus-visible');
+};
 
-  // ---- icons
+// ---- icons
+const checkIcon = (el, tag, rect) => {
   if (tag === 'svg') {
     const vb = el.getAttribute('viewBox');
     const logo = el.closest('.blk, .brand, .logo, [class*="logo"], [class*="mark"]') || el.querySelector('use[href*="mark"], use[href*="logo"]');
@@ -365,8 +374,10 @@ const checkEl = (el) => {
       if (w !== h || !okSizes.includes(w)) add(el, 'icon size', w + 'x' + h, okSizes.join(' or ') + 'px (Icon: 16 default, 12 in a badge, 20 in the mobile menu)');
     }
   }
+};
 
-  // ---- controls
+// ---- controls
+const checkControls = (el, cs, rect) => {
   const rowLike = () => [...el.querySelectorAll('*')].some((c) => !c.closest('svg') && /^(block|grid|flex|list-item|table)/.test(getComputedStyle(c).display) && c.textContent.trim());
   if (el.matches(BUTTON) && !el.matches('[role="tab"], [role="menuitem"], [role="switch"], [role="option"], summary, .link-btn, .tab, .st-tab') && cs.display !== 'inline' && cs.display !== 'contents' && !rowLike()) {
     const h = Math.round(rect.height * 10) / 10;
@@ -389,8 +400,10 @@ const checkEl = (el) => {
     const mono = fam(cs.fontFamily) === 'code';
     if (box && cs.fontSize !== (mono ? '13px' : '14px')) add(el, 'field value size', cs.fontSize + (mono ? ' (mono)' : ''), (mono ? '13px, the Code style' : '14px, the Body style') + ' (Text field)');
   }
+};
 
-  // ---- fades, letter spacing, cut text, sticky headers, links in text, edge bars, mono prose
+// ---- fades, letter spacing, cut text, sticky headers, links in text, edge bars, mono prose
+const checkAlso = (el, cs, tag, text, fs) => {
   const op = parseFloat(cs.opacity);
   if (op > 0 && op < 1) add(el, 'opacity', cs.opacity, 'a token color instead of a fade; a disabled item is --text-3 (Color, Button)');
   if (text && cs.letterSpacing !== 'normal' && parseFloat(cs.letterSpacing) !== 0) {
@@ -421,6 +434,26 @@ const checkEl = (el) => {
     const words = t.split(/\\s+/);
     if (words.length >= 5 && /\\b(the|is|are|to|of|and|for|with|when|this|that|your|you|it|was|will|be)\\b/i.test(t) && !/[\\/=<>{}$]|--|\\.\\w+\\(|^[a-z-]+ [a-z-]+ --/.test(t)) add(el, 'font-family', 'mono on prose "' + t.slice(0, 40) + '"', 'mono only for code, commands, IDs and URLs (Typography)');
   }
+};
+
+const checkEl = (el) => {
+  if (skipped(el)) return;
+  const cs = getComputedStyle(el);
+  const inSvg = el instanceof SVGElement && el.tagName.toLowerCase() !== 'svg';
+  const tag = el.tagName.toLowerCase();
+  const text = directText(el) || (el.matches('input, select, textarea, button') && (el.value || el.placeholder || el.textContent.trim()));
+  const fs = parseFloat(cs.fontSize);
+  checkColors(el, cs, tag, inSvg, text);
+  if (inSvg) return checkSvgText(el, cs, tag, fs);
+  if (text) checkType(el, cs, fs);
+  checkSpace(el, cs, text, fs);
+  const rect = el.getBoundingClientRect();
+  checkRadius(el, cs, rect);
+  checkShadow(el, cs);
+  checkLines(el, cs);
+  checkIcon(el, tag, rect);
+  checkControls(el, cs, rect);
+  checkAlso(el, cs, tag, text, fs);
 };
 for (const el of all) checkEl(el);
 
