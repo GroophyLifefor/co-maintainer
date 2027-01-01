@@ -432,3 +432,81 @@ test("resolveCarryOutcomes: every row, its fields and its order for each class",
     ],
   );
 });
+
+test("resolveCarryOutcomes: a carried item with no file, no anchor match or a verdict range keeps its fallbacks", () => {
+  const current: Revision = {
+    files: [
+      {
+        path: "src/a.ts",
+        previousPath: null,
+        status: "modified",
+        binary: false,
+        additions: 3,
+        deletions: 0,
+        patch: "@@ -1,1 +1,3 @@\n+alpha()\n+beta()\n+gamma()",
+      },
+    ],
+    title: "",
+    description: "",
+    baseLabel: "main",
+    producer: "local",
+  };
+  const item = (
+    id: string,
+    klass: CarryItem["class"],
+    targetPath: string | null,
+  ): CarryItem => ({
+    id,
+    class: klass,
+    targetPath,
+    lineFrom: 7,
+    lineTo: 8,
+    finding: finding({
+      id,
+      path: "src/old.ts",
+      lineFrom: 7,
+      lineTo: 8,
+      anchorText: "not in the patch",
+    }),
+  });
+  const verdicts = parsePreviousVerdicts(
+    [
+      "## Previous findings",
+      "- F1: open src/a.ts:1-2",
+      "- F2: open src/other.ts:2",
+      "- F3: closed",
+    ].join("\n"),
+  );
+  const rows = resolveCarryOutcomes(
+    [
+      item("range", "unchanged", "src/a.ts"),
+      item("elsewhere", "verify_present", "src/missing.ts"),
+      item("unmoved", "verify_companion_changed", "src/a.ts"),
+      item("untargeted", "unverifiable", null),
+      item("missing", "unchanged", "src/missing.ts"),
+    ],
+    current,
+    new Set(),
+    verdicts,
+    [],
+  );
+  assert.deepStrictEqual(
+    rows.map((row) => [
+      row.carriedFromId,
+      row.state,
+      row.path,
+      row.lineFrom,
+      row.lineTo,
+      row.anchorText,
+    ]),
+    [
+      ["range", "open", "src/a.ts", 1, 2, "alpha()\nbeta()"],
+      ["elsewhere", "open", "src/other.ts", 2, 2, "not in the patch"],
+      // The relocated lines are outside the patch, so there is no anchor.
+      ["unmoved", "closed", "src/a.ts", 7, 8, null],
+      ["untargeted", "open", "src/old.ts", 7, 8, "not in the patch"],
+      ["missing", "open", "src/missing.ts", 7, 8, "not in the patch"],
+    ],
+  );
+  assert.ok(rows.every((row) => !("closeReason" in row)));
+});

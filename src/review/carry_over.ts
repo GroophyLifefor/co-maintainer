@@ -417,6 +417,132 @@ function numberPromptIds(items: CarryItem[]): Map<string, string> {
   return promptIds;
 }
 
+/** What one round decides about a carried finding. `closeReason` is left out
+ * unless the file itself closed the finding. */
+type CarriedOutcome = Pick<
+  ResolvedFinding,
+  "state" | "closeReason" | "path" | "lineFrom" | "lineTo" | "anchorText"
+>;
+
+/** Where a carried finding sits in the current revision. */
+type CarriedLocation = {
+  file: RevisionFile | undefined;
+  lineFrom: number;
+  lineTo: number;
+};
+
+function carriedRow(
+  base: StoredFinding,
+  outcome: CarriedOutcome,
+): ResolvedFinding {
+  const { state, closeReason, path, lineFrom, lineTo, anchorText } = outcome;
+  return {
+    id: crypto.randomUUID(),
+    state,
+    ...(closeReason ? { closeReason } : {}),
+    path,
+    lineFrom,
+    lineTo,
+    title: base.title,
+    bodyMd: base.bodyMd,
+    anchorText,
+    severity: base.severity,
+    carriedFromId: base.id,
+    ...(base.references ? { references: base.references } : {}),
+    firstSeenReviewId: base.firstSeenReviewId,
+  };
+}
+
+/** A closed row stays where the finding was stored. */
+function closedRow(
+  base: StoredFinding,
+  closeReason: "fixed" | "file_reverted",
+): ResolvedFinding {
+  return carriedRow(base, {
+    state: "closed",
+    closeReason,
+    path: base.path,
+    lineFrom: base.lineFrom,
+    lineTo: base.lineTo,
+    anchorText: base.anchorText,
+  });
+}
+
+function revertedFileRow(item: CarryItem): ResolvedFinding {
+  return closedRow(item.finding, "file_reverted");
+}
+
+function removedFileRow(item: CarryItem): ResolvedFinding {
+  return closedRow(item.finding, "fixed");
+}
+
+/** The item's file now, and its lines. Only a file that is the same as last
+ * round has them found again by the anchor text. */
+function locateCarriedItem(
+  item: CarryItem,
+  current: Revision,
+): CarriedLocation {
+  const file = item.targetPath
+    ? current.files.find(
+        (f) => normalizePath(f.path) === normalizePath(item.targetPath!),
+      )
+    : undefined;
+  const moved =
+    sameFile(item.class) && file
+      ? relocate(item.finding.anchorText, item.lineFrom, file.patch)
+      : null;
+  return {
+    file,
+    lineFrom: moved?.from ?? item.lineFrom,
+    lineTo: moved?.to ?? item.lineTo,
+  };
+}
+
+/** The model was not asked about it, so it stays open. */
+function unverifiableRow(
+  item: CarryItem,
+  { file, lineFrom, lineTo }: CarriedLocation,
+): ResolvedFinding {
+  const base = item.finding;
+  return carriedRow(base, {
+    state: "open",
+    path: item.targetPath ?? base.path,
+    lineFrom,
+    lineTo,
+    anchorText: file
+      ? anchorTextFromPatch(file.patch, lineFrom, lineTo)
+      : base.anchorText,
+  });
+}
+
+/** The state, place and anchor the verdict leaves the item with. Without a
+ * verdict it stays open where it is. */
+function verdictOutcome(
+  item: CarryItem,
+  { file, lineFrom, lineTo }: CarriedLocation,
+  verdict: PreviousVerdict | undefined,
+): CarriedOutcome {
+  const base = item.finding;
+  // An unchanged file's anchor is read again at the relocated lines.
+  const anchorText =
+    file && verdict?.path
+      ? anchorTextFromPatch(
+          file.patch,
+          verdict.from ?? lineFrom,
+          verdict.to ?? verdict.from ?? lineTo,
+        )
+      : sameFile(item.class) && file
+        ? anchorTextFromPatch(file.patch, lineFrom, lineTo)
+        : base.anchorText;
+  return {
+    state: verdict?.state ?? "open",
+    path: verdict?.path ?? item.targetPath ?? base.path,
+    lineFrom: verdict?.from ?? lineFrom,
+    lineTo: verdict?.to ?? verdict?.from ?? lineTo,
+    anchorText,
+  };
+}
+
 /** One row per carried item, in order. `openForMerge` holds the rows that are
  * still open, the same objects as in `resolved`. */
 function decideCarriedOutcomes(
@@ -429,111 +555,26 @@ function decideCarriedOutcomes(
   const openForMerge: ResolvedFinding[] = [];
 
   for (const item of items) {
-    const base = item.finding;
     if (item.class === "file_reverted") {
-      resolved.push({
-        id: crypto.randomUUID(),
-        state: "closed",
-        closeReason: "file_reverted",
-        path: base.path,
-        lineFrom: base.lineFrom,
-        lineTo: base.lineTo,
-        title: base.title,
-        bodyMd: base.bodyMd,
-        anchorText: base.anchorText,
-        severity: base.severity,
-        carriedFromId: base.id,
-        ...(base.references ? { references: base.references } : {}),
-        firstSeenReviewId: base.firstSeenReviewId,
-      });
+      resolved.push(revertedFileRow(item));
       continue;
     }
     if (item.class === "file_removed") {
-      resolved.push({
-        id: crypto.randomUUID(),
-        state: "closed",
-        closeReason: "fixed",
-        path: base.path,
-        lineFrom: base.lineFrom,
-        lineTo: base.lineTo,
-        title: base.title,
-        bodyMd: base.bodyMd,
-        anchorText: base.anchorText,
-        severity: base.severity,
-        carriedFromId: base.id,
-        ...(base.references ? { references: base.references } : {}),
-        firstSeenReviewId: base.firstSeenReviewId,
-      });
+      resolved.push(removedFileRow(item));
       continue;
     }
 
-    const file = item.targetPath
-      ? current.files.find(
-          (f) => normalizePath(f.path) === normalizePath(item.targetPath!),
-        )
-      : undefined;
-    let lineFrom = item.lineFrom;
-    let lineTo = item.lineTo;
-    if (sameFile(item.class) && file) {
-      const moved = relocate(base.anchorText, lineFrom, file.patch);
-      if (moved) {
-        lineFrom = moved.from;
-        lineTo = moved.to;
-      }
-    }
-
+    const location = locateCarriedItem(item, current);
+    let row: ResolvedFinding;
     if (item.class === "unverifiable") {
-      const row: ResolvedFinding = {
-        id: crypto.randomUUID(),
-        state: "open",
-        path: item.targetPath ?? base.path,
-        lineFrom,
-        lineTo,
-        title: base.title,
-        bodyMd: base.bodyMd,
-        anchorText: file
-          ? anchorTextFromPatch(file.patch, lineFrom, lineTo)
-          : base.anchorText,
-        severity: base.severity,
-        carriedFromId: base.id,
-        ...(base.references ? { references: base.references } : {}),
-        firstSeenReviewId: base.firstSeenReviewId,
-      };
-      resolved.push(row);
-      openForMerge.push(row);
-      continue;
+      row = unverifiableRow(item, location);
+    } else {
+      const promptId = promptIds.get(item.finding.id);
+      const verdict = promptId ? verdictByPromptId.get(promptId) : undefined;
+      row = carriedRow(item.finding, verdictOutcome(item, location, verdict));
     }
-
-    const promptId = promptIds.get(base.id);
-    const verdict = promptId ? verdictByPromptId.get(promptId) : undefined;
-    const state = verdict?.state ?? "open";
-    // An unchanged file's anchor is read again at the relocated lines.
-    const anchor =
-      file && verdict?.path
-        ? anchorTextFromPatch(
-            file.patch,
-            verdict.from ?? lineFrom,
-            verdict.to ?? verdict.from ?? lineTo,
-          )
-        : sameFile(item.class) && file
-          ? anchorTextFromPatch(file.patch, lineFrom, lineTo)
-          : base.anchorText;
-    const row: ResolvedFinding = {
-      id: crypto.randomUUID(),
-      state,
-      path: verdict?.path ?? item.targetPath ?? base.path,
-      lineFrom: verdict?.from ?? lineFrom,
-      lineTo: verdict?.to ?? verdict?.from ?? lineTo,
-      title: base.title,
-      bodyMd: base.bodyMd,
-      anchorText: anchor,
-      severity: base.severity,
-      carriedFromId: base.id,
-      ...(base.references ? { references: base.references } : {}),
-      firstSeenReviewId: base.firstSeenReviewId,
-    };
     resolved.push(row);
-    if (state === "open") openForMerge.push(row);
+    if (row.state === "open") openForMerge.push(row);
   }
   return { resolved, openForMerge };
 }
