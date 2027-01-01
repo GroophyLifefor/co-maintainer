@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The repository probe's analysis is split into named steps.** Reading the pull request counts and diff samples, the windows, the commit signal and each reason have a function of their own. The recommendations, report and texts are the same.
 - **The design system audit's element check is split into one function per group of rules.** The same problems are reported in the same order with the same texts. The product is unchanged.
 - **Handling a comment on a pull request's conversation is split into named steps.** Reading the comment, the skip and request commands, and the mention and duplicate check each have a function of their own. Which comments are answered, the replies and the queued jobs are the same. The product is unchanged.
+- **Collecting the files of a review round is split into one function per step.** Reading the changes since the last round, reading the whole pull request, widening a smart round and ending on denied access each have a function of their own. The GitHub calls, log lines and errors are the same.
 
 ## [0.7.73] - 2026-12-31
 
@@ -37,7 +38,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The skip commands' job is split into one function per command.** `skip-this-commit`, `skip-this-pr`, `pr-off`, `reviews-on` and `dismiss` each have a function of their own. GitHub calls, log lines and replies are the same. The product is unchanged.
 - **The tests of the simulated GitHub's repository routes compare whole answers.** Each group's statuses and bodies are compared with an expected file, and a repository GitHub does not have is tested. The product is unchanged.
 - **Commit watch's issue step is split into named steps.** Checking a tracked issue against a push and placing a found finding each have a function of their own. The GitHub calls, their order, the log lines and the stored rows are the same. The product is unchanged.
-- **Collecting the files of a review round is split into one function per step.** Reading the changes since the last round, reading the whole pull request, widening a smart round and ending on denied access each have a function of their own. The GitHub calls, log lines and errors are the same.
 - **Writing the repository instructions and the rules file is split into named steps.** Building the rules, writing or removing the rules file, finding contradictions and logging the changes each have a function of their own. The files written and removed, their content, the log lines and the result are the same. The product is unchanged.
 
 ### Fixed
