@@ -132,10 +132,17 @@ async function carry(
     });
     return { ...result, logs };
   } finally {
-    await closeAppDb();
-    await removePath(dir, { recursive: true });
-    if (original === undefined) deleteEnv("CM_APP_DB");
-    else setEnv("CM_APP_DB", original);
+    // Each resource is released even when the one before it fails.
+    try {
+      await closeAppDb();
+    } finally {
+      try {
+        await removePath(dir, { recursive: true });
+      } finally {
+        if (original === undefined) deleteEnv("CM_APP_DB");
+        else setEnv("CM_APP_DB", original);
+      }
+    }
   }
 }
 
