@@ -1,0 +1,1676 @@
+{
+  "noFiles": {
+    "prepared": {
+      "sections": "",
+      "notShown": "",
+      "diff": "",
+      "coverage": {
+        "full": 0,
+        "partial": [],
+        "summarized": [],
+        "dropped": [],
+        "withheld": []
+      },
+      "warnings": [],
+      "seenPaths": [],
+      "planned": []
+    },
+    "tools": [],
+    "answers": [],
+    "calls": []
+  },
+  "allFit": {
+    "prepared": {
+      "sections": "FILE: b.ts\n@@ -0,0 +1,3 @@\n     1 +0xxxxxxxxxxxxxxxxxx\n     2 +1xxxxxxxxxxxxxxxxxx\n     3 +2xxxxxxxxxxxxxxxxxx\n\nFILE: a.ts\n@@ -0,0 +1,2 @@\n     1 +0xxxxxxxxxxxxxxxxxx\n     2 +1xxxxxxxxxxxxxxxxxx",
+      "notShown": "",
+      "diff": "FILE: b.ts\n@@ -0,0 +1,3 @@\n     1 +0xxxxxxxxxxxxxxxxxx\n     2 +1xxxxxxxxxxxxxxxxxx\n     3 +2xxxxxxxxxxxxxxxxxx\n\nFILE: a.ts\n@@ -0,0 +1,2 @@\n     1 +0xxxxxxxxxxxxxxxxxx\n     2 +1xxxxxxxxxxxxxxxxxx",
+      "coverage": {
+        "full": 3,
+        "partial": [],
+        "summarized": [],
+        "dropped": [],
+        "withheld": []
+      },
+      "warnings": [],
+      "seenPaths": [
+        "b.ts",
+        "a.ts"
+      ],
+      "planned": [
+        {
+          "path": "b.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 3,
+          "deletions": 0,
+          "changes": 3,
+          "patch": "@@ -0,0 +1,3 @@\n+0xxxxxxxxxxxxxxxxxx\n+1xxxxxxxxxxxxxxxxxx\n+2xxxxxxxxxxxxxxxxxx",
+          "state": "full"
+        },
+        {
+          "path": "a.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0,
+          "changes": 2,
+          "patch": "@@ -0,0 +1,2 @@\n+0xxxxxxxxxxxxxxxxxx\n+1xxxxxxxxxxxxxxxxxx",
+          "state": "full"
+        }
+      ]
+    },
+    "tools": [],
+    "answers": [],
+    "calls": []
+  },
+  "onlyWithheld": {
+    "prepared": {
+      "sections": "FILE: w.lock\n[modified: 900 changed lines (+900 -0), diff withheld by GitHub, not shown here. Do not treat this file as unchanged and do not report its contents.]",
+      "notShown": "",
+      "diff": "FILE: w.lock\n[modified: 900 changed lines (+900 -0), diff withheld by GitHub, not shown here. Do not treat this file as unchanged and do not report its contents.]",
+      "coverage": {
+        "full": 0,
+        "partial": [],
+        "summarized": [],
+        "dropped": [],
+        "withheld": [
+          "w.lock"
+        ]
+      },
+      "warnings": [
+        {
+          "code": "diff_withheld",
+          "message": "1 file was not reviewed because GitHub sent no diff for it."
+        }
+      ],
+      "seenPaths": [],
+      "planned": [
+        {
+          "path": "w.lock",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 900,
+          "deletions": 0,
+          "changes": 900,
+          "patch": "",
+          "empty": "withheld",
+          "state": "withheld"
+        }
+      ]
+    },
+    "tools": [],
+    "answers": [],
+    "calls": []
+  },
+  "partial": {
+    "prepared": {
+      "sections": "14460 chars 009410b9c738305c1aa7e0c615683fd5a5ce6bc682f9b4e367dee9218f0301fb",
+      "notShown": "",
+      "diff": "14460 chars 009410b9c738305c1aa7e0c615683fd5a5ce6bc682f9b4e367dee9218f0301fb",
+      "coverage": {
+        "full": 1,
+        "partial": [
+          "p.ts"
+        ],
+        "summarized": [],
+        "dropped": [],
+        "withheld": [
+          "w.lock"
+        ]
+      },
+      "warnings": [
+        {
+          "code": "diff_withheld",
+          "message": "1 file was not reviewed because GitHub sent no diff for it."
+        }
+      ],
+      "seenPaths": [
+        "p.ts",
+        "small.ts"
+      ],
+      "planned": [
+        {
+          "path": "p.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 400,
+          "deletions": 0,
+          "changes": 400,
+          "patch": "16417 chars 23bdacee6f8ea6b6730aa9890df5ae0118db0c41892a7b29bfa4adf87d036add",
+          "state": "partial"
+        },
+        {
+          "path": "small.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 2,
+          "deletions": 0,
+          "changes": 2,
+          "patch": "@@ -0,0 +1,2 @@\n+0xxxxxxxxxxxxxxxxxx\n+1xxxxxxxxxxxxxxxxxx",
+          "state": "full"
+        },
+        {
+          "path": "w.lock",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 900,
+          "deletions": 0,
+          "changes": 900,
+          "patch": "",
+          "empty": "withheld",
+          "state": "withheld"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "531 chars cb5264a0e28ac70896ce34d04426148f1250394504ebead9b7a2bd8a0ea7a0a8",
+      "     3 +2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "The whole diff of `small.ts` is already shown in the DIFF section.",
+      "The whole diff of `small.ts` is already shown in the DIFF section.",
+      "There is no diff text for `w.lock` to read.",
+      "There is no diff text for `w.lock` to read.",
+      "No changed file `missing.ts` can be read in this review. Files you can read: p.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: p.ts"
+    ],
+    "calls": []
+  },
+  "summarized": {
+    "prepared": {
+      "sections": "272 chars 451998f530443cb4299b24e270123e1a2ef56ade9b735ecd4c3fd5263433edb2",
+      "notShown": "",
+      "diff": "272 chars 451998f530443cb4299b24e270123e1a2ef56ade9b735ecd4c3fd5263433edb2",
+      "coverage": {
+        "full": 0,
+        "partial": [],
+        "summarized": [
+          "b.ts",
+          "a.ts"
+        ],
+        "dropped": [],
+        "withheld": []
+      },
+      "warnings": [],
+      "seenPaths": [
+        "b.ts",
+        "a.ts"
+      ],
+      "planned": [
+        {
+          "path": "b.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 600,
+          "deletions": 0,
+          "changes": 600,
+          "patch": "12617 chars f37249343a7e7ed1ed77d3a99733b5bd80949d7a6d0650dbbde432df06cdb5cb",
+          "state": "summarized"
+        },
+        {
+          "path": "a.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "16817 chars a6406084203ef12b04a94005bb3cc00ea4a65c5bcd6423cdb593f4a7c8b62bd5",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "No changed file `missing.ts` can be read in this review. Files you can read: b.ts, a.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: b.ts, a.ts"
+    ],
+    "calls": [
+      "summaryProvider",
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "12888 chars ab1a85043c738420b21725b7589421bb25f2a5193e7c5de9711dc7d109c83a69",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10809 chars b1347e82ac41cfe3aa9c62d9bcda22f241695e7109a6a94aa4e994190ace69a5",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "It adds rows."
+      },
+      {
+        "usage": "It adds rows."
+      },
+      {
+        "report": "summarized large diff · b.ts · 600 changed lines"
+      },
+      {
+        "report": "summarized large diff · a.ts · 501 changed lines"
+      }
+    ]
+  },
+  "failedAndEmptySummaries": {
+    "prepared": {
+      "sections": "28395 chars 381f5ff2ac5aa8a3b3746946e7b62380a73e2b7ab3f17984612de81f8a3919ff",
+      "notShown": "",
+      "diff": "28395 chars 381f5ff2ac5aa8a3b3746946e7b62380a73e2b7ab3f17984612de81f8a3919ff",
+      "coverage": {
+        "full": 0,
+        "partial": [
+          "z.ts",
+          "e.ts"
+        ],
+        "summarized": [
+          "a.ts"
+        ],
+        "dropped": [],
+        "withheld": []
+      },
+      "warnings": [
+        {
+          "code": "summary_failed",
+          "message": "The summaries of 2 files failed, so the review saw their diffs instead, up to the first 12,000 characters each: e.ts, z.ts."
+        }
+      ],
+      "seenPaths": [
+        "z.ts",
+        "e.ts",
+        "a.ts"
+      ],
+      "planned": [
+        {
+          "path": "z.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 700,
+          "deletions": 0,
+          "changes": 700,
+          "patch": "28717 chars 80bc5b96497c738fa5df5468d8ac2bf115111b82ee7e3e49a9aaf4fbef0f5af3",
+          "state": "partial"
+        },
+        {
+          "path": "e.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "partial"
+        },
+        {
+          "path": "a.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "20020 chars 9fcd5db2a60786c435acf248c7498fc51e2b03e9a15e49f13c39d63053a5bd70",
+      "     3 +2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "No changed file `missing.ts` can be read in this review. Files you can read: z.ts, e.ts, a.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: z.ts, e.ts, a.ts"
+    ],
+    "calls": [
+      "summaryProvider",
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "28988 chars 33076c1460001915cea79428b14922096e14af59e47be8b7ce1cb199ae6a46cb",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10809 chars 95d9849ac1c9d0fb063bf0cf64e63519a383b23346a6fac9b01ee878db14e174",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "  "
+      },
+      {
+        "report": "summary failed · z.ts · no"
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10809 chars b1347e82ac41cfe3aa9c62d9bcda22f241695e7109a6a94aa4e994190ace69a5",
+          "maxTokens": 500
+        }
+      },
+      {
+        "report": "summary failed · e.ts · the summary came back empty"
+      },
+      {
+        "usage": "Rows."
+      },
+      {
+        "report": "summarized large diff · a.ts · 501 changed lines"
+      }
+    ]
+  },
+  "providerCannotBeBuilt": {
+    "prepared": {
+      "sections": "28114 chars ca6a712f9b8c710eeae1521466a3b76de033b6ad08efcb9253bdaf422ab897bd",
+      "notShown": "",
+      "diff": "28114 chars ca6a712f9b8c710eeae1521466a3b76de033b6ad08efcb9253bdaf422ab897bd",
+      "coverage": {
+        "full": 0,
+        "partial": [
+          "b.ts",
+          "a.ts"
+        ],
+        "summarized": [],
+        "dropped": [],
+        "withheld": []
+      },
+      "warnings": [
+        {
+          "code": "summary_failed",
+          "message": "The summaries of 2 files failed, so the review saw their diffs instead, up to the first 12,000 characters each: a.ts, b.ts."
+        }
+      ],
+      "seenPaths": [
+        "b.ts",
+        "a.ts"
+      ],
+      "planned": [
+        {
+          "path": "b.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "partial"
+        },
+        {
+          "path": "a.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "partial"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "No changed file `missing.ts` can be read in this review. Files you can read: b.ts, a.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: b.ts, a.ts"
+    ],
+    "calls": [
+      "summaryProvider",
+      {
+        "report": "summary failed · b.ts · No low model."
+      },
+      "summaryProvider",
+      {
+        "report": "summary failed · a.ts · No low model."
+      }
+    ]
+  },
+  "usageFails": {
+    "prepared": {
+      "sections": "14056 chars e7c5f578029e463c7b477796a41b0b8176909bfb67e266124f92fccbc8764a4a",
+      "notShown": "",
+      "diff": "14056 chars e7c5f578029e463c7b477796a41b0b8176909bfb67e266124f92fccbc8764a4a",
+      "coverage": {
+        "full": 0,
+        "partial": [
+          "a.ts"
+        ],
+        "summarized": [],
+        "dropped": [],
+        "withheld": []
+      },
+      "warnings": [
+        {
+          "code": "summary_failed",
+          "message": "The summary of a.ts failed, so the review saw its diff instead, up to the first 12,000 characters."
+        }
+      ],
+      "seenPaths": [
+        "a.ts"
+      ],
+      "planned": [
+        {
+          "path": "a.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "partial"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "No changed file `missing.ts` can be read in this review. Files you can read: a.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: a.ts"
+    ],
+    "calls": [
+      "summaryProvider",
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10809 chars b1347e82ac41cfe3aa9c62d9bcda22f241695e7109a6a94aa4e994190ace69a5",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "It adds rows."
+      },
+      {
+        "report": "summary failed · a.ts · usage not saved"
+      }
+    ]
+  },
+  "reportFails": {
+    "prepared": {
+      "sections": "14056 chars e7c5f578029e463c7b477796a41b0b8176909bfb67e266124f92fccbc8764a4a",
+      "notShown": "",
+      "diff": "14056 chars e7c5f578029e463c7b477796a41b0b8176909bfb67e266124f92fccbc8764a4a",
+      "coverage": {
+        "full": 0,
+        "partial": [
+          "a.ts"
+        ],
+        "summarized": [],
+        "dropped": [],
+        "withheld": []
+      },
+      "warnings": [
+        {
+          "code": "summary_failed",
+          "message": "The summary of a.ts failed, so the review saw its diff instead, up to the first 12,000 characters."
+        }
+      ],
+      "seenPaths": [
+        "a.ts"
+      ],
+      "planned": [
+        {
+          "path": "a.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "partial"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "No changed file `missing.ts` can be read in this review. Files you can read: a.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: a.ts"
+    ],
+    "calls": [
+      "summaryProvider",
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10809 chars b1347e82ac41cfe3aa9c62d9bcda22f241695e7109a6a94aa4e994190ace69a5",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "It adds rows."
+      },
+      {
+        "report": "summarized large diff · a.ts · 501 changed lines"
+      },
+      {
+        "report": "summary failed · a.ts · the log is closed"
+      }
+    ]
+  },
+  "longSummariesDrop": {
+    "prepared": {
+      "sections": "237388 chars 94a78f9437a9e0e13a0bf3056ad4cc5f89642d2688863392b9489be4680db4d0",
+      "notShown": "231 chars bd29bc7b609aca16ab0cc03e107c00500ad8c2faf8e83e4cb9440c0916bb0a91",
+      "diff": "237621 chars 606dc02c2a58b499def2981b5385757e207fd093b0835162d1ff45c2be53b72c",
+      "coverage": {
+        "full": 0,
+        "partial": [],
+        "summarized": [
+          "big0.ts",
+          "big1.ts",
+          "big2.ts"
+        ],
+        "dropped": [
+          "big3.ts",
+          "big4.ts",
+          "big5.ts"
+        ],
+        "withheld": []
+      },
+      "warnings": [
+        {
+          "code": "diff_dropped",
+          "message": "3 files were not reviewed because the diff is too large. Run review again to cover them."
+        }
+      ],
+      "seenPaths": [
+        "big0.ts",
+        "big1.ts",
+        "big2.ts"
+      ],
+      "planned": [
+        {
+          "path": "big0.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        },
+        {
+          "path": "big1.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        },
+        {
+          "path": "big2.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        },
+        {
+          "path": "big3.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "dropped"
+        },
+        {
+          "path": "big4.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "dropped"
+        },
+        {
+          "path": "big5.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "dropped"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "No changed file `missing.ts` can be read in this review. Files you can read: big0.ts, big1.ts, big2.ts, big3.ts, big4.ts, big5.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: big0.ts, big1.ts, big2.ts, big3.ts, big4.ts, big5.ts"
+    ],
+    "calls": [
+      "summaryProvider",
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars df3bac093916d508c5807802c7bca2492f700aa612a84b7897095dc65221d78d",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars a7d4050d040fd169d0e50e1196a03185d0ef3b9e4ee141b63b2f684269d455ae",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "report": "summarized large diff · big0.ts · 501 changed lines"
+      },
+      {
+        "report": "summarized large diff · big1.ts · 501 changed lines"
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars 6ecf0bc3d4a7af38cfe1f6f81848a4a5c339b1be200d819624d1d54a7c963699",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars a4f6d088b97dc23fceb6d3507941ab75da7e367928cdb71a801045ecdbef3715",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "report": "summarized large diff · big2.ts · 501 changed lines"
+      },
+      {
+        "report": "summarized large diff · big3.ts · 501 changed lines"
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars 33fe3087ee51419c5e6b3c6b036909b58cc57d2c0c48c612a638691709a82d97",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars 635dc450b67991526f4c0fe996c190e1128310fd0c23bbdc92f20f692f14d7a2",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "report": "summarized large diff · big4.ts · 501 changed lines"
+      },
+      {
+        "report": "summarized large diff · big5.ts · 501 changed lines"
+      }
+    ]
+  },
+  "droppedWithoutTools": {
+    "prepared": {
+      "sections": "237163 chars 73cc239b6d11a6d1691fe96946924b2807542342e0e4237f8e96c46e7a1b2af6",
+      "notShown": "257 chars 018411acc4a1b80f0db8d678b4c0ab11f895263906e26bacbe98476d0542c3c0",
+      "diff": "237422 chars a88bd2b311a0ac28b31d52f637d7ec6eb7c48ef9dd9cf548beed307f2b272000",
+      "coverage": {
+        "full": 0,
+        "partial": [],
+        "summarized": [
+          "big0.ts",
+          "big1.ts",
+          "big2.ts"
+        ],
+        "dropped": [
+          "big3.ts",
+          "big4.ts",
+          "big5.ts"
+        ],
+        "withheld": []
+      },
+      "warnings": [
+        {
+          "code": "diff_dropped",
+          "message": "3 files were not reviewed because the diff is too large. This review mode does not cover them in a later run."
+        }
+      ],
+      "seenPaths": [
+        "big0.ts",
+        "big1.ts",
+        "big2.ts"
+      ],
+      "planned": [
+        {
+          "path": "big0.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        },
+        {
+          "path": "big1.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        },
+        {
+          "path": "big2.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        },
+        {
+          "path": "big3.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "dropped"
+        },
+        {
+          "path": "big4.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "dropped"
+        },
+        {
+          "path": "big5.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "dropped"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "No changed file `missing.ts` can be read in this review. Files you can read: big0.ts, big1.ts, big2.ts, big3.ts, big4.ts, big5.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: big0.ts, big1.ts, big2.ts, big3.ts, big4.ts, big5.ts"
+    ],
+    "calls": [
+      "summaryProvider",
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars df3bac093916d508c5807802c7bca2492f700aa612a84b7897095dc65221d78d",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars a7d4050d040fd169d0e50e1196a03185d0ef3b9e4ee141b63b2f684269d455ae",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "report": "summarized large diff · big0.ts · 501 changed lines"
+      },
+      {
+        "report": "summarized large diff · big1.ts · 501 changed lines"
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars 6ecf0bc3d4a7af38cfe1f6f81848a4a5c339b1be200d819624d1d54a7c963699",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars a4f6d088b97dc23fceb6d3507941ab75da7e367928cdb71a801045ecdbef3715",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "report": "summarized large diff · big2.ts · 501 changed lines"
+      },
+      {
+        "report": "summarized large diff · big3.ts · 501 changed lines"
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars 33fe3087ee51419c5e6b3c6b036909b58cc57d2c0c48c612a638691709a82d97",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars 635dc450b67991526f4c0fe996c190e1128310fd0c23bbdc92f20f692f14d7a2",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "usage": "79000 chars 73420e9324e301e3c55bc4419bd296422f82460aa12f454db9508aeb90100897"
+      },
+      {
+        "report": "summarized large diff · big4.ts · 501 changed lines"
+      },
+      {
+        "report": "summarized large diff · big5.ts · 501 changed lines"
+      }
+    ]
+  },
+  "droppedRestored": {
+    "prepared": {
+      "sections": "222571 chars 94b17151d26a63204f93b0822f4facde3719d3dd40161dadcb589af205e2682d",
+      "notShown": "",
+      "diff": "222571 chars 94b17151d26a63204f93b0822f4facde3719d3dd40161dadcb589af205e2682d",
+      "coverage": {
+        "full": 3,
+        "partial": [],
+        "summarized": [
+          "big0.ts",
+          "big1.ts",
+          "big2.ts"
+        ],
+        "dropped": [],
+        "withheld": []
+      },
+      "warnings": [],
+      "seenPaths": [
+        "big0.ts",
+        "big1.ts",
+        "big2.ts",
+        "big3.ts",
+        "big4.ts",
+        "big5.ts"
+      ],
+      "planned": [
+        {
+          "path": "big0.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        },
+        {
+          "path": "big1.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        },
+        {
+          "path": "big2.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "summarized"
+        },
+        {
+          "path": "big3.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "full"
+        },
+        {
+          "path": "big4.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "full"
+        },
+        {
+          "path": "big5.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "full"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "The whole diff of `big3.ts` is already shown in the DIFF section.",
+      "The whole diff of `big3.ts` is already shown in the DIFF section.",
+      "The whole diff of `big4.ts` is already shown in the DIFF section.",
+      "The whole diff of `big4.ts` is already shown in the DIFF section.",
+      "The whole diff of `big5.ts` is already shown in the DIFF section.",
+      "The whole diff of `big5.ts` is already shown in the DIFF section.",
+      "No changed file `missing.ts` can be read in this review. Files you can read: big0.ts, big1.ts, big2.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: big0.ts, big1.ts, big2.ts"
+    ],
+    "calls": [
+      "summaryProvider",
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars df3bac093916d508c5807802c7bca2492f700aa612a84b7897095dc65221d78d",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars a7d4050d040fd169d0e50e1196a03185d0ef3b9e4ee141b63b2f684269d455ae",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "60000 chars 3871d3653a191bda1576de7206703ce27e79f99882cd73f1d6a02802513d982f"
+      },
+      {
+        "usage": "60000 chars 3871d3653a191bda1576de7206703ce27e79f99882cd73f1d6a02802513d982f"
+      },
+      {
+        "report": "summarized large diff · big0.ts · 501 changed lines"
+      },
+      {
+        "report": "summarized large diff · big1.ts · 501 changed lines"
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars 6ecf0bc3d4a7af38cfe1f6f81848a4a5c339b1be200d819624d1d54a7c963699",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars a4f6d088b97dc23fceb6d3507941ab75da7e367928cdb71a801045ecdbef3715",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "60000 chars 3871d3653a191bda1576de7206703ce27e79f99882cd73f1d6a02802513d982f"
+      },
+      {
+        "usage": "60000 chars 3871d3653a191bda1576de7206703ce27e79f99882cd73f1d6a02802513d982f"
+      },
+      {
+        "report": "summarized large diff · big2.ts · 501 changed lines"
+      },
+      {
+        "report": "summarized large diff · big3.ts · 501 changed lines"
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars 33fe3087ee51419c5e6b3c6b036909b58cc57d2c0c48c612a638691709a82d97",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10812 chars 635dc450b67991526f4c0fe996c190e1128310fd0c23bbdc92f20f692f14d7a2",
+          "maxTokens": 500
+        }
+      },
+      {
+        "usage": "60000 chars 3871d3653a191bda1576de7206703ce27e79f99882cd73f1d6a02802513d982f"
+      },
+      {
+        "usage": "60000 chars 3871d3653a191bda1576de7206703ce27e79f99882cd73f1d6a02802513d982f"
+      },
+      {
+        "report": "summarized large diff · big4.ts · 501 changed lines"
+      },
+      {
+        "report": "summarized large diff · big5.ts · 501 changed lines"
+      }
+    ]
+  },
+  "failedThenDropped": {
+    "prepared": {
+      "sections": "14056 chars e7c5f578029e463c7b477796a41b0b8176909bfb67e266124f92fccbc8764a4a",
+      "notShown": "NOT SHOWN (diff budget): these files changed, but their diff did not fit in\nthis prompt and they were not reviewed. Call read-full-diff to open one before reporting on it.\n- z.ts (+700 -0)",
+      "diff": "14246 chars c2b1a730eceb32d298f660a55e4a55e092461c3dfdd540091ebc810ad31cab8d",
+      "coverage": {
+        "full": 0,
+        "partial": [
+          "a.ts"
+        ],
+        "summarized": [],
+        "dropped": [
+          "z.ts"
+        ],
+        "withheld": []
+      },
+      "warnings": [
+        {
+          "code": "diff_dropped",
+          "message": "1 file was not reviewed because the diff is too large. Run review again to cover it."
+        },
+        {
+          "code": "summary_failed",
+          "message": "The summary of a.ts failed, so the review saw its diff instead, up to the first 12,000 characters."
+        }
+      ],
+      "seenPaths": [
+        "a.ts"
+      ],
+      "planned": [
+        {
+          "path": "a.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 501,
+          "deletions": 0,
+          "changes": 501,
+          "patch": "10538 chars 81b0e12a91b8d5915cb30d8aecb0cc2f396f2f50748c88502e7e8f22fbed6928",
+          "state": "partial"
+        },
+        {
+          "path": "z.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 700,
+          "deletions": 0,
+          "changes": 700,
+          "patch": "28717 chars 80bc5b96497c738fa5df5468d8ac2bf115111b82ee7e3e49a9aaf4fbef0f5af3",
+          "state": "dropped"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "14045 chars cd1a01c515bde0a80ce2b6aed77f320c2ce7758618db6db60d58f18d9e01c3b3",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "20020 chars 9fcd5db2a60786c435acf248c7498fc51e2b03e9a15e49f13c39d63053a5bd70",
+      "     3 +2xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "No changed file `missing.ts` can be read in this review. Files you can read: a.ts, z.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: a.ts, z.ts"
+    ],
+    "calls": [
+      "summaryProvider",
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "10809 chars b1347e82ac41cfe3aa9c62d9bcda22f241695e7109a6a94aa4e994190ace69a5",
+          "maxTokens": 500
+        }
+      },
+      {
+        "complete": {
+          "job": "summarize_large_diff",
+          "system": "310 chars 1ba06fbc1a190fe1a1fe34a34a41843926ff6f73d769783acab04dad9356f56a",
+          "prompt": "28988 chars 33076c1460001915cea79428b14922096e14af59e47be8b7ce1cb199ae6a46cb",
+          "maxTokens": 500
+        }
+      },
+      {
+        "report": "summary failed · a.ts · no"
+      },
+      {
+        "report": "summary failed · z.ts · no"
+      }
+    ]
+  },
+  "repositoryLimits": {
+    "prepared": {
+      "sections": "1672 chars acbcc66c4ee8863cefb9880bd42fd39cc24c805b61dec179960716fea8883223",
+      "notShown": "",
+      "diff": "1672 chars acbcc66c4ee8863cefb9880bd42fd39cc24c805b61dec179960716fea8883223",
+      "coverage": {
+        "full": 0,
+        "partial": [
+          "a.ts",
+          "b.ts"
+        ],
+        "summarized": [],
+        "dropped": [],
+        "withheld": []
+      },
+      "warnings": [],
+      "seenPaths": [
+        "a.ts",
+        "b.ts"
+      ],
+      "planned": [
+        {
+          "path": "a.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 100,
+          "deletions": 0,
+          "changes": 100,
+          "patch": "2117 chars d84cadc29a47d1db07cdc392049272c48dd1779156291a72cdd6d83b30f21311",
+          "state": "partial"
+        },
+        {
+          "path": "b.ts",
+          "previousPath": null,
+          "status": "modified",
+          "additions": 100,
+          "deletions": 0,
+          "changes": 100,
+          "patch": "2117 chars d84cadc29a47d1db07cdc392049272c48dd1779156291a72cdd6d83b30f21311",
+          "state": "partial"
+        }
+      ]
+    },
+    "tools": [
+      {
+        "name": "read-full-diff",
+        "tool": {
+          "type": "function",
+          "function": {
+            "name": "read-full-diff",
+            "description": "332 chars fc34685023b0ce44d4131537dd0b7325c3e01c99d4076a1090dec1750e400198",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The file path exactly as it appears in this prompt's DIFF or PULL REQUEST section."
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The first diff line to return, counted from 0."
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The most diff lines to return."
+                }
+              },
+              "required": [
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    ],
+    "answers": [
+      "2817 chars a01f13b1b208f2479ef735035f334f686e1fcad8f8bf5f1afc740faec5117393",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "2817 chars a01f13b1b208f2479ef735035f334f686e1fcad8f8bf5f1afc740faec5117393",
+      "     3 +2xxxxxxxxxxxxxxxxxx\n     4 +3xxxxxxxxxxxxxxxxxx\n[more: call again with offset=5]",
+      "No changed file `missing.ts` can be read in this review. Files you can read: a.ts, b.ts",
+      "No changed file `missing.ts` can be read in this review. Files you can read: a.ts, b.ts"
+    ],
+    "calls": []
+  }
+}
