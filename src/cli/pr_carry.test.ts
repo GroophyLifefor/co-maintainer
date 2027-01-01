@@ -6,6 +6,7 @@
  * another, has to report one closed, one open and only the real new finding as
  * new. `--fresh`, a rebuilt guide and a force-push each have to start over.
  */
+import { deepStrictEqual } from "node:assert/strict";
 import { utimes } from "node:fs/promises";
 import { beforeEach, test } from "node:test";
 import {
@@ -633,5 +634,128 @@ test("without them the review reads the pull request and its files itself", asyn
   const reads = asked.filter(isPullRead).sort();
   if (reads.length !== 2 || !reads[0]!.endsWith("/pulls/7")) {
     throw new Error(`reads: ${reads.join(", ")}`);
+  }
+});
+
+/** An engine answer with one finding in a.ts. */
+const ONE_ANSWER = {
+  text: "",
+  structured: {
+    findings: [
+      {
+        severity: "P2" as const,
+        blocking: false,
+        path: "a.ts",
+        from: 2,
+        to: 2,
+        heading: "The first value is not validated",
+        excerpt: "The value is never validated before it is used.",
+      },
+    ],
+    verdicts: [],
+  },
+  visiblePaths: ["a.ts"],
+  guideBuiltAt: null,
+};
+
+/** A GitHub whose file list cannot be read. */
+function noFileList(state: Pull): GitHubClient {
+  return {
+    request: fakeGithub(state).request,
+    async pages() {
+      throw new Error("HTTP 502");
+    },
+  };
+}
+
+const UNREAD_FILES = {
+  code: "carry_over_unavailable",
+  message:
+    "Could not read the pull request files for carry-over. Continuing without prior findings.",
+};
+
+test("an unreadable file list warns, carries nothing and keeps the stored run", async () => {
+  await writeGuide("# Guide\n\nValidate values.\n");
+  const state: Pull = {
+    head: "sha1",
+    files: [file("a.ts", A_LINES)],
+    compare: "ahead",
+  };
+  await run(state, scriptedModel(FIRST).ai);
+  const before = JSON.stringify((await tryLoadPrCarry(REPO, 7)).data);
+
+  const carry = await startPrCarry(noFileList(state), await options(), false);
+  deepStrictEqual(carry.extras, {});
+  deepStrictEqual(carry.warnings, [UNREAD_FILES]);
+  const resolved = await carry.finish(ONE_ANSWER);
+  deepStrictEqual(
+    resolved.map((row) => [row.path, row.state]),
+    [["a.ts", "new"]],
+  );
+  const after = JSON.stringify((await tryLoadPrCarry(REPO, 7)).data);
+  deepStrictEqual(after, before);
+});
+
+test("--fresh clears the stored run even when the file list cannot be read", async () => {
+  await writeGuide("# Guide\n\nValidate values.\n");
+  const state: Pull = {
+    head: "sha1",
+    files: [file("a.ts", A_LINES)],
+    compare: "ahead",
+  };
+  await run(state, scriptedModel(FIRST).ai);
+  await startPrCarry(noFileList(state), await options(), true);
+  deepStrictEqual((await tryLoadPrCarry(REPO, 7)).data, null);
+});
+
+test("a rebuilt guide and a force-push each clear the stored run", async () => {
+  const files = [file("a.ts", A_LINES), file("b.ts", B_LINES)];
+  const first: Pull = { head: "sha1", files, compare: "ahead" };
+  for (const [compare, rebuilt] of [
+    ["ahead", true],
+    ["diverged", false],
+  ] as const) {
+    await writeGuide("# Guide\n\nValidate values.\n", new Date(1_000_000));
+    await run(first, scriptedModel(FIRST).ai);
+    if (rebuilt) await writeGuide("# Guide\n\nBound loops.\n");
+    await startPrCarry(
+      fakeGithub({ head: "sha2", files, compare }),
+      await options(),
+      false,
+    );
+    deepStrictEqual((await tryLoadPrCarry(REPO, 7)).data, null, compare);
+  }
+});
+
+test("a carry-over that cannot be saved warns and still returns the findings", async () => {
+  await writeGuide("# Guide\n\nValidate values.\n");
+  const carry = await startPrCarry(
+    fakeGithub({
+      head: "sha1",
+      files: [file("a.ts", A_LINES)],
+      compare: "ahead",
+    }),
+    await options(),
+    false,
+  );
+  // A file where the cache directory should be: nothing can be written there.
+  await writeTextFile(`${dir}/not-a-directory`, "");
+  setEnv("XDG_CACHE_HOME", `${dir}/not-a-directory`);
+  setEnv("LOCALAPPDATA", `${dir}/not-a-directory`);
+  try {
+    const resolved = await carry.finish(ONE_ANSWER);
+    deepStrictEqual(
+      resolved.map((row) => [row.path, row.state]),
+      [["a.ts", "new"]],
+    );
+    deepStrictEqual(carry.warnings, [
+      {
+        code: "carry_over_unavailable",
+        message: "Could not save carry-over state for the next review.",
+      },
+    ]);
+  } finally {
+    setEnv("XDG_CACHE_HOME", `${dir}/cache`);
+    setEnv("LOCALAPPDATA", `${dir}/localappdata`);
   }
 });
