@@ -79,17 +79,9 @@ function repoConfig(sim: Sim): Record<string, unknown> {
   return repos[APP_REPO] ?? {};
 }
 
-function checks(sim: Sim): CheckResult[] {
-  const realHigh = String(sim.state.realHigh ?? "");
+/** What `init` left in the repository's own config. */
+function initFallbackChecks(sim: Sim): CheckResult[] {
   const afterInit = (sim.state.afterInit ?? {}) as Record<string, unknown>;
-  const reviewModels = modelsIn(sim, STEP.appReview);
-  const options = (sim.state.options ?? {}) as Record<string, string>;
-  const envServe = (sim.state.envServe ?? {}) as Record<string, string>;
-  const configGet = (sim.state.configGet ?? {}) as Record<string, string>;
-  const setRepo = (sim.state.setRepo ?? {}) as Record<string, unknown>;
-  const webhook = (sim.state.webhook ?? {}) as Record<string, unknown>;
-  const locks = (sim.state.locks ?? {}) as Record<string, boolean>;
-  const noFilter = (sim.state.noFilter ?? {}) as Record<string, boolean>;
   return [
     check(
       "init keeps the provider, the models and auth only as the init fallback, never as the repository's own values",
@@ -101,6 +93,14 @@ function checks(sim: Sim): CheckResult[] {
           ?.highModel === "string",
       `repository keys after init: ${Object.keys(afterInit).join(", ") || "none"}`,
     ),
+  ];
+}
+
+/** The model the App review ran on. */
+function appReviewChecks(sim: Sim): CheckResult[] {
+  const realHigh = String(sim.state.realHigh ?? "");
+  const reviewModels = modelsIn(sim, STEP.appReview);
+  return [
     check(
       "an App review runs on the repository's own model, never the account's",
       reviewModels.length > 0 &&
@@ -108,6 +108,14 @@ function checks(sim: Sim): CheckResult[] {
         !reviewModels.includes(GLOBAL_HIGH),
       `${reviewModels.length} AI calls · models ${[...new Set(reviewModels)].join(", ")}`,
     ),
+  ];
+}
+
+/** What remote and push reviews resolved. */
+function reviewOptionChecks(sim: Sim): CheckResult[] {
+  const realHigh = String(sim.state.realHigh ?? "");
+  const options = (sim.state.options ?? {}) as Record<string, string>;
+  return [
     check(
       "a remote review resolves the repository's model and blocking rule",
       options.remoteHigh === realHigh && options.remoteBlocking === "severity",
@@ -123,6 +131,13 @@ function checks(sim: Sim): CheckResult[] {
       options.pushModel === realHigh,
       `recorded ${options.pushModel}`,
     ),
+  ];
+}
+
+/** What serve read from the environment. */
+function envServeChecks(sim: Sim): CheckResult[] {
+  const envServe = (sim.state.envServe ?? {}) as Record<string, string>;
+  return [
     check(
       "serve reads HIGH_MODEL, CO_MAINTAINER_AI and CO_MAINTAINER_REVIEW_BLOCKING like the CLI, in App, remote and sync options",
       envServe.appHigh === "env-high" &&
@@ -133,6 +148,14 @@ function checks(sim: Sim): CheckResult[] {
         envServe.syncAi === "openai",
       JSON.stringify(envServe),
     ),
+  ];
+}
+
+/** What `config get` printed. */
+function configGetChecks(sim: Sim): CheckResult[] {
+  const realHigh = String(sim.state.realHigh ?? "");
+  const configGet = (sim.state.configGet ?? {}) as Record<string, string>;
+  return [
     check(
       "config get prints the value a run uses, with --repo the repository's own",
       configGet.global === GLOBAL_HIGH &&
@@ -145,6 +168,13 @@ function checks(sim: Sim): CheckResult[] {
       configGet.token === "saved-anthropic-key",
       `printed ${configGet.token ? "a value" : "nothing"} ${configGet.token === "saved-anthropic-key" ? "(the saved key)" : ""}`,
     ),
+  ];
+}
+
+/** What `set --repo` wrote and cleared. */
+function setRepoChecks(sim: Sim): CheckResult[] {
+  const setRepo = (sim.state.setRepo ?? {}) as Record<string, unknown>;
+  return [
     check(
       "set --repo writes a repository model and --unset gives the account's back",
       setRepo.written === "repo-set-model" &&
@@ -152,11 +182,25 @@ function checks(sim: Sim): CheckResult[] {
         setRepo.badExit !== 0,
       `written ${String(setRepo.written)} · after unset ${String(setRepo.cleared)} · bad provider exit ${String(setRepo.badExit)}`,
     ),
+  ];
+}
+
+/** The provider `config get` printed for an empty variable. */
+function emptyAiChecks(sim: Sim): CheckResult[] {
+  const configGet = (sim.state.configGet ?? {}) as Record<string, string>;
+  return [
     check(
       "an empty CO_MAINTAINER_AI falls through to the saved provider",
       configGet.emptyAi === "anthropic",
       `printed ${configGet.emptyAi}`,
     ),
+  ];
+}
+
+/** The webhook URL the dashboard shows and accepts. */
+function webhookChecks(sim: Sim): CheckResult[] {
+  const webhook = (sim.state.webhook ?? {}) as Record<string, unknown>;
+  return [
     check(
       "the dashboard shows the flag's webhook URL over the saved one, and names what locks it",
       webhook.shown === "https://flag.example.com/github/webhook" &&
@@ -169,16 +213,36 @@ function checks(sim: Sim): CheckResult[] {
       webhook.badStatus === 400,
       `status ${String(webhook.badStatus)}`,
     ),
+  ];
+}
+
+/** The fields the settings page shows locked. */
+function lockChecks(sim: Sim): CheckResult[] {
+  const locks = (sim.state.locks ?? {}) as Record<string, boolean>;
+  return [
     check(
       "a model the environment sets is shown locked, with the variable's name",
       locks.highLocked === true && locks.lowFree === true,
       JSON.stringify(locks),
     ),
+  ];
+}
+
+/** The saved filter and the flag that turns it off. */
+function noFilterChecks(sim: Sim): CheckResult[] {
+  const noFilter = (sim.state.noFilter ?? {}) as Record<string, boolean>;
+  return [
     check(
       "a saved only-request-changed-pr applies, and --no-only-request-changed-pr turns it off for the run",
       noFilter.saved === true && noFilter.turnedOff === false,
       JSON.stringify(noFilter),
     ),
+  ];
+}
+
+/** Where the last init's model applies. */
+function lastInitChecks(sim: Sim): CheckResult[] {
+  return [
     check(
       "with no account model the last init's model runs, with one the account's wins",
       (sim.state.lastInit as Record<string, unknown> | undefined)?.noAccount ===
@@ -201,6 +265,22 @@ function checks(sim: Sim): CheckResult[] {
           "set-high",
       JSON.stringify(sim.state.lastInit),
     ),
+  ];
+}
+
+function checks(sim: Sim): CheckResult[] {
+  return [
+    ...initFallbackChecks(sim),
+    ...appReviewChecks(sim),
+    ...reviewOptionChecks(sim),
+    ...envServeChecks(sim),
+    ...configGetChecks(sim),
+    ...setRepoChecks(sim),
+    ...emptyAiChecks(sim),
+    ...webhookChecks(sim),
+    ...lockChecks(sim),
+    ...noFilterChecks(sim),
+    ...lastInitChecks(sim),
   ];
 }
 

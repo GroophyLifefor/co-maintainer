@@ -1,0 +1,263 @@
+{
+  "passing": [
+    {
+      "name": "init keeps the provider, the models and auth only as the init fallback, never as the repository's own values",
+      "ok": true,
+      "detail": "repository keys after init: initFallback, maxPrMonths"
+    },
+    {
+      "name": "an App review runs on the repository's own model, never the account's",
+      "ok": true,
+      "detail": "2 AI calls · models real-high"
+    },
+    {
+      "name": "a remote review resolves the repository's model and blocking rule",
+      "ok": true,
+      "detail": "model real-high · blocking severity"
+    },
+    {
+      "name": "ai=none falls back to OpenRouter for App and remote reviews alike",
+      "ok": true,
+      "detail": "App openrouter · remote openrouter"
+    },
+    {
+      "name": "a push review records the repository's model",
+      "ok": true,
+      "detail": "recorded real-high"
+    },
+    {
+      "name": "serve reads HIGH_MODEL, CO_MAINTAINER_AI and CO_MAINTAINER_REVIEW_BLOCKING like the CLI, in App, remote and sync options",
+      "ok": true,
+      "detail": "{\"appHigh\":\"env-high\",\"remoteHigh\":\"env-high\",\"appBlocking\":\"model\",\"remoteBlocking\":\"model\",\"syncHigh\":\"env-high\",\"syncAi\":\"openai\"}"
+    },
+    {
+      "name": "config get prints the value a run uses, with --repo the repository's own",
+      "ok": true,
+      "detail": "global sim-account-model-that-does-not-exist · repo real-high · list high-model real-high repo"
+    },
+    {
+      "name": "config get token ignores a key variable the configured provider never reads",
+      "ok": true,
+      "detail": "printed a value (the saved key)"
+    },
+    {
+      "name": "set --repo writes a repository model and --unset gives the account's back",
+      "ok": true,
+      "detail": "written repo-set-model · after unset undefined · bad provider exit 2"
+    },
+    {
+      "name": "an empty CO_MAINTAINER_AI falls through to the saved provider",
+      "ok": true,
+      "detail": "printed anthropic"
+    },
+    {
+      "name": "the dashboard shows the flag's webhook URL over the saved one, and names what locks it",
+      "ok": true,
+      "detail": "with flag https://flag.example.com/github/webhook locked by --webhook-url · without https://saved.example.com/github/webhook"
+    },
+    {
+      "name": "the dashboard refuses a webhook URL serve would refuse to start with",
+      "ok": true,
+      "detail": "status 400"
+    },
+    {
+      "name": "a model the environment sets is shown locked, with the variable's name",
+      "ok": true,
+      "detail": "{\"highLocked\":true,\"lowFree\":true}"
+    },
+    {
+      "name": "a saved only-request-changed-pr applies, and --no-only-request-changed-pr turns it off for the run",
+      "ok": true,
+      "detail": "{\"saved\":true,\"turnedOff\":false}"
+    },
+    {
+      "name": "with no account model the last init's model runs, with one the account's wins",
+      "ok": true,
+      "detail": "{\"noAccount\":\"init-high\",\"withAccount\":\"account-high\",\"moved\":\"copied-high\",\"kept\":\"set-high\"}"
+    },
+    {
+      "name": "the last init's model is never sent to another provider",
+      "ok": true,
+      "detail": "other provider gets undefined"
+    },
+    {
+      "name": "a repository model an older release copied moves to the init fallback once, and a later set value stays",
+      "ok": true,
+      "detail": "{\"noAccount\":\"init-high\",\"withAccount\":\"account-high\",\"moved\":\"copied-high\",\"kept\":\"set-high\"}"
+    }
+  ],
+  "failing": [
+    {
+      "name": "init keeps the provider, the models and auth only as the init fallback, never as the repository's own values",
+      "ok": false,
+      "detail": "repository keys after init: ai, highModel"
+    },
+    {
+      "name": "an App review runs on the repository's own model, never the account's",
+      "ok": false,
+      "detail": "2 AI calls · models sim-account-model-that-does-not-exist, other-model"
+    },
+    {
+      "name": "a remote review resolves the repository's model and blocking rule",
+      "ok": false,
+      "detail": "model remote-wrong · blocking model"
+    },
+    {
+      "name": "ai=none falls back to OpenRouter for App and remote reviews alike",
+      "ok": false,
+      "detail": "App app-wrong · remote none-wrong"
+    },
+    {
+      "name": "a push review records the repository's model",
+      "ok": false,
+      "detail": "recorded push-wrong"
+    },
+    {
+      "name": "serve reads HIGH_MODEL, CO_MAINTAINER_AI and CO_MAINTAINER_REVIEW_BLOCKING like the CLI, in App, remote and sync options",
+      "ok": false,
+      "detail": "{\"appHigh\":\"serve-wrong\",\"syncAi\":\"anthropic\"}"
+    },
+    {
+      "name": "config get prints the value a run uses, with --repo the repository's own",
+      "ok": false,
+      "detail": "global global-wrong · repo repo-wrong · list high-model global"
+    },
+    {
+      "name": "config get token ignores a key variable the configured provider never reads",
+      "ok": false,
+      "detail": "printed a value "
+    },
+    {
+      "name": "set --repo writes a repository model and --unset gives the account's back",
+      "ok": false,
+      "detail": "written written-wrong · after unset left-over · bad provider exit 0"
+    },
+    {
+      "name": "an empty CO_MAINTAINER_AI falls through to the saved provider",
+      "ok": false,
+      "detail": "printed empty-wrong"
+    },
+    {
+      "name": "the dashboard shows the flag's webhook URL over the saved one, and names what locks it",
+      "ok": false,
+      "detail": "with flag https://shown.example.com locked by environment · without https://only.example.com"
+    },
+    {
+      "name": "the dashboard refuses a webhook URL serve would refuse to start with",
+      "ok": false,
+      "detail": "status 200"
+    },
+    {
+      "name": "a model the environment sets is shown locked, with the variable's name",
+      "ok": false,
+      "detail": "{\"highLocked\":false,\"lowFree\":false}"
+    },
+    {
+      "name": "a saved only-request-changed-pr applies, and --no-only-request-changed-pr turns it off for the run",
+      "ok": false,
+      "detail": "{\"saved\":false,\"turnedOff\":true}"
+    },
+    {
+      "name": "with no account model the last init's model runs, with one the account's wins",
+      "ok": false,
+      "detail": "{\"noAccount\":\"no-account-wrong\",\"withAccount\":\"with-account-wrong\",\"otherProvider\":\"leaked-high\",\"moved\":\"moved-wrong\",\"kept\":\"kept-wrong\"}"
+    },
+    {
+      "name": "the last init's model is never sent to another provider",
+      "ok": false,
+      "detail": "other provider gets leaked-high"
+    },
+    {
+      "name": "a repository model an older release copied moves to the init fallback once, and a later set value stays",
+      "ok": false,
+      "detail": "{\"noAccount\":\"no-account-wrong\",\"withAccount\":\"with-account-wrong\",\"otherProvider\":\"leaked-high\",\"moved\":\"moved-wrong\",\"kept\":\"kept-wrong\"}"
+    }
+  ],
+  "empty": [
+    {
+      "name": "init keeps the provider, the models and auth only as the init fallback, never as the repository's own values",
+      "ok": false,
+      "detail": "repository keys after init: none"
+    },
+    {
+      "name": "an App review runs on the repository's own model, never the account's",
+      "ok": false,
+      "detail": "0 AI calls · models "
+    },
+    {
+      "name": "a remote review resolves the repository's model and blocking rule",
+      "ok": false,
+      "detail": "model undefined · blocking undefined"
+    },
+    {
+      "name": "ai=none falls back to OpenRouter for App and remote reviews alike",
+      "ok": false,
+      "detail": "App undefined · remote undefined"
+    },
+    {
+      "name": "a push review records the repository's model",
+      "ok": false,
+      "detail": "recorded undefined"
+    },
+    {
+      "name": "serve reads HIGH_MODEL, CO_MAINTAINER_AI and CO_MAINTAINER_REVIEW_BLOCKING like the CLI, in App, remote and sync options",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "config get prints the value a run uses, with --repo the repository's own",
+      "ok": false,
+      "detail": "global undefined · repo undefined · list undefined"
+    },
+    {
+      "name": "config get token ignores a key variable the configured provider never reads",
+      "ok": false,
+      "detail": "printed nothing "
+    },
+    {
+      "name": "set --repo writes a repository model and --unset gives the account's back",
+      "ok": false,
+      "detail": "written undefined · after unset undefined · bad provider exit undefined"
+    },
+    {
+      "name": "an empty CO_MAINTAINER_AI falls through to the saved provider",
+      "ok": false,
+      "detail": "printed undefined"
+    },
+    {
+      "name": "the dashboard shows the flag's webhook URL over the saved one, and names what locks it",
+      "ok": false,
+      "detail": "with flag undefined locked by undefined · without undefined"
+    },
+    {
+      "name": "the dashboard refuses a webhook URL serve would refuse to start with",
+      "ok": false,
+      "detail": "status undefined"
+    },
+    {
+      "name": "a model the environment sets is shown locked, with the variable's name",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "a saved only-request-changed-pr applies, and --no-only-request-changed-pr turns it off for the run",
+      "ok": false,
+      "detail": "{}"
+    },
+    {
+      "name": "with no account model the last init's model runs, with one the account's wins",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "name": "the last init's model is never sent to another provider",
+      "ok": true,
+      "detail": "other provider gets undefined"
+    },
+    {
+      "name": "a repository model an older release copied moves to the init fallback once, and a later set value stays",
+      "ok": false,
+      "detail": ""
+    }
+  ]
+}
