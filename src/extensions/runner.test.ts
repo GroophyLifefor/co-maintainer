@@ -511,3 +511,133 @@ test(
     });
   },
 );
+
+async function startedAndFinished(
+  folder: RunFolder,
+): Promise<{ started: string[]; finished: string[] }> {
+  return JSON.parse(await readTextFile(`${folder.dir}/state.json`));
+}
+
+test(
+  "every early stop has its reason, starts nothing and keeps registration order",
+  posixOnly,
+  async () => {
+    await withFolder(async (folder) => {
+      const results = await runExtensions({
+        registrations: [
+          registration({ name: "loop-a", runAfter: "loop-b" }),
+          registration({ name: "loop-b", runAfter: "loop-a" }),
+          registration({ name: "after-review", runAfter: "review" }),
+          registration({ name: "after-unfinished", runAfter: "after-review" }),
+          registration({ name: "strict", command: "exit 1", failFast: true }),
+          registration({ name: "after-strict", runAfter: "strict" }),
+          registration({ name: "after-skipped", runAfter: "after-strict" }),
+          registration({ name: "orphan", runAfter: "missing" }),
+          registration({ name: "broken", priority: 3 }),
+        ],
+        folder,
+        reviewDone: Promise.resolve(false),
+        rerunOnRestart: () => true,
+        log: (message) => {
+          if (message.startsWith("extension broken:")) throw new Error("boom");
+        },
+      });
+      const got = results.map(({ name, status, reason }) => [
+        name,
+        status,
+        status === "failed" && name === "strict" ? null : reason,
+      ]);
+      const cycle = "its run-after chain is a cycle";
+      const want = [
+        ["loop-a", "skipped", cycle],
+        ["loop-b", "skipped", cycle],
+        ["after-review", "failed", "the review did not finish"],
+        ["after-unfinished", "ok", null],
+        ["strict", "failed", null],
+        ["after-strict", "skipped", "it runs after strict, which failed"],
+        [
+          "after-skipped",
+          "skipped",
+          "it runs after after-strict, which was skipped",
+        ],
+        [
+          "orphan",
+          "skipped",
+          "it runs after missing, which does not run for this review",
+        ],
+        ["broken", "failed", "co-maintainer could not run it: boom"],
+      ];
+      if (JSON.stringify(got) !== JSON.stringify(want)) {
+        throw new Error(JSON.stringify(got));
+      }
+      const state = await startedAndFinished(folder);
+      if (state.started.join() !== "broken,strict,after-unfinished") {
+        throw new Error(`started: ${state.started.join()}`);
+      }
+      if (state.finished.sort().join() !== "after-unfinished,strict") {
+        throw new Error(`finished: ${state.finished.join()}`);
+      }
+    });
+  },
+);
+
+test(
+  "a cancel leaves the running one unfinished and a waiting one unstarted",
+  posixOnly,
+  async () => {
+    await withFolder(async (folder) => {
+      const controller = new AbortController();
+      const review = deferred();
+      const longStarted = deferred();
+      const wait = deadline();
+      const running = runExtensions({
+        registrations: [
+          registration({ name: "long", command: "sleep 30" }),
+          registration({ name: "later", runAfter: "review" }),
+        ],
+        folder,
+        reviewDone: review.promise,
+        signal: controller.signal,
+        rerunOnRestart: () => true,
+        killGraceMs: 200,
+        log: (message) => {
+          if (message === "extension long: attempt 1")
+            longStarted.resolve(true);
+        },
+      });
+      await wait.within("the long extension to start", longStarted.promise);
+      controller.abort();
+      review.resolve(true);
+      const results = byName(
+        await wait.within("the cancelled run to end", running),
+      );
+      if (results.get("later")?.reason !== "the review was cancelled") {
+        throw new Error(JSON.stringify(results.get("later")));
+      }
+      const state = await startedAndFinished(folder);
+      if (state.started.join() !== "long" || state.finished.length !== 0) {
+        throw new Error(JSON.stringify(state));
+      }
+    });
+  },
+);
+
+test(
+  "a finish that cannot be recorded keeps the result",
+  posixOnly,
+  async () => {
+    await withFolder(async (folder) => {
+      // A directory in the place of the record: writing it fails.
+      const record = `'${folder.dir}/state.json'`;
+      // punctuation: code, a shell command line that the test runs
+      const command = `rm ${record}; mkdir ${record}; echo '${OK}'`;
+      const [result] = await runExtensions({
+        registrations: [registration({ name: "x", command })],
+        folder,
+        reviewDone: Promise.resolve(true),
+        rerunOnRestart: () => true,
+      });
+      if (result?.status !== "ok") throw new Error(JSON.stringify(result));
+    });
+  },
+);
