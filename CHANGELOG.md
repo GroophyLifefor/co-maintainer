@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The `review` argument parsing is split into named steps.** The checks of flags that do not go together, the pull request form and the local form each have a function of their own. The checks, their order, the error texts and the results are the same. The product is unchanged.
 - **The terminal review text is written by one function per part.** The header, the grouped findings, the extension findings and the closing lines each have a function of their own. The text is the same. The product is unchanged.
 - **The review policy reader is split into one function per field group.** Fields are checked in the same order, with the same accepted values, defaults and problem messages. The product is unchanged.
+- **The repository probe's analysis is split into named steps.** Reading the pull request counts and diff samples, the windows, the commit signal and each reason have a function of their own. The recommendations, report and texts are the same.
 
 ## [0.7.73] - 2026-12-31
 
