@@ -627,13 +627,14 @@ test(
   posixOnly,
   async () => {
     await withFolder(async (folder) => {
-      // A directory in the place of the record: writing it fails.
-      const record = `'${folder.dir}/state.json'`;
+      // A directory in the place of the record: writing it fails. The command
+      // runs in the run folder, so no path goes into the shell line.
       // punctuation: code, a shell command line that the test runs
-      const command = `rm ${record}; mkdir ${record}; echo '${OK}'`;
+      const command = `rm state.json; mkdir state.json; echo '${OK}'`;
       const [result] = await runExtensions({
         registrations: [registration({ name: "x", command })],
         folder,
+        cwd: folder.dir,
         reviewDone: Promise.resolve(true),
         rerunOnRestart: () => true,
       });
