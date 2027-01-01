@@ -121,7 +121,7 @@ test(
   async () => {
     const outcome = await runCommandOnce({
       command: "true",
-      cwd: `${tempDirSync()}/missing`,
+      cwd: `${import.meta.dirname}/no-such-folder`,
       timeoutMs: 5_000,
     });
     const message = outcome.spawnError ?? "";
