@@ -26,11 +26,11 @@ const skip = process.platform === "win32";
 async function withFakeChrome(source: string, body: () => Promise<void>) {
   const dir = mkdtempSync(join(tmpdir(), "fake-chrome-"));
   const bin = join(dir, "chrome");
-  writeFileSync(bin, source);
-  chmodSync(bin, 0o755);
   const before = process.env.CHROME_BIN;
-  process.env.CHROME_BIN = bin;
   try {
+    writeFileSync(bin, source);
+    chmodSync(bin, 0o755);
+    process.env.CHROME_BIN = bin;
     await body();
   } finally {
     if (before === undefined) delete process.env.CHROME_BIN;
