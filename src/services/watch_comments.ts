@@ -21,7 +21,11 @@ import { loadGuides } from "../review/guides.ts";
 import { getEnv } from "../util/runtime.ts";
 import { breakMentions } from "../util/mentions.ts";
 import { hasWriteAccess } from "../github/write_access.ts";
-import { getWatchIssue, insertWatchNote } from "../store/watch.ts";
+import {
+  getWatchIssue,
+  insertWatchNote,
+  type WatchIssueRow,
+} from "../store/watch.ts";
 import { registerHandler, type LogFn } from "./jobs.ts";
 import { recordAiCost } from "./setup.ts";
 import {
@@ -37,7 +41,7 @@ import {
   fileAt,
   NOTED_REPLY,
 } from "./watch_issues.ts";
-import type { AiProvider, Json, Options } from "../types.ts";
+import type { AiProvider, AiResponse, Json, Options } from "../types.ts";
 import type { JobRow } from "../store/rows.ts";
 import { WATCH_COMMENT_JOB } from "./job_types.ts";
 
@@ -134,87 +138,156 @@ async function alreadyAnswered(
   }
 }
 
-async function runWatchComment(
+type CommentArgs = {
+  issueNumber: number;
+  commentId: string;
+  author: string | null;
+  body: string;
+};
+
+type CommentJob = {
+  repo: string;
+  args: CommentArgs;
+  issue: WatchIssueRow;
+  client: ReturnType<typeof clientFor>;
+};
+
+/** The comment and the issue it is on, or undefined when the issue is no
+ * longer tracked. */
+async function readCommentJob(
   job: JobRow,
   log: LogFn,
-  signal?: AbortSignal,
-): Promise<void> {
-  const args = JSON.parse(job.args) as {
-    issueNumber: number;
-    commentId: string;
-    author: string | null;
-    body: string;
-  };
+): Promise<CommentJob | undefined> {
+  const args = JSON.parse(job.args) as CommentArgs;
   const issue = getWatchIssue(job.repo, args.issueNumber);
   if (!issue) {
     log("info", "the issue is no longer tracked");
-    return;
+    return undefined;
   }
   const installationId = await resolveInstallationId(job.repo);
   if (installationId === undefined) {
     throw new Error("no GitHub App installation covers this repository");
   }
-  const client = clientFor(installationId);
-  if (!(await hasWriteAccess(client, job.repo, args.author))) {
-    log("info", `${args.author ?? "the commenter"} has no write access`);
-    return;
-  }
-  if (
-    await alreadyAnswered(client, job.repo, args.issueNumber, args.commentId)
-  ) {
-    log("info", "this comment was already answered");
-    return;
-  }
-  const options = reviewOptions(job.repo, 0);
-  const usage = async (response: Parameters<typeof recordAiCost>[2]) => {
-    await recordAiCost(job.repo, "watch_comment", response);
+  return {
+    repo: job.repo,
+    args,
+    issue,
+    client: clientFor(installationId),
   };
+}
 
+/** True when the author cannot write to the repository or the comment
+ * already has its reply. */
+async function skipsComment(
+  { repo, args, client }: CommentJob,
+  log: LogFn,
+): Promise<boolean> {
+  if (!(await hasWriteAccess(client, repo, args.author))) {
+    log("info", `${args.author ?? "the commenter"} has no write access`);
+    return true;
+  }
+  if (await alreadyAnswered(client, repo, args.issueNumber, args.commentId)) {
+    log("info", "this comment was already answered");
+    return true;
+  }
+  return false;
+}
+
+async function recordCommentCost(
+  repo: string,
+  response: AiResponse,
+): Promise<void> {
+  await recordAiCost(repo, "watch_comment", response);
+}
+
+async function classifyComment(
+  { repo, args, issue }: CommentJob,
+  options: Options,
+  log: LogFn,
+): Promise<Classification> {
   const classified = await lowAiFor(options).complete({
     job: "watch_comment_classify",
     prompt: classifyPrompt(issue.title, issue.body_md, args.body),
     maxTokens: 200,
   });
-  await usage(classified);
+  await recordCommentCost(repo, classified);
   const decision = parseClassification(classified.text);
   log(
     "info",
     `comment classified: forUs=${decision.forUs} kind=${decision.kind}`,
   );
-  if (!decision.forUs || decision.kind === "other") return;
+  return decision;
+}
 
-  const marker = replyMarker(args.commentId);
-  if (decision.kind === "ignore" || decision.kind === "info") {
-    insertWatchNote({
-      repo: job.repo,
-      issueNumber: args.issueNumber,
-      commentId: args.commentId,
-      author: args.author,
-      kind: decision.kind,
-      body: args.body,
-    });
-    await commentOnIssue(
-      client,
-      job.repo,
-      args.issueNumber,
-      `${NOTED_REPLY}\n\n${marker}`,
-    );
-    return;
-  }
+/** Posts `text` on the issue with the marker that says this comment has its
+ * reply. */
+async function replyOnIssue(
+  { repo, args, client }: CommentJob,
+  text: string,
+): Promise<void> {
+  await commentOnIssue(
+    client,
+    repo,
+    args.issueNumber,
+    `${text}\n\n${replyMarker(args.commentId)}`,
+  );
+}
 
-  // A Stop before the answer is asked for: no AI call is made.
-  if (signal?.aborted) {
-    log("info", "stopped before asking the AI, nothing was posted");
-    return;
-  }
-  const guides = await loadGuides(job.repo);
+/** Keeps an ignore or info comment for the next sync and says so. */
+async function noteComment(
+  comment: CommentJob,
+  kind: "ignore" | "info",
+): Promise<void> {
+  const { repo, args } = comment;
+  insertWatchNote({
+    repo,
+    issueNumber: args.issueNumber,
+    commentId: args.commentId,
+    author: args.author,
+    kind,
+    body: args.body,
+  });
+  await replyOnIssue(comment, NOTED_REPLY);
+}
+
+function stopped(
+  signal: AbortSignal | undefined,
+  log: LogFn,
+  when: "asking the AI" | "posting the answer",
+): boolean {
+  if (!signal?.aborted) return false;
+  log("info", `stopped before ${when}, nothing was posted`);
+  return true;
+}
+
+type AnswerContext = { guide: string; code: string };
+
+/** The review guide and the code the finding is about. */
+async function answerContext({
+  repo,
+  issue,
+  client,
+}: CommentJob): Promise<AnswerContext> {
+  const guides = await loadGuides(repo);
   const content = issue.path
-    ? await fileAt(client, job.repo, issue.path, "")
+    ? await fileAt(client, repo, issue.path, "")
     : undefined;
   const code =
     content && issue.path
       ? `${issue.path}:\n${excerpt(content, issue.line_from ?? 1, issue.line_to ?? issue.line_from ?? 1)}`
       : "The file is not available.";
+  return { guide: guides.shortGuide || guides.skill || "", code };
+}
+
+/** Asks the high model, posts its answer, and records what the calls cost. */
+async function answerQuestion(
+  comment: CommentJob,
+  options: Options,
+  context: AnswerContext,
+  log: LogFn,
+  signal?: AbortSignal,
+): Promise<void> {
+  const { repo, args, issue } = comment;
   const answer = await completeWithMermaidTools(
     aiFor(options),
     {
@@ -222,12 +295,12 @@ async function runWatchComment(
       ...reasoningFields(),
       maxTokens: 6000,
       ...mermaidToolFields(options),
-      system: watchAnswerSystem(guides.shortGuide || guides.skill || ""),
+      system: watchAnswerSystem(context.guide),
       prompt: `ISSUE #${args.issueNumber}: ${issue.title}
 ${issue.body_md.slice(0, 6000)}
 
 CURRENT CODE:
-${code.slice(0, 20_000)}
+${context.code.slice(0, 20_000)}
 
 QUESTION from ${args.author ?? "a maintainer"}:
 ${args.body.slice(0, 6000)}`,
@@ -239,22 +312,34 @@ ${args.body.slice(0, 6000)}`,
   ).catch(async (error: unknown) => {
     // A Stop between tool rounds still records the calls already made.
     const partial = (error as StoppedLoopError).partial;
-    if (partial) await usage(partial);
+    if (partial) await recordCommentCost(repo, partial);
     throw error;
   });
-  await usage(answer);
+  await recordCommentCost(repo, answer);
   const text = breakMentions(humanCopy(answer.text).trim());
   if (!text) throw new Error("the AI returned an empty answer");
-  if (signal?.aborted) {
-    log("info", "stopped before posting the answer, nothing was posted");
+  if (stopped(signal, log, "posting the answer")) return;
+  await replyOnIssue(comment, text);
+}
+
+async function runWatchComment(
+  job: JobRow,
+  log: LogFn,
+  signal?: AbortSignal,
+): Promise<void> {
+  const comment = await readCommentJob(job, log);
+  if (!comment || (await skipsComment(comment, log))) return;
+  const options = reviewOptions(job.repo, 0);
+  const decision = await classifyComment(comment, options, log);
+  if (!decision.forUs || decision.kind === "other") return;
+  if (decision.kind !== "question") {
+    await noteComment(comment, decision.kind);
     return;
   }
-  await commentOnIssue(
-    client,
-    job.repo,
-    args.issueNumber,
-    `${text}\n\n${marker}`,
-  );
+  // A Stop before the answer is asked for: no AI call is made.
+  if (stopped(signal, log, "asking the AI")) return;
+  const context = await answerContext(comment);
+  await answerQuestion(comment, options, context, log, signal);
 }
 
 export function registerWatchCommentHandler(): void {
