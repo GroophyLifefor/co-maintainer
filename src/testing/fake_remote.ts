@@ -6,6 +6,7 @@
  * token and body so a test can prove which host and token the CLI actually
  * used. It is HTTPS, not HTTP, because the point of the test is that a
  * `https://` host with an inline token works end to end. */
+import type { ServerResponse } from "node:http";
 import { createServer, type Server } from "node:https";
 import { writeFileSync } from "node:fs";
 import { TLS_CERT_PEM, TLS_KEY_PEM } from "./fixtures/tls_cert.ts";
@@ -66,6 +67,99 @@ export async function writeCaCert(dir: string): Promise<string> {
   return path;
 }
 
+function send(res: ServerResponse, status: number, payload: unknown): void {
+  res.writeHead(status, { "content-type": "application/json" });
+  res.end(JSON.stringify(payload));
+}
+
+/** Answers in the server's error shape. */
+function sendError(
+  res: ServerResponse,
+  status: number,
+  error: { code?: string; message: string },
+): void {
+  send(res, status, { error: { ...error, requestId: "fake" } });
+}
+
+/** A body that is not JSON is recorded as text, an empty one as undefined. */
+function parseBody(raw: string): unknown {
+  try {
+    return raw ? JSON.parse(raw) : undefined;
+  } catch {
+    return raw;
+  }
+}
+
+function answerHandshake(
+  res: ServerResponse,
+  options: FakeRemoteOptions,
+): void {
+  const refusal = options.handshakeRefusal;
+  if (refusal) {
+    sendError(res, refusal.status, {
+      ...(refusal.code ? { code: refusal.code } : {}),
+      message: refusal.message,
+    });
+    return;
+  }
+  send(res, 200, {
+    schemaVersion: 1,
+    minClientSchema: 1,
+    serverVersion: "0.5.0",
+    repo: {
+      fullName: options.repo ?? "owner/repo",
+      defaultBranch: "main",
+    },
+    sync: { intervalSeconds: 1, timeoutSeconds: 10 },
+    limits: { maxBodyBytes: 50 * 1024 * 1024 },
+    ...options.handshake,
+  });
+}
+
+function answerReviews(res: ServerResponse, options: FakeRemoteOptions): void {
+  const refusal = options.submitRefusal;
+  if (refusal) {
+    sendError(res, refusal.status, {
+      code: refusal.code,
+      message: refusal.message,
+    });
+    return;
+  }
+  send(res, 202, { schemaVersion: 1, jobId: "job_1", reviewId: "rev_1" });
+}
+
+function answerGuides(res: ServerResponse, options: FakeRemoteOptions): void {
+  send(res, 200, {
+    schemaVersion: 1,
+    repo: { fullName: options.repo ?? "owner/repo" },
+    guideBuiltAt: null,
+    guides: [],
+    ...options.guides,
+  });
+}
+
+/** Takes the next response off `syncQueue` and leaves the last one in it. */
+function answerReviewSync(
+  res: ServerResponse,
+  options: FakeRemoteOptions,
+  syncQueue: unknown[],
+): void {
+  const refusal = options.syncRefusal;
+  if (refusal) {
+    sendError(res, refusal.status, {
+      code: refusal.code,
+      message: refusal.message,
+    });
+    return;
+  }
+  const next = syncQueue.length > 1 ? syncQueue.shift() : syncQueue[0];
+  send(res, 200, next);
+}
+
+function answerNotFound(res: ServerResponse): void {
+  send(res, 404, { error: { code: "not_found", message: "no such path" } });
+}
+
 export async function startFakeRemote(
   options: FakeRemoteOptions = {},
 ): Promise<FakeRemote> {
@@ -77,100 +171,28 @@ export async function startFakeRemote(
       const chunks: Buffer[] = [];
       req.on("data", (chunk: Buffer) => chunks.push(chunk));
       req.on("end", () => {
-        const raw = Buffer.concat(chunks).toString("utf8");
-        let body: unknown = undefined;
-        try {
-          body = raw ? JSON.parse(raw) : undefined;
-        } catch {
-          body = raw;
-        }
+        const url = req.url ?? "";
         requests.push({
-          path: req.url ?? "",
+          path: url,
           authorization: req.headers.authorization,
-          body,
+          body: parseBody(Buffer.concat(chunks).toString("utf8")),
         });
-        const send = (status: number, payload: unknown): void => {
-          res.writeHead(status, { "content-type": "application/json" });
-          res.end(JSON.stringify(payload));
-        };
         if (options.refuse !== undefined) {
-          send(options.refuse, {
-            error: {
-              code: "token_invalid",
-              message: "invalid or missing token",
-              requestId: "fake",
-            },
+          sendError(res, options.refuse, {
+            code: "token_invalid",
+            message: "invalid or missing token",
           });
-          return;
+        } else if (url === "/api/remote/handshake") {
+          answerHandshake(res, options);
+        } else if (url === "/api/remote/reviews") {
+          answerReviews(res, options);
+        } else if (url.startsWith("/api/remote/guides")) {
+          answerGuides(res, options);
+        } else if (/^\/api\/remote\/reviews\/[^/]+\/sync$/.test(url)) {
+          answerReviewSync(res, options, syncQueue);
+        } else {
+          answerNotFound(res);
         }
-        if (req.url === "/api/remote/handshake") {
-          const refusal = options.handshakeRefusal;
-          if (refusal) {
-            send(refusal.status, {
-              error: {
-                ...(refusal.code ? { code: refusal.code } : {}),
-                message: refusal.message,
-                requestId: "fake",
-              },
-            });
-            return;
-          }
-          send(200, {
-            schemaVersion: 1,
-            minClientSchema: 1,
-            serverVersion: "0.5.0",
-            repo: {
-              fullName: options.repo ?? "owner/repo",
-              defaultBranch: "main",
-            },
-            sync: { intervalSeconds: 1, timeoutSeconds: 10 },
-            limits: { maxBodyBytes: 50 * 1024 * 1024 },
-            ...options.handshake,
-          });
-          return;
-        }
-        if (req.url === "/api/remote/reviews") {
-          const refusal = options.submitRefusal;
-          if (refusal) {
-            send(refusal.status, {
-              error: {
-                code: refusal.code,
-                message: refusal.message,
-                requestId: "fake",
-              },
-            });
-            return;
-          }
-          send(202, { schemaVersion: 1, jobId: "job_1", reviewId: "rev_1" });
-          return;
-        }
-        if ((req.url ?? "").startsWith("/api/remote/guides")) {
-          send(200, {
-            schemaVersion: 1,
-            repo: { fullName: options.repo ?? "owner/repo" },
-            guideBuiltAt: null,
-            guides: [],
-            ...options.guides,
-          });
-          return;
-        }
-        if (/^\/api\/remote\/reviews\/[^/]+\/sync$/.test(req.url ?? "")) {
-          const refusal = options.syncRefusal;
-          if (refusal) {
-            send(refusal.status, {
-              error: {
-                code: refusal.code,
-                message: refusal.message,
-                requestId: "fake",
-              },
-            });
-            return;
-          }
-          const next = syncQueue.length > 1 ? syncQueue.shift() : syncQueue[0];
-          send(200, next);
-          return;
-        }
-        send(404, { error: { code: "not_found", message: "no such path" } });
       });
     },
   );
