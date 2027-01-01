@@ -832,7 +832,13 @@ const OLD_KEYS = OLD_THREE.map((item) => item.claim.toLowerCase());
  * code wrote. The AI queue's own lines are left out. */
 async function editSync(
   answer: (request: AiRequest) => Partial<AiResponse>,
-  input: { findings?: string[] } = {},
+  input: {
+    findings?: string[];
+    guide?: string;
+    detailed?: string;
+    usage?: (job: string) => Promise<void>;
+    sink?: (message: string) => void;
+  } = {},
 ) {
   const repo = `guide-steps-${crypto.randomUUID()}`;
   const requests: AiRequest[] = [];
@@ -857,6 +863,7 @@ async function editSync(
         if (/edit_guide|review guide|edit prompt/.test(message)) {
           if (!/^(start|done|call failed|gave up) /.test(message)) {
             logs.push(message);
+            input.sink?.(message);
           }
         }
       },
@@ -868,10 +875,11 @@ async function editSync(
           "fixture",
           1,
           FOUR,
-          undefined,
+          input.usage,
           undefined,
           {
-            guide: EDIT_GUIDE,
+            guide: input.guide ?? EDIT_GUIDE,
+            detailed: input.detailed,
             rules: EDIT_RULES,
             findings: input.findings ?? OLD_KEYS,
           },
@@ -989,5 +997,69 @@ test("each edit answer that cannot be used rewrites in full and says why", async
     if (run.mode !== "full" || got !== jobs || run.logs.join("|") !== logs) {
       throw new Error(`${run.mode} · ${got} · ${run.logs.join("|")}`);
     }
+  }
+});
+
+test("an edit call that throws, or is over a size limit, rewrites in full and says why", async () => {
+  const thrown = await editSync(addsRule, {
+    usage: async (job) => {
+      if (job === "edit_guide") throw new Error("ledger down");
+    },
+  });
+  if (
+    thrown.mode !== "full" ||
+    thrown.logs.join("|") !==
+      "edit_guide failed (ledger down), rewriting the guide in full"
+  ) {
+    throw new Error(`${thrown.mode} · ${thrown.logs.join("|")}`);
+  }
+  const long = await editSync(addsRule, {
+    guide: `${EDIT_GUIDE}${"\n- filler line".repeat(9000)}`,
+  });
+  if (
+    long.mode !== "full" ||
+    long.requests.some((request) => request.job === "edit_guide") ||
+    !/^the edit prompt would be about \d+ tokens, rewriting the guide in full instead of editing it$/.test(
+      long.logs.join("|"),
+    )
+  ) {
+    throw new Error(`${long.mode} · ${long.logs.join("|")}`);
+  }
+});
+
+test("an error that is not about the edit format is not turned into a full rewrite", async () => {
+  let failure = "";
+  const jobs: string[] = [];
+  try {
+    await editSync(
+      (request) => {
+        jobs.push(request.job);
+        return addsRule();
+      },
+      {
+        sink: (message) => {
+          if (message.startsWith("edit_guide · ")) {
+            throw new Error("sink down");
+          }
+        },
+      },
+    );
+  } catch (error) {
+    failure = (error as Error).message;
+  }
+  if (failure !== "sink down" || jobs.join(",") !== "edit_guide") {
+    throw new Error(`${failure} · ${jobs.join(",")}`);
+  }
+});
+
+test("an edit of a guide with a detailed file changes both files", async () => {
+  const run = await editSync(addsRule, { detailed: EDIT_GUIDE });
+  const line = "- Drain writes · a write is lost [";
+  if (
+    run.mode !== "edit" ||
+    !run.documents?.guide.includes(line) ||
+    !run.documents.detailed?.includes(line)
+  ) {
+    throw new Error(`${run.mode} · ${JSON.stringify(run.documents)}`);
   }
 });
