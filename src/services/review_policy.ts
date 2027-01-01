@@ -385,22 +385,32 @@ function parseAction(value: unknown, path: string): Check<PolicyAction> {
   return { ok: true, value: value as PolicyAction };
 }
 
-/** Turns stored or user supplied policy data into a policy, or says what is
- * wrong with it. A string names a template, an object is a full policy where
- * every setting but the rules can be left out. */
-export function parsePolicy(value: unknown): Check<ReviewPolicy> {
+/** A policy value is either finished already (a template name, or something
+ * that is not a policy at all) or an object whose fields are still to read. */
+type OpenedPolicy =
+  | { done: Check<ReviewPolicy> }
+  | { fields: Record<string, unknown> };
+
+function openPolicy(value: unknown): OpenedPolicy {
   if (typeof value === "string") {
     const template = TEMPLATES[value];
     if (!template) {
       return {
-        ok: false,
-        problem: `unknown template "${value}", expected one of ${TEMPLATE_NAMES.join(", ")} or a policy object`,
+        done: {
+          ok: false,
+          problem: `unknown template "${value}", expected one of ${TEMPLATE_NAMES.join(", ")} or a policy object`,
+        },
       };
     }
-    return { ok: true, value: withDefaults(template) };
+    return { done: { ok: true, value: withDefaults(template) } };
   }
   if (!isRecord(value)) {
-    return { ok: false, problem: "a policy is a template name or an object" };
+    return {
+      done: {
+        ok: false,
+        problem: "a policy is a template name or an object",
+      },
+    };
   }
   const extra = unknownKey(
     value,
@@ -418,75 +428,98 @@ export function parsePolicy(value: unknown): Check<ReviewPolicy> {
     ],
     "policy",
   );
-  if (extra) return { ok: false, problem: extra };
-  const input: PolicyInput = {};
-  if (value.rules !== undefined) {
-    if (!Array.isArray(value.rules)) {
-      return { ok: false, problem: "rules must be a list" };
+  if (extra) return { done: { ok: false, problem: extra } };
+  return { fields: value };
+}
+
+// Each reader below takes its fields from `value` into `input` and returns the
+// first problem it finds, if any.
+
+function readRules(
+  value: Record<string, unknown>,
+  input: PolicyInput,
+): string | undefined {
+  if (value.rules === undefined) return;
+  if (!Array.isArray(value.rules)) return "rules must be a list";
+  const rules: PolicyRule[] = [];
+  for (let index = 0; index < value.rules.length; index++) {
+    const path = `rules[${index}]`;
+    const rule = value.rules[index];
+    if (!isRecord(rule)) return `${path} must be an object`;
+    const bad = unknownKey(rule, ["name", "when", "action"], path);
+    if (bad) return bad;
+    const when = parseWhen(rule.when ?? {}, `${path}.when`);
+    if (!when.ok) return when.problem;
+    const action = parseAction(rule.action, `${path}.action`);
+    if (!action.ok) return action.problem;
+    if (rule.name !== undefined && typeof rule.name !== "string") {
+      return `${path}.name must be text`;
     }
-    const rules: PolicyRule[] = [];
-    for (let index = 0; index < value.rules.length; index++) {
-      const path = `rules[${index}]`;
-      const rule = value.rules[index];
-      if (!isRecord(rule)) {
-        return { ok: false, problem: `${path} must be an object` };
-      }
-      const bad = unknownKey(rule, ["name", "when", "action"], path);
-      if (bad) return { ok: false, problem: bad };
-      const when = parseWhen(rule.when ?? {}, `${path}.when`);
-      if (!when.ok) return when;
-      const action = parseAction(rule.action, `${path}.action`);
-      if (!action.ok) return action;
-      if (rule.name !== undefined && typeof rule.name !== "string") {
-        return { ok: false, problem: `${path}.name must be text` };
-      }
-      rules.push({ name: rule.name, when: when.value, action: action.value });
-    }
-    input.rules = rules;
+    rules.push({ name: rule.name, when: when.value, action: action.value });
   }
-  if (value.default !== undefined) {
-    const action = parseAction(value.default, "default");
-    if (!action.ok) return action;
-    input.default = action.value;
-  }
+  input.rules = rules;
+}
+
+function readDefault(
+  value: Record<string, unknown>,
+  input: PolicyInput,
+): string | undefined {
+  if (value.default === undefined) return;
+  const action = parseAction(value.default, "default");
+  if (!action.ok) return action.problem;
+  input.default = action.value;
+}
+
+function readRequestWords(
+  value: Record<string, unknown>,
+  input: PolicyInput,
+): string | undefined {
   for (const key of ["requestLabel", "requestCommand"] as const) {
     if (value[key] === undefined) continue;
     if (typeof value[key] !== "string" || !(value[key] as string).trim()) {
-      return { ok: false, problem: `${key} must be non-empty text` };
+      return `${key} must be non-empty text`;
     }
     input[key] = (value[key] as string).trim();
   }
-  if (value.requesters !== undefined) {
-    const parsed = associations(value.requesters, "requesters");
-    if (!parsed.ok) return parsed;
-    input.requesters = parsed.value;
+}
+
+function readPeople(
+  value: Record<string, unknown>,
+  input: PolicyInput,
+): string | undefined {
+  for (const key of ["requesters", "skippers"] as const) {
+    if (value[key] === undefined) continue;
+    const parsed = associations(value[key], key);
+    if (!parsed.ok) return parsed.problem;
+    input[key] = parsed.value;
   }
-  if (value.skippers !== undefined) {
-    const parsed = associations(value.skippers, "skippers");
-    if (!parsed.ok) return parsed;
-    input.skippers = parsed.value;
-  }
+}
+
+function readScopeAndRounds(
+  value: Record<string, unknown>,
+  input: PolicyInput,
+): string | undefined {
   if (value.approvalScope !== undefined) {
     if (
       value.approvalScope !== "head" &&
       value.approvalScope !== "pull-request"
     ) {
-      return {
-        ok: false,
-        problem: "approvalScope must be head or pull-request",
-      };
+      return "approvalScope must be head or pull-request";
     }
     input.approvalScope = value.approvalScope;
   }
   if (value.maxRounds !== undefined) {
     if (!Number.isInteger(value.maxRounds) || Number(value.maxRounds) < 1) {
-      return {
-        ok: false,
-        problem: "maxRounds must be a whole number of 1 or more",
-      };
+      return "maxRounds must be a whole number of 1 or more";
     }
     input.maxRounds = Number(value.maxRounds);
   }
+}
+
+function readMentionLimits(
+  value: Record<string, unknown>,
+  input: PolicyInput,
+): string | undefined {
   for (const key of [
     "mentionLimitPerPersonPerPr",
     "mentionLimitPerRepo",
@@ -494,12 +527,30 @@ export function parsePolicy(value: unknown): Check<ReviewPolicy> {
     const limit = value[key];
     if (limit === undefined) continue;
     if (!Number.isInteger(limit) || Number(limit) < 1) {
-      return {
-        ok: false,
-        problem: `${key} must be a whole number of 1 or more`,
-      };
+      return `${key} must be a whole number of 1 or more`;
     }
     input[key] = Number(limit);
+  }
+}
+
+/** Turns stored or user supplied policy data into a policy, or says what is
+ * wrong with it. A string names a template, an object is a full policy where
+ * every setting but the rules can be left out. */
+export function parsePolicy(value: unknown): Check<ReviewPolicy> {
+  const opened = openPolicy(value);
+  if ("done" in opened) return opened.done;
+  const input: PolicyInput = {};
+  // In this order: the first problem found is the one reported.
+  for (const read of [
+    readRules,
+    readDefault,
+    readRequestWords,
+    readPeople,
+    readScopeAndRounds,
+    readMentionLimits,
+  ]) {
+    const problem = read(opened.fields, input);
+    if (problem !== undefined) return { ok: false, problem };
   }
   return { ok: true, value: withDefaults(input) };
 }

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { rmSync } from "node:fs";
 import { after, test } from "node:test";
 import { tempDirSync } from "../testing/runtime.ts";
+import { withLogSink } from "../util/log.ts";
 import {
   FAKE_MCP_ISSUE_TEXT,
   writeFakeMcpServer,
@@ -176,6 +177,83 @@ test("a server that stops answering warns once and later calls get a fixed answe
   } finally {
     await session.stop();
   }
+});
+
+test("a JSON-RPC error is answered as text and the server stays up", async () => {
+  const session = await startMcpSession({
+    tracker: server(["wide_1", "no_hint"], {
+      env: { FAKE_MCP_BIG_TOOLS: "1" },
+    }),
+  });
+  try {
+    const [wide, ok] = session.tools;
+    assert.equal(
+      await wide!.run({}),
+      "The Review tools MCP server tracker could not run wide_1: answered with JSON-RPC error -32602.",
+    );
+    assert.equal(await ok!.run({}), "ok");
+    assert.deepEqual(codes(session), []);
+    assert.deepEqual(session.privateResults(), ["ok"]);
+  } finally {
+    await session.stop();
+  }
+});
+
+test("a name the model cannot take is refused", async () => {
+  const session = await startMcpSession({
+    "bad name": server(["get_issue"]),
+  });
+  try {
+    assert.deepEqual(session.tools, []);
+    assert.deepEqual(session.warnings(), [
+      {
+        code: "mcp_tool_refused",
+        message:
+          "The tool get_issue of the Review tools MCP server bad name cannot be sent to the model as mcp-bad name-get_issue, so it was not offered.",
+      },
+    ]);
+  } finally {
+    await session.stop();
+  }
+});
+
+test("the start, the failed start and the stopped server are logged", async () => {
+  const lines: string[] = [];
+  await withLogSink(
+    (phase, message) => lines.push(`${phase} ${message}`),
+    async () => {
+      const session = await startMcpSession(
+        {
+          broken: server(["get_issue"], { args: [script, "--exit-start"] }),
+          tracker: server(["crash"]),
+        },
+        { startupMs: 5000 },
+      );
+      try {
+        assert.equal(
+          await session.tools[0]!.run({}),
+          "The Review tools MCP server tracker stopped answering. Answer without it.",
+        );
+        assert.deepEqual(
+          session.warnings().map((warning) => warning.message),
+          [
+            "The Review tools MCP server broken did not start (exited with code 2), so the review went on without it.",
+            "The Review tools MCP server tracker stopped answering (exited with code 3), so the review went on without it.",
+          ],
+        );
+      } finally {
+        await session.stop();
+      }
+    },
+  );
+  // The servers start at once, so the two start lines come in either order.
+  assert.deepEqual(lines.slice(0, 2).sort(), [
+    "mcp broken did not start · exited with code 2",
+    "mcp tracker started · 9 tool(s) listed",
+  ]);
+  assert.deepEqual(lines.slice(2), [
+    "mcp tracker stopped answering · exited with code 3",
+  ]);
 });
 
 test("stop ends every server and may be called twice", async () => {
