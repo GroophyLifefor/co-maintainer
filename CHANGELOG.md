@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The fork review is split into named steps.** The checks before the pull request is trusted, matching the artifact's files, loading the rules, running the review, posting the summary and posting a failure each have a function of their own. The checks, their order, the exit code, the posted texts and the errors are the same. The product is unchanged.
 - **The repository file read of the codebase extraction is split into named steps.** The file tree, the instruction files, the checkpoint, the GraphQL batches and the REST reads each have a function of their own. The GitHub calls, their order, the log lines and the result are the same. The product is unchanged.
 
 ## [0.7.73] - 2026-12-31
