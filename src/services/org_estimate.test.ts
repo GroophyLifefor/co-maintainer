@@ -376,8 +376,8 @@ test("when no repository can be estimated, the first failure is named", async ()
 });
 
 test("after Ctrl-C a failing repository stops the run", async (t) => {
-  armInterrupt().abort();
   t.after(disarmInterrupt);
+  armInterrupt().abort();
   const github = fakeGitHub(three, ["acme/r001"]);
   await assert.rejects(estimateOrg(github.client, { ...options, all: false }), {
     message: "boom",
