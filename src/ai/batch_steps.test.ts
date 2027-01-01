@@ -51,9 +51,7 @@ async function trace(
     const provider: AiProvider = {
       async complete(request) {
         const step = steps[calls++] ?? "ok";
-        events.push(
-          `call ${request.maxTokens} callerRetries=${request.callerRetries}`,
-        );
+        events.push(`call ${JSON.stringify(request)}`);
         return answer(step);
       },
     };
@@ -91,7 +89,7 @@ async function trace(
     const stored = await cacheGet("ai-jobs", `${repo}:mock:v1`);
     events.push(
       `stored ${Object.values(JSON.parse(stored ?? "{}") as object)
-        .map((record) => `${record.status} ${record.response.text}`)
+        .map((record) => `${record.status} ${JSON.stringify(record.response)}`)
         .join()}`,
     );
     return events;
