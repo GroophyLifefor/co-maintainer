@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The design system audit's element check is split into one function per group of rules.** The same problems are reported in the same order with the same texts. The product is unchanged.
 - **Handling a comment on a pull request's conversation is split into named steps.** Reading the comment, the skip and request commands, and the mention and duplicate check each have a function of their own. Which comments are answered, the replies and the queued jobs are the same. The product is unchanged.
 - **Collecting the files of a review round is split into one function per step.** Reading the changes since the last round, reading the whole pull request, widening a smart round and ending on denied access each have a function of their own. The GitHub calls, log lines and errors are the same.
+- **The round 1 checks of the local review simulation are split into one function per group.** The text, prompt, guide, system prompt and finding checks each have a function of their own. The checks, their order, results and messages are the same. The product is unchanged.
 
 ## [0.7.73] - 2026-12-31
 

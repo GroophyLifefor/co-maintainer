@@ -1,0 +1,306 @@
+{
+  "passing fake": [
+    {
+      "name": "round 1 human output",
+      "ok": true,
+      "detail": "exit code, blocking and non-blocking marks, group and summary"
+    },
+    {
+      "name": "round 1 human output names the branch, the stats and the codegraph state",
+      "ok": true,
+      "detail": "header, stats and codegraph state"
+    },
+    {
+      "name": "the prompt holds the diff of exactly the changed files",
+      "ok": true,
+      "detail": "4 files, one change of each kind, in 3 fresh reviews"
+    },
+    {
+      "name": "the system prompt holds the guide text",
+      "ok": true,
+      "detail": "SKILL.md and CODEBASE.md, system prompt only"
+    },
+    {
+      "name": "one system prompt in every review request",
+      "ok": true,
+      "detail": "3 requests, 1 distinct system prompts"
+    },
+    {
+      "name": "findings in the output are the ones the model returned",
+      "ok": true,
+      "detail": "2 findings, path, lines, severity and blocking agree"
+    },
+    {
+      "name": "round 1 reports the two findings the fake reviewer returns",
+      "ok": true,
+      "detail": "src/math.ts P1 blocking, src/stats.ts P2 non-blocking"
+    }
+  ],
+  "failing fake": [
+    {
+      "name": "round 1 human output",
+      "ok": false,
+      "detail": "exit 3, missing \"[P1 · blocking]\", missing \"[P2 · non-blocking]\", missing \"Summary: 2 new · 0 open · 0 closed · 1 blocking\", New group [\"src/other.ts:1\"]"
+    },
+    {
+      "name": "round 1 human output names the branch, the stats and the codegraph state",
+      "ok": false,
+      "detail": "missing \"co-maintainer review · sim/sample · feature/average → origin/main\", missing \"4 files · +13 −2\", missing \"codegraph disabled\""
+    },
+    {
+      "name": "the prompt holds the diff of exactly the changed files",
+      "ok": false,
+      "detail": "round 1 human: changedFiles [\"h-w.ts\"], round 1 human: DIFF files [\"h-d.ts\"], round 1 json: changedFiles [\"j-w.ts\"], round 1 json: DIFF files [\"j-d.ts\"], round 1 github: changedFiles [\"g-w.ts\"], round 1 github: DIFF files [\"g-d.ts\"], committed change missing, staged change missing, unstaged change missing, untracked change missing"
+    },
+    {
+      "name": "the system prompt holds the guide text",
+      "ok": false,
+      "detail": "SKILL.md is not in the system prompt, CODEBASE.md is not in the system prompt"
+    },
+    {
+      "name": "one system prompt in every review request",
+      "ok": false,
+      "detail": "3 requests, 3 distinct system prompts"
+    },
+    {
+      "name": "findings in the output are the ones the model returned",
+      "ok": false,
+      "detail": "model [\"src/math.ts:10-10:P1:true\"] vs output [\"src/math.ts:11-11:P2:false\"], a body differs from the model's"
+    },
+    {
+      "name": "round 1 reports the two findings the fake reviewer returns",
+      "ok": false,
+      "detail": "expected src/math.ts:10-10:P1:true, src/stats.ts:4-4:P2:false"
+    }
+  ],
+  "repeated fake": [
+    {
+      "name": "round 1 human output",
+      "ok": true,
+      "detail": "exit code, blocking and non-blocking marks, group and summary"
+    },
+    {
+      "name": "round 1 human output names the branch, the stats and the codegraph state",
+      "ok": true,
+      "detail": "header, stats and codegraph state"
+    },
+    {
+      "name": "the prompt holds the diff of exactly the changed files",
+      "ok": true,
+      "detail": "4 files, one change of each kind, in 3 fresh reviews"
+    },
+    {
+      "name": "the system prompt holds the guide text",
+      "ok": false,
+      "detail": "SKILL.md is in the user prompt too, CODEBASE.md is in the user prompt too"
+    },
+    {
+      "name": "one system prompt in every review request",
+      "ok": true,
+      "detail": "3 requests, 1 distinct system prompts"
+    },
+    {
+      "name": "findings in the output are the ones the model returned",
+      "ok": true,
+      "detail": "2 findings, path, lines, severity and blocking agree"
+    },
+    {
+      "name": "round 1 reports the two findings the fake reviewer returns",
+      "ok": true,
+      "detail": "src/math.ts P1 blocking, src/stats.ts P2 non-blocking"
+    }
+  ],
+  "no guides fake": [
+    {
+      "name": "round 1 human output",
+      "ok": true,
+      "detail": "exit code, blocking and non-blocking marks, group and summary"
+    },
+    {
+      "name": "round 1 human output names the branch, the stats and the codegraph state",
+      "ok": true,
+      "detail": "header, stats and codegraph state"
+    },
+    {
+      "name": "the prompt holds the diff of exactly the changed files",
+      "ok": true,
+      "detail": "4 files, one change of each kind, in 3 fresh reviews"
+    },
+    {
+      "name": "the system prompt holds the guide text",
+      "ok": false,
+      "detail": "SKILL.md not on disk, CODEBASE.md not on disk"
+    },
+    {
+      "name": "one system prompt in every review request",
+      "ok": true,
+      "detail": "3 requests, 1 distinct system prompts"
+    },
+    {
+      "name": "findings in the output are the ones the model returned",
+      "ok": true,
+      "detail": "2 findings, path, lines, severity and blocking agree"
+    },
+    {
+      "name": "round 1 reports the two findings the fake reviewer returns",
+      "ok": true,
+      "detail": "src/math.ts P1 blocking, src/stats.ts P2 non-blocking"
+    }
+  ],
+  "passing live": [
+    {
+      "name": "round 1 human output",
+      "ok": true,
+      "detail": "exit code, blocking and non-blocking marks, group and summary",
+      "skipped": "live AI: the findings are the model's"
+    },
+    {
+      "name": "round 1 human output names the branch, the stats and the codegraph state",
+      "ok": true,
+      "detail": "header, stats and codegraph state"
+    },
+    {
+      "name": "the prompt holds the diff of exactly the changed files",
+      "ok": true,
+      "detail": "4 files, one change of each kind, in 3 fresh reviews"
+    },
+    {
+      "name": "the system prompt holds the guide text",
+      "ok": true,
+      "detail": "SKILL.md and CODEBASE.md, system prompt only"
+    },
+    {
+      "name": "one system prompt in every review request",
+      "ok": true,
+      "detail": "3 requests, 1 distinct system prompts"
+    },
+    {
+      "name": "findings in the output are the ones the model returned",
+      "ok": true,
+      "detail": "2 findings, path, lines, severity and blocking agree"
+    },
+    {
+      "name": "round 1 reports the two findings the fake reviewer returns",
+      "ok": true,
+      "detail": "src/math.ts P1 blocking, src/stats.ts P2 non-blocking",
+      "skipped": "live AI: the findings are the model's"
+    }
+  ],
+  "failing live": [
+    {
+      "name": "round 1 human output",
+      "ok": true,
+      "detail": "exit 3, missing \"[P1 · blocking]\", missing \"[P2 · non-blocking]\", missing \"Summary: 2 new · 0 open · 0 closed · 1 blocking\", New group [\"src/other.ts:1\"]",
+      "skipped": "live AI: the findings are the model's"
+    },
+    {
+      "name": "round 1 human output names the branch, the stats and the codegraph state",
+      "ok": false,
+      "detail": "missing \"co-maintainer review · sim/sample · feature/average → origin/main\", missing \"4 files · +13 −2\", missing \"codegraph disabled\""
+    },
+    {
+      "name": "the prompt holds the diff of exactly the changed files",
+      "ok": false,
+      "detail": "round 1 human: changedFiles [\"h-w.ts\"], round 1 human: DIFF files [\"h-d.ts\"], round 1 json: changedFiles [\"j-w.ts\"], round 1 json: DIFF files [\"j-d.ts\"], round 1 github: changedFiles [\"g-w.ts\"], round 1 github: DIFF files [\"g-d.ts\"], committed change missing, staged change missing, unstaged change missing, untracked change missing"
+    },
+    {
+      "name": "the system prompt holds the guide text",
+      "ok": false,
+      "detail": "SKILL.md is not in the system prompt, CODEBASE.md is not in the system prompt"
+    },
+    {
+      "name": "one system prompt in every review request",
+      "ok": false,
+      "detail": "3 requests, 3 distinct system prompts"
+    },
+    {
+      "name": "findings in the output are the ones the model returned",
+      "ok": false,
+      "detail": "model [\"src/math.ts:10-10:P1:true\"] vs output [\"src/math.ts:11-11:P2:false\"], a body differs from the model's"
+    },
+    {
+      "name": "round 1 reports the two findings the fake reviewer returns",
+      "ok": true,
+      "detail": "expected src/math.ts:10-10:P1:true, src/stats.ts:4-4:P2:false",
+      "skipped": "live AI: the findings are the model's"
+    }
+  ],
+  "repeated live": [
+    {
+      "name": "round 1 human output",
+      "ok": true,
+      "detail": "exit code, blocking and non-blocking marks, group and summary",
+      "skipped": "live AI: the findings are the model's"
+    },
+    {
+      "name": "round 1 human output names the branch, the stats and the codegraph state",
+      "ok": true,
+      "detail": "header, stats and codegraph state"
+    },
+    {
+      "name": "the prompt holds the diff of exactly the changed files",
+      "ok": true,
+      "detail": "4 files, one change of each kind, in 3 fresh reviews"
+    },
+    {
+      "name": "the system prompt holds the guide text",
+      "ok": false,
+      "detail": "SKILL.md is in the user prompt too, CODEBASE.md is in the user prompt too"
+    },
+    {
+      "name": "one system prompt in every review request",
+      "ok": true,
+      "detail": "3 requests, 1 distinct system prompts"
+    },
+    {
+      "name": "findings in the output are the ones the model returned",
+      "ok": true,
+      "detail": "2 findings, path, lines, severity and blocking agree"
+    },
+    {
+      "name": "round 1 reports the two findings the fake reviewer returns",
+      "ok": true,
+      "detail": "src/math.ts P1 blocking, src/stats.ts P2 non-blocking",
+      "skipped": "live AI: the findings are the model's"
+    }
+  ],
+  "no guides live": [
+    {
+      "name": "round 1 human output",
+      "ok": true,
+      "detail": "exit code, blocking and non-blocking marks, group and summary",
+      "skipped": "live AI: the findings are the model's"
+    },
+    {
+      "name": "round 1 human output names the branch, the stats and the codegraph state",
+      "ok": true,
+      "detail": "header, stats and codegraph state"
+    },
+    {
+      "name": "the prompt holds the diff of exactly the changed files",
+      "ok": true,
+      "detail": "4 files, one change of each kind, in 3 fresh reviews"
+    },
+    {
+      "name": "the system prompt holds the guide text",
+      "ok": false,
+      "detail": "SKILL.md not on disk, CODEBASE.md not on disk"
+    },
+    {
+      "name": "one system prompt in every review request",
+      "ok": true,
+      "detail": "3 requests, 1 distinct system prompts"
+    },
+    {
+      "name": "findings in the output are the ones the model returned",
+      "ok": true,
+      "detail": "2 findings, path, lines, severity and blocking agree"
+    },
+    {
+      "name": "round 1 reports the two findings the fake reviewer returns",
+      "ok": true,
+      "detail": "src/math.ts P1 blocking, src/stats.ts P2 non-blocking",
+      "skipped": "live AI: the findings are the model's"
+    }
+  ]
+}
