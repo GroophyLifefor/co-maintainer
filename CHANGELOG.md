@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Usage page is split into one renderer per part.** The head, the figures, the cards and the page script each have a function of their own. The page's HTML is the same byte for byte. The product is unchanged.
 - **The search of files codegraph does not index is split into named steps.** Reading the arguments, running the searches, answering a timeout or failure, reading the matches and writing the answer each have a function of their own. The messages, limits and git arguments are the same.
 - **The check of a remote review request is split by part.** The request's version, identity fields, model key, push, system prompts and capabilities each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
+- **The `review` argument parsing is split into named steps.** The checks of flags that do not go together, the pull request form and the local form each have a function of their own. The checks, their order, the error texts and the results are the same. The product is unchanged.
 
 ## [0.7.73] - 2026-12-31
 
