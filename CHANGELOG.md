@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The contrast and save feedback checks of the dashboard smoke test are split into named steps.** Reading, judging and saving each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
 - **Starting the MCP review tools is split into named steps.** Starting the servers, deciding which tools are offered, building each definition and running a tool have a function of their own. The tools, warnings and log lines are the same.
 - **The Usage page is split into one renderer per part.** The head, the figures, the cards and the page script each have a function of their own. The page's HTML is the same byte for byte. The product is unchanged.
+- **The search of files codegraph does not index is split into named steps.** Reading the arguments, running the searches, answering a timeout or failure, reading the matches and writing the answer each have a function of their own. The messages, limits and git arguments are the same.
 
 ## [0.7.73] - 2026-12-31
 
