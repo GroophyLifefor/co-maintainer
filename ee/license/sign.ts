@@ -324,127 +324,190 @@ function parseArgs(argv: string[]): Map<string, string> {
   return map;
 }
 
+/** The value of a required argument. */
+type Need = (name: string) => string;
+
+/** Reads the command line and checks the kind and the three paths. */
+function readArguments(argv: string[]) {
+  const args = parseArgs(argv);
+  const need: Need = (name) => {
+    const value = args.get(name);
+    if (!value) throw new Error(`--${name} is required`);
+    return value;
+  };
+  const kind = need("kind");
+  if (!["enterprise", "trial", "staging"].includes(kind)) {
+    throw new Error("--kind is enterprise, trial or staging");
+  }
+  const keyPath = need("key");
+  const outPath = need("out");
+  const ledgerPath = need("ledger");
+  // Three different files: writing the license over the ledger or the key
+  // would destroy one of them.
+  const resolved = [keyPath, outPath, ledgerPath].map((path) =>
+    canonicalPath(path),
+  );
+  if (new Set(resolved).size !== 3) {
+    throw new Error("--key, --out and --ledger must be three different files");
+  }
+  return {
+    args,
+    need,
+    kind: kind as LicenseKind,
+    keyPath,
+    outPath,
+    ledgerPath,
+  };
+}
+
+function readPrivateKey(keyPath: string): string {
+  try {
+    // A PEM key is a few hundred bytes: only a regular file up to the limit
+    // is read.
+    return readBounded(keyPath, MAX_KEY_BYTES);
+  } catch {
+    throw new Error("cannot read the key file");
+  }
+}
+
+function buildSignInput(
+  args: Map<string, string>,
+  need: Need,
+  kind: LicenseKind,
+): SignInput {
+  const input: SignInput = {
+    kid: need("kid"),
+    kind,
+    customerId: need("customer-id"),
+    customerName: need("customer-name"),
+    installId: need("install-id"),
+    seats: Number(need("seats")),
+    modules: (args.get("modules") ?? "").split(",").filter((m) => m !== ""),
+    notBefore: need("not-before"),
+    expiresAt: need("expires"),
+  };
+  const id = args.get("id");
+  if (id) input.id = id;
+  return input;
+}
+
+/** One run at a time, from before the ledger is read to after the append:
+ * two runs reading the same last line would both build a line that follows
+ * it. */
+function takeLedgerLock(ledgerPath: string) {
+  // The lock is named after the real file, so a symlink to the ledger and
+  // the ledger itself take the same lock.
+  const lockPath = `${canonicalPath(ledgerPath)}.lock`;
+  const lockToken = `${process.pid}-${randomBytes(8).toString("hex")}`;
+  try {
+    writeFileSync(lockPath, lockToken, { flag: "wx" });
+  } catch {
+    throw new Error(`another run holds ${lockPath}, or it was left behind`);
+  }
+  return { lockPath, lockToken };
+}
+
+function readLedgerAndHead(ledgerPath: string, args: Map<string, string>) {
+  // Only a regular file up to the limit is read, and never more than the
+  // limit is buffered, whatever size the file says it has.
+  const ledgerText = existsSync(ledgerPath)
+    ? readBounded(ledgerPath, MAX_LEDGER_BYTES)
+    : "";
+  return { ledgerText, expectedHead: args.get("head") };
+}
+
+/** Adds the line to the ledger. When it cannot, removes the license file and
+ * whatever part of the line was written, and throws. */
+function writeLedgerLine(
+  ledgerPath: string,
+  ledgerText: string,
+  line: string,
+  outPath: string,
+): void {
+  const lengthBefore = existsSync(ledgerPath) ? statSync(ledgerPath).size : 0;
+  try {
+    const separator =
+      ledgerText !== "" && !ledgerText.endsWith("\n") ? "\n" : "";
+    const added = `${separator}${line}\n`;
+    // A ledger the next run could not read would stop all signing.
+    if (lengthBefore + Buffer.byteLength(added) > MAX_LEDGER_BYTES) {
+      throw new Error("size");
+    }
+    appendFileSync(ledgerPath, added);
+  } catch {
+    // A license that is not in the ledger must not stay on disk, and a
+    // line written in part must not stay in the ledger.
+    rmSync(outPath, { force: true });
+    try {
+      if (existsSync(ledgerPath)) truncateSync(ledgerPath, lengthBefore);
+    } catch {
+      // Nothing more can be done: the next run will say where it breaks.
+    }
+    throw new Error("the ledger could not be written, nothing was kept");
+  }
+}
+
+/** Signs the input and writes the license file and its ledger line. */
+function signAndRecord(
+  privatePem: string,
+  input: SignInput,
+  ledger: { ledgerText: string; expectedHead: string | undefined },
+  outPath: string,
+  ledgerPath: string,
+) {
+  const signed = signLicense(privatePem, input);
+  // The file is written with a trailing newline, and the ledger records
+  // the hash of the file as it is on disk.
+  const fileText = `${signed.text}\n`;
+  const next = appendLedger(
+    ledger.ledgerText,
+    signed.payload,
+    fileText,
+    ledger.expectedHead,
+  );
+  writeFileSync(outPath, fileText, { flag: "wx" });
+  writeLedgerLine(ledgerPath, ledger.ledgerText, next.line, outPath);
+  return { payload: signed.payload, entry: next.entry, head: next.head };
+}
+
+/** Removes the lock only when it is still ours. The lock is first renamed to
+ * a name only this run uses (one atomic step), then read there. A lock
+ * another signer made in between is put back with linkSync, which never
+ * overwrites an existing file. */
+function releaseLedgerLock(lockPath: string, lockToken: string): void {
+  const tomb = `${lockPath}.${process.pid}.release`;
+  try {
+    renameSync(lockPath, tomb);
+    if (readFileSync(tomb, "utf8") !== lockToken) {
+      try {
+        linkSync(tomb, lockPath);
+      } catch {
+        // A newer lock already exists, leave it alone.
+      }
+    }
+    rmSync(tomb, { force: true });
+  } catch {
+    // Already gone.
+  }
+}
+
 function main(): void {
   try {
-    const args = parseArgs(process.argv.slice(2));
-    const need = (name: string): string => {
-      const value = args.get(name);
-      if (!value) throw new Error(`--${name} is required`);
-      return value;
-    };
-    const kind = need("kind");
-    if (!["enterprise", "trial", "staging"].includes(kind)) {
-      throw new Error("--kind is enterprise, trial or staging");
-    }
-    const keyPath = need("key");
-    const outPath = need("out");
-    const ledgerPath = need("ledger");
-    // Three different files: writing the license over the ledger or the key
-    // would destroy one of them.
-    const resolved = [keyPath, outPath, ledgerPath].map((path) =>
-      canonicalPath(path),
+    const { args, need, kind, keyPath, outPath, ledgerPath } = readArguments(
+      process.argv.slice(2),
     );
-    if (new Set(resolved).size !== 3) {
-      throw new Error(
-        "--key, --out and --ledger must be three different files",
-      );
-    }
-    let privatePem: string;
-    try {
-      // A PEM key is a few hundred bytes: only a regular file up to the limit
-      // is read.
-      privatePem = readBounded(keyPath, MAX_KEY_BYTES);
-    } catch {
-      throw new Error("cannot read the key file");
-    }
+    const privatePem = readPrivateKey(keyPath);
     if (existsSync(outPath)) throw new Error(`${outPath} already exists`);
-    const input: SignInput = {
-      kid: need("kid"),
-      kind: kind as LicenseKind,
-      customerId: need("customer-id"),
-      customerName: need("customer-name"),
-      installId: need("install-id"),
-      seats: Number(need("seats")),
-      modules: (args.get("modules") ?? "").split(",").filter((m) => m !== ""),
-      notBefore: need("not-before"),
-      expiresAt: need("expires"),
-    };
-    const id = args.get("id");
-    if (id) input.id = id;
-    // One run at a time, from before the ledger is read to after the append:
-    // two runs reading the same last line would both build a line that
-    // follows it.
-    // The lock is named after the real file, so a symlink to the ledger and
-    // the ledger itself take the same lock.
-    const lockPath = `${canonicalPath(ledgerPath)}.lock`;
-    const lockToken = `${process.pid}-${randomBytes(8).toString("hex")}`;
+    const input = buildSignInput(args, need, kind);
+    const { lockPath, lockToken } = takeLedgerLock(ledgerPath);
+    let written: ReturnType<typeof signAndRecord>;
     try {
-      writeFileSync(lockPath, lockToken, { flag: "wx" });
-    } catch {
-      throw new Error(`another run holds ${lockPath}, or it was left behind`);
-    }
-    let payload: LicensePayload;
-    let entry: LedgerEntry;
-    let head: string;
-    try {
-      // Only a regular file up to the limit is read, and never more than the
-      // limit is buffered, whatever size the file says it has.
-      const ledgerText = existsSync(ledgerPath)
-        ? readBounded(ledgerPath, MAX_LEDGER_BYTES)
-        : "";
-      const expectedHead = args.get("head");
-      const signed = signLicense(privatePem, input);
-      payload = signed.payload;
-      // The file is written with a trailing newline, and the ledger records
-      // the hash of the file as it is on disk.
-      const fileText = `${signed.text}\n`;
-      const next = appendLedger(ledgerText, payload, fileText, expectedHead);
-      entry = next.entry;
-      head = next.head;
-      writeFileSync(outPath, fileText, { flag: "wx" });
-      const lengthBefore = existsSync(ledgerPath)
-        ? statSync(ledgerPath).size
-        : 0;
-      try {
-        const separator =
-          ledgerText !== "" && !ledgerText.endsWith("\n") ? "\n" : "";
-        const added = `${separator}${next.line}\n`;
-        // A ledger the next run could not read would stop all signing.
-        if (lengthBefore + Buffer.byteLength(added) > MAX_LEDGER_BYTES) {
-          throw new Error("size");
-        }
-        appendFileSync(ledgerPath, added);
-      } catch {
-        // A license that is not in the ledger must not stay on disk, and a
-        // line written in part must not stay in the ledger.
-        rmSync(outPath, { force: true });
-        try {
-          if (existsSync(ledgerPath)) truncateSync(ledgerPath, lengthBefore);
-        } catch {
-          // Nothing more can be done: the next run will say where it breaks.
-        }
-        throw new Error("the ledger could not be written, nothing was kept");
-      }
+      const ledger = readLedgerAndHead(ledgerPath, args);
+      written = signAndRecord(privatePem, input, ledger, outPath, ledgerPath);
     } finally {
-      // Remove the lock only when it is still ours.
-      // The lock is first renamed to a name only this run uses (one atomic
-      // step), then read there. A lock another signer made in between is put
-      // back with linkSync, which never overwrites an existing file.
-      const tomb = `${lockPath}.${process.pid}.release`;
-      try {
-        renameSync(lockPath, tomb);
-        if (readFileSync(tomb, "utf8") !== lockToken) {
-          try {
-            linkSync(tomb, lockPath);
-          } catch {
-            // A newer lock already exists, leave it alone.
-          }
-        }
-        rmSync(tomb, { force: true });
-      } catch {
-        // Already gone.
-      }
+      releaseLedgerLock(lockPath, lockToken);
     }
+    const { payload, entry, head } = written;
     console.log(`license ${payload.id} written to ${outPath}`);
     console.log(`ledger line ${entry.n} added to ${ledgerPath}`);
     console.log(`ledger head: ${head}`);

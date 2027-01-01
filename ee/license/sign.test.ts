@@ -19,6 +19,7 @@ import {
   readBounded,
   MAX_LEDGER_BYTES,
   MAX_LEDGER_ENTRIES,
+  LEDGER_START,
   readLedger,
   signLicense,
   type SignInput,
@@ -296,6 +297,124 @@ test("the command writes the file and one ledger line, and never prints the key"
       encoding: "utf8",
     });
     assert.equal(right.status, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/** The command's arguments for a signing run in `dir`, with some of them
+ * changed. An undefined value leaves the argument out. */
+function commandArgs(
+  dir: string,
+  changes: Record<string, string | undefined> = {},
+): string[] {
+  const values: Record<string, string | undefined> = {
+    key: join(dir, "private.pem"),
+    kid: "k-test",
+    kind: "enterprise",
+    "customer-id": "acme",
+    "customer-name": "Acme Inc",
+    "install-id": "install-1",
+    seats: "40",
+    "not-before": "2027-01-01T00:00:00Z",
+    expires: "2028-01-01T00:00:00Z",
+    out: join(dir, "acme.license"),
+    ledger: join(dir, "ledger.jsonl"),
+    ...changes,
+  };
+  return Object.entries(values).flatMap(([name, value]) =>
+    value === undefined ? [] : [`--${name}`, value],
+  );
+}
+
+function runCommand(args: string[]) {
+  const run = spawnSync("node", ["ee/license/sign.ts", ...args], {
+    encoding: "utf8",
+  });
+  return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+}
+
+const refusal = (message: string) => ({
+  status: 1,
+  stdout: "",
+  stderr: `${message}\n`,
+});
+
+test("each refused argument keeps its error text, and the checks keep their order", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sign-args-"));
+  try {
+    writeFileSync(join(dir, "private.pem"), privatePem);
+    const out = join(dir, "acme.license");
+    const refuses = (args: string[], message: string) =>
+      assert.deepEqual(runCommand(args), refusal(message));
+    refuses(["kind"], "bad argument near kind");
+    refuses(["--kind"], "bad argument near --kind");
+    refuses([], "--kind is required");
+    refuses(
+      commandArgs(dir, { kind: "gold", key: undefined }),
+      "--kind is enterprise, trial or staging",
+    );
+    for (const name of ["key", "out", "ledger"]) {
+      refuses(commandArgs(dir, { [name]: undefined }), `--${name} is required`);
+    }
+    refuses(
+      commandArgs(dir, { key: out }),
+      "--key, --out and --ledger must be three different files",
+    );
+    refuses(
+      commandArgs(dir, { key: join(dir, "none.pem"), kid: undefined }),
+      "cannot read the key file",
+    );
+    for (const name of [
+      "kid",
+      "customer-id",
+      "customer-name",
+      "install-id",
+      "seats",
+      "not-before",
+      "expires",
+    ]) {
+      refuses(commandArgs(dir, { [name]: undefined }), `--${name} is required`);
+    }
+    writeFileSync(out, "kept");
+    refuses(commandArgs(dir, { kid: undefined }), `${out} already exists`);
+    assert.equal(readFileSync(out, "utf8"), "kept");
+    assert.equal(existsSync(join(dir, "ledger.jsonl")), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a run that fails under the lock keeps nothing and releases the lock", () => {
+  const dir = mkdtempSync(join(tmpdir(), "sign-fail-"));
+  try {
+    writeFileSync(join(dir, "private.pem"), privatePem);
+    const out = join(dir, "acme.license");
+    const ledger = join(dir, "ledger.jsonl");
+    const fails = (
+      changes: Record<string, string | undefined>,
+      message: string,
+      ledgerText: string,
+    ) => {
+      writeFileSync(ledger, ledgerText);
+      assert.deepEqual(runCommand(commandArgs(dir, changes)), refusal(message));
+      assert.equal(readFileSync(ledger, "utf8"), ledgerText);
+      assert.equal(existsSync(out), false);
+      assert.equal(existsSync(`${ledger}.lock`), false);
+    };
+    fails({ seats: "-1" }, "seats must be a whole number, 0 or more", "");
+    fails({}, "ledger line 1 is not JSON", "x\n");
+    // A ledger so full that one more line would pass the limit.
+    const start = { n: 1, prev: LEDGER_START, pad: "" };
+    start.pad = "x".repeat(
+      MAX_LEDGER_BYTES - JSON.stringify(start).length - 10,
+    );
+    const line = JSON.stringify(start);
+    fails(
+      { head: createHash("sha256").update(line).digest("hex") },
+      "the ledger could not be written, nothing was kept",
+      `${line}\n`,
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
