@@ -1,5 +1,5 @@
 import { resolveDefaultBranchName } from "../git/default_branch.ts";
-import type { Run } from "../pr/checkout.ts";
+import type { CommandResult, Run } from "../pr/checkout.ts";
 import {
   normalizePath,
   type Revision,
@@ -8,6 +8,8 @@ import {
 import {
   parseNameStatusZ,
   parseNumstatZ,
+  type NameStatusEntry,
+  type NumstatEntry,
   pathsMissingPatches,
   splitDiffPatches,
 } from "./git_parse.ts";
@@ -118,19 +120,24 @@ export type LocalRevisionBuild = {
   warnings: UntrackedWarning[];
 };
 
-/** The diff from `mergeBaseSha` to the working tree, untracked files
- * included. With `to`, the diff between two commits instead, which is what a
- * push review sends: nothing in the working tree is part of a push. */
-export async function buildLocalRevision(
+type RevisionDiffs = {
+  nameStatus: CommandResult;
+  numstat: CommandResult;
+  unified: CommandResult;
+};
+
+type ParsedDiffs = {
+  statuses: NameStatusEntry[];
+  stats: Map<string, NumstatEntry>;
+  patches: Map<string, string>;
+  needsPerFile: Set<string>;
+};
+
+async function runRevisionDiffs(
   cwd: string,
-  mergeBaseSha: string,
-  baseLabel: string,
+  refs: string[],
   run: Run,
-  to?: string,
-): Promise<LocalRevisionBuild> {
-  // `git diff <base>` compares with the working tree, `git diff <base> <to>`
-  // compares two commits. Every call below takes the same refs.
-  const refs = to ? [mergeBaseSha, to] : [mergeBaseSha];
+): Promise<RevisionDiffs> {
   const nameStatus = await run(
     "git",
     [
@@ -166,6 +173,16 @@ export async function buildLocalRevision(
     [...diffEnv, ...unifiedDiffArgs, ...refs],
     cwd,
   );
+  return { nameStatus, numstat, unified };
+}
+
+/** A failed name-status diff ends the read. A failed unified diff leaves no
+ * bulk patches, so every file that is not removed needs a diff of its own. */
+function readRevisionDiffs({
+  nameStatus,
+  numstat,
+  unified,
+}: RevisionDiffs): ParsedDiffs {
   if (nameStatus.code !== 0) {
     throw new ReviewCliError("internal", "git diff failed.");
   }
@@ -180,6 +197,16 @@ export async function buildLocalRevision(
       ? statuses.filter((e) => e.status !== "removed").map((e) => e.path)
       : pathsMissingPatches(statuses, patches),
   );
+  return { statuses, stats, patches, needsPerFile };
+}
+
+async function buildDiffFiles(
+  cwd: string,
+  mergeBaseSha: string,
+  { statuses, stats, patches, needsPerFile }: ParsedDiffs,
+  run: Run,
+  to?: string,
+): Promise<RevisionFile[]> {
   const files: RevisionFile[] = [];
   for (const entry of statuses) {
     const stat = stats.get(entry.path);
@@ -209,37 +236,70 @@ export async function buildLocalRevision(
     }
     files.push(file);
   }
+  return files;
+}
+
+/** Untracked files that are not already among `trackedFiles`. */
+async function readUntrackedFiles(
+  cwd: string,
+  trackedFiles: RevisionFile[],
+  run: Run,
+): Promise<{ files: RevisionFile[]; warnings: UntrackedWarning[] }> {
+  const files: RevisionFile[] = [];
   const warnings: UntrackedWarning[] = [];
-  const tracked = new Set(files.map((f) => f.path));
-  const untracked = to
-    ? undefined
-    : await run(
-        "git",
-        [...diffEnv, "ls-files", "--others", "--exclude-standard", "-z"],
-        cwd,
-      );
-  if (untracked && untracked.code === 0 && untracked.stdout) {
-    for (const rel of untracked.stdout.split("\0").filter(Boolean)) {
-      const path = normalizePath(rel);
-      if (tracked.has(path)) continue;
-      tracked.add(path);
-      const result = await revisionFileFromUntracked(cwd, rel);
-      if ("warning" in result) {
-        warnings.push(result.warning);
-        continue;
-      }
-      files.push(result.file);
+  const tracked = new Set(trackedFiles.map((f) => f.path));
+  const untracked = await run(
+    "git",
+    [...diffEnv, "ls-files", "--others", "--exclude-standard", "-z"],
+    cwd,
+  );
+  if (untracked.code !== 0 || !untracked.stdout) return { files, warnings };
+  for (const rel of untracked.stdout.split("\0").filter(Boolean)) {
+    const path = normalizePath(rel);
+    if (tracked.has(path)) continue;
+    tracked.add(path);
+    const result = await revisionFileFromUntracked(cwd, rel);
+    if ("warning" in result) {
+      warnings.push(result.warning);
+      continue;
     }
+    files.push(result.file);
   }
+  return { files, warnings };
+}
+
+function localRevision(files: RevisionFile[], baseLabel: string): Revision {
   files.sort((a, b) => a.path.localeCompare(b.path));
   return {
-    revision: {
-      files,
-      title: "",
-      description: "",
-      baseLabel,
-      producer: "local",
-    },
-    warnings,
+    files,
+    title: "",
+    description: "",
+    baseLabel,
+    producer: "local",
+  };
+}
+
+/** The diff from `mergeBaseSha` to the working tree, untracked files
+ * included. With `to`, the diff between two commits instead, which is what a
+ * push review sends: nothing in the working tree is part of a push. */
+export async function buildLocalRevision(
+  cwd: string,
+  mergeBaseSha: string,
+  baseLabel: string,
+  run: Run,
+  to?: string,
+): Promise<LocalRevisionBuild> {
+  // `git diff <base>` compares with the working tree, `git diff <base> <to>`
+  // compares two commits. Every call below takes the same refs.
+  const refs = to ? [mergeBaseSha, to] : [mergeBaseSha];
+  const diffs = await runRevisionDiffs(cwd, refs, run);
+  const parsed = readRevisionDiffs(diffs);
+  const files = await buildDiffFiles(cwd, mergeBaseSha, parsed, run, to);
+  const untracked = to
+    ? { files: [], warnings: [] }
+    : await readUntrackedFiles(cwd, files, run);
+  return {
+    revision: localRevision([...files, ...untracked.files], baseLabel),
+    warnings: untracked.warnings,
   };
 }
