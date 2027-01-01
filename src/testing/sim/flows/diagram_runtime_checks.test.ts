@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, test } from "node:test";
 import { deflateRawSync } from "node:zlib";
-import type { Sim } from "../flow.ts";
+import type { CheckResult, Sim } from "../flow.ts";
 import flow from "./diagram_runtime.ts";
 
 const ALPHABET =
@@ -340,4 +340,14 @@ test("the first missing local run stops the checks and is named", () => {
       message: `no review run named "${label}"`,
     });
   }
+});
+
+test("a warning line that names another field fails the fallback check", () => {
+  const world = passing();
+  const line = "repos[sim/other].diagramRuntime is d2, uses mermaid";
+  world.logs = [line];
+  const checks = flow.checks!(made(world, "fake")) as CheckResult[];
+  const fallback = checks.at(-1)!;
+  assert.equal(fallback.ok, false);
+  assert.equal(fallback.detail, `warning "${line}"`);
 });
