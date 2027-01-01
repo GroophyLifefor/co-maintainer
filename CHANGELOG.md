@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Running the extensions of a review is split into named steps.** Waiting for the review or an earlier extension, the other early stops, running one extension, starting all of them and collecting the results each have a function of their own. The start order, the reasons and the results are the same. The product is unchanged.
 - **The repository file read of the codebase extraction is split into named steps.** The file tree, the instruction files, the checkpoint, the GraphQL batches and the REST reads each have a function of their own. The GitHub calls, their order, the log lines and the result are the same. The product is unchanged.
 - **The contrast and save feedback checks of the dashboard smoke test are split into named steps.** Reading, judging and saving each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
 - **Starting the MCP review tools is split into named steps.** Starting the servers, deciding which tools are offered, building each definition and running a tool have a function of their own. The tools, warnings and log lines are the same.
