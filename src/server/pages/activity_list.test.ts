@@ -319,8 +319,8 @@ type Feed = Parameters<typeof renderActivity>[2];
 
 async function withStore(fn: () => Promise<void>): Promise<void> {
   await withIsolatedHome(async () => {
-    await openAppDb();
     try {
+      await openAppDb();
       await writeUserConfig({ auth: "gh", ai: "none", highModel: "big-model" });
       await fn();
     } finally {
