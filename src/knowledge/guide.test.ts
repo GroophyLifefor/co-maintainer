@@ -1,4 +1,5 @@
 import {
+  GUIDE_SYSTEM,
   reviewSignalCount,
   synthesizeReviewGuides,
   validateGuide,
@@ -6,6 +7,8 @@ import {
 import { cacheDeletePrefix } from "../store/cache_db.ts";
 import type { AiProvider, AiRequest, AiResponse } from "../types.ts";
 import type { Fact } from "./types.ts";
+import { reasoningFields } from "../ai/reasoning.ts";
+import { withLogSink } from "../util/log.ts";
 import { test } from "node:test";
 import { isolateTestFile } from "../testing/locations.ts";
 
@@ -816,5 +819,175 @@ test("an edit call that fails rewrites the guide in full instead of failing the 
     }
   } finally {
     await cleanup(repo);
+  }
+});
+
+const FOUR = [
+  ...OLD_THREE,
+  finding("Drain writes before shutdown.", { evidence: ["PR #24"] }),
+];
+const OLD_KEYS = OLD_THREE.map((item) => item.claim.toLowerCase());
+
+/** An edit sync of `FOUR` over `EDIT_GUIDE`, with the log lines the guide
+ * code wrote. The AI queue's own lines are left out. */
+async function editSync(
+  answer: (request: AiRequest) => Partial<AiResponse>,
+  input: { findings?: string[] } = {},
+) {
+  const repo = `guide-steps-${crypto.randomUUID()}`;
+  const requests: AiRequest[] = [];
+  const logs: string[] = [];
+  const outcome: { mode?: "full" | "edit" | "unchanged" } = {};
+  const provider: AiProvider = {
+    async complete(request) {
+      requests.push(request);
+      return {
+        text: SHORT_GUIDE,
+        tokensIn: 1,
+        tokensOut: 1,
+        model: "fixture",
+        provider: "openrouter",
+        ...(request.job === "edit_guide" ? answer(request) : {}),
+      };
+    },
+  };
+  try {
+    const documents = await withLogSink(
+      (_phase, message) => {
+        if (/edit_guide|review guide|edit prompt/.test(message)) {
+          if (!/^(start|done|call failed|gave up) /.test(message)) {
+            logs.push(message);
+          }
+        }
+      },
+      () =>
+        synthesizeReviewGuides(
+          provider,
+          repo,
+          "openrouter",
+          "fixture",
+          1,
+          FOUR,
+          undefined,
+          undefined,
+          {
+            guide: EDIT_GUIDE,
+            rules: EDIT_RULES,
+            findings: input.findings ?? OLD_KEYS,
+          },
+          outcome,
+        ),
+    );
+    return { documents, requests, logs, mode: outcome.mode };
+  } finally {
+    await cleanup(repo);
+  }
+}
+
+function addsRule(): Partial<AiResponse> {
+  return {
+    text: JSON.stringify({
+      add: [{ pass: "Tests", rule: "Drain writes · a write is lost [4]" }],
+      change: [],
+      remove: [],
+    }),
+  };
+}
+
+test("an edit sync sends this exact request and logs what it changed", async () => {
+  const run = await editSync(addsRule, {
+    findings: [...OLD_KEYS, "an old rule"],
+  });
+  const added = JSON.stringify(
+    [
+      {
+        number: 3,
+        class: "general",
+        rule: "Drain writes before shutdown.",
+        impact: "it can regress",
+        action: "check it",
+        repeats: 1,
+      },
+    ],
+    null,
+    2,
+  );
+  const prompt = `Update the review method below with the findings that changed since it was written. Return only this JSON object:
+{"add": [{"pass": "<the title of an existing pass>", "rule": "<rule> · <why it matters here> [<finding numbers>]", "example": "<the concrete case>"}],
+ "change": [{"id": "R12", "rule": "<rule> · <why it matters here> [<finding numbers>]"}],
+ "remove": ["R4"]}
+- NEW FINDINGS are numbered. For each one, change the rule that already covers it and end its line with that finding's number, or add a rule under the pass it belongs to. A rule is a general invariant in the same shape as the rules in the method.
+- GONE FINDINGS are no longer in the repository's history. Remove a rule only when nothing it says still holds, otherwise leave it.
+- Name rules only by the ids at the end of their lines. Change nothing else. Empty lists are fine.
+
+CURRENT METHOD:
+${EDIT_GUIDE.trim()}
+
+NEW FINDINGS:
+${added}
+
+GONE FINDINGS:
+${JSON.stringify(["an old rule"], null, 2)}`;
+  const [request] = run.requests;
+  const want = {
+    job: "edit_guide",
+    maxTokens: 8_000,
+    ...reasoningFields(),
+    system: GUIDE_SYSTEM,
+    prompt,
+    callerRetries: true,
+  };
+  if (JSON.stringify(request) !== JSON.stringify(want)) {
+    throw new Error(JSON.stringify(request, null, 2));
+  }
+  if (run.mode !== "edit" || run.requests.length !== 1) {
+    throw new Error(`${run.mode} · ${run.requests.length}`);
+  }
+  if (run.logs.join("|") !== "edit_guide · 1 added · 0 changed · 0 removed") {
+    throw new Error(run.logs.join("|"));
+  }
+});
+
+test("an edit sync with unchanged findings logs that it keeps the guide", async () => {
+  const run = await editSync(addsRule, {
+    findings: FOUR.map((item) => item.claim.toLowerCase()),
+  });
+  if (run.mode !== "unchanged" || run.requests.length !== 0) {
+    throw new Error(`${run.mode} · ${run.requests.length}`);
+  }
+  if (
+    run.logs.join("|") !==
+    "the review guide's findings did not change, keeping it as it is"
+  ) {
+    throw new Error(run.logs.join("|"));
+  }
+});
+
+test("each edit answer that cannot be used rewrites in full and says why", async () => {
+  const cases: [Partial<AiResponse>, string, string][] = [
+    [
+      { text: "not json" },
+      "edit_guide did not answer the edit format, rewriting the guide in full",
+      "edit_guide,synth_guide,synth_guide_short",
+    ],
+    [
+      { cutOff: true },
+      "edit_guide stopped at the output limit (8000 tokens), asking once more with 16000|edit_guide stopped at the output limit again (16000 tokens), keeping the previous guide|edit_guide gave no usable answer, rewriting the guide in full",
+      "edit_guide,edit_guide,synth_guide,synth_guide_short",
+    ],
+    [
+      {
+        text: JSON.stringify({ add: [], change: [], remove: ["R99"] }),
+      },
+      "edit_guide: no rule R99 in the guide, rewriting the guide in full",
+      "edit_guide,synth_guide,synth_guide_short",
+    ],
+  ];
+  for (const [answer, logs, jobs] of cases) {
+    const run = await editSync(() => answer);
+    const got = run.requests.map((request) => request.job).join(",");
+    if (run.mode !== "full" || got !== jobs || run.logs.join("|") !== logs) {
+      throw new Error(`${run.mode} · ${got} · ${run.logs.join("|")}`);
+    }
   }
 });
