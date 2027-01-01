@@ -1,0 +1,18 @@
+<div class="ds"><div class="page"><div class="head-block"><div class="page-head"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Repositories</a><span class="slash" aria-hidden="true">/</span><a href="/repos/acme/widgets">acme/widgets</a><span class="slash" aria-hidden="true">/</span><span aria-current="page">Knowledge</span></nav><h1>acme/widgets</h1><p class="lead">What co-maintainer learned about this repository, and checks every pull request against.</p></div></div><nav class="tabs" aria-label="acme/widgets"><a role="tab" href="/repos/acme/widgets" aria-selected="false">Overview</a><a role="tab" href="/repos/acme/widgets/pulls" aria-selected="false">Pull requests</a><a role="tab" href="/repos/acme/widgets/findings" aria-selected="false">Findings</a><a role="tab" href="/repos/acme/widgets/knowledge" aria-selected="true" aria-current="page">Knowledge</a><a role="tab" href="/repos/acme/widgets/remote" aria-selected="false">Remote reviews</a><a role="tab" href="/repos/acme/widgets/pushes" aria-selected="false">Pushes</a><a role="tab" href="/repos/acme/widgets/settings" aria-selected="false">Settings</a></nav></div><div data-async><div class="sk-slot" hidden><div class="sk"></div><div class="sk"></div></div><div class="notice info" role="status"><svg class="ic" aria-hidden="true"><use href="#i-book-open"></use></svg><div class="txt"><b>Built <time datetime="2026-02-20T08:00:00.000Z" title="2026-02-20 08:00:00 UTC">9 days ago</time></b></div></div></div><section class="card"><div class="card-head"><div><h2>Documents</h2><p>What co-maintainer learned about this repository, and checks every pull request against. They are rebuilt by Sync.</p></div></div><div class="card-body flush"><div class="tbl-wrap"><table class="tbl" id="docs"><thead><tr><th scope="col">Document</th><th scope="col">What it covers</th><th scope="col" class="r">Size</th><th scope="col" class="w-act"><span class="sr">Actions</span></th></tr></thead><tbody><tr data-row><td class="first" data-label="Document"><span class="t"><span>Guide &lt;guide&gt;</span></span></td><td data-label="What it covers"><span class="muted">Rules &amp; &quot;notes&quot; of guide</span></td><td class="r" data-label="Size"><span class="num">512 B</span></td><td class="w-act" data-label=""><div class="row-acts"><a class="btn sm" href="?view=guide">View</a></div></td></tr><tr data-row><td class="first" data-label="Document"><span class="t"><span>Guide &lt;style&gt;</span></span></td><td data-label="What it covers"><span class="muted">Rules &amp; &quot;notes&quot; of style</span></td><td class="r" data-label="Size"><span class="num">4.0 KB</span></td><td class="w-act" data-label=""><div class="row-acts"><a class="btn sm" href="?view=style">View</a></div></td></tr></tbody></table></div></div></section></div></div>
+<script>
+// A control the role may not use is not on the page.
+var update = document.getElementById("update");
+if (update) update.addEventListener("click", function() {
+  postAndGo("/api/repos/" + "acme/widgets" + "/remake", {}, "/activity", this);
+});
+var clear = document.getElementById("clear");
+if (clear) clear.addEventListener("click", function() {
+  if (!confirm("Delete the guides and saved settings for this repository?")) return;
+  var includeCache = document.getElementById("clear-cache").checked;
+  var btn = this;
+  run(btn, btn.closest("[data-async]"), async function() {
+    var done = await clearKnowledge("/api/repos/acme/widgets/knowledge", includeCache);
+    if (done !== false) location.reload();
+  });
+});
+</script>

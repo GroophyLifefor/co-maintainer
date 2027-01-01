@@ -29,16 +29,12 @@ function sizeLabel(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-export function renderKnowledge(
-  username: string,
-  data: Awaited<ReturnType<typeof repoKnowledge>>,
-  viewId?: string,
-): Response {
-  const name = data.repo.full_name;
-  const sync = allows("repo.sync", name);
-  const viewing = data.docs.find((doc) => doc.id === viewId);
+type Data = Awaited<ReturnType<typeof repoKnowledge>>;
+type Doc = Data["docs"][number];
+
+function renderBuildNotice(data: Data, sync: boolean): string {
   const drift = data.drift;
-  const notice = data.repo.knowledge_built_at
+  return data.repo.knowledge_built_at
     ? dsNotice("info", {
         titleHtml: `Built ${when(data.repo.knowledge_built_at)}`,
         body: drift
@@ -63,7 +59,10 @@ export function renderKnowledge(
           ? `<button type="button" class="btn pri" id="update">${icon("refresh-cw")}Sync knowledge</button>`
           : undefined,
       });
-  const viewer = viewing
+}
+
+function renderDocViewer(name: string, viewing: Doc | undefined): string {
+  return viewing
     ? dsCard({
         title: viewing.title,
         actions: `<button class="btn sm" type="button" data-copy-doc="${text(
@@ -79,31 +78,36 @@ export function renderKnowledge(
         id: "doc-viewer",
       })
     : "";
-  const table =
-    data.docs.length === 0
-      ? dsEmpty({
-          title: "No documents",
-          lead: "Init this repository to generate the review guide.",
-          icon: "book-open",
-        })
-      : dsTable({
-          id: "docs",
-          columns: [
-            { label: "Document" },
-            { label: "What it covers" },
-            { label: "Size", right: true },
-            { label: "Actions", action: true },
+}
+
+function renderDocTable(docs: Data["docs"]): string {
+  return docs.length === 0
+    ? dsEmpty({
+        title: "No documents",
+        lead: "Init this repository to generate the review guide.",
+        icon: "book-open",
+      })
+    : dsTable({
+        id: "docs",
+        columns: [
+          { label: "Document" },
+          { label: "What it covers" },
+          { label: "Size", right: true },
+          { label: "Actions", action: true },
+        ],
+        rows: docs.map((doc) => ({
+          cells: [
+            dsTitleCell(text(doc.title)),
+            `<span class="muted">${text(doc.covers)}</span>`,
+            `<span class="num">${text(sizeLabel(doc.bytes))}</span>`,
+            `<div class="row-acts"><a class="btn sm" href="?view=${text(doc.id)}">View</a></div>`,
           ],
-          rows: data.docs.map((doc) => ({
-            cells: [
-              dsTitleCell(text(doc.title)),
-              `<span class="muted">${text(doc.covers)}</span>`,
-              `<span class="num">${text(sizeLabel(doc.bytes))}</span>`,
-              `<div class="row-acts"><a class="btn sm" href="?view=${text(doc.id)}">View</a></div>`,
-            ],
-          })),
-        });
-  const clearCard = allows("repo.clear", name)
+        })),
+      });
+}
+
+function renderClearCard(name: string): string {
+  return allows("repo.clear", name)
     ? `<div data-async>${skSlot()}${dsCard({
         title: "Clear",
         lead: "Delete the guides and the saved settings for this repository. The next Sync builds them from scratch.",
@@ -112,6 +116,20 @@ export function renderKnowledge(
         <div class="actions start"><button type="button" class="btn danger" id="clear">Clear knowledge</button></div>`,
       })}</div>`
     : "";
+}
+
+function renderPage(
+  username: string,
+  name: string,
+  parts: {
+    notice: string;
+    viewer: string;
+    table: string;
+    hasDocs: boolean;
+    clearCard: string;
+  },
+): Response {
+  const { notice, viewer, table, hasDocs, clearCard } = parts;
   return html(
     layout({
       title: `Knowledge · ${name}`,
@@ -127,7 +145,7 @@ export function renderKnowledge(
           title: "Documents",
           lead: "What co-maintainer learned about this repository, and checks every pull request against. They are rebuilt by Sync.",
           body: table,
-          flush: data.docs.length > 0,
+          flush: hasDocs,
         })}${viewer}${clearCard}`,
       )}
 <script>
@@ -149,4 +167,21 @@ if (clear) clear.addEventListener("click", function() {
 </script>`,
     }),
   );
+}
+
+export function renderKnowledge(
+  username: string,
+  data: Data,
+  viewId?: string,
+): Response {
+  const name = data.repo.full_name;
+  const sync = allows("repo.sync", name);
+  const viewing = data.docs.find((doc) => doc.id === viewId);
+  return renderPage(username, name, {
+    notice: renderBuildNotice(data, sync),
+    viewer: renderDocViewer(name, viewing),
+    table: renderDocTable(data.docs),
+    hasDocs: data.docs.length > 0,
+    clearCard: renderClearCard(name),
+  });
 }
