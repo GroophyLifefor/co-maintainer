@@ -33,6 +33,8 @@ type Scenario = {
   permission?: string;
   answeredBefore?: boolean;
   path?: string | null;
+  /** GitHub answers 404 for an address that contains this. */
+  missing?: string;
   /** The model's answers, in order. */
   ai?: Answer[];
   /** The job is canceled when a request for this address arrives. */
@@ -79,6 +81,21 @@ const SCENARIOS: Record<string, Scenario> = {
     ai: [question, { text: "", tool: true }, { status: 401 }],
   },
   "an empty answer fails the job": { ai: [question, { text: "   " }] },
+  "a permission that cannot be read counts as no access": {
+    missing: "/permission",
+  },
+  "comments that cannot be listed do not stop the reply": {
+    missing: "per_page",
+    ai: [classified(true, "info")],
+  },
+  "a file that cannot be read is not in the prompt": {
+    missing: "/contents/",
+    ai: [question, { text: "It pays twice." }],
+  },
+  "a reply GitHub refuses fails the job": {
+    missing: "/comments",
+    ai: [question, { text: "It pays twice." }],
+  },
 };
 
 function chatAnswer(answer: { text: string; tool?: boolean }): Response {
@@ -148,6 +165,9 @@ async function run(
     }
     const path = url.replace("https://api.github.com/", "");
     github.push({ method: init?.method ?? "GET", url: path, body });
+    if (scenario.missing && path.includes(scenario.missing)) {
+      return new Response("{}", { status: 404 });
+    }
     if (path.endsWith("/installation")) {
       return new Response("{}", { status: 404 });
     }
