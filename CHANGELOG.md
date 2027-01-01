@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The review policy reader is split into one function per field group.** Fields are checked in the same order, with the same accepted values, defaults and problem messages. The product is unchanged.
 - **The repository probe's analysis is split into named steps.** Reading the pull request counts and diff samples, the windows, the commit signal and each reason have a function of their own. The recommendations, report and texts are the same.
 - **The design system audit's element check is split into one function per group of rules.** The same problems are reported in the same order with the same texts. The product is unchanged.
+- **Handling a comment on a pull request's conversation is split into named steps.** Reading the comment, the skip and request commands, and the mention and duplicate check each have a function of their own. Which comments are answered, the replies and the queued jobs are the same. The product is unchanged.
 
 ## [0.7.73] - 2026-12-31
 
