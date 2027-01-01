@@ -515,6 +515,160 @@ export type CodebaseCheckpoint = {
   instructionFiles: Record<string, string> | undefined;
 };
 
+/** What every step of one codebase fetch reads with. */
+type CodebaseRun = {
+  client: GitHubClient;
+  repo: string;
+  branch: string;
+  concurrency: number;
+  previous?: Source;
+  phase?: FetchPhase;
+};
+
+/** The paths of the default branch and their blob SHAs. */
+async function codebaseTree(run: CodebaseRun): Promise<{
+  tree: string[];
+  treeSha: Record<string, string>;
+  partial: boolean;
+}> {
+  const { blobs, partial } = await repositoryTree(
+    run.client,
+    run.repo,
+    run.branch,
+    run.concurrency,
+  );
+  const tree = blobs.map((item) => String(item.path));
+  const treeSha = Object.fromEntries(
+    blobs.map((item) => [String(item.path), String(item.sha ?? "")]),
+  );
+  return { tree, treeSha, partial };
+}
+
+/** Instruction files are read first and in full, and only the ones actually
+ * read leave the codebase extraction input. A file a cap left out stays
+ * there, so a broad pattern never hides a file from both steps. */
+async function codebaseInstructions(
+  run: CodebaseRun,
+  tree: string[],
+  treeSha: Record<string, string>,
+  pattern: RegExp | null,
+): Promise<Record<string, string> | undefined> {
+  const paths = pattern ? matchInstructionPaths(tree, pattern) : [];
+  if (paths.length === 0) return undefined;
+  return await readInstructionFiles(
+    run.client,
+    run.repo,
+    run.branch,
+    paths,
+    treeSha,
+    run.concurrency,
+    run.previous,
+  );
+}
+
+/** Saves what has been read so far, one save after the other. Every
+ * checkpoint saves the instruction files with the blob SHAs they were checked
+ * against, never old text under new SHAs. */
+function codebaseCheckpoint(
+  read: CodebaseCheckpoint,
+  progress?: (data: CodebaseCheckpoint) => Promise<void>,
+): () => Promise<void> {
+  let save = Promise.resolve();
+  return () => {
+    if (!progress) return Promise.resolve();
+    save = save.then(() =>
+      progress({
+        tree: read.tree,
+        treeSha: read.treeSha,
+        files: { ...read.files },
+        instructionFiles: read.instructionFiles && {
+          ...read.instructionFiles,
+        },
+      }),
+    );
+    return save;
+  };
+}
+
+/** The text of the previous fetch, when the file's blob SHA has not moved. */
+function unchangedText(
+  path: string,
+  treeSha: Record<string, string>,
+  previous?: Source,
+): string | undefined {
+  const sha = previous?.treeSha?.[path];
+  return sha && sha === treeSha[path] ? previous?.files[path] : undefined;
+}
+
+/** The files the cache cannot answer, read in GraphQL batches. */
+async function batchedCodebaseTexts(
+  run: CodebaseRun,
+  paths: string[],
+  treeSha: Record<string, string>,
+): Promise<Map<string, string | undefined>> {
+  return await fileTexts(
+    run.client,
+    run.repo,
+    run.branch,
+    paths.filter(
+      (path) => unchangedText(path, treeSha, run.previous) === undefined,
+    ),
+  );
+}
+
+/** Counts the files done, for the heartbeat text and one log line each. */
+function codebaseCounter(
+  total: number,
+  phase?: FetchPhase,
+): (kind: "cache" | "file", path: string) => void {
+  let completed = 0;
+  return (kind, path) => {
+    completed++;
+    if (phase) {
+      phase.text = `codebase files ${completed}/${total} · ${percent(
+        completed,
+        total,
+      )}`;
+    }
+    log(
+      "fetch",
+      `codebase ${kind} ${completed}/${total} · ${percent(
+        completed,
+        total,
+      )}: ${path}`,
+    );
+  };
+}
+
+/** Fills `read.files` from the cache and the GraphQL batches, and reads with
+ * REST the ones GraphQL could not give in full. */
+async function readCodebaseFiles(
+  run: CodebaseRun,
+  paths: string[],
+  batched: Map<string, string | undefined>,
+  read: CodebaseCheckpoint,
+  checkpoint: () => Promise<void>,
+): Promise<void> {
+  const done = codebaseCounter(paths.length, run.phase);
+  await mapWithLimit(paths, run.concurrency, async (path) => {
+    const cached = unchangedText(path, read.treeSha, run.previous);
+    if (cached !== undefined) {
+      read.files[path] = cached;
+      done("cache", path);
+      await checkpoint();
+      return;
+    }
+    const content = batched.has(path)
+      ? batched.get(path)
+      : await file(run.client, run.repo, path, run.branch);
+    if (content !== undefined && content.length <= 200_000) {
+      read.files[path] = content;
+    }
+    done("file", path);
+    await checkpoint();
+  });
+}
+
 async function codebase(
   client: GitHubClient,
   repo: string,
@@ -532,39 +686,17 @@ async function codebase(
   treePartial?: boolean;
 }> {
   const branch = String(meta.default_branch ?? "main");
-  const { blobs, partial } = await repositoryTree(
-    client,
-    repo,
-    branch,
-    concurrency,
+  const run = { client, repo, branch, concurrency, previous, phase };
+  const { tree, treeSha, partial } = await codebaseTree(run);
+  const instructionFiles = await codebaseInstructions(
+    run,
+    tree,
+    treeSha,
+    instructionPattern,
   );
-  const tree = blobs.map((item) => String(item.path));
-  const treeSha = Object.fromEntries(
-    blobs.map((item) => [String(item.path), String(item.sha ?? "")]),
-  );
-  // Instruction files are read first and in full, and only the ones actually
-  // read leave the codebase extraction input. A file a cap left out stays
-  // there, so a broad pattern never hides a file from both steps.
-  const instructionPaths = instructionPattern
-    ? matchInstructionPaths(tree, instructionPattern)
-    : [];
-  let instructionFiles: Record<string, string> | undefined;
-  if (instructionPaths.length > 0) {
-    instructionFiles = await readInstructionFiles(
-      client,
-      repo,
-      branch,
-      instructionPaths,
-      treeSha,
-      concurrency,
-      previous,
-    );
-  }
   const isInstruction = new Set(Object.keys(instructionFiles ?? {}));
   const important = importantCodebasePaths(tree, isInstruction);
   const files: Record<string, string> = {};
-  let completed = 0;
-  let save = Promise.resolve();
   if (phase) {
     phase.text = `codebase files 0/${important.length} · 0% · concurrency=${concurrency}`;
   }
@@ -572,79 +704,11 @@ async function codebase(
     "fetch",
     `codebase · ${important.length} files · concurrency=${concurrency}`,
   );
-  // Every checkpoint saves the instruction files read above with the blob
-  // SHAs they were checked against, never old text under new SHAs.
-  const checkpoint = () => {
-    if (!progress) return Promise.resolve();
-    save = save.then(() =>
-      progress({
-        tree,
-        treeSha,
-        files: { ...files },
-        instructionFiles: instructionFiles && { ...instructionFiles },
-      }),
-    );
-    return save;
-  };
+  const read = { tree, treeSha, files, instructionFiles };
+  const checkpoint = codebaseCheckpoint(read, progress);
   if (instructionFiles) await checkpoint();
-  // The files the cache cannot answer come in GraphQL batches first. One
-  // GraphQL could not give in full is read with REST below.
-  const unchanged = (path: string) =>
-    Boolean(previous?.treeSha?.[path]) &&
-    previous?.treeSha?.[path] === treeSha[path] &&
-    previous?.files[path] !== undefined;
-  const batched = await fileTexts(
-    client,
-    repo,
-    branch,
-    important.filter((path) => !unchanged(path)),
-  );
-  await mapWithLimit(important, concurrency, async (path) => {
-    if (
-      previous?.treeSha?.[path] &&
-      previous.treeSha[path] === treeSha[path] &&
-      previous.files[path] !== undefined
-    ) {
-      files[path] = previous.files[path];
-      completed++;
-      if (phase) {
-        phase.text = `codebase files ${completed}/${important.length} · ${percent(
-          completed,
-          important.length,
-        )}`;
-      }
-      log(
-        "fetch",
-        `codebase cache ${completed}/${important.length} · ${percent(
-          completed,
-          important.length,
-        )}: ${path}`,
-      );
-      await checkpoint();
-      return;
-    }
-    const content = batched.has(path)
-      ? batched.get(path)
-      : await file(client, repo, path, branch);
-    if (content !== undefined && content.length <= 200_000) {
-      files[path] = content;
-    }
-    completed++;
-    if (phase) {
-      phase.text = `codebase files ${completed}/${important.length} · ${percent(
-        completed,
-        important.length,
-      )}`;
-    }
-    log(
-      "fetch",
-      `codebase file ${completed}/${important.length} · ${percent(
-        completed,
-        important.length,
-      )}: ${path}`,
-    );
-    await checkpoint();
-  });
+  const batched = await batchedCodebaseTexts(run, important, treeSha);
+  await readCodebaseFiles(run, important, batched, read, checkpoint);
   // Nothing matched: no log line and no new state field, so a repository
   // without instruction files is fetched exactly as before.
   return {

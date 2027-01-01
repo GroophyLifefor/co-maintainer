@@ -254,12 +254,9 @@ const list = (values: Record<string, number>) =>
     .map(([key, value]) => `${key} ${value}`)
     .join(", ") || "none";
 
-/** Every score the flow reports, from the reviews of one run. */
-export function reviewScores(input: ScoreInput): Score[] {
-  const { reviews, fakeAi } = input;
-  const baseline = tallyArm(reviews, "baseline");
-  const checks = tallyArm(reviews, "checks");
-  const perReview = reviews.map((review) => ({
+/** Every review of the run with its findings classified. */
+function classifiedReviews(reviews: ReviewInput[]) {
+  return reviews.map((review) => ({
     change: review.change,
     kind: review.kind,
     check: review.check ?? null,
@@ -268,14 +265,26 @@ export function reviewScores(input: ScoreInput): Score[] {
     findings: classify(review),
     usage: review.usage,
   }));
+}
+
+type PerReview = ReturnType<typeof classifiedReviews>[number];
+
+const usageOf = (tally: ArmTally) => ({
+  tokensIn: tally.tokensIn,
+  tokensOut: tally.tokensOut,
+  usd: tally.usd,
+  calls: tally.calls,
+});
+
+/** The catches of both arms. The first score carries every review of the run. */
+function catchScores(
+  baseline: ArmTally,
+  checks: ArmTally,
+  perReview: PerReview[],
+  fakeAi: boolean,
+): Score[] {
   const possible = CHECK_IDS.length;
-  const usage = (tally: ArmTally) => ({
-    tokensIn: tally.tokensIn,
-    tokensOut: tally.tokensOut,
-    usd: tally.usd,
-    calls: tally.calls,
-  });
-  const scores: Score[] = [
+  return [
     {
       name: SCORE.catchesBaseline,
       value: sum(baseline.catches),
@@ -290,6 +299,16 @@ export function reviewScores(input: ScoreInput): Score[] {
       fakeAi,
       data: { byCheck: checks.catches, possible },
     },
+  ];
+}
+
+/** The false findings of both arms, then those of the checks arm by tag. */
+function falseScores(
+  baseline: ArmTally,
+  checks: ArmTally,
+  fakeAi: boolean,
+): Score[] {
+  return [
     {
       name: SCORE.falseBaseline,
       value: sum(baseline.falseByChange),
@@ -325,6 +344,12 @@ export function reviewScores(input: ScoreInput): Score[] {
       detail: "a false finding without an id cannot be pinned on one check",
       fakeAi,
     },
+  ];
+}
+
+/** The catches of the checks arm that name a check. */
+function taggedCatchScores(checks: ArmTally, fakeAi: boolean): Score[] {
+  return [
     {
       name: SCORE.taggedCatches,
       value: sum(checks.taggedCatches),
@@ -332,6 +357,16 @@ export function reviewScores(input: ScoreInput): Score[] {
       fakeAi,
       data: { byCheck: checks.taggedCatches },
     },
+  ];
+}
+
+/** The other findings on seeded changes, both arms. */
+function otherScores(
+  baseline: ArmTally,
+  checks: ArmTally,
+  fakeAi: boolean,
+): Score[] {
+  return [
     {
       name: SCORE.otherBaseline,
       value: baseline.other,
@@ -346,27 +381,54 @@ export function reviewScores(input: ScoreInput): Score[] {
       fakeAi,
       data: { lowAtSeed: checks.lowAtSeed },
     },
+  ];
+}
+
+/** What the reviews of each arm used. */
+function usageScores(
+  baseline: ArmTally,
+  checks: ArmTally,
+  fakeAi: boolean,
+): Score[] {
+  return [
     {
       name: SCORE.usageBaseline,
       value: baseline.tokensIn,
       detail: `${baseline.tokensIn} in, ${baseline.tokensOut} out, ${baseline.calls} calls, ${baseline.usd === null ? "cost unknown" : `$${baseline.usd.toFixed(4)}`}`,
       fakeAi,
-      data: usage(baseline),
+      data: usageOf(baseline),
     },
     {
       name: SCORE.usageChecks,
       value: checks.tokensIn,
       detail: `${checks.tokensIn} in, ${checks.tokensOut} out, ${checks.calls} calls, ${checks.usd === null ? "cost unknown" : `$${checks.usd.toFixed(4)}`}`,
       fakeAi,
-      data: usage(checks),
+      data: usageOf(checks),
     },
+  ];
+}
+
+/** How much the checks add to the system prompt. Measured, so never fake. */
+function systemPromptScores(system: ScoreInput["system"]): Score[] {
+  return [
     {
       name: SCORE.systemPrompt,
-      value: input.system.checks - input.system.baseline,
-      detail: `${input.system.baseline} characters without the checks, ${input.system.checks} with them`,
+      value: system.checks - system.baseline,
+      detail: `${system.baseline} characters without the checks, ${system.checks} with them`,
       fakeAi: false,
-      data: input.system,
+      data: system,
     },
+  ];
+}
+
+/** The reviews that did not finish, and those that had codegraph. */
+function runScores(
+  baseline: ArmTally,
+  checks: ArmTally,
+  codegraph: ScoreInput["codegraph"],
+  fakeAi: boolean,
+): Score[] {
+  return [
     {
       name: SCORE.unfinished,
       value: baseline.unfinished.length + checks.unfinished.length,
@@ -379,21 +441,44 @@ export function reviewScores(input: ScoreInput): Score[] {
     },
     {
       name: SCORE.codegraph,
-      value: input.codegraph.used,
-      detail: input.codegraph.reason,
+      value: codegraph.used,
+      detail: codegraph.reason,
       fakeAi,
     },
   ];
-  for (const run of checkRuns(baseline, checks)) {
-    scores.push({
-      name: run.check,
-      value: run.checksCatches,
-      detail: `${run.check}: baseline ${run.baselineCatches} of 1, checks ${run.checksCatches} of 1, false with tag ${run.falseWithTag}`,
-      fakeAi,
-      data: run,
-    });
-  }
-  return scores;
+}
+
+/** One score per check, named after it. */
+function checkScores(
+  baseline: ArmTally,
+  checks: ArmTally,
+  fakeAi: boolean,
+): Score[] {
+  return checkRuns(baseline, checks).map((run) => ({
+    name: run.check,
+    value: run.checksCatches,
+    detail: `${run.check}: baseline ${run.baselineCatches} of 1, checks ${run.checksCatches} of 1, false with tag ${run.falseWithTag}`,
+    fakeAi,
+    data: run,
+  }));
+}
+
+/** Every score the flow reports, from the reviews of one run. */
+export function reviewScores(input: ScoreInput): Score[] {
+  const { reviews, fakeAi } = input;
+  const baseline = tallyArm(reviews, "baseline");
+  const checks = tallyArm(reviews, "checks");
+  const perReview = classifiedReviews(reviews);
+  return [
+    ...catchScores(baseline, checks, perReview, fakeAi),
+    ...falseScores(baseline, checks, fakeAi),
+    ...taggedCatchScores(checks, fakeAi),
+    ...otherScores(baseline, checks, fakeAi),
+    ...usageScores(baseline, checks, fakeAi),
+    ...systemPromptScores(input.system),
+    ...runScores(baseline, checks, input.codegraph, fakeAi),
+    ...checkScores(baseline, checks, fakeAi),
+  ];
 }
 
 // ------------------------------------------------------------- the pass rule
