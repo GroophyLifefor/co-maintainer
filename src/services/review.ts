@@ -54,6 +54,7 @@ import {
   withReviewMarker,
 } from "../review/metadata.ts";
 import type { Snapshot } from "../pr/snapshot.ts";
+import type { Revision } from "../review/revision.ts";
 import {
   readConfig,
   resolveRepoSettings,
@@ -1994,9 +1995,7 @@ async function announceReview(input: {
   return scopeNote;
 }
 
-/** What the model is given from the last round: the carried findings and the
- * files it has already judged. */
-async function prepareCarryOver(input: {
+type CarryOverInput = {
   job: JobRow;
   github: GitHubClient;
   pr: GitHubPull;
@@ -2012,26 +2011,35 @@ async function prepareCarryOver(input: {
   imported: boolean;
   signal: AbortSignal | undefined;
   log: LogFn;
-}) {
-  const { job, github, pr, scope, files, publishFiles, priorReviews } = input;
-  const { companions, subjectRevision, companionChanged } = input;
-  const { guidesBefore, guideRebuilt, imported, signal, log } = input;
+};
+
+type CarryExtras = {
+  carryPrompt?: string;
+  unchangedPaths?: string[];
+  catchesUp?: boolean;
+  resend?: Json[];
+  signal?: AbortSignal;
+  mcpForkRule?: boolean;
+  companions?: ReviewCompanions;
+  prefetched?: { pull: GitHubPull; files: Json[]; reviews?: Json[] };
+};
+
+type PreviousRevision = NonNullable<ReturnType<typeof getSubjectRevision>>;
+
+/** The pull request as a revision, against its base branch. */
+function buildCarryRevision(input: CarryOverInput) {
+  const { pr, publishFiles } = input;
   const baseLabel = `origin/${pr.base?.ref ?? "main"}`;
-  const revision = githubPullRequestToRevision(publishFiles, pr, baseLabel);
-  let carryPrevious: CarryPrevious | null = null;
-  // Only an incremental round leaves out what the last round saw, so only
-  // it sends the files the last round dropped.
-  const catchesUp = scope === "incremental";
-  const extras: {
-    carryPrompt?: string;
-    unchangedPaths?: string[];
-    catchesUp?: boolean;
-    resend?: Json[];
-    signal?: AbortSignal;
-    mcpForkRule?: boolean;
-    companions?: ReviewCompanions;
-    prefetched?: { pull: GitHubPull; files: Json[]; reviews?: Json[] };
-  } = {
+  return githubPullRequestToRevision(publishFiles, pr, baseLabel);
+}
+
+/** What the reviewer is given whether or not there was a last round. */
+function buildCarryExtras(
+  input: CarryOverInput,
+  catchesUp: boolean,
+): CarryExtras {
+  const { pr, publishFiles, priorReviews, companions, signal } = input;
+  return {
     catchesUp,
     signal,
     // The reviewer reads the pull request and its files again unless it is
@@ -2044,72 +2052,119 @@ async function prepareCarryOver(input: {
     mcpForkRule: true,
     ...(companions.extras ? { companions: companions.extras } : {}),
   };
+}
+
+/** The files of the last round. An imported round holds a hash in place of
+ * each patch. */
+function restorePreviousFiles(previous: PreviousRevision, revision: Revision) {
+  return restorePatches(parseRevisionFiles(previous), revision);
+}
+
+/** Says which files did not change since the last round and which of the
+ * others the reviewer must be sent again. */
+function addIncrementalPaths(
+  input: CarryOverInput,
+  previous: PreviousRevision,
+  revision: Revision,
+  prevFiles: CarryPrevious["files"],
+  extras: CarryExtras,
+): void {
+  const { scope, files, publishFiles, guideRebuilt, imported } = input;
+  const { changed, unchanged } = incrementalDiffPaths(
+    revision,
+    prevFiles,
+    parseVisiblePaths(previous),
+  );
+  // An imported round after a rebuilt guide leaves no file out as
+  // unchanged.
+  const readsAll = guideRebuilt && imported;
+  extras.unchangedPaths =
+    scope === "incremental" && !readsAll ? unchanged : undefined;
+  if (scope === "incremental") {
+    // The compare lists only what changed since the last round. A file
+    // that round dropped or withheld is not in it when nobody touched it
+    // since, so it is sent from the pull request's own file list.
+    const due = new Set(
+      (readsAll ? revision.files : changed).map((file) => file.path),
+    );
+    const compared = new Set(files.map((file) => String(file.filename)));
+    extras.resend = publishFiles.filter((file) => {
+      const path = String(file.filename ?? "");
+      return due.has(path) && !compared.has(path);
+    });
+  }
+}
+
+/** The last round as it can be carried: its files and its findings, each with
+ * the replies it got. */
+async function readCarryPrevious(
+  input: CarryOverInput,
+  previous: PreviousRevision,
+  prevFiles: CarryPrevious["files"],
+): Promise<CarryPrevious> {
+  const { job, github, log } = input;
+  // A finding on a companion file has no path, and is never carried.
+  const storedRows = listCarryableFindingsForReview(previous.review_id).filter(
+    (row) => row.path !== null,
+  );
+  const replies = await findingReplies(github, job, storedRows, log);
+  return {
+    files: prevFiles,
+    visiblePaths: parseVisiblePaths(previous),
+    findings: storedRows.map((row) => ({
+      id: row.id,
+      path: row.path,
+      lineFrom: row.line_from,
+      lineTo: row.line_to,
+      title: row.title,
+      bodyMd: row.body_md,
+      anchorText: row.anchor_text,
+      references: parseStoredReferences(row.references_json),
+      severity: row.severity,
+      firstSeenReviewId: row.first_seen_review_id ?? previous.review_id,
+      replies: replies.get(row.id),
+    })),
+    guideBuiltAt: previous.guide_built_at,
+  };
+}
+
+/** The prompt section for the carried findings, rechecked against this
+ * revision. */
+function buildRecheckedPrompt(
+  input: CarryOverInput,
+  carryPrevious: CarryPrevious,
+  revision: Revision,
+): string {
+  const carryItems = rechecked(
+    classifyCarryItems(
+      carryPrevious,
+      revision,
+      carryPrevious.visiblePaths,
+      input.guidesBefore.guideBuiltAt,
+    ),
+    input.companionChanged,
+  );
+  return buildCarryPromptSection(carryItems, revision);
+}
+
+/** What the model is given from the last round: the carried findings and the
+ * files it has already judged. */
+export async function prepareCarryOver(input: CarryOverInput) {
+  const { scope, subjectRevision, guideRebuilt, imported } = input;
+  const revision = buildCarryRevision(input);
+  let carryPrevious: CarryPrevious | null = null;
+  // Only an incremental round leaves out what the last round saw, so only
+  // it sends the files the last round dropped.
+  const catchesUp = scope === "incremental";
+  const extras = buildCarryExtras(input, catchesUp);
   // A whole-pr round after a rebuilt guide starts fresh. An incremental one
   // carries and rechecks, since it does not read every file again.
   const freshAfterRebuild = guideRebuilt && !imported;
   if (subjectRevision && (!freshAfterRebuild || scope === "incremental")) {
-    // An imported round holds a hash in place of each patch.
-    const prevFiles = restorePatches(
-      parseRevisionFiles(subjectRevision),
-      revision,
-    );
-    const { changed, unchanged } = incrementalDiffPaths(
-      revision,
-      prevFiles,
-      parseVisiblePaths(subjectRevision),
-    );
-    // An imported round after a rebuilt guide leaves no file out as
-    // unchanged.
-    const readsAll = guideRebuilt && imported;
-    extras.unchangedPaths =
-      scope === "incremental" && !readsAll ? unchanged : undefined;
-    if (scope === "incremental") {
-      // The compare lists only what changed since the last round. A file
-      // that round dropped or withheld is not in it when nobody touched it
-      // since, so it is sent from the pull request's own file list.
-      const due = new Set(
-        (readsAll ? revision.files : changed).map((file) => file.path),
-      );
-      const compared = new Set(files.map((file) => String(file.filename)));
-      extras.resend = publishFiles.filter((file) => {
-        const path = String(file.filename ?? "");
-        return due.has(path) && !compared.has(path);
-      });
-    }
-    // A finding on a companion file has no path, and is never carried.
-    const storedRows = listCarryableFindingsForReview(
-      subjectRevision.review_id,
-    ).filter((row) => row.path !== null);
-    const replies = await findingReplies(github, job, storedRows, log);
-    carryPrevious = {
-      files: prevFiles,
-      visiblePaths: parseVisiblePaths(subjectRevision),
-      findings: storedRows.map((row) => ({
-        id: row.id,
-        path: row.path,
-        lineFrom: row.line_from,
-        lineTo: row.line_to,
-        title: row.title,
-        bodyMd: row.body_md,
-        anchorText: row.anchor_text,
-        references: parseStoredReferences(row.references_json),
-        severity: row.severity,
-        firstSeenReviewId:
-          row.first_seen_review_id ?? subjectRevision.review_id,
-        replies: replies.get(row.id),
-      })),
-      guideBuiltAt: subjectRevision.guide_built_at,
-    };
-    const carryItems = rechecked(
-      classifyCarryItems(
-        carryPrevious,
-        revision,
-        carryPrevious.visiblePaths,
-        guidesBefore.guideBuiltAt,
-      ),
-      companionChanged,
-    );
-    extras.carryPrompt = buildCarryPromptSection(carryItems, revision);
+    const prevFiles = restorePreviousFiles(subjectRevision, revision);
+    addIncrementalPaths(input, subjectRevision, revision, prevFiles, extras);
+    carryPrevious = await readCarryPrevious(input, subjectRevision, prevFiles);
+    extras.carryPrompt = buildRecheckedPrompt(input, carryPrevious, revision);
   }
   return { revision, catchesUp, extras, carryPrevious };
 }
