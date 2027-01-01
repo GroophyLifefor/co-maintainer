@@ -130,64 +130,66 @@ async function run(
   privateKey: string,
 ): Promise<Record<string, unknown>> {
   const repos = tempDirSync();
-  const restore = setEnvFor({
-    CM_APP_DB: `${tempDirSync()}/app.db`,
-    CM_CONFIG_PATH: `${tempDirSync()}/config.json`,
-    CM_REPOS_DIR: repos,
-  });
   const realFetch = globalThis.fetch;
   const github: Call[] = [];
   const model: unknown[] = [];
   const answers = [...(scenario.ai ?? [])];
   const seen = new Map<string, number>();
   let jobId = "";
-  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
-    const url = String(input);
-    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-    const stop = scenario.cancelAt;
-    if (stop && url.includes(stop.url)) {
-      seen.set(stop.url, (seen.get(stop.url) ?? 0) + 1);
-      if (seen.get(stop.url) === stop.nth) cancel(jobId);
-    }
-    if (url.includes("openrouter.ai")) {
-      model.push(body);
-      const answer = answers.shift();
-      assert.ok(answer, "one model call too many");
-      return "status" in answer
-        ? new Response("no such key", { status: answer.status })
-        : chatAnswer(answer);
-    }
-    if (url.endsWith("/access_tokens")) {
-      return Response.json({
-        token: "app-token",
-        expires_at: new Date(Date.now() + 3_600_000).toISOString(),
-      });
-    }
-    const path = url.replace("https://api.github.com/", "");
-    github.push({ method: init?.method ?? "GET", url: path, body });
-    if (scenario.missing && path.includes(scenario.missing)) {
-      return new Response("{}", { status: 404 });
-    }
-    if (path.endsWith("/installation")) {
-      return new Response("{}", { status: 404 });
-    }
-    if (path.endsWith("/permission")) {
-      return Response.json({ role_name: scenario.permission ?? "write" });
-    }
-    if (path.includes("/contents/")) {
-      const file = "export function pay(amount) {\n  return amount * 2\n}\n";
-      return Response.json({
-        content: Buffer.from(file).toString("base64"),
-      });
-    }
-    if (init?.method === "POST") return Response.json({ id: 5 });
-    return Response.json(
-      scenario.answeredBefore
-        ? [{ body: "<!-- co-maintainer:watch-reply c-1 -->" }]
-        : [],
-    );
-  }) as typeof fetch;
+  const restore = setEnvFor({
+    CM_APP_DB: `${tempDirSync()}/app.db`,
+    CM_CONFIG_PATH: `${tempDirSync()}/config.json`,
+    CM_REPOS_DIR: repos,
+    // CI sets it to 1, which would answer instead of the requests pinned here.
+    CM_FAKE_AI: "",
+  });
   try {
+    globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      const stop = scenario.cancelAt;
+      if (stop && url.includes(stop.url)) {
+        seen.set(stop.url, (seen.get(stop.url) ?? 0) + 1);
+        if (seen.get(stop.url) === stop.nth) cancel(jobId);
+      }
+      if (url.includes("openrouter.ai")) {
+        model.push(body);
+        const answer = answers.shift();
+        assert.ok(answer, "one model call too many");
+        return "status" in answer
+          ? new Response("no such key", { status: answer.status })
+          : chatAnswer(answer);
+      }
+      if (url.endsWith("/access_tokens")) {
+        return Response.json({
+          token: "app-token",
+          expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+        });
+      }
+      const path = url.replace("https://api.github.com/", "");
+      github.push({ method: init?.method ?? "GET", url: path, body });
+      if (scenario.missing && path.includes(scenario.missing)) {
+        return new Response("{}", { status: 404 });
+      }
+      if (path.endsWith("/installation")) {
+        return new Response("{}", { status: 404 });
+      }
+      if (path.endsWith("/permission")) {
+        return Response.json({ role_name: scenario.permission ?? "write" });
+      }
+      if (path.includes("/contents/")) {
+        const file = "export function pay(amount) {\n  return amount * 2\n}\n";
+        return Response.json({
+          content: Buffer.from(file).toString("base64"),
+        });
+      }
+      if (init?.method === "POST") return Response.json({ id: 5 });
+      return Response.json(
+        scenario.answeredBefore
+          ? [{ body: "<!-- co-maintainer:watch-reply c-1 -->" }]
+          : [],
+      );
+    }) as typeof fetch;
     await openAppDb();
     await writeUserConfig({
       ai: "openrouter",
@@ -251,8 +253,11 @@ async function run(
     );
   } finally {
     globalThis.fetch = realFetch;
-    await closeAppDb();
-    restore();
+    try {
+      await closeAppDb();
+    } finally {
+      restore();
+    }
   }
 }
 
