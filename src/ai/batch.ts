@@ -16,6 +16,7 @@ type JobRecord = {
 };
 
 type JobCache = Record<string, JobRecord>;
+type Unit = { index: number; id: string; request: AiRequest };
 type UsageSink = (job: string, response: AiResponse) => Promise<void>;
 
 /** Returns `null` when a response is usable, or a short reason when it is not.
@@ -108,7 +109,7 @@ export class AiBatch {
   ): Promise<(AiResponse | undefined)[]> {
     await this.load();
     const results: (AiResponse | undefined)[] = new Array(requests.length);
-    const pending: { index: number; id: string; request: AiRequest }[] = [];
+    const pending: Unit[] = [];
 
     for (let index = 0; index < requests.length; index++) {
       const request = requests[index];
@@ -175,14 +176,14 @@ export class AiBatch {
   }
 
   /** Runs one unit, retrying a provider error and a response the validator
-   * rejects. It never throws: a provider error that outlives its retries drops
-   * the unit, and so does a response that still does not validate. The caller
-   * sees an `undefined` result and decides what a missing unit means: a build
-   * stops on a missing extraction unit. The one exception is
-   * Ctrl-C: every call then fails at once, and a run that went on without
+   * rejects. It never throws for either: a provider error that outlives its
+   * retries drops the unit, and so does a response that still does not
+   * validate. The caller sees an `undefined` result and decides what a missing
+   * unit means: a build stops on a missing extraction unit. The one exception
+   * is Ctrl-C: every call then fails at once, and a run that went on without
    * them would write guides with every section dropped. */
   private async completeUnit(
-    item: { index: number; id: string; request: AiRequest },
+    item: Unit,
     results: (AiResponse | undefined)[],
     usage: UsageSink | undefined,
     startedAt: number,
@@ -190,101 +191,25 @@ export class AiBatch {
     // The request this attempt sends. It differs from `item.request` only when
     // a cut answer doubled its output limit. The cache id stays the original's.
     let request = item.request;
-    const grow = (): void => {
-      if (!request.growOnCutOff) return;
-      const doubled = request.maxTokens * 2;
-      log(
-        "ai",
-        `${request.job} ${item.id.slice(0, 8)} stopped at the output limit (${request.maxTokens} tokens), next try gets ${doubled}`,
-      );
-      request = { ...request, maxTokens: doubled };
-    };
     for (let attempt = 1; ; attempt++) {
-      let response: AiResponse;
-      try {
-        // The batch retries on its own, so the provider does not.
-        response = await this.provider.complete({
-          ...request,
-          callerRetries: true,
-        });
-      } catch (error) {
-        if (interrupted()) throw error;
-        const reason = formatError(error);
-        const limit = isRateLimit(reason)
-          ? MAX_RATE_LIMIT_ATTEMPTS
-          : MAX_ATTEMPTS;
-        log(
-          "ai",
-          `call failed ${attempt}/${limit} ${item.request.job} ${item.id.slice(0, 8)}: ${reason}`,
-        );
-        if (attempt < limit) {
-          if (error instanceof OutputLimitError) grow();
-          const wait = retryDelayMs(reason, attempt);
-          if (wait > 0) {
-            recordRateLimitWait({
-              service: "openrouter",
-              stage: item.request.job,
-              reason,
-              seconds: wait / 1000,
-            });
-            log(
-              "ai",
-              `waiting ${Math.round(wait / 1000)}s before retry (provider is rate limiting)`,
-            );
-            await pause(wait);
-            if (interrupted()) throw error;
-          }
-          continue;
-        }
-        log(
-          "ai",
-          `gave up ${item.request.job} ${item.id.slice(0, 8)} after ${attempt} attempts, continuing without it`,
-        );
-        return;
-      }
-      const reason = this.validate?.(request, response) ?? null;
-      if (reason !== null && attempt < MAX_ATTEMPTS) {
-        log(
-          "ai",
-          `output rejected ${attempt}/${MAX_ATTEMPTS} ${item.request.job} ${item.id.slice(0, 8)}: ${reason}`,
-        );
-        if (response.cutOff) grow();
+      const outcome = await this.attemptRequest(item, request, attempt);
+      if (outcome === undefined) return;
+      if ("retry" in outcome) {
+        request = outcome.retry;
         continue;
       }
-      // A cut answer can still validate, for example a `[]` before the real
-      // array that the limit cut. It is incomplete either way, so a request
-      // that grows asks again. The last attempt keeps what it got.
-      if (
-        reason === null &&
-        response.cutOff &&
-        request.growOnCutOff &&
-        attempt < MAX_ATTEMPTS
-      ) {
-        log(
-          "ai",
-          `cut answer ${attempt}/${MAX_ATTEMPTS} ${item.request.job} ${item.id.slice(0, 8)}: it validated but stopped at the output limit`,
-        );
-        grow();
+      const verdict = this.checkResponse(
+        item,
+        request,
+        outcome.response,
+        attempt,
+      );
+      if (verdict === "drop") return;
+      if (verdict !== "keep") {
+        request = verdict.retry;
         continue;
       }
-      if (reason !== null) {
-        // The last attempt still failed its contract. Do not cache it, so a
-        // later sync retries instead of replaying the same unusable output, and
-        // do not throw: the run keeps its other work.
-        log(
-          "ai",
-          `dropping ${item.request.job} ${item.id.slice(0, 8)} after ${attempt} attempts: ${reason}`,
-        );
-        return;
-      }
-      this.records[item.id] = {
-        status: "done",
-        response,
-        updatedAt: new Date().toISOString(),
-      };
-      results[item.index] = response;
-      await this.persist();
-      if (usage) await usage(item.request.job, response);
+      await this.storeResult(item, outcome.response, results, usage);
       log(
         "ai",
         `${attempt === 1 ? "done" : `retried (${attempt})`} ${item.request.job} ${item.id.slice(0, 8)} · ${Math.round(
@@ -293,6 +218,145 @@ export class AiBatch {
       );
       return;
     }
+  }
+
+  /** The request for the next try after an answer stopped at the output limit:
+   * twice the limit when the request grows, else the same request. */
+  private growRequest(item: Unit, request: AiRequest): AiRequest {
+    if (!request.growOnCutOff) return request;
+    const doubled = request.maxTokens * 2;
+    log(
+      "ai",
+      `${request.job} ${item.id.slice(0, 8)} stopped at the output limit (${request.maxTokens} tokens), next try gets ${doubled}`,
+    );
+    return { ...request, maxTokens: doubled };
+  }
+
+  /** Makes one provider call. Gives its response, or the request to retry
+   * with after an error, or `undefined` when the unit is given up. Throws the
+   * provider's error after Ctrl-C. */
+  private async attemptRequest(
+    item: Unit,
+    request: AiRequest,
+    attempt: number,
+  ): Promise<{ response: AiResponse } | { retry: AiRequest } | undefined> {
+    try {
+      // The batch retries on its own, so the provider does not.
+      const response = await this.provider.complete({
+        ...request,
+        callerRetries: true,
+      });
+      return { response };
+    } catch (error) {
+      if (interrupted()) throw error;
+      const reason = formatError(error);
+      const limit = isRateLimit(reason)
+        ? MAX_RATE_LIMIT_ATTEMPTS
+        : MAX_ATTEMPTS;
+      log(
+        "ai",
+        `call failed ${attempt}/${limit} ${item.request.job} ${item.id.slice(0, 8)}: ${reason}`,
+      );
+      if (attempt >= limit) {
+        log(
+          "ai",
+          `gave up ${item.request.job} ${item.id.slice(0, 8)} after ${attempt} attempts, continuing without it`,
+        );
+        return undefined;
+      }
+      const retry =
+        error instanceof OutputLimitError
+          ? this.growRequest(item, request)
+          : request;
+      await this.waitBeforeRetry(item, reason, attempt, error);
+      return { retry };
+    }
+  }
+
+  /** Waits out a rate limit and records the wait. Other failures do not wait.
+   * Throws `error` when Ctrl-C ends the wait. */
+  private async waitBeforeRetry(
+    item: Unit,
+    reason: string,
+    attempt: number,
+    error: unknown,
+  ): Promise<void> {
+    const wait = retryDelayMs(reason, attempt);
+    if (wait <= 0) return;
+    recordRateLimitWait({
+      service: "openrouter",
+      stage: item.request.job,
+      reason,
+      seconds: wait / 1000,
+    });
+    log(
+      "ai",
+      `waiting ${Math.round(wait / 1000)}s before retry (provider is rate limiting)`,
+    );
+    await pause(wait);
+    if (interrupted()) throw error;
+  }
+
+  /** Decides what happens to a response: keep it, drop the unit, or retry. */
+  private checkResponse(
+    item: Unit,
+    request: AiRequest,
+    response: AiResponse,
+    attempt: number,
+  ): "keep" | "drop" | { retry: AiRequest } {
+    const reason = this.validate?.(request, response) ?? null;
+    if (reason !== null && attempt < MAX_ATTEMPTS) {
+      log(
+        "ai",
+        `output rejected ${attempt}/${MAX_ATTEMPTS} ${item.request.job} ${item.id.slice(0, 8)}: ${reason}`,
+      );
+      return {
+        retry: response.cutOff ? this.growRequest(item, request) : request,
+      };
+    }
+    // A cut answer can still validate, for example a `[]` before the real
+    // array that the limit cut. It is incomplete either way, so a request
+    // that grows asks again. The last attempt keeps what it got.
+    if (
+      reason === null &&
+      response.cutOff &&
+      request.growOnCutOff &&
+      attempt < MAX_ATTEMPTS
+    ) {
+      log(
+        "ai",
+        `cut answer ${attempt}/${MAX_ATTEMPTS} ${item.request.job} ${item.id.slice(0, 8)}: it validated but stopped at the output limit`,
+      );
+      return { retry: this.growRequest(item, request) };
+    }
+    if (reason !== null) {
+      // The last attempt still failed its contract. Do not cache it, so a
+      // later sync retries instead of replaying the same unusable output, and
+      // do not throw: the run keeps its other work.
+      log(
+        "ai",
+        `dropping ${item.request.job} ${item.id.slice(0, 8)} after ${attempt} attempts: ${reason}`,
+      );
+      return "drop";
+    }
+    return "keep";
+  }
+
+  /** Caches a kept response, sets the unit's result and reports its usage. */
+  private async storeResult(
+    item: Unit,
+    response: AiResponse,
+    results: (AiResponse | undefined)[],
+    usage: UsageSink | undefined,
+  ): Promise<void> {
+    this.records[item.id] = {
+      status: "done",
+      response,
+      updatedAt: new Date().toISOString(),
+    };
+    results[item.index] = response;
+    await this.persist();
+    if (usage) await usage(item.request.job, response);
   }
 
   private async load(): Promise<void> {
