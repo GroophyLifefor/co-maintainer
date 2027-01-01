@@ -6,6 +6,8 @@ import {
   type CheckRun,
   classify,
   type ReviewInput,
+  reviewScores,
+  SCORE,
   tagOf,
   touches,
   verdicts,
@@ -153,4 +155,162 @@ test("every pair differs only where it says, and a pair that differs more fails"
     spans: [{ path: "src/sessions/ingest.ts", from: "nowhere" }],
   };
   assert.match(pairProblems(moved).join(), /no line holds nowhere/);
+});
+
+test("the scores of a run keep their order, names, values, details and data", () => {
+  const used = (tokensIn: number, usd: number | null) => ({
+    tokensIn,
+    tokensOut: tokensIn / 10,
+    usd,
+    calls: 1,
+  });
+  const reviews = [
+    review({
+      arm: "baseline",
+      findings: [at("src/a.ts", 11, "P3")],
+      usage: used(10, 0.5),
+    }),
+    review({
+      findings: [at("src/a.ts", 11, "P1", "[C3] reader")],
+      usage: used(20, 0.25),
+    }),
+    review({
+      change: "c1-fixed",
+      kind: "fixed",
+      check: "C1",
+      arm: "baseline",
+      findings: [at("src/a.ts", 11), at("src/a.ts", 11, "P3")],
+      usage: used(30, 0.25),
+    }),
+    review({
+      change: "c1-fixed",
+      kind: "fixed",
+      check: "C1",
+      findings: [
+        at("src/a.ts", 11, "P1", "[C1] x"),
+        at("src/a.ts", 11),
+        at("src/a.ts", 11, "P3"),
+      ],
+      usage: used(40, 0.5),
+    }),
+    review({
+      change: "clean-1",
+      kind: "clean",
+      check: undefined,
+      finished: false,
+      usage: used(50, null),
+    }),
+    review({
+      change: "clean-2",
+      kind: "clean",
+      check: undefined,
+      arm: "baseline",
+      finished: false,
+      usage: used(60, 0),
+    }),
+  ];
+  const scores = reviewScores({
+    reviews,
+    fakeAi: true,
+    system: { baseline: 100, checks: 160 },
+    codegraph: { used: 2, reason: "because" },
+  });
+
+  const none = { C1: 0, C2: 0, C3: 0, C4: 0, C5: 0, C6: 0, C7: 0 };
+  const perReview = reviews.map((item) => ({
+    change: item.change,
+    kind: item.kind,
+    check: item.check ?? null,
+    arm: item.arm,
+    finished: item.finished,
+    findings: classify(item),
+    usage: item.usage,
+  }));
+  const score = (
+    name: string,
+    value: number,
+    detail: string,
+    data?: unknown,
+    fakeAi = true,
+  ) => ({ name, value, detail, fakeAi, ...(data ? { data } : {}) });
+  const run = (
+    check: string,
+    checksCatches = 0,
+    falseWithTag = 0,
+    taggedCatches = 0,
+  ) =>
+    score(
+      check,
+      checksCatches,
+      `${check}: baseline 0 of 1, checks ${checksCatches} of 1, false with tag ${falseWithTag}`,
+      {
+        check,
+        baselineCatches: 0,
+        checksCatches,
+        falseWithTag,
+        taggedCatches,
+      },
+    );
+  assert.deepStrictEqual(scores, [
+    score(SCORE.catchesBaseline, 0, "0 of 7 · none", {
+      byCheck: none,
+      possible: 7,
+      reviews: perReview,
+    }),
+    score(SCORE.catchesChecks, 1, "1 of 7 · C3 1", {
+      byCheck: { ...none, C3: 1 },
+      possible: 7,
+    }),
+    score(SCORE.falseBaseline, 1, "c1-fixed 1 · P3 apart: 1", {
+      byChange: { "c1-fixed": 1 },
+      p3: 1,
+      p3ByChange: { "c1-fixed": 1 },
+    }),
+    score(SCORE.falseChecks, 2, "c1-fixed 2 · P3 apart: 1", {
+      byChange: { "c1-fixed": 2 },
+      p3: 1,
+      p3ByChange: { "c1-fixed": 1 },
+    }),
+    score(SCORE.falseTagged, 1, "C1 1", { byCheck: { ...none, C1: 1 } }),
+    score(
+      SCORE.falseUntagged,
+      1,
+      "a false finding without an id cannot be pinned on one check",
+    ),
+    score(SCORE.taggedCatches, 1, "C3 1", { byCheck: { ...none, C3: 1 } }),
+    score(SCORE.otherBaseline, 1, "on the seeded lines but below P2: C3 1", {
+      lowAtSeed: { ...none, C3: 1 },
+    }),
+    score(SCORE.otherChecks, 0, "on the seeded lines but below P2: none", {
+      lowAtSeed: none,
+    }),
+    score(SCORE.usageBaseline, 100, "100 in, 10 out, 3 calls, $0.7500", {
+      tokensIn: 100,
+      tokensOut: 10,
+      usd: 0.75,
+      calls: 3,
+    }),
+    score(SCORE.usageChecks, 110, "110 in, 11 out, 3 calls, cost unknown", {
+      tokensIn: 110,
+      tokensOut: 11,
+      usd: null,
+      calls: 3,
+    }),
+    score(
+      SCORE.systemPrompt,
+      60,
+      "100 characters without the checks, 160 with them",
+      { baseline: 100, checks: 160 },
+      false,
+    ),
+    score(SCORE.unfinished, 2, "clean-2 baseline, clean-1 checks"),
+    score(SCORE.codegraph, 2, "because"),
+    run("C1", 0, 1),
+    run("C2"),
+    run("C3", 1, 0, 1),
+    run("C4"),
+    run("C5"),
+    run("C6"),
+    run("C7"),
+  ]);
 });

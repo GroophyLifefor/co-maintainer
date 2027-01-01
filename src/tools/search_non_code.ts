@@ -197,12 +197,19 @@ export function grepArgs(input: {
   ];
 }
 
-/** One search, as the model reads it. */
-export async function searchNonCode(
-  root: string,
+type SearchQuery = {
+  pattern: string;
+  regex: boolean;
+  path: string;
+  context: number;
+  timeoutMs: number;
+};
+
+/** The search the arguments ask for, or the answer that refuses them. */
+function readSearchArgs(
   args: unknown,
   options: SearchOptions,
-): Promise<string> {
+): SearchQuery | string {
   const a = (args ?? {}) as Record<string, unknown>;
   // git is spawned without a shell (`runGit`), so the pattern may carry
   // `| ^ < > & %`: the shell metacharacter guard is for codegraph's `cmd /c`.
@@ -226,48 +233,91 @@ export async function searchNonCode(
     const escaping = rejectEscapingPath(path);
     if (escaping) return escaping;
   }
-  const asked =
-    typeof a.context === "number" && Number.isFinite(a.context)
-      ? Math.max(0, Math.floor(a.context))
-      : 0;
-  // "No limit" still stops at a size a reader can use, so a huge request
-  // never walks millions of line numbers.
-  const context = Math.min(
-    asked,
-    options.maxContextLines ?? SEARCH_HARD_MAX_CONTEXT_LINES,
-    SEARCH_HARD_MAX_CONTEXT_LINES,
-  );
-  const run = options.run ?? runGit;
+  const context = readContext(a.context, options.maxContextLines);
   // A literal search has a time limit too, only a longer one.
   const timeoutMs =
     options.timeoutMs ??
     (regex ? SEARCH_REGEX_TIMEOUT_MS : SEARCH_LITERAL_TIMEOUT_MS);
+  return { pattern, regex, path, context, timeoutMs };
+}
+
+/** The context lines asked for, within the repository's and the hard limit. */
+function readContext(value: unknown, maxContextLines: number | null): number {
+  const asked =
+    typeof value === "number" && Number.isFinite(value)
+      ? Math.max(0, Math.floor(value))
+      : 0;
+  // "No limit" still stops at a size a reader can use, so a huge request
+  // never walks millions of line numbers.
+  return Math.min(
+    asked,
+    maxContextLines ?? SEARCH_HARD_MAX_CONTEXT_LINES,
+    SEARCH_HARD_MAX_CONTEXT_LINES,
+  );
+}
+
+type SearchRuns = { matched: GrepResult; around: GrepResult | undefined };
+
+/** The match search, and the context search when context is asked for. */
+async function runSearches(
+  root: string,
+  query: SearchQuery,
+  run: GrepRun,
+): Promise<SearchRuns> {
+  const { context, timeoutMs } = query;
   // The match list comes without context, so a context line is never
   // mistaken for a match. `-z` marks both kinds the same way.
   const [matched, around] = await Promise.all([
-    run(grepArgs({ pattern, regex, path, context: 0 }), root, timeoutMs),
+    run(grepArgs({ ...query, context: 0 }), root, timeoutMs),
     context > 0
-      ? run(grepArgs({ pattern, regex, path, context }), root, timeoutMs)
+      ? run(grepArgs(query), root, timeoutMs)
       : Promise.resolve(undefined),
   ]);
+  return { matched, around };
+}
+
+/** The answer of a search that timed out or exited other than 0. */
+function failedSearch(
+  { matched, around }: SearchRuns,
+  { path, timeoutMs }: SearchQuery,
+): string | undefined {
   if (matched.timedOut || around?.timedOut) {
-    return `Search timed out after ${(timeoutMs ?? 0) / 1000} seconds. Use a simpler pattern or a narrower path.`;
+    return `Search timed out after ${timeoutMs / 1000} seconds. Use a simpler pattern or a narrower path.`;
   }
   if (matched.code === 1) return noMatches(path);
   if (matched.code !== 0) {
     const why = matched.stderr.trim().split("\n")[0] ?? "";
     return toolError(`search failed${why ? `: ${why}` : ""}`);
   }
-  const skip = (row: Line) => options.instructions?.test(row.path) === true;
+  return undefined;
+}
+
+/** The text of the lines the context search read, by file and line number. */
+type FileLines = Map<string, Map<number, string>>;
+
+/** The matches and context lines, without the instruction files. */
+function readRows(
+  { matched, around }: SearchRuns,
+  instructions: RegExp | null,
+): { matches: Line[]; lines: FileLines } {
+  const skip = (row: Line) => instructions?.test(row.path) === true;
   const matches = parseRecords(matched.stdout).filter((row) => !skip(row));
-  if (matches.length === 0) return noMatches(path);
-  const lines = new Map<string, Map<number, string>>();
+  const lines: FileLines = new Map();
   for (const row of around ? parseRecords(around.stdout) : []) {
     if (skip(row)) continue;
     let file = lines.get(row.path);
     if (!file) lines.set(row.path, (file = new Map()));
     file.set(row.line, row.text);
   }
+  return { matches, lines };
+}
+
+/** The first matches with their context, `--` between separate blocks. */
+function shownLines(
+  matches: Line[],
+  lines: FileLines,
+  context: number,
+): string[] {
   const shown = matches.slice(0, SEARCH_MAX_MATCHES);
   const isMatch = new Set(shown.map((row) => `${row.path}\0${row.line}`));
   const out: string[] = [];
@@ -293,6 +343,12 @@ export async function searchNonCode(
       last = { path: row.path, line };
     }
   }
+  return out;
+}
+
+/** The matches past the shown ones per file, then the totals. */
+function summaryLines(matches: Line[], cut: boolean | undefined): string[] {
+  const out: string[] = [];
   const files = new Set(matches.map((row) => row.path));
   const rest = matches.slice(SEARCH_MAX_MATCHES);
   if (rest.length > 0) {
@@ -305,15 +361,34 @@ export async function searchNonCode(
       .map(([file, count]) => `${file} (${count})`);
     const unnamed = perFile.size - named.length;
     out.push(
-      `and ${matched.cut ? "at least " : ""}${plural(rest.length, "more match", "more matches")}: ${named.join(", ")}${
+      `and ${cut ? "at least " : ""}${plural(rest.length, "more match", "more matches")}: ${named.join(", ")}${
         unnamed > 0 ? `, and ${plural(unnamed, "more file", "more files")}` : ""
       }`,
     );
   }
   out.push(
-    `${matched.cut ? "at least " : ""}${plural(matches.length, "match", "matches")} in ${plural(files.size, "file", "files")}`,
+    `${cut ? "at least " : ""}${plural(matches.length, "match", "matches")} in ${plural(files.size, "file", "files")}`,
   );
-  return out.join("\n");
+  return out;
+}
+
+/** One search, as the model reads it. */
+export async function searchNonCode(
+  root: string,
+  args: unknown,
+  options: SearchOptions,
+): Promise<string> {
+  const query = readSearchArgs(args, options);
+  if (typeof query === "string") return query;
+  const runs = await runSearches(root, query, options.run ?? runGit);
+  const failed = failedSearch(runs, query);
+  if (failed !== undefined) return failed;
+  const { matches, lines } = readRows(runs, options.instructions);
+  if (matches.length === 0) return noMatches(query.path);
+  return [
+    ...shownLines(matches, lines, query.context),
+    ...summaryLines(matches, runs.matched.cut),
+  ].join("\n");
 }
 
 function noMatches(path: string): string {
