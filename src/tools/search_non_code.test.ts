@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import {
   grepArgs,
+  type GrepResult,
   type GrepRun,
   searchMaxContextLines,
   searchNonCode,
@@ -288,4 +289,66 @@ test("with the context limit off, a huge context request still stops at the hard
   );
   const context = seen.flat().find((arg) => arg.startsWith("-C"));
   assert.equal(context, `-C${SEARCH_HARD_MAX_CONTEXT_LINES}`);
+});
+
+/** A git run that answers the match search and the context search apart. */
+function answering(
+  matched: Partial<GrepResult>,
+  around: Partial<GrepResult> = matched,
+): GrepRun {
+  const empty = { code: 0, stdout: "", stderr: "", timedOut: false };
+  return (args) =>
+    Promise.resolve({
+      ...empty,
+      ...(args.some((arg) => arg.startsWith("-C")) ? around : matched),
+    });
+}
+
+test("a timeout of the context search, or a failed exit without a message, is the answer", async () => {
+  assert.equal(
+    await searchNonCode(
+      ".",
+      { pattern: "x", context: 1 },
+      {
+        ...OPTIONS,
+        run: answering({ stdout: "a.md\x001\x00x\n" }, { timedOut: true }),
+      },
+    ),
+    "Search timed out after 15 seconds. Use a simpler pattern or a narrower path.",
+  );
+  assert.equal(
+    await searchNonCode(
+      ".",
+      { pattern: "x" },
+      { ...OPTIONS, run: answering({ code: 128 }) },
+    ),
+    "Tool error: search failed",
+  );
+});
+
+test("lines of an instruction file are left out of the context too, and files past 30 are counted", async () => {
+  const files = Array.from({ length: 62 }, (_, i) => `d/${i}.md`);
+  const stdout = ["AGENTS.md", ...files]
+    .map((file) => `${file}\x002\x00hit\n`)
+    .join("");
+  const around = `AGENTS.md\x001\x00rule\n${stdout}d/0.md\x001\x00before\n`;
+  const lines = (
+    await searchNonCode(
+      ".",
+      { pattern: "hit", context: 1 },
+      { ...OPTIONS, run: answering({ stdout }, { stdout: around }) },
+    )
+  ).split("\n");
+  assert.deepEqual(lines.slice(0, 4), [
+    "d/0.md-1- before",
+    "d/0.md:2: hit",
+    "--",
+    "d/1.md:2: hit",
+  ]);
+  assert.ok(!lines.some((line) => line.startsWith("AGENTS.md")));
+  assert.match(
+    lines.at(-2) ?? "",
+    /^and 32 more matches: .*, and 2 more files$/,
+  );
+  assert.equal(lines.at(-1), "62 matches in 62 files");
 });
