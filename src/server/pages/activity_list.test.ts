@@ -1,5 +1,7 @@
 /** The Activity list: one row per review, plain words, filters in the URL. */
-import { test } from "node:test";
+import { mock, test } from "node:test";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import assert from "node:assert/strict";
 import { withDashboard } from "../../testing/dashboard_pages.ts";
 import { activateRepo } from "../../store/repos.ts";
@@ -7,7 +9,13 @@ import { insertReview, setReviewStatus } from "../../store/reviews.ts";
 import { insertJob, setJobStatus } from "../../store/jobs.ts";
 import { rememberPullTitle } from "../../store/pull_titles.ts";
 import { KNOWN_COST } from "../../testing/fixtures/cost.ts";
-import { skipGroups } from "./activity_list.ts";
+import { renderActivity, skipGroups } from "./activity_list.ts";
+import type { ActivityQuery } from "./activity_query.ts";
+import { inPermitScope, setAnswers } from "../allows.ts";
+import { setRepoView } from "../../util/repo_scope.ts";
+import { writeUserConfig } from "../../config.ts";
+import { withIsolatedHome } from "../../testing/isolated_home.ts";
+import { closeAppDb, openAppDb } from "../../store/app_db.ts";
 import { recordDelivery } from "../../store/deliveries.ts";
 import { getAppDb } from "../../store/app_db.ts";
 import type { DeliveryRow } from "../../store/rows.ts";
@@ -304,5 +312,174 @@ test("the skipped list has headings, says why a row has no repository and toggle
         ownCard.includes("Skipped: the bot's own comment"),
     );
     assert.ok(ownCard.includes("Hide own comments"));
+  });
+});
+
+type Feed = Parameters<typeof renderActivity>[2];
+
+async function withStore(fn: () => Promise<void>): Promise<void> {
+  await withIsolatedHome(async () => {
+    try {
+      await openAppDb();
+      await writeUserConfig({ auth: "gh", ai: "none", highModel: "big-model" });
+      await fn();
+    } finally {
+      await closeAppDb();
+    }
+  });
+}
+
+function feedOf(patch: Partial<Feed> = {}): Feed {
+  return {
+    items: [],
+    total: 0,
+    page: 1,
+    per: 25,
+    warnings: {},
+    settled: 0,
+    ...patch,
+  } as Feed;
+}
+
+const ONE_ROW = {
+  items: [
+    { key: "k1", state: "done", at: "2026-01-01T10:00:00.000Z", title: null },
+  ] as unknown as Feed["items"],
+  total: 1,
+};
+
+/** Renders as a signed in user who holds nothing, or as anyone at all. */
+async function page(
+  query: ActivityQuery,
+  feed: Feed = feedOf(),
+  denied = false,
+): Promise<string> {
+  const response = inPermitScope(() => {
+    if (denied) {
+      setAnswers({ plain: new Set(), repos: new Map(), teams: new Set() });
+    }
+    return renderActivity("ada", [], feed, [], query);
+  });
+  return response.text();
+}
+
+test("queued setups keep their place in the whole queue and hide Cancel without the permission", async () => {
+  await withStore(async () => {
+    insertJob({ id: "init-hidden", type: "init", repo: "acme/secret" });
+    insertJob({ id: "init-shown", type: "init", repo: REPO });
+    const html = await inPermitScope(() => {
+      setAnswers({ plain: new Set(), repos: new Map(), teams: new Set() });
+      setRepoView({
+        visible: new Set([REPO]),
+        led: new Set(),
+        costs: new Set(),
+        linked: true,
+        failed: false,
+        sso: false,
+      });
+      return renderActivity("ada", [], feedOf(), [], { page: 1 });
+    }).text();
+    assert.ok(html.includes("Queued setups"));
+    assert.ok(
+      html.includes(`data-label="Position">2</td>`),
+      "the position counts hidden rows",
+    );
+    assert.ok(!html.includes("acme/secret"));
+    assert.ok(!html.includes(`data-cancel="init-shown"`));
+  });
+});
+
+test("an empty list says whether a filter emptied it, and the notice counts what fits", async () => {
+  await withStore(async () => {
+    const plain = await page({ page: 1 });
+    assert.ok(plain.includes("Nothing yet"));
+    assert.ok(!plain.includes("this filter"));
+    const filtered = await page({ page: 1, q: "x" });
+    assert.ok(filtered.includes("Nothing matches"));
+    assert.ok(filtered.includes("Showing 0 rows that fit this filter."));
+    const one = await page({ page: 1, status: "failed" }, feedOf({ total: 1 }));
+    assert.ok(one.includes("Showing 1 failure that fits this filter."));
+  });
+});
+
+test("the failed list offers the settled toggle and Dismiss all only when allowed", async () => {
+  await withStore(async () => {
+    const query: ActivityQuery = { page: 1, status: "failed", repo: REPO };
+    const open = await page(query, feedOf({ total: 2, settled: 3 }));
+    assert.ok(open.includes("Show dismissed and resolved (3)"));
+    assert.ok(
+      open.includes(
+        `data-body="{&quot;all&quot;:true,&quot;repo&quot;:&quot;acme/widgets&quot;}" data-next="here" data-confirm="Dismiss 2 failures of acme/widgets? They stay in the history."`,
+      ),
+    );
+    const settled = await page(
+      { ...query, settled: true },
+      feedOf({ total: 2, settled: 3 }),
+    );
+    assert.ok(settled.includes("Hide dismissed and resolved"));
+    assert.ok(!settled.includes("Dismiss all"));
+    const denied = await page(query, feedOf({ total: 2 }), true);
+    assert.ok(denied.includes(`<div class="filters failed-tools"></div>`));
+  });
+});
+
+test("the bulk actions name the configured model and are left out without rows or the permission", async () => {
+  await withStore(async () => {
+    const shown = await page({ page: 1 }, feedOf(ONE_ROW));
+    assert.ok(shown.includes("Retry with big-model"));
+    assert.ok(
+      !(await page({ page: 1 })).includes(`data-bulk-count role="status"`),
+    );
+    const denied = await page({ page: 1 }, feedOf(ONE_ROW), true);
+    assert.ok(!denied.includes(`data-bulk-count role="status"`));
+    await writeUserConfig({ auth: "gh", ai: "none", highModel: "" });
+    const plain = await page({ page: 1 }, feedOf(ONE_ROW));
+    assert.ok(plain.includes(`data-bulk-action="dismiss" disabled`));
+    assert.ok(!plain.includes(`data-bulk-action="retry-default" disabled`));
+  });
+});
+
+test("the parts keep their order and more rows do not read the config file more often", async () => {
+  await withStore(async () => {
+    insertJob({ id: "init-1", type: "init", repo: REPO });
+    const read = fs.readFileSync;
+    let reads = 0;
+    mock.method(fs, "readFileSync", (...args: Parameters<typeof read>) => {
+      if (String(args[0]).endsWith("config.json")) reads++;
+      return read(...args);
+    });
+    syncBuiltinESMExports();
+    const feed = feedOf({ ...ONE_ROW, settled: 1 });
+    const more = feedOf({
+      ...feed,
+      items: ["k1", "k2", "k3"].map((key) => ({ ...feed.items[0]!, key })),
+    });
+    const query: ActivityQuery = { page: 1, status: "failed" };
+    let html: string;
+    try {
+      html = await page(query, feed);
+      const forOneRow = reads;
+      assert.ok(forOneRow > 0, "the reads are not counted");
+      await page(query, more);
+      assert.equal(reads - forOneRow, forOneRow);
+    } finally {
+      mock.restoreAll();
+      syncBuiltinESMExports();
+    }
+    const marks = [
+      "Queued setups",
+      "<h2>Recent</h2>",
+      `id="activity-filters"`,
+      "that fits this filter.",
+      "failed-tools",
+      `data-bulk-count role="status"`,
+      `aria-label="Select `,
+      "Pull requests we skipped",
+    ].map((mark) => html.indexOf(mark));
+    assert.ok(!marks.includes(-1), `a part is missing: ${marks.join(", ")}`);
+    assert.deepEqual(
+      marks,
+      [...marks].sort((a, b) => a - b),
+    );
   });
 });

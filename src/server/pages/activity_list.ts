@@ -513,17 +513,8 @@ function filtersBlock(query: ActivityQuery, repos: string[]): string {
   ${chips}`;
 }
 
-export function renderActivity(
-  username: string,
-  running: ReturnType<typeof runningJobs>,
-  feed: ReturnType<typeof activityFeed>,
-  skipped: ReturnType<typeof skippedDeliveries>,
-  query: ActivityQuery = { page: 1 },
-  repos: string[] = [],
-  /** The change stamp the page polls against, see `activityStamp`. */
-  stamp = "",
-): Response {
-  const filtered = isFiltered(query);
+/** The running jobs as a card each, then the queued setups as one table. */
+function liveCards(running: ReturnType<typeof runningJobs>): string {
   // The position is the one in the whole queue, a hidden repository's row is
   // only left out.
   const queuedInits = listQueuedInits()
@@ -532,85 +523,108 @@ export function renderActivity(
   const waiting = new Set(queuedInits.map((job) => job.id));
   const cards = running.filter((job) => !waiting.has(job.id)).map(liveCard);
   if (queuedInits.length) cards.push(queuedSetupsCard(queuedInits));
-  const live = cards.length ? `<div class="cards">${cards.join("")}</div>` : "";
-  const configured = readConfig().highModel || undefined;
-  const recent =
-    feed.items.length === 0
-      ? filtered
-        ? dsEmpty({
-            title: "Nothing matches",
-            lead: "No job or review fits this filter.",
-            icon: "search-x",
-            actions: `<a class="btn sm" href="/activity">Show all</a>`,
-          })
-        : dsEmpty({
-            title: "Nothing yet",
-            lead: "Jobs and reviews will show up here.",
-            icon: "activity",
-          })
-      : dsTable({
-          attrs: "data-kb-list",
-          columns: [
-            {
-              label: "Select",
-              check: true,
-              headHtml: `<label class="sr" for="pick-all">Select every row on this page</label><input type="checkbox" id="pick-all" data-select-all>`,
-            },
-            { label: "What" },
-            { label: "Repository" },
-            { label: "Result" },
-            ...(seesAnyCost() ? [{ label: "Cost", right: true }] : []),
-            { label: "When" },
-            { label: "Status" },
-            { label: "Actions", action: true },
-          ],
-          rows: feed.items.map((row) =>
-            activityRow(
-              row,
-              row.job ? feed.warnings[row.job.id] : undefined,
-              configured,
-            ),
+  return cards.length ? `<div class="cards">${cards.join("")}</div>` : "";
+}
+
+/** The table of jobs and reviews, or what to say when there are none. */
+function recentList(
+  feed: ReturnType<typeof activityFeed>,
+  filtered: boolean,
+  configured: string | undefined,
+): string {
+  return feed.items.length === 0
+    ? filtered
+      ? dsEmpty({
+          title: "Nothing matches",
+          lead: "No job or review fits this filter.",
+          icon: "search-x",
+          actions: `<a class="btn sm" href="/activity">Show all</a>`,
+        })
+      : dsEmpty({
+          title: "Nothing yet",
+          lead: "Jobs and reviews will show up here.",
+          icon: "activity",
+        })
+    : dsTable({
+        attrs: "data-kb-list",
+        columns: [
+          {
+            label: "Select",
+            check: true,
+            headHtml: `<label class="sr" for="pick-all">Select every row on this page</label><input type="checkbox" id="pick-all" data-select-all>`,
+          },
+          { label: "What" },
+          { label: "Repository" },
+          { label: "Result" },
+          ...(seesAnyCost() ? [{ label: "Cost", right: true }] : []),
+          { label: "When" },
+          { label: "Status" },
+          { label: "Actions", action: true },
+        ],
+        rows: feed.items.map((row) =>
+          activityRow(
+            row,
+            row.job ? feed.warnings[row.job.id] : undefined,
+            configured,
           ),
-        });
-  const filterNotice = filtered
-    ? dsNotice("info", {
-        title: `Showing ${plural(
-          feed.total,
-          query.status === "failed" ? "failure" : "row",
-        )} that ${feed.total === 1 ? "fits" : "fit"} this filter.`,
-        icon: "info",
-        actions: `<a class="btn sm" href="/activity">Show all</a>`,
-      })
-    : "";
-  // The failed list shows what still needs a look. Dismissed and resolved
-  // failures stay in the history, one click away.
-  const failedTools =
-    query.status === "failed"
-      ? `<div class="filters failed-tools">${
-          query.settled
+        ),
+      });
+}
+
+/** How many rows fit the filter, and the way back to all of them. */
+function filterNotice(
+  feed: ReturnType<typeof activityFeed>,
+  query: ActivityQuery,
+): string {
+  if (!isFiltered(query)) return "";
+  return dsNotice("info", {
+    title: `Showing ${plural(
+      feed.total,
+      query.status === "failed" ? "failure" : "row",
+    )} that ${feed.total === 1 ? "fits" : "fit"} this filter.`,
+    icon: "info",
+    actions: `<a class="btn sm" href="/activity">Show all</a>`,
+  });
+}
+
+/** The failed list shows what still needs a look. Dismissed and resolved
+ * failures stay in the history, one click away. */
+function failedTools(
+  feed: ReturnType<typeof activityFeed>,
+  query: ActivityQuery,
+): string {
+  return query.status === "failed"
+    ? `<div class="filters failed-tools">${
+        query.settled
+          ? `<a class="btn sm" href="${escapeHtml(
+              activityHref(query, { settled: undefined }),
+            )}">Hide dismissed and resolved</a>`
+          : feed.settled > 0
             ? `<a class="btn sm" href="${escapeHtml(
-                activityHref(query, { settled: undefined }),
-              )}">Hide dismissed and resolved</a>`
-            : feed.settled > 0
-              ? `<a class="btn sm" href="${escapeHtml(
-                  activityHref(query, { settled: 1 }),
-                )}">Show dismissed and resolved (${feed.settled})</a>`
-              : ""
-        }${
-          !query.settled && feed.total > 0 && allows("review.run")
-            ? `<button class="btn sm" type="button" data-post="/api/activity/dismiss" data-body="${escapeHtml(
-                JSON.stringify(
-                  query.repo ? { all: true, repo: query.repo } : { all: true },
-                ),
-              )}" data-next="here" data-confirm="${escapeHtml(
-                `Dismiss ${plural(feed.total, "failure")}${query.repo ? ` of ${query.repo}` : ""}? They stay in the history.`,
-              )}">Dismiss all</button>`
+                activityHref(query, { settled: 1 }),
+              )}">Show dismissed and resolved (${feed.settled})</a>`
             : ""
-        }</div>`
-      : "";
-  const bulk =
-    feed.items.length && allows("review.run")
-      ? `<div class="bulk top" data-bulk role="group" aria-label="Actions on the selected rows">
+      }${
+        !query.settled && feed.total > 0 && allows("review.run")
+          ? `<button class="btn sm" type="button" data-post="/api/activity/dismiss" data-body="${escapeHtml(
+              JSON.stringify(
+                query.repo ? { all: true, repo: query.repo } : { all: true },
+              ),
+            )}" data-next="here" data-confirm="${escapeHtml(
+              `Dismiss ${plural(feed.total, "failure")}${query.repo ? ` of ${query.repo}` : ""}? They stay in the history.`,
+            )}">Dismiss all</button>`
+          : ""
+      }</div>`
+    : "";
+}
+
+/** The buttons that act on the selected rows. */
+function bulkActions(
+  feed: ReturnType<typeof activityFeed>,
+  configured: string | undefined,
+): string {
+  return feed.items.length && allows("review.run")
+    ? `<div class="bulk top" data-bulk role="group" aria-label="Actions on the selected rows">
         <span class="cnt" data-bulk-count role="status">None selected</span>
         <button class="btn sm" type="button" data-bulk-action="retry" disabled aria-label="Retry the selected rows" title="Each review retries with the model it failed with">Retry</button>${
           configured
@@ -620,7 +634,25 @@ export function renderActivity(
         }
         <button class="btn sm" type="button" data-bulk-action="dismiss" disabled aria-label="Dismiss the selected rows">Dismiss</button>
       </div>`
-      : "";
+    : "";
+}
+
+/** The parts put together inside the dashboard's frame. */
+function activityPage(parts: {
+  username: string;
+  live: string;
+  recent: string;
+  feed: ReturnType<typeof activityFeed>;
+  skipped: ReturnType<typeof skippedDeliveries>;
+  query: ActivityQuery;
+  repos: string[];
+  configured: string | undefined;
+  stamp: string;
+}): Response {
+  const { username, live, recent, feed, skipped, query, repos, stamp } = parts;
+  const notice = filterNotice(feed, query);
+  const tools = failedTools(feed, query);
+  const bulk = bulkActions(feed, parts.configured);
   return html(
     layout({
       title: "Activity · co-maintainer",
@@ -630,7 +662,7 @@ export function renderActivity(
         `${dsHead({
           title: "Activity",
           lead: "What is running now and what happened recently. The list updates on its own.",
-        })}${live}<div class="section-title"><h2>Recent</h2></div>${filtersBlock(query, repos)}${filterNotice}${failedTools}${dsCard(
+        })}${live}<div class="section-title"><h2>Recent</h2></div>${filtersBlock(query, repos)}${notice}${tools}${dsCard(
           {
             flush: true,
             body: `${bulk}${recent}`,
@@ -641,4 +673,30 @@ export function renderActivity(
       ),
     }),
   );
+}
+
+export function renderActivity(
+  username: string,
+  running: ReturnType<typeof runningJobs>,
+  feed: ReturnType<typeof activityFeed>,
+  skipped: ReturnType<typeof skippedDeliveries>,
+  query: ActivityQuery = { page: 1 },
+  repos: string[] = [],
+  /** The change stamp the page polls against, see `activityStamp`. */
+  stamp = "",
+): Response {
+  const live = liveCards(running);
+  const configured = readConfig().highModel || undefined;
+  const recent = recentList(feed, isFiltered(query), configured);
+  return activityPage({
+    username,
+    live,
+    recent,
+    feed,
+    skipped,
+    query,
+    repos,
+    configured,
+    stamp,
+  });
 }
