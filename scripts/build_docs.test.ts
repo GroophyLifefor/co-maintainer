@@ -8,7 +8,8 @@
  */
 import { test } from "node:test";
 import { basename, dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import {
@@ -940,4 +941,74 @@ test("the committed docs assets are the design files, so a token change needs a 
       );
     }
   }
+});
+
+// A folder where a file belongs stops the build at that step.
+test("a build that fails at a step keeps what came before it and writes nothing after", async () => {
+  const steps = [
+    "assets/logo.png",
+    "docs/search-index.json",
+    "llms.txt",
+    "robots.txt",
+    "remake.html",
+    "privacy.html",
+    "blog/index.html",
+    "sitemap.xml",
+  ];
+  for (const [index, blocked] of steps.entries()) {
+    const outDir = await makeTempDir({ prefix: "cm-docs-fail-" });
+    try {
+      await mkdir(join(outDir, blocked), { recursive: true });
+      await assert.rejects(
+        buildDocs({
+          outDir: pathToFileURL(`${outDir}/`),
+          fetchAssets: false,
+          quiet: true,
+        }),
+        { code: "EISDIR" },
+        blocked,
+      );
+      for (const earlier of steps.slice(0, index)) {
+        assert.ok(existsSync(join(outDir, earlier)), `${blocked}: ${earlier}`);
+      }
+      for (const later of steps.slice(index + 1)) {
+        assert.ok(!existsSync(join(outDir, later)), `${blocked}: ${later}`);
+      }
+    } finally {
+      await remove(outDir, { recursive: true });
+    }
+  }
+});
+
+test("the build reports each file it writes, in the order of its steps", async (t) => {
+  const lines: string[] = [];
+  const outDir = await makeTempDir({ prefix: "cm-docs-log-" });
+  try {
+    t.mock.method(console, "log", (line: string) => lines.push(line));
+    await buildDocs({
+      outDir: pathToFileURL(`${outDir}/`),
+      fetchAssets: false,
+    });
+  } finally {
+    await remove(outDir, { recursive: true });
+  }
+  const steps = [
+    "copied assets/tokens.css from design/",
+    "wrote md/commands.md",
+    "wrote docs/getting-started.html",
+    "wrote docs/search-index.json",
+    "wrote llms.txt",
+    "wrote llms-full.txt",
+    "wrote robots.txt",
+    "wrote index.html (redirect to docs/getting-started.html)",
+    "wrote remake.html (redirect to docs/sync.html)",
+    `wrote privacy.html (redirect to ${SITE_ORIGIN})`,
+    `wrote docs/privacy.html (redirect to ${SITE_ORIGIN})`,
+    `wrote blog/index.html (redirect to ${SITE_ORIGIN})`,
+    "wrote sitemap.xml",
+  ];
+  assert.deepEqual(
+    lines.filter((line) => steps.includes(line)),
+    steps,
+  );
 });

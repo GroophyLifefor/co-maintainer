@@ -1153,16 +1153,20 @@ export type BuildOptions = {
   quiet?: boolean;
 };
 
-/** Builds every page, stub, and the sitemap into `outDir`. */
-export async function buildDocs(options: BuildOptions = {}): Promise<void> {
-  const out = options.outDir ?? DEFAULT_OUT;
-  const downloadAssets = options.fetchAssets ?? true;
-  const log = options.quiet ? () => {} : (line: string) => console.log(line);
+/** Where the build reports what it did, one line at a time. */
+type Log = (line: string) => void;
 
-  const assetsDir = new URL("assets/", out);
-  const pagesDir = new URL("docs/", out);
-  await mkdir(assetsDir, { recursive: true });
-  await mkdir(pagesDir, { recursive: true });
+/** A page as `llms-full.txt` inlines it. */
+type BuiltPage = { slug: string; md: string };
+
+/** Writes what the pages need beside them: the assets, and the files GitHub
+ * Pages and the search engines read from the root. */
+async function writeSiteFiles(
+  out: URL,
+  assetsDir: URL,
+  downloadAssets: boolean,
+  log: Log,
+): Promise<void> {
   await ensureMermaidBundle(assetsDir, downloadAssets);
   for (const file of await copySiteAssets(assetsDir)) {
     log(`copied assets/${file} from design/`);
@@ -1171,41 +1175,49 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
   await writeFile(new URL(".nojekyll", out), new Uint8Array());
   await writeTextFile(new URL("CNAME", out), `${CNAME}\n`);
   await writeTextFile(new URL(`${INDEXNOW_KEY}.txt`, out), INDEXNOW_KEY);
+}
 
+/** Writes one docs page and its Markdown copy, and returns what the search
+ * index and `llms-full.txt` take from it. */
+async function writeDocsPage(
+  slug: string,
+  pagesDir: URL,
+): Promise<{ md: string; entries: SearchEntry[] }> {
+  const mdPath = new URL(`${slug}.md`, MD_DIR);
+  const source = await readTextFile(mdPath);
+  let md = applySchemaBlock(applyRolesBlock(applyPermissionBlocks(source)));
+  if (md !== source) await writeTextFile(mdPath, md);
+  lintDocMd(md, `${slug}.md`);
+  md = fixMdSourceLinks(md);
+  // The `.md` copy sits beside the `.html`, so `/docs/<slug>.md` resolves on
+  // the deployed site and `llms.txt` can link straight to it.
+  await writeTextFile(new URL(`${slug}.md`, pagesDir), md);
+  const description = pageDescription(md);
+  const rendered = rewriteMdLinks(await markdownToHtml(md));
+  const { html: body, toc, headings } = buildToc(rendered);
+  const entries = searchEntriesFor(slug, headings);
+  const titleMatch = md.match(/^#\s+`?([^`\n]+)`?/);
+  const name = titleMatch?.[1]?.trim() ?? slug;
+  const tagline = TITLE_TAGLINES[slug];
+  const title = tagline ? `${name}: ${tagline}` : name;
+  const html = docPageShell(title, pageSections(body), toc, slug, description);
+  await writeTextFile(new URL(`${slug}.html`, pagesDir), html);
+  return { md, entries };
+}
+
+/** Writes the command reference, every docs page and the search index. */
+async function writeDocsPages(pagesDir: URL, log: Log): Promise<BuiltPage[]> {
   // The command reference is generated from the registry, so a flag that
   // changes in the code cannot drift out of the docs.
   await writeTextFile(new URL("commands.md", MD_DIR), commandsMarkdown());
   log("wrote md/commands.md");
 
   const searchEntries: SearchEntry[] = [];
-  const builtPages: Array<{ slug: string; md: string }> = [];
+  const builtPages: BuiltPage[] = [];
   for (const { slug } of ALL_PAGES) {
-    const mdPath = new URL(`${slug}.md`, MD_DIR);
-    const source = await readTextFile(mdPath);
-    let md = applySchemaBlock(applyRolesBlock(applyPermissionBlocks(source)));
-    if (md !== source) await writeTextFile(mdPath, md);
-    lintDocMd(md, `${slug}.md`);
-    md = fixMdSourceLinks(md);
-    // The `.md` copy sits beside the `.html`, so `/docs/<slug>.md` resolves on
-    // the deployed site and `llms.txt` can link straight to it.
-    await writeTextFile(new URL(`${slug}.md`, pagesDir), md);
+    const { md, entries } = await writeDocsPage(slug, pagesDir);
     builtPages.push({ slug, md });
-    const description = pageDescription(md);
-    const rendered = rewriteMdLinks(await markdownToHtml(md));
-    const { html: body, toc, headings } = buildToc(rendered);
-    searchEntries.push(...searchEntriesFor(slug, headings));
-    const titleMatch = md.match(/^#\s+`?([^`\n]+)`?/);
-    const name = titleMatch?.[1]?.trim() ?? slug;
-    const tagline = TITLE_TAGLINES[slug];
-    const title = tagline ? `${name}: ${tagline}` : name;
-    const html = docPageShell(
-      title,
-      pageSections(body),
-      toc,
-      slug,
-      description,
-    );
-    await writeTextFile(new URL(`${slug}.html`, pagesDir), html);
+    searchEntries.push(...entries);
     log(`wrote docs/${slug}.html`);
   }
 
@@ -1214,7 +1226,15 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     searchJson(searchEntries),
   );
   log("wrote docs/search-index.json");
+  return builtPages;
+}
 
+/** Writes `llms.txt` and `llms-full.txt` with the release facts. */
+async function writeLlmsFiles(
+  out: URL,
+  builtPages: readonly BuiltPage[],
+  log: Log,
+): Promise<void> {
   // The release facts come from CHANGELOG.md, so the site states the
   // version that was released, with its date.
   const facts = siteFacts(
@@ -1230,7 +1250,10 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     llmsFullTxt(builtPages, factLines),
   );
   log("wrote llms-full.txt");
+}
 
+/** Writes robots.txt and the page at the root of the docs site. */
+async function writeRobotsAndRoot(out: URL, log: Log): Promise<void> {
   await writeTextFile(new URL("robots.txt", out), robotsTxt());
   log("wrote robots.txt");
 
@@ -1240,12 +1263,22 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     redirectStub("getting-started"),
   );
   log("wrote index.html (redirect to docs/getting-started.html)");
+}
 
+/** Writes a stub at every old flat address. */
+async function writeLegacyRedirects(out: URL, log: Log): Promise<void> {
   for (const { from, to } of LEGACY_REDIRECTS) {
     await writeTextFile(new URL(`${from}.html`, out), redirectStub(to));
     log(`wrote ${from}.html (redirect to docs/${to}.html)`);
   }
+}
 
+/** Writes a stub for every page co-maintainer.com serves now. */
+async function writeSitePageStubs(
+  out: URL,
+  pagesDir: URL,
+  log: Log,
+): Promise<void> {
   await mkdir(new URL("vs/", out), { recursive: true });
   for (const slug of SITE_PAGES) {
     await writeTextFile(new URL(`${slug}.html`, out), sitePageStub(slug));
@@ -1256,7 +1289,10 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     await writeTextFile(new URL(`${slug}.html`, pagesDir), sitePageStub(slug));
     log(`wrote docs/${slug}.html (redirect to ${SITE_ORIGIN})`);
   }
+}
 
+/** Writes a stub for the blog list and for every post. */
+async function writeBlogStubs(out: URL, log: Log): Promise<void> {
   // The list page's address there is the folder, `blog/`.
   await mkdir(new URL("blog/", out), { recursive: true });
   for (const slug of BLOG_PAGES) {
@@ -1267,7 +1303,10 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     );
     log(`wrote blog/${slug}.html (redirect to ${SITE_ORIGIN})`);
   }
+}
 
+/** Writes the sitemap of the docs site. */
+async function writeSitemap(out: URL, log: Log): Promise<void> {
   await writeTextFile(
     new URL("sitemap.xml", out),
     sitemapXml(
@@ -1283,6 +1322,26 @@ export async function buildDocs(options: BuildOptions = {}): Promise<void> {
     ),
   );
   log("wrote sitemap.xml");
+}
+
+/** Builds every page, stub, and the sitemap into `outDir`. */
+export async function buildDocs(options: BuildOptions = {}): Promise<void> {
+  const out = options.outDir ?? DEFAULT_OUT;
+  const downloadAssets = options.fetchAssets ?? true;
+  const log = options.quiet ? () => {} : (line: string) => console.log(line);
+
+  const assetsDir = new URL("assets/", out);
+  const pagesDir = new URL("docs/", out);
+  await mkdir(assetsDir, { recursive: true });
+  await mkdir(pagesDir, { recursive: true });
+  await writeSiteFiles(out, assetsDir, downloadAssets, log);
+  const builtPages = await writeDocsPages(pagesDir, log);
+  await writeLlmsFiles(out, builtPages, log);
+  await writeRobotsAndRoot(out, log);
+  await writeLegacyRedirects(out, log);
+  await writeSitePageStubs(out, pagesDir, log);
+  await writeBlogStubs(out, log);
+  await writeSitemap(out, log);
 }
 
 const invokedDirectly =
