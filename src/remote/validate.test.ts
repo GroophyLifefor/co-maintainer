@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { validateCompanionsPayload } from "./companions.ts";
 import { MIN_CLIENT_SCHEMA, REMOTE_SCHEMA_VERSION } from "./schema.ts";
 import {
   assertClientSchema,
@@ -277,6 +278,44 @@ test("validateSubmitRequest top-level error paths", () => {
     validateSubmitRequest(submit({ revision: undefined })) ?? "",
     /revision: required/,
   );
+});
+
+test("validateSubmitRequest reports the first problem in part order", () => {
+  const body = submit({
+    schemaVersion: 2,
+    requestId: "nope",
+    repo: "",
+    branch: 1,
+    toBranch: 1,
+    fresh: "yes",
+    byok: "k",
+    revision: undefined,
+    companions: "x",
+    push: "x",
+    systemPromptAdd: 1,
+    systemPromptOverride: 1,
+    capabilities: [],
+  });
+  const steps: [string, unknown, string][] = [
+    ["schemaVersion", 1, "schemaVersion: must be at most 1"],
+    ["requestId", submit().requestId, "requestId: must be a UUID"],
+    ["repo", "o/r", "repo: required"],
+    ["branch", "main", "branch: must be a string"],
+    ["toBranch", "main", "toBranch: must be a string"],
+    ["fresh", true, "fresh: must be a boolean"],
+    ["byok", undefined, "byok: must be an object"],
+    ["revision", submit().revision, "revision: required"],
+    ["companions", undefined, validateCompanionsPayload("x") ?? ""],
+    ["push", undefined, "push: must be an object"],
+    ["systemPromptAdd", "a", "systemPromptAdd: must be a string"],
+    ["systemPromptOverride", "a", "systemPromptOverride: must be a string"],
+    ["capabilities", undefined, "capabilities: must be an object"],
+  ];
+  for (const [field, fixed, message] of steps) {
+    assert.equal(validateSubmitRequest(body), message);
+    body[field] = fixed;
+  }
+  assert.equal(validateSubmitRequest(body), null);
 });
 
 test("validateSubmitRequest byok checks", () => {

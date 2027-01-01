@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.74] - 2027-01-01
+
+### Changed
+
+- **The repository file read of the codebase extraction is split into named steps.** The file tree, the instruction files, the checkpoint, the GraphQL batches and the REST reads each have a function of their own. The GitHub calls, their order, the log lines and the result are the same. The product is unchanged.
+- **The contrast and save feedback checks of the dashboard smoke test are split into named steps.** Reading, judging and saving each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
+- **Starting the MCP review tools is split into named steps.** Starting the servers, deciding which tools are offered, building each definition and running a tool have a function of their own. The tools, warnings and log lines are the same.
+- **The Usage page is split into one renderer per part.** The head, the figures, the cards and the page script each have a function of their own. The page's HTML is the same byte for byte. The product is unchanged.
+- **The search of files codegraph does not index is split into named steps.** Reading the arguments, running the searches, answering a timeout or failure, reading the matches and writing the answer each have a function of their own. The messages, limits and git arguments are the same.
+- **The check of a remote review request is split by part.** The request's version, identity fields, model key, push, system prompts and capabilities each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
+- **The `review` argument parsing is split into named steps.** The checks of flags that do not go together, the pull request form and the local form each have a function of their own. The checks, their order, the error texts and the results are the same. The product is unchanged.
+- **The terminal review text is written by one function per part.** The header, the grouped findings, the extension findings and the closing lines each have a function of their own. The text is the same. The product is unchanged.
+- **The review policy reader is split into one function per field group.** Fields are checked in the same order, with the same accepted values, defaults and problem messages. The product is unchanged.
+- **The repository probe's analysis is split into named steps.** Reading the pull request counts and diff samples, the windows, the commit signal and each reason have a function of their own. The recommendations, report and texts are the same.
+- **The design system audit's element check is split into one function per group of rules.** The same problems are reported in the same order with the same texts. The product is unchanged.
+- **Handling a comment on a pull request's conversation is split into named steps.** Reading the comment, the skip and request commands, and the mention and duplicate check each have a function of their own. Which comments are answered, the replies and the queued jobs are the same. The product is unchanged.
+
 ## [0.7.73] - 2026-12-31
 
 ### Changed
@@ -22,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Commit watch's issue step is split into named steps.** Checking a tracked issue against a push and placing a found finding each have a function of their own. The GitHub calls, their order, the log lines and the stored rows are the same. The product is unchanged.
 - **Collecting the files of a review round is split into one function per step.** Reading the changes since the last round, reading the whole pull request, widening a smart round and ending on denied access each have a function of their own. The GitHub calls, log lines and errors are the same.
 - **Writing the repository instructions and the rules file is split into named steps.** Building the rules, writing or removing the rules file, finding contradictions and logging the changes each have a function of their own. The files written and removed, their content, the log lines and the result are the same. The product is unchanged.
+
+### Fixed
+
+- **A test and the design audit find their files on Windows.** They turned a file address into a path in a way that repeats the drive letter there.
 
 ## [0.7.72] - 2026-12-31
 
