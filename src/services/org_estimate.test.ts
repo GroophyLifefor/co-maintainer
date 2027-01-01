@@ -256,7 +256,7 @@ const priced = {
   all: false,
 };
 
-/** Replaces the OpenRouter price list call; returns the URLs asked for. */
+/** Replaces the OpenRouter price list call and returns the URLs asked for. */
 function fakePrices(t: TestContext, ok: boolean): string[] {
   const asked: string[] = [];
   t.mock.method(globalThis, "fetch", async (url: string | URL) => {
@@ -335,7 +335,7 @@ test("the whole estimate and the log lines of a run with one failure", async () 
     },
     pricesUnavailable: false,
   });
-  // The repositories finish in no fixed order; the counter runs in order.
+  // The repositories finish in no fixed order, the counter runs in order.
   assert.equal(lines[0], "listed 3 repositories");
   assert.deepEqual(
     lines.slice(1).map((line) => line.split(" · ")[0]),
