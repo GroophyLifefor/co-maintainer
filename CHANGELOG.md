@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The design system audits wait longer for Chrome to start.** They wait up to 60 seconds instead of 12, so a slow first start on a fresh CI runner no longer fails the run, and a Chrome that exits early is reported at once with its exit code. The product is unchanged.
 - **The tool loop of a review is split into named steps.** The answer without tools, the first messages, the usage totals, one tool round and the closing answer each have a function of their own. The messages sent to the model, the errors and their partial cost, and the response are the same. The product is unchanged.
+- **The run of a review with its extensions is split into named steps.** Deciding what runs, preparing the run folder, starting the extensions, running the review, building the report and saving the tracked findings each have a function of their own. The review, the report, the errors and the clean-up are the same. The product is unchanged.
 
 ## [0.7.74] - 2027-01-01
 
