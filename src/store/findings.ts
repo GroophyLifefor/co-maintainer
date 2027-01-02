@@ -153,6 +153,22 @@ export function listFindingsForPr(
     .all(repo, prNumber);
 }
 
+/** The findings of a pull request's App reviews, every round. A remote or CLI
+ * review of the same pull request is not one of them. */
+export function listAppFindingsForPr(
+  repo: string,
+  prNumber: number,
+): FindingRow[] {
+  return getAppDb()
+    .prepare<FindingRow>(
+      `SELECT f.* FROM findings f
+     INNER JOIN reviews r ON r.id = f.review_id
+     WHERE r.repo = ? AND r.pr_number = ? AND r.kind = 'pr'
+     ORDER BY r.round, f.id`,
+    )
+    .all(repo, prNumber);
+}
+
 export function findFindingByPostedComment(
   repo: string,
   prNumber: number,

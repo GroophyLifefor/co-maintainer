@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { closeAppDb, openAppDb } from "../store/app_db.ts";
 import { writeUserConfig } from "../config.ts";
 import { activateRepo, markKnowledgeBuilt } from "../store/repos.ts";
-import { insertJob } from "../store/jobs.ts";
+import { claimJob, insertJob } from "../store/jobs.ts";
 import { getReviewByJobId } from "../store/reviews.ts";
 import {
   listFindingsForReview,
@@ -147,8 +147,12 @@ function seed(): JobRow {
     prNumber: 1,
     args: { trigger: "opened" },
   });
+  return jobRow("job-rev");
+}
+
+function jobRow(id: string): JobRow {
   return {
-    id: "job-rev",
+    id,
     type: "review",
     repo: "acme/widgets",
     pr_number: 1,
@@ -444,6 +448,66 @@ test("no late approval when the head moved after the review", async () => {
     assert.equal(late.result, "skipped");
     assert.deepEqual(late.posted, []);
     assert.deepEqual(late.checks, []);
+  });
+});
+
+test("no late approval while a finding rewritten as non-blocking is open", async () => {
+  await withEnv(async () => {
+    const two = JSON.parse(blocking("src/app.ts", 4)) as { findings: Json[] };
+    two.findings.push({
+      ...two.findings[0],
+      severity: "P1",
+      lineFrom: 20,
+      lineTo: 20,
+      symbol: "other()",
+    });
+    const patch = "@@ -4 +4 @@\n-a\n+b\n@@ -20 +20 @@\n-c\n+d";
+    const files = [{ ...SENT, patch }];
+    const first = await run(files, JSON.stringify(two));
+    assert.equal(first.review().event, "REQUEST_CHANGES");
+
+    // The next round keeps both open and calls the second one non-blocking.
+    claimJob("job-rev");
+    insertJob({
+      id: "job-rev-2",
+      type: "review",
+      repo: "acme/widgets",
+      prNumber: 1,
+      args: { trigger: "synchronize" },
+    });
+    const second = new FakeGithub(files);
+    second.head = "head2";
+    const rewritten = { ...two.findings[1], severity: "P3", blocking: false };
+    await runReviewJob(
+      jobRow("job-rev-2"),
+      () => {},
+      second,
+      new FakeAiProvider(JSON.stringify({ findings: [rewritten] })),
+    );
+    assert.equal(second.review().event, "REQUEST_CHANGES");
+
+    const review = getReviewByJobId("job-rev-2")!;
+    const kept = listFindingsForReview(review.id).find(
+      (row) => row.line_from === 4,
+    );
+    assert.equal(setFindingDismissed(kept!.id, true), 1);
+    second.listedReviews = [
+      {
+        id: Number(review.posted_review_id),
+        state: "CHANGES_REQUESTED",
+        user: { type: "Bot", login: "app[bot]" },
+      },
+    ];
+    const writes = second.writes.length;
+    const result = await approveAfterWithdrawal(
+      second,
+      "acme/widgets",
+      1,
+      "src/app.ts",
+      () => {},
+    );
+    assert.equal(result, "skipped");
+    assert.equal(second.writes.length, writes);
   });
 });
 
