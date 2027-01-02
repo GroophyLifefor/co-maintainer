@@ -169,6 +169,177 @@ export function shellArgs(
     : ["/bin/sh", ["-c", command]];
 }
 
+/** What the steps of one run share. */
+type RunState = {
+  details: HeadTail;
+  stdout: Buffer[];
+  stdoutBytes: number;
+  stdoutTooLarge: boolean;
+  timedOut: boolean;
+  canceled: boolean;
+  settled: boolean;
+  killTimer?: ReturnType<typeof setTimeout>;
+  drainTimer?: ReturnType<typeof setTimeout>;
+};
+
+type Shell = ReturnType<typeof spawn>;
+
+type Finish = (
+  code: number | null,
+  signal: string | null,
+  spawnError?: string,
+) => void;
+
+/** Starts the shell in its own group. A `spawn` that throws is returned as
+ * the outcome of the run. */
+function startShell(
+  command: string,
+  cwd: string | undefined,
+): { child: Shell } | { failed: ProcessOutcome } {
+  const [shell, args] = shellArgs(command);
+  let child: Shell;
+  try {
+    child = spawn(shell, args, {
+      cwd: cwd || undefined,
+      env: commandEnv(),
+      detached: !isWindows(),
+      windowsVerbatimArguments: isWindows(),
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (error) {
+    return {
+      failed: {
+        exitCode: null,
+        signal: null,
+        stdout: "",
+        details: "",
+        timedOut: false,
+        canceled: false,
+        stdoutTooLarge: false,
+        spawnError: error instanceof Error ? error.message : String(error),
+      },
+    };
+  }
+  if (child.pid !== undefined) {
+    hookExit();
+    liveGroups.add(child.pid);
+  }
+  return { child };
+}
+
+/** Stops the group: SIGTERM now, SIGKILL after the grace time. */
+function groupStopper(
+  state: RunState,
+  pid: number | undefined,
+  grace: number,
+): () => void {
+  return () => {
+    if (pid === undefined || state.killTimer) return;
+    killGroup(pid, "SIGTERM");
+    state.killTimer = setTimeout(() => killGroup(pid, "SIGKILL"), grace);
+  };
+}
+
+/** Stops the run on its timeout or on an abort. Returns what undoes both. */
+function watchTimeoutAndAbort(
+  state: RunState,
+  stop: () => void,
+  timeoutMs: number,
+  signal: AbortSignal | undefined,
+): () => void {
+  const timer = setTimeout(() => {
+    state.timedOut = true;
+    stop();
+  }, timeoutMs);
+  const onAbort = () => {
+    state.canceled = true;
+    stop();
+  };
+  if (signal?.aborted) onAbort();
+  else signal?.addEventListener("abort", onAbort, { once: true });
+  return () => {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
+  };
+}
+
+/** Reads stdout up to its size limit, and both pipes into the details. */
+function readPipes(state: RunState, child: Shell): void {
+  child.stdout?.on("data", (chunk: Buffer) => {
+    state.details.push(chunk);
+    state.stdoutBytes += chunk.length;
+    if (state.stdoutBytes > MAX_STDOUT_BYTES) {
+      state.stdoutTooLarge = true;
+      return;
+    }
+    state.stdout.push(chunk);
+  });
+  child.stderr?.on("data", (chunk: Buffer) => state.details.push(chunk));
+}
+
+function buildOutcome(
+  state: RunState,
+  code: number | null,
+  signal: string | null,
+  spawnError: string | undefined,
+): ProcessOutcome {
+  const exit = spawnError
+    ? `could not start: ${spawnError}`
+    : signal
+      ? `exit: killed by ${signal}`
+      : `exit code: ${code}`;
+  const output = state.details.text();
+  return {
+    exitCode: code,
+    signal,
+    stdout: Buffer.concat(state.stdout).toString("utf8"),
+    details: output ? `${exit}\n${output}` : exit,
+    timedOut: state.timedOut,
+    canceled: state.canceled,
+    stdoutTooLarge: state.stdoutTooLarge,
+    ...(spawnError ? { spawnError } : {}),
+  };
+}
+
+/** Ends the run once: clears the timers, closes the pipes and resolves. */
+function finisher(
+  state: RunState,
+  child: Shell,
+  unwatch: () => void,
+  resolve: (outcome: ProcessOutcome) => void,
+): Finish {
+  return (code, signal, spawnError) => {
+    if (state.settled) return;
+    state.settled = true;
+    if (child.pid !== undefined) liveGroups.delete(child.pid);
+    unwatch();
+    if (state.killTimer) clearTimeout(state.killTimer);
+    if (state.drainTimer) clearTimeout(state.drainTimer);
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+    resolve(buildOutcome(state, code, signal, spawnError));
+  };
+}
+
+/** Finishes on an error or on `close`. `close` waits for every holder of the
+ * pipes. Once the shell itself has exited, what is left of its group is killed
+ * and the pipes get a short window to drain, so a background child cannot hold
+ * the run open. */
+function watchExit(
+  state: RunState,
+  child: Shell,
+  drain: number,
+  finish: Finish,
+): void {
+  child.on("error", (error) => finish(null, null, error.message));
+  child.on("close", (code, signal) => finish(code, signal));
+  child.on("exit", (code, signal) => {
+    if (child.pid !== undefined) killGroup(child.pid, "SIGKILL");
+    state.drainTimer = setTimeout(() => finish(code, signal), drain);
+  });
+}
+
 export function runCommandOnce(input: {
   command: string;
   cwd?: string;
@@ -180,109 +351,30 @@ export function runCommandOnce(input: {
   const grace = input.killGraceMs ?? KILL_GRACE_MS;
   const drain = input.drainMs ?? DRAIN_MS;
   return new Promise((resolve) => {
-    const details = new HeadTail();
-    const stdout: Buffer[] = [];
-    let stdoutBytes = 0;
-    let stdoutTooLarge = false;
-    let timedOut = false;
-    let canceled = false;
-    let settled = false;
-    const [shell, args] = shellArgs(input.command);
-    let child: ReturnType<typeof spawn>;
-    try {
-      child = spawn(shell, args, {
-        cwd: input.cwd || undefined,
-        env: commandEnv(),
-        detached: !isWindows(),
-        windowsVerbatimArguments: isWindows(),
-        windowsHide: true,
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-    } catch (error) {
-      resolve({
-        exitCode: null,
-        signal: null,
-        stdout: "",
-        details: "",
-        timedOut: false,
-        canceled: false,
-        stdoutTooLarge: false,
-        spawnError: error instanceof Error ? error.message : String(error),
-      });
+    const state: RunState = {
+      details: new HeadTail(),
+      stdout: [],
+      stdoutBytes: 0,
+      stdoutTooLarge: false,
+      timedOut: false,
+      canceled: false,
+      settled: false,
+    };
+    const started = startShell(input.command, input.cwd);
+    if ("failed" in started) {
+      resolve(started.failed);
       return;
     }
-    const pid = child.pid;
-    if (pid !== undefined) {
-      hookExit();
-      liveGroups.add(pid);
-    }
-    let killTimer: ReturnType<typeof setTimeout> | undefined;
-    let drainTimer: ReturnType<typeof setTimeout> | undefined;
-    const stop = () => {
-      if (pid === undefined || killTimer) return;
-      killGroup(pid, "SIGTERM");
-      killTimer = setTimeout(() => killGroup(pid, "SIGKILL"), grace);
-    };
-    const timer = setTimeout(() => {
-      timedOut = true;
-      stop();
-    }, input.timeoutMs);
-    const onAbort = () => {
-      canceled = true;
-      stop();
-    };
-    if (input.signal?.aborted) onAbort();
-    else input.signal?.addEventListener("abort", onAbort, { once: true });
-
-    child.stdout?.on("data", (chunk: Buffer) => {
-      details.push(chunk);
-      stdoutBytes += chunk.length;
-      if (stdoutBytes > MAX_STDOUT_BYTES) {
-        stdoutTooLarge = true;
-        return;
-      }
-      stdout.push(chunk);
-    });
-    child.stderr?.on("data", (chunk: Buffer) => details.push(chunk));
-    const finish = (
-      code: number | null,
-      signal: string | null,
-      spawnError?: string,
-    ) => {
-      if (settled) return;
-      settled = true;
-      if (pid !== undefined) liveGroups.delete(pid);
-      clearTimeout(timer);
-      if (killTimer) clearTimeout(killTimer);
-      if (drainTimer) clearTimeout(drainTimer);
-      input.signal?.removeEventListener("abort", onAbort);
-      child.stdout?.destroy();
-      child.stderr?.destroy();
-      const exit = spawnError
-        ? `could not start: ${spawnError}`
-        : signal
-          ? `exit: killed by ${signal}`
-          : `exit code: ${code}`;
-      const output = details.text();
-      resolve({
-        exitCode: code,
-        signal,
-        stdout: Buffer.concat(stdout).toString("utf8"),
-        details: output ? `${exit}\n${output}` : exit,
-        timedOut,
-        canceled,
-        stdoutTooLarge,
-        ...(spawnError ? { spawnError } : {}),
-      });
-    };
-    child.on("error", (error) => finish(null, null, error.message));
-    child.on("close", (code, signal) => finish(code, signal));
-    // `close` waits for every holder of the pipes. Once the shell itself has
-    // exited, what is left of its group is killed and the pipes get a short
-    // window to drain, so a background child cannot hold the run open.
-    child.on("exit", (code, signal) => {
-      if (pid !== undefined) killGroup(pid, "SIGKILL");
-      drainTimer = setTimeout(() => finish(code, signal), drain);
-    });
+    const { child } = started;
+    const stop = groupStopper(state, child.pid, grace);
+    const unwatch = watchTimeoutAndAbort(
+      state,
+      stop,
+      input.timeoutMs,
+      input.signal,
+    );
+    readPipes(state, child);
+    const finish = finisher(state, child, unwatch, resolve);
+    watchExit(state, child, drain, finish);
   });
 }

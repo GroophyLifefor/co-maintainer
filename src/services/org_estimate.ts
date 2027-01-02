@@ -195,11 +195,27 @@ const scale = (range: Range, by: number): Range => [
   range[1] * by,
 ];
 
-export async function estimateOrg(
+type Say = (message: string) => void;
+
+type ChosenRepos = {
+  total: number;
+  active: number;
+  selected: OrgRepo[];
+  /** The ones to price: all of the selection, or a sample of it. */
+  picked: OrgRepo[];
+};
+
+type PricedRepos = {
+  priced: RepoCost[];
+  failed: { repo: string; error: string }[];
+  pricesUnavailable: boolean;
+};
+
+async function chooseRepos(
   client: GitHubClient,
   options: OrgEstimateOptions,
-): Promise<OrgEstimate> {
-  const say = options.log ?? (() => {});
+  say: Say,
+): Promise<ChosenRepos> {
   const repos =
     options.repos ??
     (await timed("list repositories", options.logTime, () =>
@@ -207,15 +223,54 @@ export async function estimateOrg(
     ));
   const { active, selected } = selectRepos(repos, options.all, options.now);
   const picked = sample(selected, SAMPLE_SIZE, options.random);
+  return { total: repos.length, active: active.length, selected, picked };
+}
 
-  // Read the price list once, so the repositories below share the cached copy.
+/** Reads the price list once, so the repositories share the cached copy. */
+async function readPriceList(
+  options: OrgEstimateOptions,
+  picked: number,
+): Promise<void> {
   const needsPrices =
     options.ai === "openrouter" &&
     Boolean(options.lowModel && options.highModel);
-  if (needsPrices && picked.length) {
+  if (needsPrices && picked) {
     await timed("read model prices", options.logTime, () => loadPrices());
   }
+}
 
+async function estimateRepo(
+  client: GitHubClient,
+  options: OrgEstimateOptions,
+  repo: string,
+): Promise<{ cost: RepoCost; pricesUnavailable: boolean }> {
+  const plan = await probePlan(client, repo, {
+    ghConcurrent: options.ghConcurrent,
+    costOnly: true,
+  });
+  const estimate = await estimateProbe(plan, {
+    repo,
+    ai: options.ai,
+    lowModel: options.lowModel,
+    highModel: options.highModel,
+    ghConcurrent: options.ghConcurrent,
+    aiConcurrent: options.aiConcurrent,
+  });
+  const { usd, tokensIn, tokensOut } = estimate.recommended.ai;
+  return {
+    cost: { repo, usd: usd ?? null, tokensIn, tokensOut },
+    pricesUnavailable: estimate.pricesUnavailable,
+  };
+}
+
+/** Prices each picked repository. One that fails is listed, not thrown,
+ * except after Ctrl-C. */
+async function estimatePicked(
+  client: GitHubClient,
+  options: OrgEstimateOptions,
+  picked: OrgRepo[],
+  say: Say,
+): Promise<PricedRepos> {
   const failed: { repo: string; error: string }[] = [];
   let pricesUnavailable = false;
   let done = 0;
@@ -226,22 +281,10 @@ export async function estimateOrg(
       picked,
       REPO_CONCURRENCY,
       async ({ name: repo }): Promise<RepoCost> => {
-        const plan = await probePlan(client, repo, {
-          ghConcurrent: options.ghConcurrent,
-          costOnly: true,
-        });
-        const estimate = await estimateProbe(plan, {
-          repo,
-          ai: options.ai,
-          lowModel: options.lowModel,
-          highModel: options.highModel,
-          ghConcurrent: options.ghConcurrent,
-          aiConcurrent: options.aiConcurrent,
-        });
-        const { usd, tokensIn, tokensOut } = estimate.recommended.ai;
-        pricesUnavailable ||= estimate.pricesUnavailable;
+        const result = await estimateRepo(client, options, repo);
+        pricesUnavailable ||= result.pricesUnavailable;
         progress(repo);
-        return { repo, usd: usd ?? null, tokensIn, tokensOut };
+        return result.cost;
       },
       {
         onError: (error, { name: repo }) => {
@@ -255,32 +298,39 @@ export async function estimateOrg(
       },
     ),
   );
-
   const priced = costs.filter((cost): cost is RepoCost => cost !== undefined);
+  return { priced, failed, pricesUnavailable };
+}
+
+/** Per repository. Dollars only when every one of them has a price. */
+function meanCost(priced: RepoCost[]): Omit<RepoCost, "repo"> | undefined {
+  if (!priced.length) return undefined;
+  const allPriced = priced.every((cost) => cost.usd);
+  return {
+    usd: allPriced ? meanRange(priced.map((cost) => cost.usd!)) : null,
+    tokensIn: meanRange(priced.map((cost) => cost.tokensIn)),
+    tokensOut: meanRange(priced.map((cost) => cost.tokensOut)),
+  };
+}
+
+function buildEstimate(
+  options: OrgEstimateOptions,
+  { total, active, selected, picked }: ChosenRepos,
+  { priced, failed, pricesUnavailable }: PricedRepos,
+): OrgEstimate {
   if (picked.length && !priced.length) {
     throw new Error(
       `No repository of ${options.org} could be estimated. ${failed[0].repo}: ${failed[0].error}`,
     );
   }
-  const allPriced = priced.length > 0 && priced.every((cost) => cost.usd);
-  const mean = priced.length
-    ? {
-        usd: allPriced ? meanRange(priced.map((cost) => cost.usd!)) : null,
-        tokensIn: meanRange(priced.map((cost) => cost.tokensIn)),
-        tokensOut: meanRange(priced.map((cost) => cost.tokensOut)),
-      }
-    : undefined;
+  const mean = meanCost(priced);
   const byWeight = [...priced].sort((a, b) => weight(a) - weight(b));
   const count = selected.length;
 
   return {
     org: options.org,
     selection: options.all ? "all" : "active",
-    repositories: {
-      total: repos.length,
-      active: active.length,
-      selected: count,
-    },
+    repositories: { total, active, selected: count },
     codeBytes: selected.reduce((sum, repo) => sum + repo.codeBytes, 0),
     models: {
       ai: options.ai,
@@ -306,4 +356,15 @@ export async function estimateOrg(
     },
     pricesUnavailable,
   };
+}
+
+export async function estimateOrg(
+  client: GitHubClient,
+  options: OrgEstimateOptions,
+): Promise<OrgEstimate> {
+  const say = options.log ?? (() => {});
+  const chosen = await chooseRepos(client, options, say);
+  await readPriceList(options, chosen.picked.length);
+  const results = await estimatePicked(client, options, chosen.picked, say);
+  return buildEstimate(options, chosen, results);
 }

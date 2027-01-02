@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import ts from "typescript";
+import ts from "typescript-5";
 import { renderRepoSettings } from "./repo_settings.ts";
 import type { RepoRow } from "../../store/rows.ts";
 import { isolateTestFile } from "../../testing/locations.ts";

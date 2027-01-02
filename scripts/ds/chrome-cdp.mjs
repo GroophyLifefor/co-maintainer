@@ -196,7 +196,8 @@ export function finish(name, count, problems = []) {
   } else if (count) console.log(`${name}: no problems`);
 }
 
-export async function launch({ tag = "audit" } = {}) {
+// `startMs`: how long Chrome gets to write its port. The first start on a cold CI runner can take well over 12 s.
+export async function launch({ tag = "audit", startMs = 60_000 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `ds-${tag}-`));
   const chrome = spawn(
     process.env.CHROME_BIN || "google-chrome",
@@ -214,7 +215,9 @@ export async function launch({ tag = "audit" } = {}) {
     { stdio: "ignore" },
   );
   let port = 0;
-  for (let i = 0; i < 120 && !port; i += 1) {
+  let exit = "";
+  const deadline = performance.now() + startMs;
+  while (!port && !exit && performance.now() < deadline) {
     try {
       port =
         Number(
@@ -225,12 +228,17 @@ export async function launch({ tag = "audit" } = {}) {
     } catch {
       /* not written yet */
     }
-    if (!port) await sleep(100);
+    if (port) break;
+    if (chrome.exitCode !== null) exit = `, exit code ${chrome.exitCode}`;
+    else if (chrome.signalCode) exit = `, killed by ${chrome.signalCode}`;
+    else await sleep(100);
   }
   if (!port) {
     chrome.kill();
     fs.rmSync(dir, { recursive: true, force: true });
-    throw new Error(`Chrome did not start (no DevToolsActivePort in ${dir})`);
+    throw new Error(
+      `Chrome did not start (no DevToolsActivePort in ${dir})${exit}`,
+    );
   }
   const base = `http://127.0.0.1:${port}`;
   let ws;

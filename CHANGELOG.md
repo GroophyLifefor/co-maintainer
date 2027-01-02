@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.75] - 2027-01-02
+
+### Changed
+
+- **The design system audits wait longer for Chrome to start.** They wait up to 60 seconds instead of 12, so a slow first start on a fresh CI runner no longer fails the run, and a Chrome that exits early is reported at once with its exit code. The product is unchanged.
+- **The tool loop of a review is split into named steps.** The answer without tools, the first messages, the usage totals, one tool round and the closing answer each have a function of their own. The messages sent to the model, the errors and their partial cost, and the response are the same. The product is unchanged.
+- **The run of a review with its extensions is split into named steps.** Deciding what runs, preparing the run folder, starting the extensions, running the review, building the report and saving the tracked findings each have a function of their own. The review, the report, the errors and the clean-up are the same. The product is unchanged.
+- **The fork review is split into named steps.** The checks before the pull request is trusted, matching the artifact's files, loading the rules, running the review, posting the summary and posting a failure each have a function of their own. The checks, their order, the exit code, the posted texts and the errors are the same. The product is unchanged.
+- **Fact extraction is split into named steps.** Building each request, running the queue, turning the answers into facts and the progress line each have a function of their own. The requests, facts, counts and log lines are the same. The product is unchanged.
+- **Building the local revision is split into named steps.** Running the three diffs, reading their output, building the file list, reading untracked files and building the revision each have a function of their own. The git commands and the revision are the same.
+- **The lines about what no review round has covered are built in named steps.** Grouping unread files by round, writing the round lines, collecting the reasons and writing one line per reason each have a function of their own. The lines and their order are the same. The product is unchanged.
+- **Starting the carry-over of a pull request review is split into named steps.** Reading the pull request, loading the stored run, checking the new head and starting the run each have a function of their own. The GitHub reads, warnings and results are the same. The product is unchanged.
+- **The organisation estimate is split into named steps.** Choosing the repositories, reading the price list, estimating each one and building the result have a function of their own. The result, the error and the log lines are the same. The product is unchanged.
+- **Running the extensions of a review is split into named steps.** Waiting for the review or an earlier extension, the other early stops, running one extension, starting all of them and collecting the results each have a function of their own. The start order, the reasons and the results are the same. The product is unchanged.
+- **One run of an extension command is split into named steps.** Starting the shell, stopping its process group, the timeout and abort, reading the pipes, finishing and the exit handler each have a function of their own. The results and the processes killed are the same. The product is unchanged.
+- **The type check and the build run on TypeScript 7.1.** The punctuation check and two tests that use the compiler API stay on TypeScript 5.9, installed as `typescript-5`. The built JavaScript is the same. The product is unchanged.
+- **Building the context of a conversation reply is split into named steps.** The reads, the thread, its finding, the comments, the file hint and the joined text each have a function of their own. The GitHub calls and the context are the same. The product is unchanged.
+
 ## [0.7.74] - 2027-01-01
 
 ### Changed
