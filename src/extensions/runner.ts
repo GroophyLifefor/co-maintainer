@@ -269,99 +269,135 @@ export async function runAttempts(input: {
   }
 }
 
-export async function runExtensions(
-  input: RunnerInput,
-): Promise<ExtensionResult[]> {
-  const byName = new Map(
-    input.registrations.map((entry) => [entry.name, entry]),
-  );
-  const looping = namesInCycles(input.registrations);
-  const results = new Map<string, Promise<ExtensionResult>>();
-  let reviewFinished = false;
-  void input.reviewDone.then((done) => {
-    reviewFinished = done;
-  });
+/** What the steps of one `runExtensions` call share. */
+type Run = {
+  input: RunnerInput;
+  byName: Map<string, ExtensionRegistration>;
+  looping: Set<string>;
+  results: Map<string, Promise<ExtensionResult>>;
+  reviewFinished: boolean;
+};
 
-  const runOne = async (
-    registration: ExtensionRegistration,
-  ): Promise<ExtensionResult> => {
-    const name = registration.name;
-    if (looping.has(name)) {
-      return blank(name, "skipped", "its run-after chain is a cycle");
+/** Waits for the review or the extension this one runs after. Returns the
+ * result that ends it there, or null when it may go on. */
+async function waitForTarget(
+  run: Run,
+  registration: ExtensionRegistration,
+): Promise<ExtensionResult | null> {
+  const name = registration.name;
+  const target = dependencyOf(registration);
+  if (target === REVIEW_TARGET) {
+    if (!(await run.input.reviewDone)) {
+      return blank(name, "failed", "the review did not finish");
     }
-    const target = dependencyOf(registration);
-    if (target === REVIEW_TARGET) {
-      if (!(await input.reviewDone)) {
-        return blank(name, "failed", "the review did not finish");
-      }
-      reviewFinished = true;
-    } else if (target !== undefined) {
-      const waitedOn = byName.get(target);
-      const pending = results.get(target);
-      if (!waitedOn || !pending) {
-        return blank(
-          name,
-          "skipped",
-          `it runs after ${target}, which does not run for this review`,
-        );
-      }
-      const outcome = await pending;
-      if (outcome.status === "skipped") {
-        return blank(
-          name,
-          "skipped",
-          `it runs after ${target}, which was skipped`,
-        );
-      }
-      if (outcome.status === "failed" && waitedOn.failFast) {
-        return blank(name, "skipped", `it runs after ${target}, which failed`);
-      }
-    }
-    if (input.signal?.aborted) {
-      return blank(name, "failed", "the review was cancelled");
-    }
-    if (
-      input.folder.restarted &&
-      input.folder.startedBefore.has(name) &&
-      !input.folder.finishedBefore.has(name) &&
-      !input.rerunOnRestart(registration)
-    ) {
+    run.reviewFinished = true;
+  } else if (target !== undefined) {
+    const waitedOn = run.byName.get(target);
+    const pending = run.results.get(target);
+    if (!waitedOn || !pending) {
       return blank(
         name,
-        "failed",
-        "co-maintainer restarted while it was running, and it is set not to run again",
+        "skipped",
+        `it runs after ${target}, which does not run for this review`,
       );
     }
-    await markStarted(input.folder, name);
-    const command = substitute(registration.command, {
-      details_path: input.folder.detailsPath,
-      review_result_path: reviewFinished ? input.folder.reviewResultPath : "",
-      diff_path: input.folder.diffPath,
-    });
-    const result = await runAttempts({
-      registration,
-      command,
-      cwd: input.cwd,
-      signal: input.signal,
-      killGraceMs: input.killGraceMs,
-      sleep: input.sleep,
-      log: input.log,
-    });
-    // A cancel is not a finish: a restart after it reruns the extension.
-    if (!input.signal?.aborted) {
-      await markFinished(input.folder, name).catch(() => {});
+    const outcome = await pending;
+    if (outcome.status === "skipped") {
+      return blank(
+        name,
+        "skipped",
+        `it runs after ${target}, which was skipped`,
+      );
     }
-    return result;
-  };
+    if (outcome.status === "failed" && waitedOn.failFast) {
+      return blank(name, "skipped", `it runs after ${target}, which failed`);
+    }
+  }
+  return null;
+}
 
+/** The stops left once the wait is over: a cancelled review, and a run cut
+ * off by a restart that is not to run again. */
+function stopBeforeStart(
+  input: RunnerInput,
+  registration: ExtensionRegistration,
+): ExtensionResult | null {
+  const name = registration.name;
+  if (input.signal?.aborted) {
+    return blank(name, "failed", "the review was cancelled");
+  }
+  if (
+    input.folder.restarted &&
+    input.folder.startedBefore.has(name) &&
+    !input.folder.finishedBefore.has(name) &&
+    !input.rerunOnRestart(registration)
+  ) {
+    return blank(
+      name,
+      "failed",
+      "co-maintainer restarted while it was running, and it is set not to run again",
+    );
+  }
+  return null;
+}
+
+/** Marks it started, runs its command through the attempts and marks it
+ * finished. */
+async function runMarked(
+  run: Run,
+  registration: ExtensionRegistration,
+): Promise<ExtensionResult> {
+  const { input } = run;
+  await markStarted(input.folder, registration.name);
+  const command = substitute(registration.command, {
+    details_path: input.folder.detailsPath,
+    review_result_path: run.reviewFinished ? input.folder.reviewResultPath : "",
+    diff_path: input.folder.diffPath,
+  });
+  const result = await runAttempts({
+    registration,
+    command,
+    cwd: input.cwd,
+    signal: input.signal,
+    killGraceMs: input.killGraceMs,
+    sleep: input.sleep,
+    log: input.log,
+  });
+  // A cancel is not a finish: a restart after it reruns the extension.
+  if (!input.signal?.aborted) {
+    await markFinished(input.folder, registration.name).catch(() => {});
+  }
+  return result;
+}
+
+/** One extension from the cycle check to its result. */
+async function runOne(
+  run: Run,
+  registration: ExtensionRegistration,
+): Promise<ExtensionResult> {
+  if (run.looping.has(registration.name)) {
+    return blank(
+      registration.name,
+      "skipped",
+      "its run-after chain is a cycle",
+    );
+  }
+  const stop =
+    (await waitForTarget(run, registration)) ??
+    stopBeforeStart(run.input, registration);
+  return stop ?? runMarked(run, registration);
+}
+
+/** Puts every extension's result promise into the run, in start order. */
+function startAll(run: Run): void {
   // Every promise is in the map before any of them looks a target up, and the
   // ones that become ready together resume in the order they were made, which
   // is priority order.
-  for (const registration of startOrder(input.registrations)) {
-    results.set(
+  for (const registration of startOrder(run.input.registrations)) {
+    run.results.set(
       registration.name,
       Promise.resolve()
-        .then(() => runOne(registration))
+        .then(() => runOne(run, registration))
         .catch((error: unknown) =>
           blank(
             registration.name,
@@ -371,8 +407,28 @@ export async function runExtensions(
         ),
     );
   }
-  const settled = await Promise.all(
-    input.registrations.map((entry) => results.get(entry.name)!),
+}
+
+/** The results in registration order, once all of them are in. */
+function waitForAll(run: Run): Promise<ExtensionResult[]> {
+  return Promise.all(
+    run.input.registrations.map((entry) => run.results.get(entry.name)!),
   );
-  return settled;
+}
+
+export async function runExtensions(
+  input: RunnerInput,
+): Promise<ExtensionResult[]> {
+  const run: Run = {
+    input,
+    byName: new Map(input.registrations.map((entry) => [entry.name, entry])),
+    looping: namesInCycles(input.registrations),
+    results: new Map(),
+    reviewFinished: false,
+  };
+  void input.reviewDone.then((done) => {
+    run.reviewFinished = done;
+  });
+  startAll(run);
+  return waitForAll(run);
 }
