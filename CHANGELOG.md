@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.75] - 2027-01-02
+
+### Changed
+
+- **The design system audits wait longer for Chrome to start.** They wait up to 60 seconds instead of 12, so a slow first start on a fresh CI runner no longer fails the run, and a Chrome that exits early is reported at once with its exit code. The product is unchanged.
+
 ## [0.7.74] - 2027-01-01
 
 ### Changed
