@@ -119,11 +119,12 @@ function where(gap: Origin): string {
   return `Round ${gap.round}${gap.head ? ` (${gap.head.slice(0, 7)})` : ""}`;
 }
 
-/** One line for each reason, with the round it comes from. Files are told
- * together for each round. */
-export function coverageGapLines(gaps: CoverageGap[]): string[] {
-  const lines: string[] = [];
-  const files = new Map<string, { origin: Origin; paths: string[] }>();
+type FileRound = { origin: Origin; paths: string[] };
+type Told = { origin: string; detail: string; single: string };
+type Reason = { text: string; told: Told[] };
+
+function fileGapsByRound(gaps: CoverageGap[]): FileRound[] {
+  const files = new Map<string, FileRound>();
   for (const gap of gaps) {
     if (gap.kind !== "file") continue;
     const key = `${gap.round}:${gap.head}`;
@@ -131,107 +132,127 @@ export function coverageGapLines(gaps: CoverageGap[]): string[] {
     entry.paths.push(gap.path);
     files.set(key, entry);
   }
-  // Files are told one line per round for the first rounds, and the rest are
-  // counted on one line, so the block stays short however many pushes came.
-  const fileRounds = [...files.values()];
-  for (const { origin, paths } of fileRounds.slice(0, LISTED_ROUNDS)) {
-    const shown = paths.slice(0, LISTED_PATHS).map(postedPathSpan).join(", ");
-    const more =
-      paths.length > LISTED_PATHS
-        ? ` and ${paths.length - LISTED_PATHS} more`
-        : "";
-    const count =
-      paths.length === 1 ? "1 file was" : `${paths.length} files were`;
-    lines.push(`- ${where(origin)}: ${count} not reviewed: ${shown}${more}.`);
-  }
-  const laterFiles = fileRounds.slice(LISTED_ROUNDS);
-  if (laterFiles.length > 0) {
-    const count = laterFiles.reduce((sum, { paths }) => sum + paths.length, 0);
-    const rounds =
-      laterFiles.length === 1
-        ? "1 later round"
-        : `${laterFiles.length} later rounds`;
-    const files = count === 1 ? "1 more file was" : `${count} more files were`;
-    lines.push(`- In ${rounds}, ${files} not reviewed.`);
-  }
-  // The same reason from several rounds is one line that names its rounds,
-  // so a long-lived pull request does not repeat a sentence for every push.
-  type Told = { origin: string; detail: string; single: string };
-  const reasons = new Map<string, { text: string; told: Told[] }>();
-  const add = (key: string, text: string, told: Told): void => {
-    const entry = reasons.get(key) ?? { text, told: [] };
-    entry.told.push(told);
-    reasons.set(key, entry);
-  };
-  for (const gap of gaps) {
-    const origin = where(gap);
-    switch (gap.kind) {
-      case "unreadable": {
-        const count = gap.count === 1 ? "1 finding" : `${gap.count} findings`;
-        add("unreadable", "Findings could not be read", {
+  return [...files.values()];
+}
+
+function fileRoundLine({ origin, paths }: FileRound): string {
+  const shown = paths.slice(0, LISTED_PATHS).map(postedPathSpan).join(", ");
+  const more =
+    paths.length > LISTED_PATHS
+      ? ` and ${paths.length - LISTED_PATHS} more`
+      : "";
+  const count =
+    paths.length === 1 ? "1 file was" : `${paths.length} files were`;
+  return `- ${where(origin)}: ${count} not reviewed: ${shown}${more}.`;
+}
+
+function laterFileRoundsLine(laterFiles: FileRound[]): string {
+  const count = laterFiles.reduce((sum, { paths }) => sum + paths.length, 0);
+  const rounds =
+    laterFiles.length === 1
+      ? "1 later round"
+      : `${laterFiles.length} later rounds`;
+  const files = count === 1 ? "1 more file was" : `${count} more files were`;
+  return `- In ${rounds}, ${files} not reviewed.`;
+}
+
+/** What one gap adds to the reasons, under the key of its kind. A file gap
+ * adds nothing: files are told by round. */
+function toldGap(
+  gap: CoverageGap,
+): { key: string; text: string; told: Told } | undefined {
+  const origin = where(gap);
+  switch (gap.kind) {
+    case "unreadable": {
+      const count = gap.count === 1 ? "1 finding" : `${gap.count} findings`;
+      return {
+        key: "unreadable",
+        text: "Findings could not be read",
+        told: {
           origin,
           detail: `with ${count}`,
           single: `${count} could not be read`,
-        });
-        break;
-      }
-      case "guide":
-        add(
-          "guide",
-          "The review guide was rebuilt, and the files reviewed before were not read against the new guide",
-          {
-            origin,
-            detail: "",
-            single:
-              "the review guide was rebuilt, and the files reviewed before were not read against the new guide",
-          },
-        );
-        break;
-      case "companion":
-        add(
-          "companion",
-          "A companion pull request changed, and the files reviewed before were not read against it",
-          {
-            origin,
-            detail: "",
-            single:
-              "a companion pull request changed, and the files reviewed before were not read against it",
-          },
-        );
-        break;
-      case "difference": {
-        const since = gap.since.slice(0, 7);
-        const because = differenceReasonText(gap.reason);
-        add(
-          `difference:${gap.reason}`,
-          `The changes could not be read, because ${because}`,
-          {
-            origin,
-            detail: `since ${since}`,
-            single: `the changes since ${since} could not be read, because ${because}`,
-          },
-        );
-        break;
-      }
-      case "file":
-        break;
+        },
+      };
     }
-  }
-  for (const { text, told } of reasons.values()) {
-    if (told.length === 1) {
-      lines.push(`- ${told[0].origin}: ${told[0].single}.`);
-      continue;
+    case "guide":
+      return {
+        key: "guide",
+        text: "The review guide was rebuilt, and the files reviewed before were not read against the new guide",
+        told: {
+          origin,
+          detail: "",
+          single:
+            "the review guide was rebuilt, and the files reviewed before were not read against the new guide",
+        },
+      };
+    case "companion":
+      return {
+        key: "companion",
+        text: "A companion pull request changed, and the files reviewed before were not read against it",
+        told: {
+          origin,
+          detail: "",
+          single:
+            "a companion pull request changed, and the files reviewed before were not read against it",
+        },
+      };
+    case "difference": {
+      const since = gap.since.slice(0, 7);
+      const because = differenceReasonText(gap.reason);
+      return {
+        key: `difference:${gap.reason}`,
+        text: `The changes could not be read, because ${because}`,
+        told: {
+          origin,
+          detail: `since ${since}`,
+          single: `the changes since ${since} could not be read, because ${because}`,
+        },
+      };
     }
-    const shown = told
-      .slice(0, LISTED_ROUNDS)
-      .map(({ origin, detail }) => (detail ? `${origin} ${detail}` : origin))
-      .join(", ");
-    const later =
-      told.length > LISTED_ROUNDS
-        ? `, and ${told.length - LISTED_ROUNDS} later rounds`
-        : "";
-    lines.push(`- ${text}: ${shown}${later}.`);
+    case "file":
+      return undefined;
   }
+}
+
+/** The reasons in the order they first appear, each naming all its rounds. */
+function reasonsByKind(gaps: CoverageGap[]): Reason[] {
+  const reasons = new Map<string, Reason>();
+  for (const gap of gaps) {
+    const added = toldGap(gap);
+    if (!added) continue;
+    const entry = reasons.get(added.key) ?? { text: added.text, told: [] };
+    entry.told.push(added.told);
+    reasons.set(added.key, entry);
+  }
+  return [...reasons.values()];
+}
+
+function reasonLine({ text, told }: Reason): string {
+  if (told.length === 1) return `- ${told[0].origin}: ${told[0].single}.`;
+  const shown = told
+    .slice(0, LISTED_ROUNDS)
+    .map(({ origin, detail }) => (detail ? `${origin} ${detail}` : origin))
+    .join(", ");
+  const later =
+    told.length > LISTED_ROUNDS
+      ? `, and ${told.length - LISTED_ROUNDS} later rounds`
+      : "";
+  return `- ${text}: ${shown}${later}.`;
+}
+
+/** One line for each reason, with the round it comes from. Files are told
+ * together for each round. */
+export function coverageGapLines(gaps: CoverageGap[]): string[] {
+  // Files are told one line per round for the first rounds, and the rest are
+  // counted on one line, so the block stays short however many pushes came.
+  const fileRounds = fileGapsByRound(gaps);
+  const lines = fileRounds.slice(0, LISTED_ROUNDS).map(fileRoundLine);
+  const laterFiles = fileRounds.slice(LISTED_ROUNDS);
+  if (laterFiles.length > 0) lines.push(laterFileRoundsLine(laterFiles));
+  // The same reason from several rounds is one line that names its rounds,
+  // so a long-lived pull request does not repeat a sentence for every push.
+  lines.push(...reasonsByKind(gaps).map(reasonLine));
   return lines;
 }
 
