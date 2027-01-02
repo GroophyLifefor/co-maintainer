@@ -1,0 +1,230 @@
+{
+  "empty": {
+    "includePullRequests": false,
+    "includePullRequestChanges": false,
+    "includeCommitHistory": false,
+    "maxPrMonths": "(undefined)",
+    "maxCommits": "(undefined)",
+    "maxPullRequestChangeLines": "(undefined)",
+    "reasons": [
+      "The repository has no commits yet, so there is no history or code to read."
+    ],
+    "report": {
+      "pullRequests": 0,
+      "pullRequestYears": {},
+      "sampledPullRequests": 0,
+      "diffLines": {
+        "median": 0,
+        "p90": 0,
+        "maximum": 0
+      },
+      "commits": 0,
+      "usefulCommits": 0,
+      "commitSignal": {
+        "mergeRatio": 0,
+        "conventionalRatio": 0
+      },
+      "defaultBranch": "main",
+      "latestReleaseAt": "(undefined)"
+    }
+  },
+  "listedPullRequests": {
+    "includePullRequests": true,
+    "includePullRequestChanges": true,
+    "includeCommitHistory": false,
+    "maxPrMonths": "(undefined)",
+    "maxCommits": "(undefined)",
+    "maxPullRequestChangeLines": "(undefined)",
+    "reasons": [
+      "Pull request volume or history span is small enough to keep all PR months.",
+      "Commit history is short (8 commits), so it is not recommended as a source yet."
+    ],
+    "report": {
+      "pullRequests": 1,
+      "pullRequestYears": {
+        "2027": 1
+      },
+      "sampledPullRequests": 1,
+      "diffLines": {
+        "median": 0,
+        "p90": 0,
+        "maximum": 0
+      },
+      "commits": 8,
+      "usefulCommits": 5,
+      "commitSignal": {
+        "mergeRatio": 0.375,
+        "conventionalRatio": 0.625
+      },
+      "defaultBranch": "trunk",
+      "latestReleaseAt": "(undefined)"
+    }
+  },
+  "olderWindow": {
+    "includePullRequests": true,
+    "includePullRequestChanges": true,
+    "includeCommitHistory": false,
+    "maxPrMonths": 24,
+    "maxCommits": "(undefined)",
+    "maxPullRequestChangeLines": 1000,
+    "reasons": [
+      "The last 24 months cover at least 85% of pull requests. Older history is a minority.",
+      "Commit history is mostly merge/noise commits, so it is not recommended as a source.",
+      "The sampled diff p90 is 950 lines. The cap keeps the largest outliers out while retaining about 90% of sampled diffs."
+    ],
+    "report": {
+      "pullRequests": 310,
+      "pullRequestYears": {
+        "2021": 10,
+        "2026": 200,
+        "2027": 100
+      },
+      "sampledPullRequests": 10,
+      "diffLines": {
+        "median": 5,
+        "p90": 950,
+        "maximum": 5000
+      },
+      "commits": 8,
+      "usefulCommits": 2,
+      "commitSignal": {
+        "mergeRatio": 0.75,
+        "conventionalRatio": 0.25
+      },
+      "defaultBranch": "main",
+      "latestReleaseAt": "(undefined)"
+    }
+  },
+  "recentRelease": {
+    "includePullRequests": true,
+    "includePullRequestChanges": true,
+    "includeCommitHistory": false,
+    "maxPrMonths": 24,
+    "maxCommits": "(undefined)",
+    "maxPullRequestChangeLines": "(undefined)",
+    "reasons": [
+      "A release from 2026-10-01 is recent. Use the last 24 months to prioritize the current contribution and release process.",
+      "Commit history is short (1 commit), so it is not recommended as a source yet."
+    ],
+    "report": {
+      "pullRequests": 200,
+      "pullRequestYears": {
+        "2020": 40,
+        "2026": 80,
+        "2027": 80
+      },
+      "sampledPullRequests": 10,
+      "diffLines": {
+        "median": 10,
+        "p90": 10,
+        "maximum": 10
+      },
+      "commits": 1,
+      "usefulCommits": 1,
+      "commitSignal": {
+        "mergeRatio": 0,
+        "conventionalRatio": 1
+      },
+      "defaultBranch": "main",
+      "latestReleaseAt": "2026-10-01T00:00:00Z"
+    }
+  },
+  "commitWindow": {
+    "includePullRequests": false,
+    "includePullRequestChanges": false,
+    "includeCommitHistory": true,
+    "maxPrMonths": "(undefined)",
+    "maxCommits": 400,
+    "maxPullRequestChangeLines": "(undefined)",
+    "reasons": [
+      "500 non-merge commits contain enough signal to analyze commit conventions."
+    ],
+    "report": {
+      "pullRequests": 0,
+      "pullRequestYears": {},
+      "sampledPullRequests": 1,
+      "diffLines": {
+        "median": 5,
+        "p90": 5,
+        "maximum": 5
+      },
+      "commits": 500,
+      "usefulCommits": 500,
+      "commitSignal": {
+        "mergeRatio": 0,
+        "conventionalRatio": 0.8
+      },
+      "defaultBranch": "main",
+      "latestReleaseAt": "(undefined)"
+    }
+  },
+  "sampledHistory": {
+    "includePullRequests": false,
+    "includePullRequestChanges": false,
+    "includeCommitHistory": true,
+    "maxPrMonths": "(undefined)",
+    "maxCommits": 100,
+    "maxPullRequestChangeLines": "(undefined)",
+    "reasons": [
+      "3000 non-merge commits contain enough signal to analyze commit conventions."
+    ],
+    "report": {
+      "pullRequests": 0,
+      "pullRequestYears": {},
+      "sampledPullRequests": 0,
+      "diffLines": {
+        "median": 0,
+        "p90": 0,
+        "maximum": 0
+      },
+      "commits": 4000,
+      "usefulCommits": 3000,
+      "usefulCommitsEstimated": true,
+      "sampledCommits": 400,
+      "commitSignal": {
+        "mergeRatio": 0.25,
+        "conventionalRatio": 0.75
+      },
+      "defaultBranch": "main",
+      "latestReleaseAt": "(undefined)"
+    }
+  },
+  "noisyHistory": {
+    "includePullRequests": true,
+    "includePullRequestChanges": false,
+    "includeCommitHistory": false,
+    "maxPrMonths": "(undefined)",
+    "maxCommits": "(undefined)",
+    "maxPullRequestChangeLines": "(undefined)",
+    "reasons": [
+      "Pull request volume or history span is small enough to keep all PR months.",
+      "Commit history is mostly merge/noise commits, so it is not recommended as a source."
+    ],
+    "report": {
+      "pullRequests": 330,
+      "pullRequestYears": {
+        "2021": 100,
+        "2022": 100,
+        "2023": 100,
+        "2026": 20,
+        "2027": 10
+      },
+      "sampledPullRequests": 0,
+      "diffLines": {
+        "median": 0,
+        "p90": 0,
+        "maximum": 0
+      },
+      "commits": 900,
+      "usefulCommits": 180,
+      "usefulCommitsEstimated": true,
+      "sampledCommits": 400,
+      "commitSignal": {
+        "mergeRatio": 0.8,
+        "conventionalRatio": 0.2
+      },
+      "defaultBranch": "main",
+      "latestReleaseAt": "(undefined)"
+    }
+  }
+}

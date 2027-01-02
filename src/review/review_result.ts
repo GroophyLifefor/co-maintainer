@@ -365,14 +365,8 @@ export type HumanReviewInput = {
   companions?: CompanionJson[];
 };
 
-/** The single human-readable review format. Local,
- * PR and remote reviews print this: a header naming the guide build date and
- * the codegraph state, the findings grouped by state, then one summary line.
- *
- * The severity legend and the "ask for more detail" sentence are deliberately
- * absent: a terminal has nobody to ask, and the legend is fixed noise. Both
- * stay in the GitHub comment, which is a different reader. */
-export function formatHumanReview(input: HumanReviewInput): string {
+/** The title, the meta line, and the intent and companions lines. */
+function writeHeader(lines: string[], input: HumanReviewInput): void {
   const guideBit = input.guideBuiltAt
     ? `guide built ${input.guideBuiltAt.slice(0, 10)}`
     : "guide unknown";
@@ -385,12 +379,61 @@ export function formatHumanReview(input: HumanReviewInput): string {
           ? "codegraph unavailable"
           : "codegraph unknown";
   const meta = [input.stats, guideBit, cgBit].filter(Boolean).join(" · ");
-  const lines: string[] = [input.title, meta];
+  lines.push(input.title, meta);
   if (input.intent) lines.push(INTENT_LINE);
   if (input.companions?.length) lines.push(companionsLine(input.companions));
   lines.push("");
+}
 
-  const sorted = sortHumanFindings(input.findings);
+/** One finding: its heading and, unless it is closed, its body, suggestion
+ * and references. */
+function writeFinding(
+  lines: string[],
+  row: HumanFinding,
+  bullet: string,
+  showReferences: boolean | undefined,
+): void {
+  const loc = stripControlChars(humanLocation(row));
+  const label = `[${row.severity} · ${
+    row.blocking ? "blocking" : "non-blocking"
+  }]`;
+  const short = stripControlChars(humanShortTitle(row));
+  const head = `${bullet} ${loc}  ${label}${short ? ` \`${short}\`` : ""}`;
+  lines.push(`  ${head}`);
+  if (row.state === "closed") return;
+  if (row.body) {
+    for (const part of row.body.split("\n"))
+      lines.push(`    ${stripControlChars(part)}`);
+  }
+  if (row.suggestion && row.path) {
+    const { lineFrom, lineTo, text } = row.suggestion;
+    lines.push(
+      `    Suggested replacement for ${stripControlChars(row.path)}:${lineFrom}${
+        lineTo !== lineFrom ? `-${lineTo}` : ""
+      }`,
+    );
+    lines.push("    ```");
+    for (const part of text.split("\n"))
+      lines.push(`    ${stripControlChars(part)}`);
+    lines.push("    ```");
+  }
+  if (showReferences && row.references?.length) {
+    lines.push(`    References (${row.references.length})`);
+    for (const reference of row.references) {
+      lines.push(
+        `      - ${stripControlChars(referenceLine(reference, false))}`,
+      );
+    }
+  }
+}
+
+/** The findings grouped by state, each group ordered by severity. Returns
+ * whether any group was written. */
+function writeFindingGroups(
+  lines: string[],
+  sorted: HumanFinding[],
+  showReferences: boolean | undefined,
+): boolean {
   const groups: Array<{
     label: string;
     state: HumanFinding["state"];
@@ -407,57 +450,47 @@ export function formatHumanReview(input: HumanReviewInput): string {
     any = true;
     lines.push(`${group.label} (${rows.length})`);
     for (const row of rows) {
-      const loc = stripControlChars(humanLocation(row));
-      const label = `[${row.severity} · ${
-        row.blocking ? "blocking" : "non-blocking"
-      }]`;
-      const short = stripControlChars(humanShortTitle(row));
-      const head = `${group.bullet} ${loc}  ${label}${
-        short ? ` \`${short}\`` : ""
-      }`;
-      lines.push(`  ${head}`);
-      if (row.state === "closed") continue;
-      if (row.body) {
-        for (const part of row.body.split("\n"))
-          lines.push(`    ${stripControlChars(part)}`);
-      }
-      if (row.suggestion && row.path) {
-        const { lineFrom, lineTo, text } = row.suggestion;
-        lines.push(
-          `    Suggested replacement for ${stripControlChars(row.path)}:${lineFrom}${
-            lineTo !== lineFrom ? `-${lineTo}` : ""
-          }`,
-        );
-        lines.push("    ```");
-        for (const part of text.split("\n"))
-          lines.push(`    ${stripControlChars(part)}`);
-        lines.push("    ```");
-      }
-      if (input.showReferences && row.references?.length) {
-        lines.push(`    References (${row.references.length})`);
-        for (const reference of row.references) {
-          lines.push(
-            `      - ${stripControlChars(referenceLine(reference, false))}`,
-          );
-        }
-      }
+      writeFinding(lines, row, group.bullet, showReferences);
     }
     lines.push("");
   }
-  const extensionLines = input.extensions
-    ? cliExtensionLines(input.extensions)
-    : [];
-  if (!any && (input.extensions?.findings.length ?? 0) === 0) {
-    // With files the model never received, "no findings" speaks only for
-    // the rest.
-    lines.push(
-      input.coverage && coverageMissing(input.coverage) > 0
-        ? "No actionable findings in the files reviewed."
-        : "No actionable findings.",
-    );
-    lines.push("");
-  }
-  if (extensionLines.length > 0) lines.push(...extensionLines, "");
+  return any;
+}
+
+/** The sentence for a review with no finding of its own or an extension's. */
+function writeNoFindings(
+  lines: string[],
+  coverage: Coverage | undefined,
+): void {
+  // With files the model never received, "no findings" speaks only for
+  // the rest.
+  lines.push(
+    coverage && coverageMissing(coverage) > 0
+      ? "No actionable findings in the files reviewed."
+      : "No actionable findings.",
+  );
+  lines.push("");
+}
+
+/** The `Extensions` block. Returns whether it was written. */
+function writeExtensionFindings(
+  lines: string[],
+  extensions: ExtensionReport | undefined,
+): boolean {
+  const extensionLines = extensions ? cliExtensionLines(extensions) : [];
+  if (extensionLines.length === 0) return false;
+  lines.push(...extensionLines, "");
+  return true;
+}
+
+/** The counts, the tools and coverage lines, the extensions footer and the
+ * warnings. */
+function writeClosing(
+  lines: string[],
+  input: HumanReviewInput,
+  sorted: HumanFinding[],
+  extensionsShown: boolean,
+): void {
   const extra = input.extensions
     ? extensionCounts(input.extensions)
     : { new: 0, open: 0, closed: 0, blocking: 0 };
@@ -477,7 +510,7 @@ export function formatHumanReview(input: HumanReviewInput): string {
   if (tools) lines.push(tools);
   const coverage = coverageLine(input.coverage);
   if (coverage) lines.push(coverage);
-  if (extensionLines.length > 0) {
+  if (extensionsShown) {
     lines.push(cliExtensionFooter(input.extensions!));
   }
   if (input.warnings?.length) {
@@ -488,6 +521,25 @@ export function formatHumanReview(input: HumanReviewInput): string {
       lines.push(`  - ${stripControlChars(w.message)}`);
     }
   }
+}
+
+/** The single human-readable review format. Local,
+ * PR and remote reviews print this: a header naming the guide build date and
+ * the codegraph state, the findings grouped by state, then one summary line.
+ *
+ * The severity legend and the "ask for more detail" sentence are deliberately
+ * absent: a terminal has nobody to ask, and the legend is fixed noise. Both
+ * stay in the GitHub comment, which is a different reader. */
+export function formatHumanReview(input: HumanReviewInput): string {
+  const lines: string[] = [];
+  writeHeader(lines, input);
+  const sorted = sortHumanFindings(input.findings);
+  const any = writeFindingGroups(lines, sorted, input.showReferences);
+  if (!any && (input.extensions?.findings.length ?? 0) === 0) {
+    writeNoFindings(lines, input.coverage);
+  }
+  const extensionsShown = writeExtensionFindings(lines, input.extensions);
+  writeClosing(lines, input, sorted, extensionsShown);
   return lines.join("\n");
 }
 

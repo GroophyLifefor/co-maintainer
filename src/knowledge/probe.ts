@@ -145,32 +145,74 @@ function recommendPrWindow(
   return windowYears < span ? windowYears * 12 : undefined;
 }
 
-export function analyzeProbe(
-  meta: Json,
-  pullsOrCounts: Json[] | PullCounts,
-  detailSamples: Json[],
-  commits: Json[],
-  /** The history's real commit count when `commits` is only its newest part. */
-  totalCommits: number = commits.length,
-): ProbeResult {
+type DiffSamples = {
+  diffs: number[];
+  medianDiff: number;
+  p90Diff: number;
+  maxDiff: number;
+};
+
+type Windows = {
+  maxPrMonths?: number;
+  maxCommits?: number;
+  includeChanges: boolean;
+  maxChangeLines?: number;
+};
+
+type CommitSignal = {
+  commitSignal: ReturnType<typeof commitStats>;
+  sampled: boolean;
+  sampledUseful: number;
+  usefulCommits: number;
+  includeCommitHistory: boolean;
+};
+
+function readPullCounts(pullsOrCounts: Json[] | PullCounts): {
+  counts: PullCounts;
+  years: Map<number, number>;
+} {
   const counts = Array.isArray(pullsOrCounts)
     ? pullCountsFromList(pullsOrCounts)
     : pullsOrCounts;
   const years = new Map(
     [...counts.byYear.entries()].filter(([, count]) => count > 0),
   );
+  return { counts, years };
+}
 
+function readDiffSamples(detailSamples: Json[]): DiffSamples {
   const diffs = detailSamples
     .map(
       (detail) => Number(detail.additions ?? 0) + Number(detail.deletions ?? 0),
     )
     .filter((value) => value >= 0);
-  const medianDiff = percentile(diffs, 0.5);
-  const p90Diff = percentile(diffs, 0.9);
-  const maxDiff = Math.max(...diffs, 0);
-  const latestReleaseAt = String(meta.latest_release_at ?? "");
+  return {
+    diffs,
+    medianDiff: percentile(diffs, 0.5),
+    p90Diff: percentile(diffs, 0.9),
+    maxDiff: Math.max(...diffs, 0),
+  };
+}
+
+function workOutWindows(
+  counts: PullCounts,
+  samples: DiffSamples,
+  latestReleaseAt: string,
+  commits: Json[],
+  totalCommits: number,
+): Windows {
+  const { diffs, p90Diff, maxDiff } = samples;
   const maxPrMonths = recommendPrWindow(counts, latestReleaseAt);
   const maxCommits = recommendCommitWindow(commits, totalCommits);
+  const includeChanges = counts.total > 0 && diffs.length > 0;
+  const maxChangeLines =
+    includeChanges && diffs.length >= 10 && p90Diff < maxDiff
+      ? Math.max(100, Math.ceil(p90Diff / 100) * 100)
+      : undefined;
+  return { maxPrMonths, maxCommits, includeChanges, maxChangeLines };
+}
+
+function readCommitSignal(commits: Json[], totalCommits: number): CommitSignal {
   const commitSignal = commitStats(commits);
   const sampled = commits.length > 0 && totalCommits > commits.length;
   const sampledUseful = commits.filter((commit) => !isMerge(commit)).length;
@@ -181,62 +223,98 @@ export function analyzeProbe(
     : sampledUseful;
   const includeCommitHistory =
     usefulCommits >= 20 && commitSignal.mergeRatio < 0.75;
-  const includeChanges = counts.total > 0 && diffs.length > 0;
-  const maxChangeLines =
-    includeChanges && diffs.length >= 10 && p90Diff < maxDiff
-      ? Math.max(100, Math.ceil(p90Diff / 100) * 100)
-      : undefined;
-  const reasons: string[] = [];
+  return {
+    commitSignal,
+    sampled,
+    sampledUseful,
+    usefulCommits,
+    includeCommitHistory,
+  };
+}
 
+function prWindowReasons(
+  counts: PullCounts,
+  maxPrMonths: number | undefined,
+  latestReleaseAt: string,
+): string[] {
   if (maxPrMonths) {
     const releaseAgeMonths = latestReleaseAt
       ? (Date.now() - new Date(latestReleaseAt).getTime()) /
         (30.44 * 24 * 60 * 60 * 1_000)
       : Infinity;
-    reasons.push(
+    return [
       releaseAgeMonths <= 18
         ? `A release from ${latestReleaseAt.slice(
             0,
             10,
           )} is recent. Use the last ${maxPrMonths} months to prioritize the current contribution and release process.`
         : `The last ${maxPrMonths} months cover at least 85% of pull requests. Older history is a minority.`,
-    );
-  } else if (counts.total) {
-    reasons.push(
-      "Pull request volume or history span is small enough to keep all PR months.",
-    );
+    ];
   }
-  if (includeCommitHistory) {
-    reasons.push(
-      `${usefulCommits} non-merge commits contain enough signal to analyze commit conventions.`,
-    );
-  } else if (commits.length) {
-    // Only claim the history is noise when the useful-commit ratio actually
-    // supports it. With `commits: 8 · useful: 5` the ratio is above a half,
-    // and the old unconditional sentence contradicted the numbers beside it.
-    const usefulRatio = sampledUseful / commits.length;
-    if (usefulRatio < 0.5) {
-      reasons.push(
-        "Commit history is mostly merge/noise commits, so it is not recommended as a source.",
-      );
-    } else {
-      reasons.push(
-        `Commit history is short (${commits.length} ${
-          commits.length === 1 ? "commit" : "commits"
-        }), so it is not recommended as a source yet.`,
-      );
-    }
+  return counts.total
+    ? [
+        "Pull request volume or history span is small enough to keep all PR months.",
+      ]
+    : [];
+}
+
+function commitHistoryReasons(commits: Json[], signal: CommitSignal): string[] {
+  if (signal.includeCommitHistory) {
+    return [
+      `${signal.usefulCommits} non-merge commits contain enough signal to analyze commit conventions.`,
+    ];
   }
-  if (!commits.length) {
-    reasons.push(
-      "The repository has no commits yet, so there is no history or code to read.",
-    );
+  if (!commits.length) return [];
+  // Only claim the history is noise when the useful-commit ratio actually
+  // supports it. With `commits: 8 · useful: 5` the ratio is above a half,
+  // and the old unconditional sentence contradicted the numbers beside it.
+  const usefulRatio = signal.sampledUseful / commits.length;
+  if (usefulRatio < 0.5) {
+    return [
+      "Commit history is mostly merge/noise commits, so it is not recommended as a source.",
+    ];
   }
-  if (maxChangeLines) {
-    reasons.push(
-      `The sampled diff p90 is ${p90Diff} lines. The cap keeps the largest outliers out while retaining about 90% of sampled diffs.`,
-    );
-  }
+  return [
+    `Commit history is short (${commits.length} ${
+      commits.length === 1 ? "commit" : "commits"
+    }), so it is not recommended as a source yet.`,
+  ];
+}
+
+function noCommitsReasons(commits: Json[]): string[] {
+  return commits.length
+    ? []
+    : [
+        "The repository has no commits yet, so there is no history or code to read.",
+      ];
+}
+
+function changeLinesReasons(
+  maxChangeLines: number | undefined,
+  p90Diff: number,
+): string[] {
+  return maxChangeLines
+    ? [
+        `The sampled diff p90 is ${p90Diff} lines. The cap keeps the largest outliers out while retaining about 90% of sampled diffs.`,
+      ]
+    : [];
+}
+
+export function analyzeProbe(
+  meta: Json,
+  pullsOrCounts: Json[] | PullCounts,
+  detailSamples: Json[],
+  commits: Json[],
+  /** The history's real commit count when `commits` is only its newest part. */
+  totalCommits: number = commits.length,
+): ProbeResult {
+  const { counts, years } = readPullCounts(pullsOrCounts);
+  const samples = readDiffSamples(detailSamples);
+  const latestReleaseAt = String(meta.latest_release_at ?? "");
+  const { maxPrMonths, maxCommits, includeChanges, maxChangeLines } =
+    workOutWindows(counts, samples, latestReleaseAt, commits, totalCommits);
+  const signal = readCommitSignal(commits, totalCommits);
+  const { commitSignal, sampled, usefulCommits, includeCommitHistory } = signal;
 
   return {
     includePullRequests: counts.total > 0,
@@ -245,15 +323,20 @@ export function analyzeProbe(
     maxPrMonths,
     maxCommits: includeCommitHistory ? maxCommits : undefined,
     maxPullRequestChangeLines: maxChangeLines,
-    reasons,
+    reasons: [
+      ...prWindowReasons(counts, maxPrMonths, latestReleaseAt),
+      ...commitHistoryReasons(commits, signal),
+      ...noCommitsReasons(commits),
+      ...changeLinesReasons(maxChangeLines, samples.p90Diff),
+    ],
     report: {
       pullRequests: counts.total,
       pullRequestYears: Object.fromEntries([...years.entries()].sort()),
       sampledPullRequests: detailSamples.length,
       diffLines: {
-        median: medianDiff,
-        p90: p90Diff,
-        maximum: maxDiff,
+        median: samples.medianDiff,
+        p90: samples.p90Diff,
+        maximum: samples.maxDiff,
       },
       commits: totalCommits,
       usefulCommits,

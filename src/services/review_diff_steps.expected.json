@@ -1,0 +1,2063 @@
+{
+  "incremental: compare read": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 1 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 2 changed lines)",
+      "info diff prepared · 62 chars",
+      "info AI request · openrouter · model=unset · prompt=5794 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
+    "sent": ["markerFoxtrot"]
+  },
+  "incremental: compare has no file": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 1 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 2 changed lines)",
+      "info diff prepared · 62 chars",
+      "info AI request · openrouter · model=unset · prompt=5794 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
+    "sent": ["markerFoxtrot"]
+  },
+  "incremental: compare without the status ahead": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 1 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 2 changed lines)",
+      "info diff prepared · 62 chars",
+      "info AI request · openrouter · model=unset · prompt=5794 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
+    "sent": ["markerFoxtrot"]
+  },
+  "incremental: compare at the file cap": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "The changes since head1 could not be read, because GitHub lists at most 300 changed files between two commits. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: none\n- Duration: <duration>\n</details>",
+          "event": "COMMENT",
+          "comments": []
+        }
+      ],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "neutral",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review incomplete",
+            "summary": "The changes since head1 could not be read, because GitHub lists at most 300 changed files between two commits. This round reviewed nothing and does not approve. A review of the whole pull request reads them. Not approved: a round left part of this pull request unread, see the review.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info the compare answer is at GitHub's 300-file cap, the changes since the last round cannot be read",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "incremental: compare gone": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "The changes since head1 could not be read, because GitHub no longer has the earlier commit. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: none\n- Duration: <duration>\n</details>",
+          "event": "COMMENT",
+          "comments": []
+        }
+      ],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "neutral",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review incomplete",
+            "summary": "The changes since head1 could not be read, because GitHub no longer has the earlier commit. This round reviewed nothing and does not approve. A review of the whole pull request reads them. Not approved: a round left part of this pull request unread, see the review.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info incremental compare unavailable, the changes since the last round cannot be read",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "incremental: compare refused": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "The changes since head1 could not be read, because GitHub refused access to the comparison. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: none\n- Duration: <duration>\n</details>",
+          "event": "COMMENT",
+          "comments": []
+        }
+      ],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "neutral",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review incomplete",
+            "summary": "The changes since head1 could not be read, because GitHub refused access to the comparison. This round reviewed nothing and does not approve. A review of the whole pull request reads them. Not approved: a round left part of this pull request unread, see the review.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info incremental compare unavailable, the changes since the last round cannot be read",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "incremental: compare rate limited": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review job failed.",
+            "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-2\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [],
+    "error": "GitHubHttpError: GitHub API 403: rate limit",
+    "scope": "incremental",
+    "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "incremental: compare fails": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review job failed.",
+            "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-2\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [],
+    "error": "GitHubHttpError: GitHub API 500: Server Error",
+    "scope": "incremental",
+    "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "incremental: file list denied after the compare": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      [
+        "write",
+        "repos/acme/widgets/issues/1/comments",
+        {
+          "body": "The App does not have access to review this pull request."
+        }
+      ],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review could not access the pull request files.",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": ["info pull request files were denied, posting one issue comment"],
+    "scope": "incremental",
+    "status": "access_denied",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "incremental: file list fails after the compare": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review job failed.",
+            "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-2\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [],
+    "error": "GitHubHttpError: GitHub API 500: Server Error",
+    "scope": "incremental",
+    "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "incremental: file list denied after an unread compare": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "The changes since head1 could not be read, because GitHub no longer has the earlier commit. This round reviewed nothing and does not approve. A review of the whole pull request reads them.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: none\n- Duration: <duration>\n</details>",
+          "event": "COMMENT",
+          "comments": []
+        }
+      ],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "neutral",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review incomplete",
+            "summary": "The changes since head1 could not be read, because GitHub no longer has the earlier commit. This round reviewed nothing and does not approve. A review of the whole pull request reads them. Not approved: a round left part of this pull request unread, see the review.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info incremental compare unavailable, the changes since the last round cannot be read",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "incremental: mostly new": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 3 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 2 changed lines)",
+      "info diff prepared · 62 chars",
+      "info AI request · openrouter · model=unset · prompt=5816 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "4febabe57c647165fbc45bece784177c2093d66b34ee5c6df05a568c394b4277",
+    "sent": ["markerFoxtrot"]
+  },
+  "incremental: only comments": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 1 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 2 changed lines)",
+      "info diff prepared · 63 chars",
+      "info AI request · openrouter · model=unset · prompt=5795 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "abf6cca87610815ddbd48a4ea639b1c62de8b4efda837229c8618b7f9181f2ef",
+    "sent": ["markerComment"]
+  },
+  "incremental: only excluded files": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No text changes to review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n- Excluded: 1 file matching `package-lock.json`\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 0 files",
+      "info excluded · 1 files by the exclude pattern or --exclude",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 0 changed lines)",
+      "info diff prepared · 0 chars",
+      "info AI request · openrouter · model=unset · prompt=5910 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "f1b7a8fcbdc2b085b0c63e6f4f53a9f1c1d3fd37792ce39fc8a11467676643ef",
+    "sent": []
+  },
+  "incremental: large pull request": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 21 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 42 changed lines)",
+      "info diff prepared · 1312 chars",
+      "info AI request · openrouter · model=unset · prompt=7198 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "79eeb1271400ba53ca6e530847037c667e2a921b253cc86a653514943164ab20",
+    "sent": ["markerFoxtrot", "markerMany"]
+  },
+  "incremental: large pull request rewritten": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 21 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 42 changed lines)",
+      "info diff prepared · 1312 chars",
+      "info AI request · openrouter · model=unset · prompt=7198 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "79eeb1271400ba53ca6e530847037c667e2a921b253cc86a653514943164ab20",
+    "sent": ["markerFoxtrot", "markerMany"]
+  },
+  "smart: compare read": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info Smart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 1 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 2 changed lines)",
+      "info diff prepared · 62 chars",
+      "info AI request · openrouter · model=unset · prompt=5794 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
+    "sent": ["markerFoxtrot"]
+  },
+  "smart: compare has no file": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info Smart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 1 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 2 changed lines)",
+      "info diff prepared · 62 chars",
+      "info AI request · openrouter · model=unset · prompt=5794 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
+    "sent": ["markerFoxtrot"]
+  },
+  "smart: compare without the status ahead": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info Smart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 1 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 2 changed lines)",
+      "info diff prepared · 62 chars",
+      "info AI request · openrouter · model=unset · prompt=5794 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "3a019acf092feef2b95bde1614b404372a1e373f43283962659a48a24a5fc2cd",
+    "sent": ["markerFoxtrot"]
+  },
+  "smart: compare at the file cap": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub lists at most 300 changed files between two commits.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info the compare answer is at GitHub's 300-file cap, the changes since the last round cannot be read",
+      "info Smart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub lists at most 300 changed files between two commits.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 3 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 6 changed lines)",
+      "info diff prepared · 188 chars",
+      "info AI request · openrouter · model=unset · prompt=5846 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "whole-pr",
+    "status": "posted",
+    "requests": "bb8de29720df6573b86bd793905743c3bd4282c2a7ef37cece2b922a046aaf6e",
+    "sent": ["markerCharlie", "markerDelta", "markerFoxtrot"]
+  },
+  "smart: compare gone": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub no longer has the earlier commit.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info incremental compare unavailable, the changes since the last round cannot be read",
+      "info Smart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub no longer has the earlier commit.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 3 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 6 changed lines)",
+      "info diff prepared · 188 chars",
+      "info AI request · openrouter · model=unset · prompt=5846 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "whole-pr",
+    "status": "posted",
+    "requests": "bb8de29720df6573b86bd793905743c3bd4282c2a7ef37cece2b922a046aaf6e",
+    "sent": ["markerCharlie", "markerDelta", "markerFoxtrot"]
+  },
+  "smart: compare refused": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub refused access to the comparison.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info incremental compare unavailable, the changes since the last round cannot be read",
+      "info Smart scope: this round read the whole pull request, because the changes since head1 could not be read, because GitHub refused access to the comparison.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 3 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 6 changed lines)",
+      "info diff prepared · 188 chars",
+      "info AI request · openrouter · model=unset · prompt=5846 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "whole-pr",
+    "status": "posted",
+    "requests": "bb8de29720df6573b86bd793905743c3bd4282c2a7ef37cece2b922a046aaf6e",
+    "sent": ["markerCharlie", "markerDelta", "markerFoxtrot"]
+  },
+  "smart: compare rate limited": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review job failed.",
+            "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-2\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [],
+    "error": "GitHubHttpError: GitHub API 403: rate limit",
+    "scope": "incremental",
+    "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "smart: compare fails": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review job failed.",
+            "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-2\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [],
+    "error": "GitHubHttpError: GitHub API 500: Server Error",
+    "scope": "incremental",
+    "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "smart: file list denied after the compare": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      [
+        "write",
+        "repos/acme/widgets/issues/1/comments",
+        {
+          "body": "The App does not have access to review this pull request."
+        }
+      ],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review could not access the pull request files.",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": ["info pull request files were denied, posting one issue comment"],
+    "scope": "incremental",
+    "status": "access_denied",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "smart: file list fails after the compare": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review job failed.",
+            "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-2\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [],
+    "error": "GitHubHttpError: GitHub API 500: Server Error",
+    "scope": "incremental",
+    "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "smart: file list denied after an unread compare": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      [
+        "write",
+        "repos/acme/widgets/issues/1/comments",
+        {
+          "body": "The App does not have access to review this pull request."
+        }
+      ],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review could not access the pull request files.",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info incremental compare unavailable, the changes since the last round cannot be read",
+      "info pull request files were denied, posting one issue comment"
+    ],
+    "scope": "incremental",
+    "status": "access_denied",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "smart: mostly new": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because at least half of its changed lines are new since the last review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info Smart scope: this round read the whole pull request, because at least half of its changed lines are new since the last review.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 3 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 6 changed lines)",
+      "info diff prepared · 188 chars",
+      "info AI request · openrouter · model=unset · prompt=5846 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "whole-pr",
+    "status": "posted",
+    "requests": "bb8de29720df6573b86bd793905743c3bd4282c2a7ef37cece2b922a046aaf6e",
+    "sent": ["markerCharlie", "markerDelta", "markerFoxtrot"]
+  },
+  "smart: only comments": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\nSmart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info Smart scope: this round read only what changed since head1, because the pull request has fewer than 20 files and less than half of its changed lines are new.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 1 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 2 changed lines)",
+      "info diff prepared · 63 chars",
+      "info AI request · openrouter · model=unset · prompt=5795 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "abf6cca87610815ddbd48a4ea639b1c62de8b4efda837229c8618b7f9181f2ef",
+    "sent": ["markerComment"]
+  },
+  "smart: only excluded files": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No text changes to review.\n\nSmart scope: this round read only what changed since head1, because only files the repository's exclude setting leaves out changed since then.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 3 full · 0 partial · 0 summarized · 0 dropped\n- Excluded: 1 file matching `package-lock.json`\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info Smart scope: this round read only what changed since head1, because only files the repository's exclude setting leaves out changed since then.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 0 files",
+      "info excluded · 1 files by the exclude pattern or --exclude",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 0 changed lines)",
+      "info diff prepared · 0 chars",
+      "info AI request · openrouter · model=unset · prompt=5910 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "incremental",
+    "status": "posted",
+    "requests": "f1b7a8fcbdc2b085b0c63e6f4f53a9f1c1d3fd37792ce39fc8a11467676643ef",
+    "sent": []
+  },
+  "smart: large pull request": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because it has 21 files, 20 or more, and more than text and comments changed since the last review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info Smart scope: this round read the whole pull request, because it has 21 files, 20 or more, and more than text and comments changed since the last review.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 21 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 42 changed lines)",
+      "info diff prepared · 1312 chars",
+      "info AI request · openrouter · model=unset · prompt=7198 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "whole-pr",
+    "status": "posted",
+    "requests": "2870e3e07d57d25657c298ed70fb564032fa75ef9811a13c57fc0d0867f0dc07",
+    "sent": ["markerMany", "markerFoxtrot"]
+  },
+  "smart: large pull request rewritten": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head2",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["request", "repos/acme/widgets/compare/head1...head2"],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head2",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because it has 21 files, 20 or more, and its history was rewritten since the last review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-2\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 21 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info Smart scope: this round read the whole pull request, because it has 21 files, 20 or more, and its history was rewritten since the last review.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 21 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 42 changed lines)",
+      "info diff prepared · 1312 chars",
+      "info AI request · openrouter · model=unset · prompt=7198 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "whole-pr",
+    "status": "posted",
+    "requests": "2870e3e07d57d25657c298ed70fb564032fa75ef9811a13c57fc0d0867f0dc07",
+    "sent": ["markerMany", "markerFoxtrot"]
+  },
+  "first round, file list read": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head1",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      ["pages", "repos/acme/widgets/issues/1/comments"],
+      ["request", "repos/acme/widgets/pulls/1"],
+      [
+        "write",
+        "repos/acme/widgets/pulls/1/reviews",
+        {
+          "commit_id": "head1",
+          "body": "No actionable findings.\n\nSmart scope: this round read the whole pull request, because this is its first review.\n\n<details>\n<summary>Metadata</summary>\n\n- Activity: job-1\n- co-maintainer version: <version>\n- Model: unknown\n- Duration: <duration>\n- Coverage: 2 full · 0 partial · 0 summarized · 0 dropped\n</details>",
+          "event": "APPROVE",
+          "comments": []
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/comments"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "success",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review completed",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [
+      "info Smart scope: this round read the whole pull request, because this is its first review.",
+      "info reviewing acme/widgets#1",
+      "info models · provider=openrouter · low=unset · high=unset",
+      "info loading PR context for acme/widgets#1",
+      "info context loaded · comments=0 · reviews=0 · guide=29 chars · codebase=0 chars",
+      "info diff files loaded · 2 files",
+      "info diff only: repo could not be cloned, run `gh auth setup-git` or set up a git credential helper",
+      "info tool rounds · 4 (own diff 4 changed lines)",
+      "info diff prepared · 124 chars",
+      "info AI request · openrouter · model=unset · prompt=5771 chars · maxTokens=24000",
+      "info AI response · input=1 tokens · output=1 tokens",
+      "info parsed 0 new finding(s) from the AI response · 0 file-level · 0 unreadable",
+      "info publishing 0 finding(s) to GitHub",
+      "info posted review 9001"
+    ],
+    "scope": "whole-pr",
+    "status": "posted",
+    "requests": "00b9b3139dd9d9bc05891866f590867d8643f1bb9d3142c47a5314c211a561c4",
+    "sent": ["markerCharlie", "markerDelta"]
+  },
+  "first round, file list denied": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head1",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      [
+        "write",
+        "repos/acme/widgets/issues/1/comments",
+        {
+          "body": "The App does not have access to review this pull request."
+        }
+      ],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review could not access the pull request files.",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": ["info pull request files were denied, posting one issue comment"],
+    "scope": "whole-pr",
+    "status": "access_denied",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "first round, file list gone": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head1",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      [
+        "write",
+        "repos/acme/widgets/issues/1/comments",
+        {
+          "body": "The App does not have access to review this pull request."
+        }
+      ],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review could not access the pull request files.",
+            "summary": "No actionable findings.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": ["info pull request files were denied, posting one issue comment"],
+    "scope": "whole-pr",
+    "status": "access_denied",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "first round, file list rate limited": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head1",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review job failed.",
+            "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-1\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [],
+    "error": "GitHubHttpError: GitHub API 403: rate limit",
+    "scope": "whole-pr",
+    "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  },
+  "first round, file list fails": {
+    "calls": [
+      ["request", "repos/acme/widgets/pulls/1"],
+      ["pages", "repos/acme/widgets/pulls/1/reviews"],
+      [
+        "createCheckRun",
+        "repos/acme/widgets/check-runs",
+        {
+          "name": "co-maintainer review",
+          "head_sha": "head1",
+          "status": "in_progress",
+          "started_at": "<time>",
+          "external_id": "<id>"
+        }
+      ],
+      ["pages", "repos/acme/widgets/pulls/1/files"],
+      [
+        "updateCheckRun",
+        "repos/acme/widgets/check-runs/9001",
+        {
+          "status": "completed",
+          "conclusion": "failure",
+          "completed_at": "<time>",
+          "output": {
+            "title": "Review job failed.",
+            "summary": "This commit was not reviewed. See the error on the dashboard: /activity/job-1\n\nTo merge without this review, the repository owner can comment `/co-maintainer skip-this-commit`. The next commit is reviewed again. `/co-maintainer skip-this-pr` turns reviews off for this pull request.",
+            "annotations": []
+          }
+        }
+      ]
+    ],
+    "logs": [],
+    "error": "GitHubHttpError: GitHub API 500: Server Error",
+    "scope": "whole-pr",
+    "status": "failed",
+    "requests": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "sent": []
+  }
+}
