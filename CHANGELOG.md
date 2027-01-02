@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The fork review is split into named steps.** The checks before the pull request is trusted, matching the artifact's files, loading the rules, running the review, posting the summary and posting a failure each have a function of their own. The checks, their order, the exit code, the posted texts and the errors are the same. The product is unchanged.
 - **Fact extraction is split into named steps.** Building each request, running the queue, turning the answers into facts and the progress line each have a function of their own. The requests, facts, counts and log lines are the same. The product is unchanged.
 - **Building the local revision is split into named steps.** Running the three diffs, reading their output, building the file list, reading untracked files and building the revision each have a function of their own. The git commands and the revision are the same.
+- **The lines about what no review round has covered are built in named steps.** Grouping unread files by round, writing the round lines, collecting the reasons and writing one line per reason each have a function of their own. The lines and their order are the same. The product is unchanged.
 
 ## [0.7.74] - 2027-01-01
 
