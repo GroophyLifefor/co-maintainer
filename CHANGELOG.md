@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Running the extensions of a review is split into named steps.** Waiting for the review or an earlier extension, the other early stops, running one extension, starting all of them and collecting the results each have a function of their own. The start order, the reasons and the results are the same. The product is unchanged.
 - **One run of an extension command is split into named steps.** Starting the shell, stopping its process group, the timeout and abort, reading the pipes, finishing and the exit handler each have a function of their own. The results and the processes killed are the same. The product is unchanged.
 - **The type check and the build run on TypeScript 7.1.** The punctuation check and two tests that use the compiler API stay on TypeScript 5.9, installed as `typescript-5`. The built JavaScript is the same. The product is unchanged.
+- **Building the context of a conversation reply is split into named steps.** The reads, the thread, its finding, the comments, the file hint and the joined text each have a function of their own. The GitHub calls and the context are the same. The product is unchanged.
 
 ## [0.7.74] - 2027-01-01
 

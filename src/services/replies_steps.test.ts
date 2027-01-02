@@ -423,3 +423,231 @@ test("reply jobs make the same calls, posts, logs and records", async () => {
   // The order of the fields of what is sent counts too.
   assert.equal(JSON.stringify(actual), JSON.stringify(expected));
 });
+
+interface ContextCase {
+  kind: "review_comment" | "issue_comment";
+  target?: string;
+  path?: string;
+  body?: string;
+  /** The read that is refused, as the end of its endpoint. */
+  refused?: string;
+  /** The first read of that endpoint, the marker check, still answers. */
+  refusedAfterFirst?: boolean;
+}
+
+const longText = "x".repeat(13_000);
+
+/** Replies listed before their parents, so the thread needs several passes. */
+const NESTED_COMMENTS: Json[] = [
+  { id: 13, body: "Third.", in_reply_to_id: 11, user: { login: "carol" } },
+  { id: 12, body: "Elsewhere." },
+  { id: 11, body: longText, in_reply_to_id: 10 },
+  { id: 10, body: "Root.", user: { login: "bot" } },
+];
+
+/** The context one request sends to the model, the reads it made with their
+ * page limits, and the error of the job. */
+async function replyContextOf(wanted: ContextCase) {
+  const reads: string[] = [];
+  let context: string | undefined;
+  let error: string | undefined;
+  await withIsolatedHome(async (root) => {
+    const offline = offlineEnv(root);
+    try {
+      const repo = `${getEnv("CM_REPOS_DIR")}/${REPO}`;
+      await mkdirPath(repo, { recursive: true });
+      await writeTextFile(`${repo}/PR_REVIEW_DETAILED_GUIDE.md`, longText);
+      await openAppDb();
+      activateRepo(REPO, 7);
+      const { request } = createReplyRequestAndJob({
+        repo: REPO,
+        prNumber: 1,
+        sourceKind: wanted.kind,
+        sourceCommentId: "101",
+        targetCommentId: wanted.target,
+        sourceBody: wanted.body ?? "Why?",
+        sourcePath: wanted.path,
+      });
+      let matched = 0;
+      const read = <T>(endpoint: string, value: unknown): Promise<T> => {
+        const refuse =
+          wanted.refused !== undefined &&
+          endpoint.endsWith(wanted.refused) &&
+          (matched++ > 0 || !wanted.refusedAfterFirst);
+        return refuse
+          ? Promise.reject(new Error(`refused ${wanted.refused}`))
+          : Promise.resolve(value as T);
+      };
+      const github: GitHubClient = {
+        request<T>(endpoint: string): Promise<T> {
+          reads.push(endpoint);
+          return read<T>(endpoint, { title: longText, body: longText });
+        },
+        pages<T>(endpoint: string, limit?: number): Promise<T[]> {
+          reads.push(`${endpoint} ${limit}`);
+          if (endpoint.endsWith("/pulls/1/comments")) {
+            return read<T[]>(endpoint, NESTED_COMMENTS);
+          }
+          if (endpoint.endsWith("/issues/1/comments")) {
+            return read<T[]>(
+              endpoint,
+              Array.from({ length: 22 }, (_, n) => ({ id: n, body: `c${n}` })),
+            );
+          }
+          return read<T[]>(
+            endpoint,
+            endpoint.endsWith("/files") ? [{ filename: "other.ts" }] : [],
+          );
+        },
+        write<T>(): Promise<T> {
+          return Promise.resolve({ id: 900 } as T);
+        },
+      };
+      try {
+        await runReplyJob(getJob(request.job_id!)!, () => {}, github, {
+          complete: (asked) => {
+            context = asked.prompt.slice(asked.prompt.indexOf("PULL REQUEST:"));
+            return Promise.resolve({
+              text: "Answer.",
+              tokensIn: 1,
+              tokensOut: 1,
+              cost: 0,
+              model: "fake",
+              provider: "openrouter",
+            });
+          },
+        });
+      } catch (thrown) {
+        error = (thrown as Error).message;
+      }
+    } finally {
+      try {
+        await closeAppDb();
+      } finally {
+        offline.restore();
+      }
+    }
+  });
+  return { reads, context, error };
+}
+
+const cut = (limit: number) => `${"x".repeat(limit)}\n[truncated]`;
+
+/** The whole context, as the parts of one case make it. */
+function expectedContext(
+  source: Json,
+  thread: string,
+  fileHint: string,
+): string {
+  return [
+    "PULL REQUEST:",
+    JSON.stringify({
+      number: 1,
+      title: cut(2_000),
+      body: cut(8_000),
+      head: "",
+    }),
+    "SOURCE COMMENT:",
+    JSON.stringify(source),
+    "THREAD:",
+    thread,
+    "RELATED REVIEWS:",
+    "None.",
+    "RELATED FINDING:",
+    "None.",
+    fileHint,
+    "REVIEW GUIDE:",
+    "None recorded.",
+    "DETAILED GUIDE:",
+    `${"x".repeat(13_000)}`,
+  ].join("\n\n");
+}
+
+const source = (kind: string, path: string | null, body = "Why?") => ({
+  kind,
+  id: "101",
+  author: null,
+  body,
+  path,
+  line: null,
+  commit: null,
+});
+
+test("the reply context keeps its reads, thread order, file hint and cuts", async () => {
+  const thread = await replyContextOf({
+    kind: "review_comment",
+    target: "10",
+    path: "src/app.ts",
+  });
+  assert.deepEqual(thread.reads, [
+    // The marker check of the job comes first, the rest is the context.
+    `repos/${REPO}/pulls/1/comments 100`,
+    `repos/${REPO}/pulls/1`,
+    `repos/${REPO}/issues/1/comments 50`,
+    `repos/${REPO}/pulls/1/comments 100`,
+    `repos/${REPO}/pulls/1/reviews 50`,
+    `repos/${REPO}/pulls/1/files 50`,
+  ]);
+  assert.equal(
+    thread.context,
+    expectedContext(
+      source("review_comment", "src/app.ts"),
+      [
+        "[13] @carol reply_to=11: Third.",
+        `[11] @unknown reply_to=10: ${cut(4_000)}`,
+        "[10] @bot: Root.",
+      ].join("\n"),
+      "\nTARGET FILE: src/app.ts:\nCURRENT DIFF:\nNo patch available.",
+    ),
+  );
+
+  const issue = await replyContextOf({ kind: "issue_comment" });
+  assert.equal(issue.reads.length, 5);
+  assert.equal(
+    issue.context,
+    expectedContext(
+      source("issue_comment", null),
+      Array.from(
+        { length: 20 },
+        (_, n) => `[${n + 2}] @unknown: c${n + 2}`,
+      ).join("\n"),
+      "",
+    ),
+  );
+
+  const long = "y".repeat(90_000);
+  const over = await replyContextOf({ kind: "review_comment", body: long });
+  const whole = expectedContext(
+    source("review_comment", null, long),
+    "None.",
+    "",
+  );
+  assert.equal(over.context, `${whole.slice(0, 80_000)}\n[context truncated]`);
+});
+
+test("a refused context read fails the reply before the model is asked", async () => {
+  for (const refused of [
+    "/pulls/1",
+    "/issues/1/comments",
+    "/pulls/1/reviews",
+    "/pulls/1/files",
+  ]) {
+    const result = await replyContextOf({
+      kind: "review_comment",
+      target: "10",
+      path: "src/app.ts",
+      refused,
+    });
+    assert.equal(result.error, `refused ${refused}`);
+    assert.equal(result.context, undefined);
+  }
+  // The review comments are read twice: the marker check, then the context.
+  const second = await replyContextOf({
+    kind: "review_comment",
+    target: "10",
+    refused: "/pulls/1/comments",
+    refusedAfterFirst: true,
+  });
+  assert.equal(second.error, "refused /pulls/1/comments");
+  assert.equal(second.context, undefined);
+});
