@@ -461,38 +461,36 @@ export type Extraction = {
   droppedClaims: number;
 };
 
-export async function extractAiFacts(
-  provider: AiProvider,
-  repo: string,
-  source: Source,
-  options: Options,
-  usage?: UsageSink,
-): Promise<Extraction> {
-  const requests: AiRequest[] = [];
-  const evidence: string[] = [];
-  const scopes: Fact["scope"][] = [];
-  // Per request: the comment ids of a linked pull request and its number,
-  // `undefined` for the repository files request and unlinked pull requests.
-  const linkIds: (Map<string, string> | undefined)[] = [];
-  const prNumbers: (number | undefined)[] = [];
-  const prs = options.includePullRequests ? source.pullRequests : [];
+/** One extraction unit: the request and what its answer is read with. */
+type ExtractJob = {
+  request: AiRequest;
+  evidence: string;
+  scope: Fact["scope"];
+  /** The comment ids of a linked pull request and its number, `undefined` for
+   * the repository files request and unlinked pull requests. */
+  linkIds: Map<string, string> | undefined;
+  prNumber: number | undefined;
+};
 
-  for (const pr of prs) {
-    requests.push(extractRequest(extractPrompt(pr)));
-    linkIds.push(hasCommentLinks(pr) ? commentIds(pr) : undefined);
-    prNumbers.push(pr.number);
-    evidence.push(`PR #${pr.number}`);
-    scopes.push("historical-example");
-  }
+function pullRequestJob(pr: PullRequest): ExtractJob {
+  return {
+    request: extractRequest(extractPrompt(pr)),
+    linkIds: hasCommentLinks(pr) ? commentIds(pr) : undefined,
+    prNumber: pr.number,
+    evidence: `PR #${pr.number}`,
+    scope: "historical-example",
+  };
+}
 
-  if (options.includeCodebase || options.includeHowRepoWorks) {
-    const files = Object.entries(source.files)
-      .map(([path, content]) => `${path}\n${promptText(content, 4_000)}`)
-      .join("\n\n");
-    if (files) {
-      requests.push(
-        extractRequest(
-          `Analyze these canonical repository files and return only a JSON array of atomic observations.
+/** `undefined` when there is no file to read. */
+function repositoryFilesJob(source: Source): ExtractJob | undefined {
+  const files = Object.entries(source.files)
+    .map(([path, content]) => `${path}\n${promptText(content, 4_000)}`)
+    .join("\n\n");
+  if (!files) return undefined;
+  return {
+    request: extractRequest(
+      `Analyze these canonical repository files and return only a JSON array of atomic observations.
 Each item must have exactly:
 {"sectionKey":"one allowed section","claim":"one directly evidenced observation","scope":"current","confidence":"high"}
 Allowed sections: ${[...allowedSections].join(", ")}
@@ -508,15 +506,22 @@ Return at most 10 items. Keep each claim under 180 characters. Do not explain th
 
 FILES:
 ${files}`,
-        ),
-      );
-      evidence.push("repository files");
-      linkIds.push(undefined);
-      prNumbers.push(undefined);
-      scopes.push("current");
-    }
-  }
+    ),
+    evidence: "repository files",
+    linkIds: undefined,
+    prNumber: undefined,
+    scope: "current",
+  };
+}
 
+/** One response per job, in the jobs' order, missing for a failed unit. */
+function runExtractJobs(
+  provider: AiProvider,
+  repo: string,
+  jobs: ExtractJob[],
+  options: Options,
+  usage?: UsageSink,
+) {
   const queue = queueFor(
     provider,
     repo,
@@ -526,67 +531,123 @@ ${files}`,
     // Each request carries different evidence, so the validator looks the
     // request up by identity to find which evidence it belongs to.
     (request, response) => {
-      const at = requests.indexOf(request);
+      const job = jobs.find((item) => item.request === request);
       return validateFacts(
         response,
-        evidence[at] ?? "repository files",
-        scopes[at] ?? "historical-example",
+        job?.evidence ?? "repository files",
+        job?.scope ?? "historical-example",
       );
     },
   );
-  const responses = await queue.run(requests, usage);
+  return queue.run(
+    jobs.map((job) => job.request),
+    usage,
+  );
+}
+
+/** A claim that names an identifier or a path the repository does not have. */
+function isUnsupportedClaim(claim: string, source: Source): boolean {
+  return (
+    hasUnsupportedIdentifier(claim, source) || hasUnsupportedPath(claim, source)
+  );
+}
+
+/** A contribution section learnt from the files of a repository that has no
+ * contributing guide or pull request template. */
+function isUnbackedContributionFact(
+  item: Fact,
+  evidence: string,
+  source: Source,
+): boolean {
+  return (
+    evidence === "repository files" &&
+    !allowsContributionSections(source) &&
+    ["title-body", "labels", "review-bar", "process"].includes(item.sectionKey)
+  );
+}
+
+// An invented path is worse than no path: keep the finding and drop the
+// location when it does not exist in the repository. The location may carry a
+// line (`path:12` or `path:12-20`), which is stripped before the path is
+// checked so a real path with a line survives.
+function dropUnknownLocation(item: Fact, source: Source): void {
+  if (item.sectionKey !== "review" || !item.location) return;
+  const locationPath = item.location.replace(/:\d+(?:-\d+)?$/, "");
+  if (hasUnsupportedPath(locationPath, source)) item.location = undefined;
+}
+
+function factsFromJob(
+  text: string,
+  job: ExtractJob,
+  source: Source,
+): { facts: Fact[]; droppedClaims: number } {
+  let droppedClaims = 0;
+  const facts = factsFromResponse(
+    text,
+    job.evidence,
+    job.scope,
+    job.evidence === "repository files" ? "repository" : "pull-request",
+    job.prNumber,
+    job.linkIds,
+  ).filter((item) => {
+    if (isUnsupportedClaim(item.claim, source)) {
+      droppedClaims++;
+      return false;
+    }
+    if (isUnbackedContributionFact(item, job.evidence, source)) return false;
+    dropUnknownLocation(item, source);
+    return true;
+  });
+  return { facts, droppedClaims };
+}
+
+function logExtractProgress(index: number, total: number): void {
+  if (index % 10 === 0 || index === total - 1) {
+    log("ai", `extract units ${index + 1}/${total}`);
+  }
+}
+
+function factsFromResponses(
+  responses: (AiResponse | undefined)[],
+  jobs: ExtractJob[],
+  source: Source,
+): Omit<Extraction, "units"> {
   const facts: Fact[] = [];
   let failed = 0;
   let droppedClaims = 0;
-  for (let index = 0; index < responses.length; index++) {
-    const response = responses[index];
+  for (const [index, response] of responses.entries()) {
     if (!response) {
       failed++;
       continue;
     }
-    facts.push(
-      ...factsFromResponse(
-        response.text,
-        evidence[index],
-        scopes[index] ?? "historical-example",
-        evidence[index] === "repository files" ? "repository" : "pull-request",
-        prNumbers[index],
-        linkIds[index],
-      ).filter((item) => {
-        if (
-          hasUnsupportedIdentifier(item.claim, source) ||
-          hasUnsupportedPath(item.claim, source)
-        ) {
-          droppedClaims++;
-          return false;
-        }
-        if (
-          evidence[index] === "repository files" &&
-          !allowsContributionSections(source) &&
-          ["title-body", "labels", "review-bar", "process"].includes(
-            item.sectionKey,
-          )
-        ) {
-          return false;
-        }
-        // An invented path is worse than no path: keep the finding and drop
-        // the location when it does not exist in the repository. The location
-        // may carry a line (`path:12` or `path:12-20`), which is stripped
-        // before the path is checked so a real path with a line survives.
-        if (item.sectionKey === "review" && item.location) {
-          const locationPath = item.location.replace(/:\d+(?:-\d+)?$/, "");
-          if (hasUnsupportedPath(locationPath, source)) {
-            item.location = undefined;
-          }
-        }
-        return true;
-      }),
-    );
-    if (index % 10 === 0 || index === responses.length - 1) {
-      log("ai", `extract units ${index + 1}/${responses.length}`);
-    }
+    const unit = factsFromJob(response.text, jobs[index], source);
+    facts.push(...unit.facts);
+    droppedClaims += unit.droppedClaims;
+    logExtractProgress(index, responses.length);
   }
-  return { facts, units: requests.length, failed, droppedClaims };
+  return { facts, failed, droppedClaims };
+}
+
+export async function extractAiFacts(
+  provider: AiProvider,
+  repo: string,
+  source: Source,
+  options: Options,
+  usage?: UsageSink,
+): Promise<Extraction> {
+  const prs = options.includePullRequests ? source.pullRequests : [];
+  const jobs = prs.map(pullRequestJob);
+  if (options.includeCodebase || options.includeHowRepoWorks) {
+    const files = repositoryFilesJob(source);
+    if (files) jobs.push(files);
+  }
+  const responses = await runExtractJobs(provider, repo, jobs, options, usage);
+  const { facts, failed, droppedClaims } = factsFromResponses(
+    responses,
+    jobs,
+    source,
+  );
+  return { facts, units: jobs.length, failed, droppedClaims };
 }
 
 function mergeFacts(base: Fact[], extra: Fact[]): Fact[] {
