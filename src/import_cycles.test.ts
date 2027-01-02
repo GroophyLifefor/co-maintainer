@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import ts from "typescript-5";
 
 const src = dirname(fileURLToPath(import.meta.url));
 
