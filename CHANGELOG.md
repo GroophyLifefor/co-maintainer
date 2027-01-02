@@ -7,11 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.7.74] - 2027-01-01
+## [0.7.75] - 2027-01-02
 
 ### Changed
 
 - **The design system audits wait longer for Chrome to start.** They wait up to 60 seconds instead of 12, so a slow first start on a fresh CI runner no longer fails the run, and a Chrome that exits early is reported at once with its exit code. The product is unchanged.
+
+## [0.7.74] - 2027-01-01
+
+### Changed
+
 - **The repository file read of the codebase extraction is split into named steps.** The file tree, the instruction files, the checkpoint, the GraphQL batches and the REST reads each have a function of their own. The GitHub calls, their order, the log lines and the result are the same. The product is unchanged.
 - **The contrast and save feedback checks of the dashboard smoke test are split into named steps.** Reading, judging and saving each have a function of their own. The checks, their order and their messages are the same. The product is unchanged.
 - **Starting the MCP review tools is split into named steps.** Starting the servers, deciding which tools are offered, building each definition and running a tool have a function of their own. The tools, warnings and log lines are the same.
