@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { estimateOrg, sample, SAMPLE_SIZE } from "./org_estimate.ts";
 import {
   orgEstimateJson,
@@ -9,6 +9,7 @@ import { parseArgs } from "../cli/args.ts";
 import { findCommand } from "../cli/commands/registry.ts";
 import type { GitHubClient, Json } from "../types.ts";
 import { isolateTestFile } from "../testing/locations.ts";
+import { armInterrupt, disarmInterrupt } from "../util/interrupt.ts";
 
 isolateTestFile();
 
@@ -244,4 +245,141 @@ test("a value option without = says how to write it", async () => {
       await refused(["--org", "acme", ...args], message);
     }
   }
+});
+
+const three = many.slice(0, 3);
+const priced = {
+  ...options,
+  ai: "openrouter",
+  lowModel: "low/model",
+  highModel: "high/model",
+  all: false,
+};
+
+/** Replaces the OpenRouter price list call and returns the URLs asked for. */
+function fakePrices(t: TestContext, ok: boolean): string[] {
+  const asked: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string | URL) => {
+    asked.push(String(url));
+    const data = ["low/model", "high/model"].map((id) => ({
+      id,
+      pricing: { prompt: "0.000001", completion: "0.000002" },
+    }));
+    return new Response(JSON.stringify({ data }), { status: ok ? 200 : 500 });
+  });
+  return asked;
+}
+
+// The two price tests run in this order: a failed read caches nothing.
+test("prices that cannot be read leave no dollars and say so", async (t) => {
+  fakePrices(t, false);
+  const result = await estimateOrg(fakeGitHub(three).client, priced);
+  assert.equal(result.pricesUnavailable, true);
+  assert.equal(result.cost.usd, null);
+  assert.equal(result.basis.mean!.usd, null);
+  assert.equal(result.basis.repositories.length, 3);
+});
+
+test("the price list is read once, and not at all with nothing picked", async (t) => {
+  const asked = fakePrices(t, true);
+  const none = fakeGitHub(many.slice(250, 253));
+  await estimateOrg(none.client, priced);
+  assert.equal(asked.length, 0);
+
+  const lines: string[] = [];
+  t.mock.method(console, "log", (line: string) => lines.push(line));
+  const result = await estimateOrg(fakeGitHub(three).client, {
+    ...priced,
+    logTime: true,
+  });
+  assert.equal(asked.length, 1);
+  assert.equal(result.pricesUnavailable, false);
+  assert.ok(result.cost.usd![1] > 0);
+  assert.deepEqual(
+    lines
+      .filter((line) => line.startsWith("[time]"))
+      .map((line) => line.replace(/^\[time\] (.*) · .*$/, "$1"))
+      .filter((label) => !label.startsWith("probe ")),
+    ["list repositories", "read model prices", "estimate repositories"],
+  );
+});
+
+test("the whole estimate and the log lines of a run with one failure", async () => {
+  const lines: string[] = [];
+  const result = await estimateOrg(fakeGitHub(three, ["acme/r001"]).client, {
+    ...options,
+    all: false,
+    log: (line) => lines.push(line),
+  });
+  const each = {
+    usd: null,
+    tokensIn: [9900, 16500],
+    tokensOut: [2475, 4125],
+  };
+  const first = { repo: "acme/r000", ...each };
+  const last = { repo: "acme/r002", ...each };
+  assert.deepEqual(result, {
+    org: "acme",
+    selection: "active",
+    repositories: { total: 3, active: 3, selected: 3 },
+    codeBytes: 3000,
+    models: { ai: "none", low: null, high: null },
+    cost: { usd: null, tokensIn: [29700, 49500], tokensOut: [7425, 12375] },
+    basis: {
+      method: "each",
+      repositories: [first, last],
+      failed: [{ repo: "acme/r001", error: "boom" }],
+      mean: each,
+      lowest: first,
+      highest: last,
+    },
+    pricesUnavailable: false,
+  });
+  // The repositories finish in no fixed order, the counter runs in order.
+  assert.equal(lines[0], "listed 3 repositories");
+  assert.deepEqual(
+    lines.slice(1).map((line) => line.split(" · ")[0]),
+    ["estimated 1/3", "estimated 2/3", "estimated 3/3"],
+  );
+  assert.deepEqual(
+    lines
+      .slice(1)
+      .map((line) => line.split(" · ")[1])
+      .sort(),
+    ["acme/r000", "acme/r001", "acme/r002"],
+  );
+});
+
+test("the lowest and highest are by weight, not by name", async () => {
+  const github = fakeGitHub(three);
+  github.client.pages = async <T>(endpoint: string): Promise<T[]> =>
+    (endpoint.startsWith("repos/acme/r000/pulls")
+      ? Array.from({ length: 30 }, (_, i) => ({
+          number: i + 1,
+          updated_at: daysAgo(1),
+          created_at: daysAgo(1),
+        }))
+      : []) as T[];
+  const result = await estimateOrg(github.client, { ...options, all: false });
+  assert.equal(result.basis.highest!.repo, "acme/r000");
+  assert.notEqual(result.basis.lowest!.repo, "acme/r000");
+});
+
+test("when no repository can be estimated, the first failure is named", async () => {
+  const github = fakeGitHub(
+    three,
+    three.map((repo) => repo.name),
+  );
+  await assert.rejects(estimateOrg(github.client, { ...options, all: false }), {
+    message: "No repository of acme could be estimated. acme/r000: boom",
+  });
+});
+
+test("after Ctrl-C a failing repository stops the run", async (t) => {
+  t.after(disarmInterrupt);
+  armInterrupt().abort();
+  const github = fakeGitHub(three, ["acme/r001"]);
+  await assert.rejects(estimateOrg(github.client, { ...options, all: false }), {
+    message: "boom",
+  });
 });

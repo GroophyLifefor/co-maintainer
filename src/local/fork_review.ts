@@ -303,24 +303,23 @@ function skip(why: string): void {
   appendStepSummary(`## co-maintainer review\n\n${why}`);
 }
 
-/** Reviews the pull request of one `workflow_run` and posts the result.
- * Returns the step's exit code. */
-export async function reviewFork(
-  client: ForkClient,
-  options: Options,
+type TrustedPull = { number: number; pr: Awaited<ReturnType<typeof getPull>> };
+
+/** The pull request the artifact names, once GitHub agrees it is the fork's
+ * one this run started for. Returns nothing when the run is skipped. */
+async function trustedPull(
+  client: GitHubClient,
   run: ForkRun,
   directory: string,
-  ai: AiProvider,
-): Promise<number> {
+): Promise<TrustedPull | undefined> {
   if (run.private) {
     skip("Fork pull requests of a private repository are not reviewed.");
-    return 0;
+    return;
   }
   const pull = (await artifactJson(directory, PULL_FILE)) as ForkPull;
   if (!Number.isInteger(pull?.number) || pull.number <= 0) {
     throw rejected("the artifact names no pull request.");
   }
-  const endpoint = `repos/${run.repo}/pulls/${pull.number}`;
   const pr = await getPull(client, run.repo, pull.number);
   const head = pr.head ?? {};
   const headRepo = head.repo?.full_name ?? "";
@@ -331,113 +330,187 @@ export async function reviewFork(
   }
   if (head.sha !== run.headSha) {
     skip(MOVED);
-    return 0;
+    return;
   }
+  return { number: pull.number, pr };
+}
 
+/** The artifact's file list, once it matches the one GitHub lists. Returns
+ * nothing once the head has moved. */
+async function matchedFiles(
+  client: GitHubClient,
+  run: ForkRun,
+  { number, pr }: TrustedPull,
+  directory: string,
+): Promise<Json[] | undefined> {
+  if (Number(pr.changed_files) > LISTED_FILES_LIMIT) {
+    throw rejected(
+      `it changes more than ${LISTED_FILES_LIMIT} files and GitHub lists only the first ${LISTED_FILES_LIMIT}.`,
+    );
+  }
+  const artifact = await artifactJson(directory, FILES_FILE);
+  const listed = await client.pages<Json>(
+    `repos/${run.repo}/pulls/${number}/files`,
+  );
+  // The list is of the newest head, which may not be this run's any more.
+  if ((await headOf(client, run.repo, number)).sha !== run.headSha) {
+    skip(MOVED);
+    return;
+  }
+  if (
+    !Array.isArray(artifact) ||
+    !isDeepStrictEqual(
+      JSON.parse(JSON.stringify(forkFiles(artifact))),
+      JSON.parse(JSON.stringify(forkFiles(listed))),
+    )
+  ) {
+    throw rejected(
+      "the files in the artifact are not the files GitHub lists for it.",
+    );
+  }
+  return artifact;
+}
+
+/** The state files and the review guides of the base repository. */
+async function stateGuides(
+  client: GitHubClient,
+  repo: string,
+): Promise<Awaited<ReturnType<typeof loadGuides>>> {
+  const names = await loadStateFiles(client, repo);
+  log(
+    "serverless",
+    names.length
+      ? `using the rules from the ${STATE_BRANCH} branch: ${names.join(", ")}`
+      : `no ${STATE_BRANCH} branch with review guides`,
+  );
+  return await loadGuides(repo);
+}
+
+/** Runs the review on the revision the files make. */
+async function reviewSummary(
+  options: Options,
+  run: ForkRun,
+  { number, pr }: TrustedPull,
+  files: Json[],
+  guides: Awaited<ReturnType<typeof loadGuides>>,
+  ai: AiProvider,
+): Promise<GithubSummaryInput> {
+  const footer = hasGuides(guides) ? undefined : INIT_LINE;
+  const base = String(pr.base?.ref);
+  // The title and the description stay out: a serverless review reads the
+  // diff, as it does for a pull request of the repository itself.
+  const revision = githubPullRequestToRevision(files, {}, base);
+  const title = `co-maintainer review · ${run.repo} · #${number}`;
+  const metrics = emptyAiMetrics();
+  const started = performance.now();
+  const summary: GithubSummaryInput = { title, findings: [], footer };
+  if (revision.files.length === 0) return summary;
+  const response = await reviewWorkspaceRevision(
+    revision,
+    options,
+    run.headSha,
+    async (usage) => {
+      addAiMetrics(metrics, usage);
+      await recordAiCost(run.repo, "review_local", usage);
+    },
+    ai,
+    (message) => log("review", message),
+    {
+      allowNoGuides: true,
+      // No tools that read a tree: there is no checkout.
+      tools: { kind: "bridge", tools: [] },
+    },
+  );
+  assertReadableAnswer(response);
+  const { resolved } = finishCarryRun(
+    startCarryRun(null, revision, guides.guideBuiltAt),
+    revision,
+    response,
+    run.repo,
+  );
+  return {
+    ...summary,
+    findings: humanFindingsFromResolved(resolved, options.reviewBlocking),
+    coverage: response.coverage,
+    warnings: response.warnings,
+    run: summaryFromMetrics(metrics, performance.now() - started),
+  };
+}
+
+/** Posts the review and returns the step's exit code. */
+async function postSummary(
+  client: ForkClient,
+  run: ForkRun,
+  number: number,
+  summary: GithubSummaryInput,
+): Promise<number> {
+  const blocking = summary.findings.some(
+    (row) => row.blocking && row.state !== "closed",
+  );
+  const markdown = githubSummary(summary);
+  appendStepSummary(markdown);
+  const posted = await post(client, run.repo, number, run.headSha, {
+    conclusion: blocking
+      ? "failure"
+      : summary.warnings?.some((w) => w.code === "unreadable_findings")
+        ? "neutral"
+        : "success",
+    title: blocking ? "A finding blocks" : "No finding blocks",
+    markdown,
+    annotations: annotationsOf(summary.findings),
+  });
+  return posted && blocking ? 1 : 0;
+}
+
+/** Says on the pull request that the review failed. A refused post is only
+ * logged, so the caller throws the failure itself. */
+async function postFailure(
+  client: ForkClient,
+  run: ForkRun,
+  number: number,
+  error: unknown,
+): Promise<void> {
+  const cause = maskSecrets(
+    error instanceof Error ? error.message : String(error),
+  ).text;
+  await post(client, run.repo, number, run.headSha, {
+    conclusion: "failure",
+    title: "Review failed",
+    markdown: `## co-maintainer review\n\nReview failed: ${cause.replace(/[\\`*_[\]<>|]/g, "\\$&").slice(0, 500)}`,
+    annotations: [],
+  }).catch((posting: unknown) => {
+    console.error(`Could not post the failure: ${String(posting)}`);
+  });
+}
+
+/** Reviews the pull request of one `workflow_run` and posts the result.
+ * Returns the step's exit code. */
+export async function reviewFork(
+  client: ForkClient,
+  options: Options,
+  run: ForkRun,
+  directory: string,
+  ai: AiProvider,
+): Promise<number> {
+  const trusted = await trustedPull(client, run, directory);
+  if (!trusted) return 0;
   // From here the pull request is the right one, so a failure is said on it
   // too and not only in a log its author does not watch.
   try {
-    if (Number(pr.changed_files) > LISTED_FILES_LIMIT) {
-      throw rejected(
-        `it changes more than ${LISTED_FILES_LIMIT} files and GitHub lists only the first ${LISTED_FILES_LIMIT}.`,
-      );
-    }
-    const artifact = await artifactJson(directory, FILES_FILE);
-    const listed = await client.pages<Json>(`${endpoint}/files`);
-    // The list is of the newest head, which may not be this run's any more.
-    if ((await headOf(client, run.repo, pull.number)).sha !== run.headSha) {
-      skip(MOVED);
-      return 0;
-    }
-    if (
-      !Array.isArray(artifact) ||
-      !isDeepStrictEqual(
-        JSON.parse(JSON.stringify(forkFiles(artifact))),
-        JSON.parse(JSON.stringify(forkFiles(listed))),
-      )
-    ) {
-      throw rejected(
-        "the files in the artifact are not the files GitHub lists for it.",
-      );
-    }
-
-    const names = await loadStateFiles(client, run.repo);
-    log(
-      "serverless",
-      names.length
-        ? `using the rules from the ${STATE_BRANCH} branch: ${names.join(", ")}`
-        : `no ${STATE_BRANCH} branch with review guides`,
+    const files = await matchedFiles(client, run, trusted, directory);
+    if (!files) return 0;
+    const guides = await stateGuides(client, run.repo);
+    const summary = await reviewSummary(
+      options,
+      run,
+      trusted,
+      files,
+      guides,
+      ai,
     );
-    const guides = await loadGuides(run.repo);
-    const footer = hasGuides(guides) ? undefined : INIT_LINE;
-    const base = String(pr.base?.ref);
-    // The title and the description stay out: a serverless review reads the
-    // diff, as it does for a pull request of the repository itself.
-    const revision = githubPullRequestToRevision(artifact, {}, base);
-    const title = `co-maintainer review · ${run.repo} · #${pull.number}`;
-    const metrics = emptyAiMetrics();
-    const started = performance.now();
-    let summary: GithubSummaryInput = { title, findings: [], footer };
-    if (revision.files.length > 0) {
-      const response = await reviewWorkspaceRevision(
-        revision,
-        options,
-        run.headSha,
-        async (usage) => {
-          addAiMetrics(metrics, usage);
-          await recordAiCost(run.repo, "review_local", usage);
-        },
-        ai,
-        (message) => log("review", message),
-        {
-          allowNoGuides: true,
-          // No tools that read a tree: there is no checkout.
-          tools: { kind: "bridge", tools: [] },
-        },
-      );
-      assertReadableAnswer(response);
-      const { resolved } = finishCarryRun(
-        startCarryRun(null, revision, guides.guideBuiltAt),
-        revision,
-        response,
-        run.repo,
-      );
-      summary = {
-        ...summary,
-        findings: humanFindingsFromResolved(resolved, options.reviewBlocking),
-        coverage: response.coverage,
-        warnings: response.warnings,
-        run: summaryFromMetrics(metrics, performance.now() - started),
-      };
-    }
-    const blocking = summary.findings.some(
-      (row) => row.blocking && row.state !== "closed",
-    );
-    const markdown = githubSummary(summary);
-    appendStepSummary(markdown);
-    const posted = await post(client, run.repo, pull.number, run.headSha, {
-      conclusion: blocking
-        ? "failure"
-        : summary.warnings?.some((w) => w.code === "unreadable_findings")
-          ? "neutral"
-          : "success",
-      title: blocking ? "A finding blocks" : "No finding blocks",
-      markdown,
-      annotations: annotationsOf(summary.findings),
-    });
-    return posted && blocking ? 1 : 0;
+    return await postSummary(client, run, trusted.number, summary);
   } catch (error) {
-    const cause = maskSecrets(
-      error instanceof Error ? error.message : String(error),
-    ).text;
-    await post(client, run.repo, pull.number, run.headSha, {
-      conclusion: "failure",
-      title: "Review failed",
-      markdown: `## co-maintainer review\n\nReview failed: ${cause.replace(/[\\`*_[\]<>|]/g, "\\$&").slice(0, 500)}`,
-      annotations: [],
-    }).catch((posting: unknown) => {
-      console.error(`Could not post the failure: ${String(posting)}`);
-    });
+    await postFailure(client, run, trusted.number, error);
     throw error;
   }
 }
