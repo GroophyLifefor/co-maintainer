@@ -1671,9 +1671,168 @@ async function readRoundContext(input: {
   };
 }
 
-/** The files of this round and of the pull request, or nothing when GitHub
- * denied them. A smart round may widen once the changes are known. */
-async function collectReviewDiff(input: {
+/** What the changes since the last round show, or why they cannot be read. */
+async function readChangesSinceRound(input: {
+  job: JobRow;
+  github: GitHubClient;
+  sinceCommit: string;
+  headSha: string;
+  log: LogFn;
+}) {
+  const { job, github, sinceCommit, headSha, log } = input;
+  let files: Json[] = [];
+  let snapshot: Snapshot | undefined;
+  // Set when GitHub cannot give the changes since the last round. The round
+  // then reviews nothing rather than the whole pull request.
+  let unreadDifference: DifferenceReason | undefined;
+  // The head the last round read is no longer behind this one. The
+  // comparison then does not show what was taken back.
+  let rewritten = false;
+  try {
+    const compare = await github.request<Json>(
+      `repos/${job.repo}/compare/${sinceCommit}...${headSha}`,
+    );
+    files = (compare.files as Json[]) ?? [];
+    rewritten = compare.status === "diverged" || compare.status === "behind";
+    // The compare endpoint lists at most 300 files and does not say
+    // that it left some out, so a full answer may be a cut one.
+    if (files.length >= COMPARE_FILE_CAP) {
+      log(
+        "info",
+        "the compare answer is at GitHub's 300-file cap, the changes since the last round cannot be read",
+      );
+      unreadDifference = "cap";
+      files = [];
+    } else {
+      snapshot = {
+        base: sinceCommit,
+        commit: headSha,
+        before: "9999-12-31T23:59:59.999Z",
+      };
+    }
+  } catch (error) {
+    if (
+      isAccessDenied(error) ||
+      (error instanceof GitHubHttpError &&
+        !error.rateLimited &&
+        (error.status === 403 || error.status === 404))
+    ) {
+      log(
+        "info",
+        "incremental compare unavailable, the changes since the last round cannot be read",
+      );
+      unreadDifference =
+        error instanceof GitHubHttpError && error.status === 404
+          ? "gone"
+          : "refused";
+    } else {
+      throw error;
+    }
+  }
+  return { files, snapshot, unreadDifference, rewritten };
+}
+
+function readPullFiles(github: GitHubClient, job: JobRow): Promise<Json[]> {
+  return github.pages<Json>(`repos/${job.repo}/pulls/${job.pr_number}/files`);
+}
+
+/** A round that reads the whole pull request, in the shape of a round that
+ * reads the changes. */
+async function readWholePull(github: GitHubClient, job: JobRow) {
+  return {
+    files: await readPullFiles(github, job),
+    snapshot: undefined,
+    unreadDifference: undefined,
+    rewritten: false,
+  };
+}
+
+/** The pull request's file list. A round that read the changes reads it here.
+ * So does a smart round whose changes cannot be read, which goes on to read
+ * the whole pull request. Any other round already has it in `files`. */
+async function readSmartRoundFiles(input: {
+  job: JobRow;
+  github: GitHubClient;
+  smart: boolean;
+  files: Json[];
+  snapshot: Snapshot | undefined;
+  unreadDifference: DifferenceReason | undefined;
+}): Promise<Json[]> {
+  const { job, github, smart, files, snapshot, unreadDifference } = input;
+  return snapshot || (smart && unreadDifference)
+    ? await readPullFiles(github, job)
+    : files;
+}
+
+/** What the comparison shows can widen a smart round too: the changes cannot
+ * be read, or they are most of the pull request anyway. */
+function widenSmartRound(input: {
+  job: JobRow;
+  pr: GitHubPull;
+  options: Options;
+  sinceCommit: string;
+  subjectRevision: ReturnType<typeof getSubjectRevision>;
+  wholeReason: WholeReason | undefined;
+  compared: Json[];
+  publishFiles: Json[];
+  unreadDifference: DifferenceReason | undefined;
+  rewritten: boolean;
+}): {
+  wholeReason: WholeReason | undefined;
+  changesReason: string | undefined;
+} {
+  const { job, pr, options, sinceCommit, subjectRevision } = input;
+  const { compared, publishFiles, unreadDifference, rewritten } = input;
+  let { wholeReason } = input;
+  // Why a smart round that read only the changes found that enough.
+  let changesReason: string | undefined;
+  if (unreadDifference) {
+    wholeReason = { difference: unreadDifference, since: sinceCommit };
+  } else {
+    const pull = readableFiles(job.repo, publishFiles, options);
+    const now = githubPullRequestToRevision(publishFiles, pr, "");
+    const touched = pullChanges({
+      compared,
+      before: subjectRevision
+        ? restorePatches(parseRevisionFiles(subjectRevision), now)
+        : [],
+      now: now.files,
+    });
+    const changes = readableFiles(job.repo, touched, options);
+    if (mostlyNew(compared, pull)) {
+      wholeReason = "half";
+    } else if (changes.length > 0) {
+      if (!rewritten && onlyText(changes)) {
+        changesReason = "only text and comments changed since then";
+      } else if (pull.length >= LARGE_PULL_FILES) {
+        wholeReason = { largePull: pull.length, rewritten };
+      } else {
+        changesReason = `the pull request has fewer than ${LARGE_PULL_FILES} files and less than half of its changed lines are new`;
+      }
+    } else if (touched.length > 0) {
+      changesReason =
+        "only files the repository's exclude setting leaves out changed since then";
+    }
+  }
+  return { wholeReason, changesReason };
+}
+
+/** Ends the round when GitHub denied its files. Any other error is thrown. */
+async function endOnAccessDenied(input: {
+  error: unknown;
+  job: JobRow;
+  github: GitHubClient;
+  reviewId: string;
+  checkRunId: string | undefined;
+  log: LogFn;
+}): Promise<undefined> {
+  const { error, job, github, reviewId, checkRunId, log } = input;
+  if (!isAccessDenied(error)) throw error;
+  await denyAccess(github, job, reviewId, log, checkRunId);
+  return undefined;
+}
+
+type ReviewDiffInput = {
   job: JobRow & { pr_number: number };
   github: GitHubClient;
   pr: GitHubPull;
@@ -1689,112 +1848,36 @@ async function collectReviewDiff(input: {
   subjectRevision: ReturnType<typeof getSubjectRevision>;
   wholeReason: WholeReason | undefined;
   log: LogFn;
-}) {
-  const { job, github, pr, args, options, smart, mergeBase, headSha } = input;
-  const { reviewId, checkRunId, subjectRevision, log } = input;
+};
+
+/** The files of this round and of the pull request, or nothing when GitHub
+ * denied them. A smart round may widen once the changes are known. */
+async function collectReviewDiff(input: ReviewDiffInput) {
+  const { job, github, args, smart, mergeBase } = input;
   let { scope, reviewBase, wholeReason } = input;
-  // Why a smart round that read only the changes found that enough.
   let changesReason: string | undefined;
-  let snapshot: Snapshot | undefined;
-  let files: Json[] = [];
-  let publishFiles: Json[] = [];
-  // Set when GitHub cannot give the changes since the last round. The round
-  // then reviews nothing rather than the whole pull request.
-  let unreadDifference: DifferenceReason | undefined;
-  // The head the last round read is no longer behind this one. The
-  // comparison then does not show what was taken back.
-  let rewritten = false;
   try {
-    if (scope === "incremental" && args.sinceCommit) {
-      try {
-        const compare = await github.request<Json>(
-          `repos/${job.repo}/compare/${args.sinceCommit}...${headSha}`,
-        );
-        files = (compare.files as Json[]) ?? [];
-        rewritten =
-          compare.status === "diverged" || compare.status === "behind";
-        // The compare endpoint lists at most 300 files and does not say
-        // that it left some out, so a full answer may be a cut one.
-        if (files.length >= COMPARE_FILE_CAP) {
-          log(
-            "info",
-            "the compare answer is at GitHub's 300-file cap, the changes since the last round cannot be read",
-          );
-          unreadDifference = "cap";
-          files = [];
-        } else {
-          snapshot = {
-            base: args.sinceCommit,
-            commit: headSha,
-            before: "9999-12-31T23:59:59.999Z",
-          };
-        }
-      } catch (error) {
-        if (
-          isAccessDenied(error) ||
-          (error instanceof GitHubHttpError &&
-            !error.rateLimited &&
-            (error.status === 403 || error.status === 404))
-        ) {
-          log(
-            "info",
-            "incremental compare unavailable, the changes since the last round cannot be read",
-          );
-          unreadDifference =
-            error instanceof GitHubHttpError && error.status === 404
-              ? "gone"
-              : "refused";
-        } else {
-          throw error;
-        }
-      }
-    } else {
-      files = await github.pages<Json>(
-        `repos/${job.repo}/pulls/${job.pr_number}/files`,
-      );
-    }
-    // A smart round whose changes cannot be read goes on to read the whole
-    // pull request, so it needs the file list too.
-    publishFiles =
-      snapshot || (smart && unreadDifference)
-        ? await github.pages<Json>(
-            `repos/${job.repo}/pulls/${job.pr_number}/files`,
-          )
-        : files;
-    // What the comparison shows can widen a smart round too: the changes
-    // cannot be read, or they are most of the pull request anyway.
-    if (smart && scope === "incremental" && args.sinceCommit) {
-      if (unreadDifference) {
-        wholeReason = {
-          difference: unreadDifference,
-          since: args.sinceCommit,
-        };
-      } else {
-        const pull = readableFiles(job.repo, publishFiles, options);
-        const now = githubPullRequestToRevision(publishFiles, pr, "");
-        const touched = pullChanges({
-          compared: files,
-          before: subjectRevision
-            ? restorePatches(parseRevisionFiles(subjectRevision), now)
-            : [],
-          now: now.files,
-        });
-        const changes = readableFiles(job.repo, touched, options);
-        if (mostlyNew(files, pull)) {
-          wholeReason = "half";
-        } else if (changes.length > 0) {
-          if (!rewritten && onlyText(changes)) {
-            changesReason = "only text and comments changed since then";
-          } else if (pull.length >= LARGE_PULL_FILES) {
-            wholeReason = { largePull: pull.length, rewritten };
-          } else {
-            changesReason = `the pull request has fewer than ${LARGE_PULL_FILES} files and less than half of its changed lines are new`;
-          }
-        } else if (touched.length > 0) {
-          changesReason =
-            "only files the repository's exclude setting leaves out changed since then";
-        }
-      }
+    const since = scope === "incremental" ? args.sinceCommit : undefined;
+    let { files, snapshot, unreadDifference, rewritten } = since
+      ? await readChangesSinceRound({ ...input, sinceCommit: since })
+      : await readWholePull(github, job);
+    const publishFiles = await readSmartRoundFiles({
+      job,
+      github,
+      smart,
+      files,
+      snapshot,
+      unreadDifference,
+    });
+    if (smart && since) {
+      ({ wholeReason, changesReason } = widenSmartRound({
+        ...input,
+        sinceCommit: since,
+        compared: files,
+        publishFiles,
+        unreadDifference,
+        rewritten,
+      }));
       if (wholeReason) {
         scope = "whole-pr";
         reviewBase = mergeBase;
@@ -1803,23 +1886,19 @@ async function collectReviewDiff(input: {
         unreadDifference = undefined;
       }
     }
+    return {
+      scope,
+      reviewBase,
+      wholeReason,
+      changesReason,
+      snapshot,
+      files,
+      publishFiles,
+      unreadDifference,
+    };
   } catch (error) {
-    if (isAccessDenied(error)) {
-      await denyAccess(github, job, reviewId, log, checkRunId);
-      return undefined;
-    }
-    throw error;
+    return await endOnAccessDenied({ ...input, error });
   }
-  return {
-    scope,
-    reviewBase,
-    wholeReason,
-    changesReason,
-    snapshot,
-    files,
-    publishFiles,
-    unreadDifference,
-  };
 }
 
 /** The round whose changes GitHub cannot give: it says so and reviews
