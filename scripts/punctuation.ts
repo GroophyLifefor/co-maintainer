@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import ts from "typescript-5";
 
 export const EM_DASH = String.fromCharCode(0x2014);
 export const EN_DASH = String.fromCharCode(0x2013);
