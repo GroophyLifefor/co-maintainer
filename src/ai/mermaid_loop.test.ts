@@ -1,5 +1,10 @@
-import { completeWithMermaidTools } from "./mermaid_loop.ts";
+import {
+  completeWithMermaidTools,
+  ToolDeadlineError,
+  type ToolHandler,
+} from "./mermaid_loop.ts";
 import type { AiProvider, AiRequest, AiResponse } from "../types.ts";
+import assert from "node:assert/strict";
 import { test } from "node:test";
 
 function toolCall(name: string, tools: string[]) {
@@ -230,4 +235,169 @@ test("a Stop between tool rounds carries the cost of the calls already made", as
   if (partial?.tokensIn !== 100 || partial.tokensOut !== 7) {
     throw new Error(`partial usage: ${JSON.stringify(partial)}`);
   }
+});
+
+const lookup = (run: ToolHandler["run"]): ToolHandler => ({
+  name: "lookup",
+  tool: { type: "function", function: { name: "lookup" } },
+  run,
+});
+
+const paid = {
+  toolCalls: toolCall("lookup", []),
+  tokensIn: 10,
+  tokensOut: 4,
+  cost: 0.25,
+};
+
+/** Runs the loop on a script where an `Error` step is a failed call, and
+ * returns what it threw. */
+async function failing(
+  script: (Partial<AiResponse> | Error)[],
+  tool: ToolHandler = lookup(() => "found"),
+  onResponse?: () => void,
+  rounds = 1,
+): Promise<Error & { partial?: AiResponse }> {
+  const answers = new ScriptedProvider(script as Partial<AiResponse>[]);
+  const provider: AiProvider = {
+    complete: async (request) => {
+      const step = script[answers.requests.length];
+      const response = await answers.complete(request);
+      if (step instanceof Error) throw step;
+      return response;
+    },
+  };
+  try {
+    await completeWithMermaidTools(
+      provider,
+      { job: "test", prompt: "hi", maxTokens: 10 },
+      1,
+      [tool],
+      rounds,
+      { onResponse },
+    );
+  } catch (error) {
+    return error as Error & { partial?: AiResponse };
+  }
+  throw new Error("the loop did not fail");
+}
+
+const usage = (partial: AiResponse | undefined) => [
+  partial?.tokensIn,
+  partial?.tokensOut,
+  partial?.cost,
+  partial?.costCalls,
+];
+
+const paidUsage = [10, 4, 0.25, { known: 1, unknown: 0 }];
+
+test("a failed first call carries no partial cost", async () => {
+  const error = await failing([new Error("down")]);
+  assert.equal(error.message, "down");
+  assert.equal(error.partial, undefined);
+});
+
+test("a failed closing call carries the cost of the paid rounds", async () => {
+  const error = await failing([paid, new Error("down")]);
+  assert.equal(error.message, "down");
+  assert.deepEqual(usage(error.partial), paidUsage);
+});
+
+test("a failed later round carries the cost of the paid rounds", async () => {
+  const error = await failing(
+    [paid, new Error("down")],
+    undefined,
+    undefined,
+    3,
+  );
+  assert.equal(error.message, "down");
+  assert.deepEqual(usage(error.partial), paidUsage);
+});
+
+test("a tool deadline carries the cost of the call that asked for it", async () => {
+  const late = lookup(() => {
+    throw new ToolDeadlineError("late");
+  });
+  const error = await failing([paid], late);
+  assert.equal(error.name, "ToolDeadlineError");
+  assert.deepEqual(usage(error.partial), paidUsage);
+});
+
+test("a failing response callback is thrown as it is", async () => {
+  const error = await failing([paid], undefined, () => {
+    throw new Error("callback");
+  });
+  assert.equal(error.message, "callback");
+  assert.equal(error.partial, undefined);
+});
+
+test("every request and the response keep their exact content", async () => {
+  const calls = toolCall("lookup", []);
+  const provider = new ScriptedProvider([
+    { toolCalls: calls, cost: 0.25 },
+    { toolCalls: calls, text: "again", cost: 0.25 },
+    { text: "done", cost: 0.5 },
+  ]);
+  const request = { job: "test", system: "sys", prompt: "hi", maxTokens: 10 };
+  const extra = lookup(() => "found");
+  const seen: string[] = [];
+  const result = await completeWithMermaidTools(
+    provider,
+    { ...request, withoutMermaidTool: true },
+    1,
+    [extra],
+    2,
+    { onResponse: (response) => void seen.push(response.text) },
+  );
+
+  const sent = { ...request, withoutMermaidTool: true };
+  const start = [
+    { role: "system", content: "sys" },
+    { role: "user", content: "hi" },
+  ];
+  const round = (content: string | null) => [
+    { role: "assistant", content, tool_calls: calls },
+    {
+      role: "tool",
+      tool_call_id: "call-lookup",
+      name: "lookup",
+      content: "found",
+    },
+  ];
+  const notice = {
+    role: "user",
+    content:
+      "No more tool calls are available. Answer now using only what you already found.",
+  };
+  assert.deepEqual(provider.requests, [
+    { ...sent, messages: start, tools: [extra.tool] },
+    { ...sent, messages: [...start, ...round(null)], tools: [extra.tool] },
+    {
+      ...sent,
+      messages: [...start, ...round(null), ...round("again"), notice],
+    },
+  ]);
+  assert.deepEqual(seen, ["", "again", "done"]);
+  assert.deepEqual(result, {
+    text: "done",
+    tokensIn: 3,
+    tokensOut: 6,
+    provider: "openrouter",
+    model: "test",
+    cost: 1,
+    costCalls: { known: 3, unknown: 0 },
+  });
+});
+
+test("a provider without tool support reports its one response", async () => {
+  const provider = new ScriptedProvider([{ text: "plain" }], false);
+  const seen: AiResponse[] = [];
+  const request = { job: "test", prompt: "hi", maxTokens: 10 };
+  const result = await completeWithMermaidTools(provider, request, 1, [], 3, {
+    onResponse: (response) => void seen.push(response),
+  });
+  assert.deepEqual(provider.requests, [request]);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0], result);
+  assert.equal(result.costCalls, undefined);
 });
