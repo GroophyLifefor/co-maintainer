@@ -79,6 +79,7 @@ import {
   setReviewStatus,
 } from "../store/reviews.ts";
 import {
+  listAppFindingsForPr,
   listCarryableFindingsForReview,
   listFindingsForReview,
   setFindingPosted,
@@ -281,6 +282,46 @@ export function appReviewEvent(
       isBlocking(mode, { severity: row.severity, text: row.title }),
   );
   return blocking ? "REQUEST_CHANGES" : "APPROVE";
+}
+
+/** The open findings of the pull request that block, whichever round stored
+ * them. A finding carried from round to round counts once, by its newest copy,
+ * and stays blocking when any copy was stored as blocking: a later answer that
+ * rewrites its text does not close it. */
+function openBlockingFindings(
+  repo: string,
+  prNumber: number,
+  mode: ReviewBlocking,
+): FindingRow[] {
+  const rows = listAppFindingsForPr(repo, prNumber);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const carried = new Set(rows.map((row) => row.carried_from_finding_id));
+  const blocks = (row: FindingRow): boolean => {
+    for (
+      let copy: FindingRow | undefined = row;
+      copy;
+      copy = byId.get(copy.carried_from_finding_id ?? "")
+    ) {
+      if (isBlocking(mode, { severity: row.severity, text: copy.title })) {
+        return true;
+      }
+    }
+    return false;
+  };
+  return rows.filter(
+    (row) => row.state !== "closed" && !carried.has(row.id) && blocks(row),
+  );
+}
+
+const OPEN_BLOCKING_NOTE = "Not approved, blocking findings are still open:";
+
+/** The line of a review body that names what held its approval back. */
+function openBlockingNote(held: FindingRow[]): string {
+  const named = held.map((row) => {
+    const path = row.path ? `\`${row.path}\`` : "no file";
+    return `${path} ${breakMentions(humanCopy(row.title))}`;
+  });
+  return `${OPEN_BLOCKING_NOTE} ${named.join(", ")}`;
 }
 
 function missingFiles(metadata: ReviewMetadata): number {
@@ -890,21 +931,26 @@ function reviewEvent(input: {
   missing: number;
   metadata: ReviewMetadata;
   gaps: CoverageGap[];
-}): ReturnType<typeof appReviewEvent> {
+  openBlocking: FindingRow[];
+}): { event: ReturnType<typeof appReviewEvent>; held: FindingRow[] } {
   const found = reviewEventWithExtensions(
     appReviewEvent(input.stored, input.mode),
     input.extensions,
   );
   // Findings cannot speak for a file the model never received, so a review
   // with one never approves. A finding nobody could read may be a blocking
-  // one. Nor does a round while earlier rounds left something out.
+  // one. Nor does a round while earlier rounds left something out, or while a
+  // blocking finding is still open.
+  const held =
+    !input.asComment && found === "APPROVE" ? input.openBlocking : [];
   const withheld =
     input.missing > 0 ||
     Boolean(input.metadata.unreadableFindings) ||
-    input.gaps.length > 0;
-  return input.asComment || (found === "APPROVE" && withheld)
-    ? "COMMENT"
-    : found;
+    input.gaps.length > 0 ||
+    held.length > 0;
+  const event =
+    input.asComment || (found === "APPROVE" && withheld) ? "COMMENT" : found;
+  return { event, held };
 }
 
 type ReviewPayload = {
@@ -1108,7 +1154,7 @@ async function publish(
   for (const row of repeats) {
     setFindingPosted(row.id, row.thread_comment_id ?? "");
   }
-  const event = reviewEvent({
+  const { event, held } = reviewEvent({
     stored,
     mode,
     extensions,
@@ -1116,8 +1162,9 @@ async function publish(
     missing,
     metadata,
     gaps: record.gaps,
+    openBlocking: openBlockingFindings(job.repo, job.pr_number!, mode),
   });
-  return await postReview({
+  const posted = await postReview({
     client,
     job,
     reviewId,
@@ -1127,8 +1174,15 @@ async function publish(
     missing,
     stored,
     byRow: inline.byRow,
-    payload: { commit_id: headSha, body, event, comments },
+    payload: {
+      commit_id: headSha,
+      body: held.length ? `${openBlockingNote(held)}\n\n${body}` : body,
+      event,
+      comments,
+    },
   });
+  // The check run of a held approval is not a success either.
+  return { approvalHeld: posted.approvalHeld || held.length > 0 };
 }
 
 /** True when this App's own review of this commit is among the reviews.
@@ -1208,9 +1262,11 @@ export async function reconcileReview(
       UNREADABLE_NOTE.exec(String(match.body ?? ""))?.[0],
       gaps.length ? coverageGapSummary(gaps) : undefined,
     );
-    const approvalHeld = [MOVED_HEAD_NOTE, UNREAD_HEAD_NOTE].some((note) =>
-      String(match.body ?? "").includes(note),
-    );
+    const approvalHeld = [
+      MOVED_HEAD_NOTE,
+      UNREAD_HEAD_NOTE,
+      OPEN_BLOCKING_NOTE,
+    ].some((note) => String(match.body ?? "").includes(note));
     await finishCheck(
       client,
       job,
@@ -2824,6 +2880,10 @@ export async function approveAfterWithdrawal(
   const findings = listFindingsForReview(review.id);
   if (appReviewEvent(findings, mode) !== "APPROVE") return "skipped";
   if (extensionsBlock(loadExtensionReport(review.id))) return "skipped";
+  if (openBlockingFindings(repo, prNumber, mode).length > 0) {
+    log("info", "not approved: a blocking finding is still open");
+    return "skipped";
+  }
   if ((review.missing_files ?? 0) > 0) {
     log("info", "not approved: the review did not receive every file");
     return "skipped";

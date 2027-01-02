@@ -920,6 +920,15 @@ non-blocking findings stay as comments on that approval. With an open blocking
 finding it requests changes. An approval also clears an earlier "changes
 requested" from the App, which a comment-only review could not.
 
+The App also looks at every open finding it has stored for the pull request, not
+only the ones this review lists. A finding that was stored as blocking stays
+blocking while it is open, even when a later answer rewrites it as
+non-blocking. With `severity`, the stored severity decides. While such a finding
+is open, a review that would approve is posted as a comment, its first line
+names the path and title of each one, and its check run ends as neutral. Closing
+another finding does not approve either. Dismiss the finding to let the next
+review approve.
+
 Just before posting an approval, the App reads the pull request's head again. If
 a newer commit arrived while the review ran, or the head cannot be read, the
 review is posted as a comment on the reviewed commit, its first sentence says

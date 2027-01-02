@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.75] - 2027-01-02
 
+### Fixed
+
+- **The App no longer approves a pull request while a blocking finding is open.** This also covers a finding that a later review rewrote as non-blocking or did not list again. The review is posted as a comment that names the path and title of each such finding, and closing another finding does not approve it either.
+
 ### Changed
 
 - **The design system audits wait longer for Chrome to start.** They wait up to 60 seconds instead of 12, so a slow first start on a fresh CI runner no longer fails the run, and a Chrome that exits early is reported at once with its exit code. The product is unchanged.
