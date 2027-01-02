@@ -136,70 +136,93 @@ export function unifiedDiff(files: DiffFile[]): string {
     .join("");
 }
 
-export async function withExtensions<T>(
-  context: ReviewContext,
-  review: () => Promise<T>,
-  reviewResult: (result: T) => unknown,
-): Promise<WithExtensions<T>> {
-  if (extensionsDisabled()) {
-    return { review: await review(), extensions: EMPTY_REPORT };
-  }
+/** The registrations this review runs, or undefined when extensions are off
+ * or none applies. */
+function extensionsToRun(context: ReviewContext) {
+  if (extensionsDisabled()) return undefined;
   const config = readConfig();
   const registrations = applicableRegistrations(
     readRegistrations(config),
     context.repo,
     context.reviewType,
   );
-  if (registrations.length === 0) {
-    return { review: await review(), extensions: EMPTY_REPORT };
-  }
-  if (context.owner === "cli") await removeDeadCliRunFolders().catch(() => 0);
-  const tracked = (await context.tracking?.load().catch(() => undefined)) ?? {
-    previous: [],
+  return registrations.length === 0 ? undefined : { config, registrations };
+}
+
+type Applied = NonNullable<ReturnType<typeof extensionsToRun>>;
+
+type Tracked = { round?: number; previous: PreviousExtensionFinding[] };
+
+/** The last round's findings. Nothing tracked, or a state that cannot be
+ * read, means no earlier findings. */
+async function loadTracked(context: ReviewContext): Promise<Tracked> {
+  return (
+    (await context.tracking?.load().catch(() => undefined)) ?? { previous: [] }
+  );
+}
+
+/** Writes the diff and the run details where the extensions read them. */
+async function prepareRunFolder(
+  context: ReviewContext,
+  round: number | undefined,
+): Promise<RunFolder> {
+  // The diff first: building it may fill in the context's shas.
+  const diff = await context.diff();
+  const details: Omit<ExtensionDetails, "reviewResultPath" | "diffPath"> = {
+    schemaVersion: 1,
+    reviewType: context.reviewType,
+    repo: context.repo,
+    prNumber: context.prNumber,
+    branch: context.branch,
+    workdir: context.workdir,
+    headSha: context.headSha,
+    baseSha: context.baseSha,
+    scope: context.scope,
+    sinceCommit: context.sinceCommit,
+    trigger: context.trigger,
+    round: round ?? context.round,
   };
-  let folder: RunFolder;
-  try {
-    // The diff first: building it may fill in the context's shas.
-    const diff = await context.diff();
-    const details: Omit<ExtensionDetails, "reviewResultPath" | "diffPath"> = {
-      schemaVersion: 1,
-      reviewType: context.reviewType,
-      repo: context.repo,
-      prNumber: context.prNumber,
-      branch: context.branch,
-      workdir: context.workdir,
-      headSha: context.headSha,
-      baseSha: context.baseSha,
-      scope: context.scope,
-      sinceCommit: context.sinceCommit,
-      trigger: context.trigger,
-      round: tracked.round ?? context.round,
-    };
-    folder = await openRunFolder({
-      // A job id that is not a UUID cannot name a run folder. Such a run only
-      // loses its restart record.
-      runId: isRunId(context.runId) ? context.runId : crypto.randomUUID(),
-      owner: context.owner,
-      details,
-      diff,
-    });
-  } catch (error) {
-    // An extension failure never blocks a review, and neither does failing
-    // to prepare for one: the review runs alone and says why.
-    const reason = `co-maintainer could not prepare the run: ${error instanceof Error ? error.message : String(error)}`;
-    context.log?.(`extensions: ${reason}`);
-    const result = await review();
-    return {
-      review: result,
-      extensions: buildReport(
-        registrations.map((entry) => failedResult(entry.name, reason)),
-      ),
-    };
-  }
+  return openRunFolder({
+    // A job id that is not a UUID cannot name a run folder. Such a run only
+    // loses its restart record.
+    runId: isRunId(context.runId) ? context.runId : crypto.randomUUID(),
+    owner: context.owner,
+    details,
+    diff,
+  });
+}
+
+/** An extension failure never blocks a review, and neither does failing to
+ * prepare for one: the review runs alone and says why. */
+async function reviewAlone<T>(
+  context: ReviewContext,
+  review: () => Promise<T>,
+  registrations: Applied["registrations"],
+  error: unknown,
+): Promise<WithExtensions<T>> {
+  const reason = `co-maintainer could not prepare the run: ${error instanceof Error ? error.message : String(error)}`;
+  context.log?.(`extensions: ${reason}`);
+  const result = await review();
+  return {
+    review: result,
+    extensions: buildReport(
+      registrations.map((entry) => failedResult(entry.name, reason)),
+    ),
+  };
+}
+
+/** Starts the extensions. `cancel` stops them, `reviewSettled` tells the ones
+ * that wait whether the results are there, and `detach` drops the listener on
+ * the caller's signal. */
+function startExtensions(
+  context: ReviewContext,
+  folder: RunFolder,
+  { config, registrations }: Applied,
+) {
   const controller = new AbortController();
-  const onAbort = () => controller.abort();
+  const cancel = () => controller.abort();
   if (context.signal?.aborted) controller.abort();
-  context.signal?.addEventListener("abort", onAbort, { once: true });
+  context.signal?.addEventListener("abort", cancel, { once: true });
   let reviewSettled!: (done: boolean) => void;
   const reviewDone = new Promise<boolean>((resolve) => {
     reviewSettled = resolve;
@@ -218,49 +241,111 @@ export async function withExtensions<T>(
     rerunOnRestart: (entry) => rerunsOnRestart(entry, config),
     log: context.log,
   });
+  const detach = () => context.signal?.removeEventListener("abort", cancel);
+  return { running, reviewSettled, cancel, detach };
+}
+
+type Started = ReturnType<typeof startExtensions>;
+
+/** Runs the review and writes its result for the extensions that wait. A
+ * review that throws cancels them and is thrown on once they have stopped. */
+async function reviewForExtensions<T>(
+  context: ReviewContext,
+  folder: RunFolder,
+  review: () => Promise<T>,
+  reviewResult: (result: T) => unknown,
+  { running, reviewSettled, cancel }: Started,
+): Promise<T> {
+  let result: T;
   try {
-    let result: T;
-    try {
-      result = await review();
-    } catch (error) {
-      controller.abort();
-      reviewSettled(false);
-      await running;
-      throw error;
-    }
-    try {
-      await writeReviewResult(folder, await reviewResult(result));
-      reviewSettled(true);
-    } catch (error) {
-      // The extensions that wait for the results cannot run. The review
-      // itself is done and is not lost for it.
-      context.log?.(
-        `extensions: could not write the review results: ${String(error)}`,
-      );
-      reviewSettled(false);
-    }
-    const results = await running;
-    for (const entry of results) {
-      context.log?.(
-        `extension ${entry.name}: ${entry.status}${entry.reason ? ` (${entry.reason})` : ""}`,
-      );
-    }
-    const extensions = buildReport(results, tracked.previous);
-    try {
-      await context.tracking?.save(
-        extensions,
-        nextPrevious(extensions, tracked.previous),
-      );
-    } catch (error) {
-      // Losing the tracking state costs the next round its open and closed
-      // states. It does not cost this review.
-      context.log?.(
-        `could not save the extension findings for the next round: ${String(error)}`,
-      );
-    }
+    result = await review();
+  } catch (error) {
+    cancel();
+    reviewSettled(false);
+    await running;
+    throw error;
+  }
+  try {
+    await writeReviewResult(folder, await reviewResult(result));
+    reviewSettled(true);
+  } catch (error) {
+    // The extensions that wait for the results cannot run. The review
+    // itself is done and is not lost for it.
+    context.log?.(
+      `extensions: could not write the review results: ${String(error)}`,
+    );
+    reviewSettled(false);
+  }
+  return result;
+}
+
+/** Waits for every extension and builds the report of what they returned. */
+async function collectReport(
+  context: ReviewContext,
+  running: Started["running"],
+  previous: PreviousExtensionFinding[],
+): Promise<ExtensionReport> {
+  const results = await running;
+  for (const entry of results) {
+    context.log?.(
+      `extension ${entry.name}: ${entry.status}${entry.reason ? ` (${entry.reason})` : ""}`,
+    );
+  }
+  return buildReport(results, previous);
+}
+
+async function saveTracked(
+  context: ReviewContext,
+  extensions: ExtensionReport,
+  previous: PreviousExtensionFinding[],
+): Promise<void> {
+  try {
+    await context.tracking?.save(
+      extensions,
+      nextPrevious(extensions, previous),
+    );
+  } catch (error) {
+    // Losing the tracking state costs the next round its open and closed
+    // states. It does not cost this review.
+    context.log?.(
+      `could not save the extension findings for the next round: ${String(error)}`,
+    );
+  }
+}
+
+export async function withExtensions<T>(
+  context: ReviewContext,
+  review: () => Promise<T>,
+  reviewResult: (result: T) => unknown,
+): Promise<WithExtensions<T>> {
+  const applied = extensionsToRun(context);
+  if (!applied) return { review: await review(), extensions: EMPTY_REPORT };
+  if (context.owner === "cli") await removeDeadCliRunFolders().catch(() => 0);
+  const tracked = await loadTracked(context);
+  let folder: RunFolder;
+  try {
+    folder = await prepareRunFolder(context, tracked.round);
+  } catch (error) {
+    return reviewAlone(context, review, applied.registrations, error);
+  }
+  const started = startExtensions(context, folder, applied);
+  try {
+    const result = await reviewForExtensions(
+      context,
+      folder,
+      review,
+      reviewResult,
+      started,
+    );
+    const extensions = await collectReport(
+      context,
+      started.running,
+      tracked.previous,
+    );
+    await saveTracked(context, extensions, tracked.previous);
     return { review: result, extensions };
   } finally {
-    context.signal?.removeEventListener("abort", onAbort);
+    started.detach();
     await removeRunFolder(folder);
   }
 }
