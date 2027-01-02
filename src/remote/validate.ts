@@ -79,13 +79,15 @@ export function validateHandshakeRequest(body: unknown): string | null {
   return null;
 }
 
-export function validateSubmitRequest(body: unknown): string | null {
+/** Returns the body when it is an object with a supported schema, else the error. */
+function parseSubmitBody(body: unknown): Record<string, unknown> | string {
   if (!isRecord(body)) return "body must be an object";
   const version = parseSchemaVersion(body);
   if (typeof version === "string") return version;
-  const schemaErr = assertClientSchema(version);
-  if (schemaErr) return schemaErr;
+  return assertClientSchema(version) ?? body;
+}
 
+function validateSubmitIdentity(body: Record<string, unknown>): string | null {
   const requestId = body.requestId;
   if (typeof requestId !== "string" || !UUID_RE.test(requestId)) {
     return bad("requestId", "must be a UUID");
@@ -104,43 +106,47 @@ export function validateSubmitRequest(body: unknown): string | null {
   if (body.fresh !== undefined && typeof body.fresh !== "boolean") {
     return bad("fresh", "must be a boolean");
   }
+  return null;
+}
 
-  if (body.byok !== undefined) {
-    if (!isRecord(body.byok)) {
-      return bad("byok", "must be an object");
-    }
-    if (typeof body.byok.key !== "string" || !body.byok.key) {
-      return bad("byok.key", "must be a non-empty string");
-    }
-    if (body.byok.key.length > 500) {
-      return bad("byok.key", "too long");
-    }
-    if (/[\0\r\n]/.test(body.byok.key)) {
-      return bad("byok.key", "invalid characters");
+function validateSubmitByok(body: Record<string, unknown>): string | null {
+  if (body.byok === undefined) return null;
+  if (!isRecord(body.byok)) {
+    return bad("byok", "must be an object");
+  }
+  if (typeof body.byok.key !== "string" || !body.byok.key) {
+    return bad("byok.key", "must be a non-empty string");
+  }
+  if (body.byok.key.length > 500) {
+    return bad("byok.key", "too long");
+  }
+  if (/[\0\r\n]/.test(body.byok.key)) {
+    return bad("byok.key", "invalid characters");
+  }
+  return null;
+}
+
+function validateSubmitPush(body: Record<string, unknown>): string | null {
+  if (body.push === undefined) return null;
+  if (!isRecord(body.push)) return bad("push", "must be an object");
+  for (const field of ["before", "after"] as const) {
+    const value = body.push[field];
+    if (typeof value !== "string" || !/^[0-9a-f]{40}$/.test(value)) {
+      return bad(`push.${field}`, "must be a full commit sha");
     }
   }
-
-  const revisionErr = validateRevisionPayload(body.revision);
-  if (revisionErr) return revisionErr;
-  const companionsErr = validateCompanionsPayload(body.companions);
-  if (companionsErr) return companionsErr;
-
-  if (body.push !== undefined) {
-    if (!isRecord(body.push)) return bad("push", "must be an object");
-    for (const field of ["before", "after"] as const) {
-      const value = body.push[field];
-      if (typeof value !== "string" || !/^[0-9a-f]{40}$/.test(value)) {
-        return bad(`push.${field}`, "must be a full commit sha");
-      }
-    }
-    const ref = body.push.ref;
-    if (typeof ref !== "string" || !ref.startsWith("refs/heads/")) {
-      return bad("push.ref", "must be refs/heads/<branch>");
-    }
-    const refErr = validateBranch("push.ref", ref.slice("refs/heads/".length));
-    if (refErr) return refErr;
+  const ref = body.push.ref;
+  if (typeof ref !== "string" || !ref.startsWith("refs/heads/")) {
+    return bad("push.ref", "must be refs/heads/<branch>");
   }
+  const refErr = validateBranch("push.ref", ref.slice("refs/heads/".length));
+  if (refErr) return refErr;
+  return null;
+}
 
+function validateSubmitSystemPrompts(
+  body: Record<string, unknown>,
+): string | null {
   for (const field of ["systemPromptAdd", "systemPromptOverride"] as const) {
     const value = body[field];
     if (value === undefined) continue;
@@ -151,35 +157,54 @@ export function validateSubmitRequest(body: unknown): string | null {
       return bad(field, "too long");
     }
   }
+  return null;
+}
 
-  if (body.capabilities !== undefined) {
-    if (!isRecord(body.capabilities)) {
-      return bad("capabilities", "must be an object");
-    }
-    const tools = body.capabilities.tools;
-    if (tools !== undefined) {
-      if (!Array.isArray(tools))
-        return bad("capabilities.tools", "must be an array");
-      for (let i = 0; i < tools.length; i++) {
-        const tool = tools[i];
-        if (!isRecord(tool)) {
-          return bad(`capabilities.tools[${i}]`, "must be an object");
-        }
-        if (typeof tool.name !== "string" || !tool.name) {
-          return bad(`capabilities.tools[${i}].name`, "required");
-        }
-        // Unknown tools are ignored at runtime. No error here.
-        if (
-          REMOTE_KNOWN_TOOL_NAMES.has(tool.name) &&
-          tool.version !== undefined &&
-          typeof tool.version !== "string"
-        ) {
-          return bad(`capabilities.tools[${i}].version`, "must be a string");
-        }
+function validateSubmitCapabilities(
+  body: Record<string, unknown>,
+): string | null {
+  if (body.capabilities === undefined) return null;
+  if (!isRecord(body.capabilities)) {
+    return bad("capabilities", "must be an object");
+  }
+  const tools = body.capabilities.tools;
+  if (tools !== undefined) {
+    if (!Array.isArray(tools))
+      return bad("capabilities.tools", "must be an array");
+    for (let i = 0; i < tools.length; i++) {
+      const tool = tools[i];
+      if (!isRecord(tool)) {
+        return bad(`capabilities.tools[${i}]`, "must be an object");
+      }
+      if (typeof tool.name !== "string" || !tool.name) {
+        return bad(`capabilities.tools[${i}].name`, "required");
+      }
+      // Unknown tools are ignored at runtime. No error here.
+      if (
+        REMOTE_KNOWN_TOOL_NAMES.has(tool.name) &&
+        tool.version !== undefined &&
+        typeof tool.version !== "string"
+      ) {
+        return bad(`capabilities.tools[${i}].version`, "must be a string");
       }
     }
   }
   return null;
+}
+
+export function validateSubmitRequest(body: unknown): string | null {
+  const parsed = parseSubmitBody(body);
+  if (typeof parsed === "string") return parsed;
+  // The order decides which problem is reported when there are several.
+  return (
+    validateSubmitIdentity(parsed) ||
+    validateSubmitByok(parsed) ||
+    validateRevisionPayload(parsed.revision) ||
+    validateCompanionsPayload(parsed.companions) ||
+    validateSubmitPush(parsed) ||
+    validateSubmitSystemPrompts(parsed) ||
+    validateSubmitCapabilities(parsed)
+  );
 }
 
 export function validateSyncRequest(body: unknown): string | null {
